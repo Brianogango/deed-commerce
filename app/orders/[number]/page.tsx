@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 
 import { Icon } from "@/components/Icon";
 import { MockAdvance } from "@/components/MockAdvance";
+import { NewCodeButton } from "@/components/NewCodeButton";
 import { accountScope } from "@/lib/account";
 import { maskPhone } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
@@ -12,6 +13,7 @@ import { getLocations, isMockMode } from "@/lib/erp/client";
 import { formatKes, formatLongDate } from "@/lib/format";
 import { STATE_LABEL, stepIndex, stepsFor } from "@/lib/order-view";
 import { maskReceipt } from "@/lib/orders";
+import { warrantyFor } from "@/lib/warranty";
 import { whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
@@ -39,8 +41,9 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
   const steps = stepsFor(order.fulfilment, pointName);
   const current = stepIndex(steps, order.state);
   const paid = order.payments.find((p) => p.status === "BOOKED");
-  const warrantyMonths = Math.max(0, ...order.items.map((i) => i.warrantyMonths));
-  const warrantyTo = order.paidAt && warrantyMonths ? new Date(order.paidAt.getTime() + warrantyMonths * 30.44 * 86_400_000) : null;
+  const handedOver = order.events.find((e) => e.state === "COLLECTED" || e.state === "DELIVERED")?.occurredAt ?? null;
+  const longest = [...order.items].sort((a, b) => b.warrantyMonths - a.warrantyMonths)[0];
+  const warranty = longest ? warrantyFor(longest, handedOver) : null;
   const qr = await QRCode.toString(`DEED-ORDER:${order.number}`, { type: "svg", margin: 0, color: { dark: "#20164D", light: "#00000000" } });
   const isPaidish = current >= 0;
   const eventFor = (i: number) => [...order.events].reverse().find((e) => steps[i]!.states.includes(e.state));
@@ -68,7 +71,12 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
           <p className="t-small t-body2">{location?.hours.map((h) => `${h.days} ${h.hours}`).join(" · ")}</p>
         </div>
         <span className="pass-qr" role="img" aria-label={`QR code for order ${order.number}`} dangerouslySetInnerHTML={{ __html: qr }} />
-        <p className="notice notice-info pass-note">Give the code only when the laptop is in your hands.</p>
+        <p className="notice notice-info pass-note">Give the code only when the {order.items.some((i) => i.sellingMode === "DEED_RENEWED") ? "laptop" : "item"} is in your hands.</p>
+        {order.collectionCode ? (
+          <div className="pass-note">
+            <NewCodeButton number={order.number} />
+          </div>
+        ) : null}
       </div>
       <div className="pass-links">
         {location ? (
@@ -111,7 +119,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
           </div>
           <div>
             <dt>Warranty to</dt>
-            <dd>{warrantyTo ? formatLongDate(warrantyTo) : "—"}</dd>
+            <dd>{warranty?.endsAt ? formatLongDate(warranty.endsAt) : warranty?.status === "pending" ? "Starts on collection" : "—"}</dd>
           </div>
         </dl>
 
@@ -158,7 +166,8 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
           ) : null}
         </ul>
         <p className="t-small t-muted" style={{ marginTop: 12 }}>
-          Status: {STATE_LABEL[order.state]} · <Link href="/account/orders">All orders</Link> · <Link href="/help#returns">Returns and refunds</Link>
+          Status: {STATE_LABEL[order.state]} · <Link href="/account/orders">All orders</Link> ·{" "}
+          {["COLLECTED", "DELIVERED", "COMPLETED", "PARTLY_REFUNDED", "RETURN_REQUESTED"].includes(order.state) ? <Link href={`/account/returns/new?order=${order.number}`}>Return an item</Link> : <Link href="/help#returns">Returns and refunds</Link>}
         </p>
         {isMockMode() && process.env.SITE_ENV !== "production" ? <MockAdvance number={order.number} /> : null}
       </div>

@@ -100,4 +100,43 @@ export interface ErpOrderEvent {
   at: string;
   collectionCode?: string;
   collectBy?: string;
+  /** eTIMS invoice number once KRA accepts it. */
+  invoiceNumber?: string;
+}
+
+// ---------------------------------------------------------------- returns (A3.3)
+
+export interface ReturnLineRequest {
+  productId: string;
+  unitId?: string;
+  quantity: number;
+  /** good, damaged or defective (ERP RMA line condition). */
+  condition: "good" | "damaged" | "defective";
+}
+
+export interface CreateReturnRequest {
+  erpOrderId: string;
+  storeOrderNumber: string;
+  lines: ReturnLineRequest[];
+  reason: string;
+  preferredResolution: "refund" | "replace";
+  /** Refunds go to the original M-Pesa number (§6). */
+  refundPhone: string;
+  refundAmount: number;
+  note?: string;
+}
+
+export interface ErpReturnRef {
+  returnId: string;
+  number: string;
+}
+
+export type ErpReturnState = "requested" | "approved" | "received" | "refunded" | "replaced" | "declined";
+
+export interface ErpReturnEvent {
+  returnId: string;
+  state: ErpReturnState;
+  creditNote?: string;
+  refundStatus?: "awaiting_approval" | "approved" | "sent" | "completed";
+  note?: string;
 }

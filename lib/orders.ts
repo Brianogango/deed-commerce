@@ -307,6 +307,7 @@ export async function applyOrderEvent(erpOrderId: string, e: ErpOrderEvent) {
         state,
         ...(e.collectionCode ? { collectionCode: e.collectionCode } : {}),
         ...(e.collectBy ? { collectBy: new Date(e.collectBy) } : {}),
+        ...(e.invoiceNumber ? { invoiceNumber: e.invoiceNumber } : {}),
         ...(state === "PAID" && !order.paidAt ? { paidAt: new Date(e.at) } : {}),
       },
     }),

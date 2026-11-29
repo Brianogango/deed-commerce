@@ -14,8 +14,9 @@ import { DELIVERY_FEE } from "@/lib/orders";
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
 /** Checkout (A2.4, A2.5). Requires a verified phone; every step that touches money waits for the ERP. */
-export default async function CheckoutPage() {
+export default async function CheckoutPage({ searchParams }: PageProps<"/checkout">) {
   const session = await requireSession("/checkout");
+  // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
   if (!lines.length) redirect("/cart");
@@ -26,6 +27,11 @@ export default async function CheckoutPage() {
     kind: l.kind,
     hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
   }));
+  const point = (await searchParams).point;
+  if (typeof point === "string") {
+    const i = locations.findIndex((l) => l.id === point);
+    if (i > 0) locations.unshift(...locations.splice(i, 1));
+  }
   const c = session.customer;
   const nationalPhone = `0${c.phone.replace(/^\+254/, "")}`;
 

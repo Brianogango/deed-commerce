@@ -6,6 +6,9 @@ import { availability, currentPrice } from "../catalog";
 import { getProduct, isMockMode } from "./client";
 import type {
   CreateOrderRequest,
+  CreateReturnRequest,
+  ErpReturnEvent,
+  ErpReturnRef,
   ErpOrderEvent,
   ErpOrderRef,
   ErpOrderState,
@@ -120,6 +123,16 @@ export async function getPaymentStatus(paymentRef: string): Promise<PaymentStatu
   return data;
 }
 
+// ---------------------------------------------------------------- returns (A3.3)
+
+/** POST /returns: creates an ERP return order (RMA) in state "requested" against the original sale order. */
+export async function createErpReturn(req: CreateReturnRequest): Promise<ErpReturnRef> {
+  if (isMockMode()) return mockReturns.create(req);
+  const { status, data } = await call<ErpReturnRef>("POST", "/returns", req);
+  if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /returns`, status);
+  return data;
+}
+
 // ================================================================ mock ERP
 
 interface MockHold {
@@ -149,6 +162,7 @@ interface MockState {
   orders: Map<string, MockOrder>;
   /** Renewed units sold for good (one serial, one customer). */
   soldUnits: Set<string>;
+  returns?: Map<string, { req: CreateReturnRequest; state: ErpReturnEvent["state"]; financeApproved: boolean }>;
 }
 
 const g = globalThis as unknown as { __deedMockErp?: MockState };
@@ -308,10 +322,46 @@ export function mockAdvanceOrder(erpOrderId: string): ErpOrderEvent | null {
   if (!step) return null;
   o.state = step[o.fulfilment.type];
   const event: ErpOrderEvent = { eventId: id("evt"), state: o.state, note: step.note(o), at: new Date().toISOString() };
+  if (o.state === "preparing") event.invoiceNumber = `INV-${new Date().getFullYear()}-${String(1000 + (randomBytes(2).readUInt16BE(0) % 9000))}`;
   if (o.state === "ready_to_collect") {
     event.collectionCode = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
     event.collectBy = new Date(Date.now() + 7 * 86_400_000).toISOString();
   }
   o.events.push(event);
   return event;
+}
+
+// ---------------------------------------------------------------- mock returns
+
+const AUTO_APPROVE = 10_000;
+
+const mockReturns = {
+  async create(req: CreateReturnRequest): Promise<ErpReturnRef> {
+    state.returns ??= new Map();
+    const returnId = id("rma");
+    state.returns.set(returnId, { req, state: "requested", financeApproved: req.refundAmount <= AUTO_APPROVE });
+    return { returnId, number: `R-${2000 + state.returns.size + (randomBytes(1)[0]! % 90) * 10}` };
+  },
+};
+
+/**
+ * Moves a mock return one step, as staff working the ERP After-sales queue
+ * would: approve (Finance first above KES 10,000), receive, refund or replace.
+ */
+export function mockAdvanceReturn(returnId: string): ErpReturnEvent | null {
+  assertMock();
+  const r = state.returns?.get(returnId);
+  if (!r) return null;
+  const refund = r.req.preferredResolution === "refund";
+  if (r.state === "requested" && !r.financeApproved) {
+    r.financeApproved = true;
+    return { returnId, state: "requested", refundStatus: "approved", note: "Finance approved the refund" };
+  }
+  const next: Partial<Record<ErpReturnEvent["state"], ErpReturnEvent["state"]>> = { requested: "approved", approved: "received", received: refund ? "refunded" : "replaced" };
+  const to = next[r.state];
+  if (!to) return null;
+  r.state = to;
+  if (to === "approved") return { returnId, state: to, refundStatus: refund ? "approved" : undefined, note: "Approved. Bring it to your collection point, or we collect it." };
+  if (to === "received") return { returnId, state: to, creditNote: refund ? `CN-${new Date().getFullYear()}-${String(100 + (randomBytes(1)[0]! % 900))}` : undefined, refundStatus: refund ? "sent" : undefined, note: "Received and checked" };
+  return { returnId, state: to, refundStatus: refund ? "completed" : undefined, note: refund ? "Refunded to your M-Pesa" : "Replacement ready" };
 }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AccountHeader } from "@/components/AccountTabs";
 import { Icon } from "@/components/Icon";
 import { StatusChip } from "@/components/StatusChip";
-import { accountScope } from "@/lib/account";
+import { accountScope, ownedItems } from "@/lib/account";
 import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
 import { formatKes, formatLongDate } from "@/lib/format";
@@ -30,10 +30,10 @@ export default async function AccountPage() {
   const now = orders.find((o) => o.state === "READY_TO_COLLECT") ?? orders.find((o) => IN_PROGRESS.includes(o.state) && o.state !== "AWAITING_PAYMENT") ?? orders.find((o) => o.state === "AWAITING_PAYMENT" && o.holdExpiresAt && o.holdExpiresAt.getTime() > Date.now());
   const locations = await getLocations().catch(() => []);
   const pointOf = (id: string | null) => locations.find((l) => l.id === id)?.name.split(",")[0];
-  const paidOrders = orders.filter((o) => o.paidAt);
-  const devices = paidOrders.flatMap((o) => o.items.filter((i) => i.sellingMode === "DEED_RENEWED" || i.warrantyMonths > 0).map((i) => ({ ...i, paidAt: o.paidAt!, number: o.number })));
-  const covered = devices.filter((d) => d.paidAt.getTime() + d.warrantyMonths * 30.44 * 86_400_000 > Date.now());
-  const nextEnd = covered.map((d) => new Date(d.paidAt.getTime() + d.warrantyMonths * 30.44 * 86_400_000)).sort((a, b) => a.getTime() - b.getTime())[0];
+  const devices = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
+  const covered = devices.filter((d) => d.warranty.status === "active");
+  const pending = devices.filter((d) => d.warranty.status === "pending").length;
+  const nextEnd = covered.map((d) => d.warranty.endsAt!).sort((a, b) => a.getTime() - b.getTime())[0];
 
   return (
     <div className="container">
@@ -70,9 +70,12 @@ export default async function AccountPage() {
             Warranty <Icon name="shield-halved" />
           </p>
           <p className="account-big">{covered.length}</p>
-          <p className="t-small t-body2">{covered.length ? `devices covered · next ends ${formatLongDate(nextEnd!)}` : "devices covered by a Deed warranty"}</p>
-          <Link href="/help#warranty" className="text-link">
-            How claims work ›
+          <p className="t-small t-body2">
+            {covered.length ? `devices covered · next ends ${formatLongDate(nextEnd!)}` : "devices covered"}
+            {pending ? ` · ${pending} starting when collected` : ""}
+          </p>
+          <Link href="/account/warranty" className="text-link">
+            Check coverage ›
           </Link>
         </div>
         <div className="card account-card">
@@ -90,11 +93,11 @@ export default async function AccountPage() {
             Help <Icon name="headset" />
           </p>
           <p className="account-big" style={{ fontSize: 22 }}>
-            Repairs and returns
+            Returns and repairs
           </p>
-          <p className="t-small t-body2">Returns and repair requests move online in the next step of this phase.</p>
-          <Link href="/help#returns" className="text-link">
-            Returns policy ›
+          <p className="t-small t-body2">Return an item in under a minute, or book a repair for a device.</p>
+          <Link href="/account/returns" className="text-link">
+            Returns ›
           </Link>
         </div>
       </div>
@@ -133,18 +136,21 @@ export default async function AccountPage() {
         <section className="card account-list">
           <div className="section-head" style={{ marginBottom: 8 }}>
             <h2 className="t-h3">My devices</h2>
+            <Link href="/account/devices" className="text-link">
+              All devices ›
+            </Link>
           </div>
           {devices.length ? (
             <ul>
               {devices.slice(0, 4).map((d) => (
-                <li key={d.id}>
-                  <span>
-                    <strong>{d.name.split(" · ")[0]}</strong>
+                <li key={d.item.id}>
+                  <Link href={`/account/devices?id=${d.item.id}`}>
+                    <strong>{d.item.name.split(" · ")[0]}</strong>
                     <span className="t-small t-muted">
-                      {d.warrantyMonths ? `Warranty to ${formatLongDate(new Date(d.paidAt.getTime() + d.warrantyMonths * 30.44 * 86_400_000))}` : "No warranty"}
-                      {d.serialMasked ? ` · S/N ${d.serialMasked}` : ""}
+                      {d.warranty.endsAt ? `Warranty to ${formatLongDate(d.warranty.endsAt)}` : d.warranty.status === "pending" ? "Warranty starts when collected" : "No warranty"}
+                      {d.item.serialMasked ? ` · S/N ${d.item.serialMasked}` : ""}
                     </span>
-                  </span>
+                  </Link>
                 </li>
               ))}
             </ul>

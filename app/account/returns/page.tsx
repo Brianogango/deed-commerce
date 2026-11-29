@@ -1,0 +1,79 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { AccountHeader } from "@/components/AccountTabs";
+import { accountScope } from "@/lib/account";
+import { db } from "@/lib/db";
+import { formatKes } from "@/lib/format";
+
+export const metadata: Metadata = { title: "Returns", robots: { index: false } };
+
+const LABEL = { REQUESTED: "Requested", APPROVED: "Approved", RECEIVED: "Received", REFUNDED: "Refunded", REPLACED: "Replaced", PARTLY_REFUNDED: "Partly refunded", DECLINED: "Declined", CLOSED: "Closed" } as const;
+
+export default async function ReturnsPage() {
+  const { session, orderWhere } = await accountScope("/account/returns");
+  const [returns, recent] = await Promise.all([
+    db.returnRequest.findMany({ where: { order: orderWhere }, include: { order: true, lines: { include: { orderItem: true } } }, orderBy: { createdAt: "desc" } }),
+    db.order.findMany({
+      where: { ...orderWhere, state: { in: ["COLLECTED", "DELIVERED", "COMPLETED", "PARTLY_REFUNDED", "RETURN_REQUESTED"] }, updatedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } },
+      include: { items: true },
+      orderBy: { updatedAt: "desc" },
+      take: 5,
+    }),
+  ]);
+  return (
+    <div className="container">
+      <AccountHeader name={session.customer.firstName} since={session.customer.createdAt} current="/account/returns" />
+      <div className="account-lists">
+        <section className="card account-list">
+          <h2 className="t-h3" style={{ marginBottom: 8 }}>
+            Your returns
+          </h2>
+          {returns.length ? (
+            <ul>
+              {returns.map((r) => (
+                <li key={r.id}>
+                  <Link href={`/account/returns/${r.id}`}>
+                    <strong>
+                      {r.number} · {r.lines[0]?.orderItem.name.split(" · ")[0]}
+                      {r.lines.length > 1 ? ` +${r.lines.length - 1}` : ""}
+                    </strong>
+                    <span className="t-small t-muted">
+                      Order {r.order.number}
+                      {r.refundAmount ? ` · ${formatKes(r.refundAmount)}` : ""}
+                    </span>
+                  </Link>
+                  <span className={`status-chip ${r.state === "REFUNDED" || r.state === "REPLACED" ? "tone-success" : r.state === "DECLINED" ? "tone-error" : "tone-info"}`}>{LABEL[r.state]}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="t-body2">No returns yet.</p>
+          )}
+        </section>
+        <section className="card account-list">
+          <h2 className="t-h3" style={{ marginBottom: 8 }}>
+            Start a return
+          </h2>
+          {recent.length ? (
+            <ul>
+              {recent.map((o) => (
+                <li key={o.id}>
+                  <span>
+                    <strong>{o.items[0]?.name.split(" · ")[0]}{o.items.length > 1 ? ` +${o.items.length - 1}` : ""}</strong>
+                    <span className="t-small t-muted">{o.number}</span>
+                  </span>
+                  <Link href={`/account/returns/new?order=${o.number}`} className="btn btn-outline btn-sm">
+                    Return
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="t-body2">Items you&apos;ve collected in the last month appear here. Renewed laptops and sealed new items can be returned within 7 days.</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

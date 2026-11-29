@@ -1,0 +1,181 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+
+import { db } from "./db";
+import { getLocations, isMockMode } from "./erp/client";
+import { mockAdvanceOrder } from "./erp/commerce";
+import { applyOrderEvent } from "./orders";
+import { sendSms } from "./sms";
+
+/**
+ * Deed Xpress agents (A5, §9). The agent never handles Deed's money and never
+ * sees the customer's collection code: the code is checked on the server (by
+ * the ERP in production), and the agent only learns whether it matched.
+ *
+ * ERP endpoints (to confirm, see docs/erp-api-contract.md):
+ *   GET  /agents?phone=           → the agent and their point
+ *   GET  /agents/{id}/parcels     → parcels expected at or held by the point
+ *   POST /parcels/scan            → custody moves to the agent; customer gets the code by SMS
+ *   POST /orders/{id}/handover    → { code } checked by the ERP (listed in §11)
+ *   POST /orders/{id}/collection-code → a new code by SMS, cancelling the old one
+ *
+ * On the sample catalogue these run against the store's own orders.
+ */
+
+export const MAX_CODE_TRIES = 5;
+export const LOCK_MS = 15 * 60_000;
+/** §20: KES 100 per collection + 1.5% of each sale, paid after the return window closes. */
+export const COLLECTION_FEE = 100;
+export const SALE_COMMISSION = 0.015;
+
+export interface Agent {
+  agentId: string;
+  name: string;
+  firstName: string;
+  pointId: string;
+  pointName: string;
+  pointAddress: string;
+  approved: boolean;
+}
+
+export interface Parcel {
+  orderNumber: string;
+  erpOrderId: string;
+  /** First name and initial only (Jane W.). */
+  customer: string;
+  items: string;
+  serial?: string;
+  stage: "expected" | "ready";
+  paid: boolean;
+  collectBy?: Date;
+}
+
+const MOCK_AGENT_PHONE = process.env.MOCK_AGENT_PHONE ?? "+254700000901";
+
+function shortName(name: string): string {
+  const [first, last] = name.split(" ");
+  return last ? `${first} ${last[0]}.` : (first ?? "Customer");
+}
+
+export async function getAgentByPhone(phone: string): Promise<Agent | null> {
+  if (!isMockMode()) {
+    // TODO(erp): GET /agents?phone= once the ERP exposes it.
+    return null;
+  }
+  if (phone !== MOCK_AGENT_PHONE) return null;
+  const point = (await getLocations()).find((l) => l.kind === "xpress");
+  if (!point) return null;
+  return { agentId: "agent-sample-a", name: "Joseph Mwangi", firstName: "Joseph", pointId: point.id, pointName: point.name, pointAddress: point.address, approved: true };
+}
+
+export async function listParcels(agent: Agent): Promise<Parcel[]> {
+  const orders = await db.order.findMany({
+    where: { collectionPointId: agent.pointId, fulfilment: "COLLECT", state: { in: ["PAID", "PREPARING", "READY_TO_COLLECT", "UNCOLLECTED", "PAID_NEEDS_RESOLUTION"] }, erpSaleOrderId: { not: null } },
+    include: { items: true },
+    orderBy: { createdAt: "asc" },
+  });
+  return orders.map((o) => ({
+    orderNumber: o.number,
+    erpOrderId: o.erpSaleOrderId!,
+    customer: shortName(o.contactName),
+    items: o.items.map((i) => i.name.split(" · ")[0]).join(", "),
+    serial: o.items.find((i) => i.serialMasked)?.serialMasked ?? undefined,
+    stage: o.state === "READY_TO_COLLECT" || o.state === "UNCOLLECTED" ? "ready" : "expected",
+    paid: o.paidAt !== null && o.state !== "PAID_NEEDS_RESOLUTION",
+    collectBy: o.collectBy ?? undefined,
+  }));
+}
+
+export async function earningsThisMonth(agent: Agent) {
+  const start = new Date();
+  start.setDate(1);
+  start.setHours(0, 0, 0, 0);
+  const collections = await db.orderEvent.count({ where: { state: "COLLECTED", occurredAt: { gte: start }, order: { collectionPointId: agent.pointId } } });
+  // Agent-attributed sales arrive with the agent catalogue in Phase 3.
+  const salesKes = 0;
+  return { collections, collectionKes: collections * COLLECTION_FEE, salesKes, totalKes: collections * COLLECTION_FEE + Math.round(salesKes * SALE_COMMISSION) };
+}
+
+/** Normalises what a scanner or a person typed: "DEED-ORDER:DC-10482", "dc10482" → "DC-10482". */
+export function parseParcelCode(raw: string): string | null {
+  const m = raw.toUpperCase().match(/DC-?(\d{5,7})/);
+  return m ? `DC-${m[1]}` : null;
+}
+
+export type ScanResult = { ok: true; orderNumber: string; customer: string } | { ok: false; message: string };
+
+export async function scanParcel(agent: Agent, raw: string): Promise<ScanResult> {
+  const number = parseParcelCode(raw);
+  if (!number) return { ok: false, message: "That isn't a Deed parcel label. Try again, or type the order number." };
+  const order = await db.order.findUnique({ where: { number } });
+  if (!order || order.collectionPointId !== agent.pointId || order.fulfilment !== "COLLECT") return { ok: false, message: `${number} isn't addressed to your point. Don't accept it; the rider takes it back.` };
+  if (order.state === "READY_TO_COLLECT") return { ok: true, orderNumber: number, customer: shortName(order.contactName) };
+  if (!["PAID", "PREPARING"].includes(order.state)) return { ok: false, message: `${number} can't be received right now. Call Deed support.` };
+  // Mock ERP: custody moves to the agent, the ERP issues the code and texts the customer.
+  for (let i = 0; i < 3; i++) {
+    const fresh = await db.order.findUnique({ where: { number } });
+    if (fresh?.state === "READY_TO_COLLECT") break;
+    const e = mockAdvanceOrder(order.erpSaleOrderId!);
+    if (!e) break;
+    if (e.state === "ready_to_collect") e.note = `At ${agent.pointName.split(",")[0]}. We've sent your code by SMS.`;
+    await applyOrderEvent(order.erpSaleOrderId!, e);
+  }
+  const ready = await db.order.findUnique({ where: { number } });
+  if (ready?.collectionCode) {
+    await sendSms(ready.contactPhone, `Your Deed order ${number} is ready at ${agent.pointName}. Your collection code is ${ready.collectionCode}. Give it only when the item is in your hands.`);
+  }
+  return { ok: true, orderNumber: number, customer: shortName(order.contactName) };
+}
+
+export type HandoverResult =
+  | { ok: true; orderNumber: string }
+  | { ok: false; reason: "wrong"; triesLeft: number }
+  | { ok: false; reason: "locked"; until: Date }
+  | { ok: false; reason: "not_ready" | "not_paid" | "not_here"; message: string };
+
+async function recentFailures(orderId: string) {
+  const lastSuccessOrReset = await db.handoverAttempt.findFirst({ where: { orderId, success: true }, orderBy: { createdAt: "desc" } });
+  return db.handoverAttempt.findMany({
+    where: { orderId, success: false, createdAt: { gte: new Date(Math.max(Date.now() - LOCK_MS, lastSuccessOrReset?.createdAt.getTime() ?? 0)) } },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+export async function lockState(orderId: string): Promise<{ locked: boolean; until?: Date; triesLeft: number }> {
+  const fails = await recentFailures(orderId);
+  if (fails.length >= MAX_CODE_TRIES) return { locked: true, until: new Date(fails[MAX_CODE_TRIES - 1]!.createdAt.getTime() + LOCK_MS), triesLeft: 0 };
+  return { locked: false, triesLeft: MAX_CODE_TRIES - fails.length };
+}
+
+/** §9: 5 tries, then a 15-minute lock; every attempt is logged. Paid orders only. */
+export async function handOver(agent: Agent, agentPhone: string, number: string, code: string): Promise<HandoverResult> {
+  const order = await db.order.findUnique({ where: { number } });
+  if (!order || order.collectionPointId !== agent.pointId) return { ok: false, reason: "not_here", message: "This order isn't at your point." };
+  if (!order.paidAt || order.state === "PAID_NEEDS_RESOLUTION") return { ok: false, reason: "not_paid", message: "This order isn't paid. It cannot be released." };
+  if (order.state !== "READY_TO_COLLECT" && order.state !== "UNCOLLECTED") return { ok: false, reason: "not_ready", message: "Scan the parcel in before handing it over." };
+  const lock = await lockState(order.id);
+  if (lock.locked) return { ok: false, reason: "locked", until: lock.until! };
+
+  const match = /^\d{4}$/.test(code) && order.collectionCode !== null && code === order.collectionCode;
+  await db.handoverAttempt.create({ data: { orderId: order.id, agentPhone, success: match } });
+  if (!match) {
+    const after = await lockState(order.id);
+    return after.locked ? { ok: false, reason: "locked", until: after.until! } : { ok: false, reason: "wrong", triesLeft: after.triesLeft };
+  }
+  const e = { eventId: `evt_handover_${randomBytes(6).toString("hex")}`, state: "collected" as const, note: `Collected at ${agent.pointName.split(",")[0]}`, at: new Date().toISOString() };
+  if (isMockMode()) mockAdvanceOrder(order.erpSaleOrderId!);
+  await applyOrderEvent(order.erpSaleOrderId!, e);
+  await db.order.update({ where: { id: order.id }, data: { collectionCode: null } });
+  return { ok: true, orderNumber: number };
+}
+
+/** "Send a new code" (§9): the old code stops working; the lock timer is not reset. */
+export async function reissueCollectionCode(orderId: string): Promise<boolean> {
+  const order = await db.order.findUnique({ where: { id: orderId } });
+  if (!order || order.state !== "READY_TO_COLLECT") return false;
+  const code = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
+  await db.order.update({ where: { id: order.id }, data: { collectionCode: code } });
+  await sendSms(order.contactPhone, `Your new Deed collection code for ${order.number} is ${code}. The old code no longer works.`);
+  return true;
+}

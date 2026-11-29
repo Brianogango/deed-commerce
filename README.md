@@ -40,11 +40,17 @@ Customers sign in with their phone, pay by M-Pesa and collect or get delivery (�
 | Payment: ERP hold re-prices, ERP order with idempotency key, STK prompt, 10-minute hold timer, one resend (+5 min), declined / expired / booked outcomes | `lib/orders.ts`, `lib/erp/commerce.ts`, `components/checkout/PaymentStatus.tsx` | §4, §5, §6, A2.6 |
 | Order tracking and collection pass with code and QR | `app/orders/[number]` | A2.7 |
 | Account overview and orders | `app/account` | A3.1, A3.2 |
-| Payment and order webhooks, applied once | `app/api/webhooks/erp` | §11, §12 |
+| Payment, order, refund and return webhooks, applied once | `app/api/webhooks/erp` | §11, §12 |
+| Per-line returns with the §8 rules, refund approval threshold, return status | `app/account/returns`, `lib/return-rules.ts`, `lib/returns.ts` | A3.3, §6, §8 |
+| Devices, warranty centre (cover starts on collection), billing with invoices and credit notes | `app/account/devices`, `app/account/warranty`, `app/account/billing` | A3.4–A3.6 |
+| Deed Xpress points with open-now filters, map and agent recruitment | `app/xpress` | A1.17 |
+| Agent app: home, scan parcels in (camera or typed), hand-over with the customer's code, 5 tries then a 15-minute lock, every attempt logged; customer can request a new code | `app/xpress/app`, `lib/agents.ts` | A5.2, A5.4, A5.5, §9 |
 
-Still to come in Phase 2: per-line returns and refunds shown (A3.3), devices, warranty centre and billing pages (A3.4–A3.6), Deed Xpress points page and the agent app's incoming parcels and hand-over (A1.17, A5.4, A5.5), and the real SMS provider.
+Phase 2 is feature-complete on the sample catalogue. Before it can go live it needs the ERP endpoints in `docs/erp-api-contract.md`, an SMS provider (`lib/sms.ts`), the M-Pesa B2C shortcode for refunds (§19), and delivery zones confirmed.
 
-On the sample catalogue the payment screen has test-only buttons that play the customer's phone (enter PIN, cancel, let it time out), and the order page has one that moves the order to its next step, as the ERP's events would. They never appear in production.
+On the sample catalogue the agent number is 0700 000 901.
+
+On the sample catalogue the payment, order and return screens have test-only buttons that play the customer's phone (enter PIN, cancel, let it time out), and the order page has one that moves the order to its next step, as the ERP's events would. They never appear in production.
 
 ## Running it
 

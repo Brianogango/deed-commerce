@@ -39,3 +39,13 @@ export const NAV_LINKS = [
 
 /** Which phase of §18 is live. Phase 2 adds sign-in, cart, checkout and accounts. */
 export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 2);
+
+/**
+ * Deed's ERP customer portal (repairs, warranty certificates; items marked ↗ in A3).
+ * The portal should accept a signed link so the customer isn't asked to identify
+ * again (A3.9); until that exists, these actions go to WhatsApp.
+ */
+export function portalLink(path: string): string | null {
+  const base = process.env.ERP_PORTAL_URL?.replace(/\/+$/, "");
+  return base ? `${base}${path}` : null;
+}

@@ -4,8 +4,9 @@ import { Prisma } from "@prisma/client";
 
 import { db } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/erp/client";
-import type { ErpOrderEvent } from "@/lib/erp/commerce-types";
+import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
+import { applyReturnEvent } from "@/lib/returns";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
 
 /**
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
             at: typeof d.at === "string" ? d.at : new Date().toISOString(),
             collectionCode: typeof d.collection_code === "string" ? d.collection_code : undefined,
             collectBy: typeof d.collect_by === "string" ? d.collect_by : undefined,
+            invoiceNumber: typeof d.invoice_number === "string" ? d.invoice_number : undefined,
           });
         }
         const ref = typeof d.payment_ref === "string" ? d.payment_ref : "";
@@ -79,8 +81,25 @@ export async function POST(request: Request) {
         return true;
       });
     case "refund.completed":
+    case "return.status_changed":
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        const returnId = typeof d.return_id === "string" ? d.return_id : "";
+        if (!returnId) return false;
+        const creditNote = typeof d.credit_note === "string" ? d.credit_note : undefined;
+        if (event.type === "refund.completed") return applyReturnEvent({ returnId, state: "refunded", refundStatus: "completed", creditNote });
+        const state = typeof d.state === "string" ? d.state : "";
+        if (!["requested", "approved", "received", "refunded", "replaced", "declined"].includes(state)) return false;
+        const rs = typeof d.refund_status === "string" ? d.refund_status : undefined;
+        return applyReturnEvent({
+          returnId,
+          state: state as ErpReturnEvent["state"],
+          creditNote,
+          refundStatus: rs && ["awaiting_approval", "approved", "sent", "completed"].includes(rs) ? (rs as ErpReturnEvent["refundStatus"]) : undefined,
+        });
+      });
     case "plan.updated":
-      console.info(`[webhook] ${id} ${event.type} acknowledged (handled in a later step)`);
+      console.info(`[webhook] ${id} ${event.type} acknowledged (Lipa Pole Pole arrives in Phase 3)`);
       return Response.json({ ok: true, applied: false }, { status: 202 });
     default:
       console.warn(`[webhook] ${id} unknown event type ${event.type}`);

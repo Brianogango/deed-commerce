@@ -164,6 +164,12 @@ export async function SiteFooter() {
                 <Link href="/services">IT services</Link>
               </li>
               <li>
+                <Link href="/xpress">Deed Xpress points</Link>
+              </li>
+              <li>
+                <Link href="/xpress#agent">Become an agent</Link>
+              </li>
+              <li>
                 <Link href="/business">For business</Link>
               </li>
               <li>

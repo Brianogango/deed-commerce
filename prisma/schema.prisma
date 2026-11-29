@@ -244,6 +244,8 @@ model Order {
   collectBy         DateTime?
   /// When the ERP booked the payment.
   paidAt            DateTime?
+  /// eTIMS tax invoice number once KRA has accepted it (A3.6); "Issuing…" until then.
+  invoiceNumber     String?
   /// personal or business (eTIMS invoice with KRA PIN).
   receiptType       String     @default("personal")
   createdAt         DateTime   @default(now())
@@ -363,22 +365,30 @@ enum RefundStatus {
 }
 
 model ReturnRequest {
-  id                  String       @id @default(cuid())
-  orderId             String
-  order               Order        @relation(fields: [orderId], references: [id])
-  customerId          String
-  customer            Customer     @relation(fields: [customerId], references: [id])
-  state               ReturnState  @default(REQUESTED)
+  id                   String       @id @default(cuid())
+  orderId              String
+  order                Order        @relation(fields: [orderId], references: [id])
+  customerId           String
+  customer             Customer     @relation(fields: [customerId], references: [id])
+  /// Customer-facing number from the ERP return order (RMA), e.g. R-2291.
+  number               String?      @unique
+  state                ReturnState  @default(REQUESTED)
+  /// What's wrong, as the customer chose it: damaged, defective or unwanted.
+  reason               String       @default("unwanted")
+  /// §6: refunds up to KES 10,000 are approved with the return; larger ones need Finance.
+  needsFinanceApproval Boolean      @default(false)
+  /// Credit note number once the ERP posts it against the invoice.
+  creditNote           String?
   /// Refund, replacement, repair or credit note, as the customer prefers.
-  preferredResolution String
+  preferredResolution  String
   /// Refunds go to the original M-Pesa number (§6).
-  refundPhone         String?
-  refundStatus        RefundStatus @default(NOT_DUE)
-  refundAmount        Int?
-  erpReturnId         String?      @unique
-  syncStatus          SyncStatus   @default(PENDING)
-  createdAt           DateTime     @default(now())
-  updatedAt           DateTime     @updatedAt
+  refundPhone          String?
+  refundStatus         RefundStatus @default(NOT_DUE)
+  refundAmount         Int?
+  erpReturnId          String?      @unique
+  syncStatus           SyncStatus   @default(PENDING)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 
   lines ReturnLine[]
 
@@ -486,4 +496,15 @@ model Redirect {
   toPath    String
   permanent Boolean  @default(true)
   createdAt DateTime @default(now())
+}
+
+/// Every collection-code attempt at hand-over (§9: 5 tries, then a 15-minute lock; every attempt is logged).
+model HandoverAttempt {
+  id         String   @id @default(cuid())
+  orderId    String
+  agentPhone String
+  success    Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([orderId, createdAt])
 }

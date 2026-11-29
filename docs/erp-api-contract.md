@@ -94,6 +94,27 @@ Body: `{ erpOrderId, orderNumber, phone, amount, resend? }` → `{ paymentRef, h
 
 → `{ paymentRef, status: pending·booked·failed·cancelled·expired, mpesaReceipt?, failureReason?, holdExpiresAt? }`. `booked` only after the ERP has verified with Daraja and booked the payment. The store polls this while the customer waits and also accepts the webhooks below.
 
+### POST /returns (A3.3)
+
+Body: `{ erpOrderId, storeOrderNumber, lines: [{ productId, unitId?, quantity, condition: good·damaged·defective }], reason: damaged·defective·unwanted, preferredResolution: refund·replace, refundPhone, refundAmount, note? }` → `{ returnId, number }`. Creates the ERP return order in state "requested" against the sale order. Refunds up to KES 10,000 are approved with the return; above that, Finance approves (§6).
+
+## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
+
+| Call | Purpose |
+| --- | --- |
+| `GET /agents?phone=` | → `{ agentId, name, pointId, approved }` for a signed-in agent number, or 404. Until this exists the agent app only works on the sample catalogue (agent number 0700 000 901). |
+| `GET /agents/{id}/parcels` | Parcels expected at or held by the point: `{ orderId, orderNumber, customerShortName, items, serialMasked?, stage: expected·ready, paid, collectBy? }`. Never the collection code. |
+| `POST /parcels/scan` | `{ agentId, orderNumber }`: custody moves to the agent; the ERP issues the collection code and texts the customer. |
+| `POST /orders/{id}/handover` | `{ agentId, code }` → `{ ok }` or `{ wrong, triesLeft }` or `{ locked, until }`. The ERP checks the code, enforces 5 tries then a 15-minute lock, and logs every attempt (§9). Listed in §11. |
+| `POST /orders/{id}/collection-code` | Sends the customer a new code by SMS and cancels the old one. |
+
+The store also logs each hand-over attempt in `HandoverAttempt` and refuses unpaid orders and orders for another point.
+
+## Account data still to agree
+
+- **In-store purchases and serials:** `GET /customers/{contactId}/orders` and `/devices` so A3.2 and A3.4 can show store and online purchases together. Today they show online orders.
+- **ERP portal links (↗ items in A3):** set `ERP_PORTAL_URL`; repair and warranty links use `/repair/new?serial=` and `/warranty/{unitId}` and should accept a signed link (A3.9). Without it those actions open WhatsApp.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.
@@ -106,5 +127,7 @@ Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a
 | `menu.changed` | `{}` |
 | `payment.booked` | `{ payment_ref, order_id, mpesa_receipt }` |
 | `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
-| `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
-| `refund.completed`, `plan.updated` | Acknowledged with 202; handled in a later step. |
+| `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
+| `refund.completed` | `{ return_id, credit_note? }`: the return is refunded; order lines record the refunded quantity (partly refunded or refunded). |
+| `return.status_changed` | **Proposed** (no return event is in §11): `{ return_id, state: requested·approved·received·refunded·replaced·declined, refund_status?: awaiting_approval·approved·sent·completed, credit_note? }`. |
+| `plan.updated` | Acknowledged with 202; Lipa Pole Pole arrives in Phase 3. |

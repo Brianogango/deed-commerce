@@ -382,4 +382,8 @@ export const mockLocations: unknown[] = [
     lat: -1.2841, lng: 36.8233, hours: [{ days: "Mon–Fri", hours: "08:30–18:30" }, { days: "Sat", hours: "09:00–16:00" }, { days: "Sun", hours: "Closed" }] },
   { id: "loc-xpress-a", name: "Sample Xpress point A, Westlands", kind: "xpress", address: "Sample road, Westlands", town: "Nairobi",
     lat: -1.2676, lng: 36.8108, hours: [{ days: "Mon–Sat", hours: "08:00–20:00" }, { days: "Sun", hours: "10:00–16:00" }] },
+  { id: "loc-xpress-b", name: "Sample Xpress point B, Kasarani", kind: "xpress", address: "Sample avenue, opposite the stage, Kasarani", town: "Nairobi",
+    lat: -1.2219, lng: 36.8997, hours: [{ days: "Mon–Sat", hours: "07:30–21:00" }, { days: "Sun", hours: "Closed" }] },
+  { id: "loc-xpress-c", name: "Sample Xpress point C, Ruaka", kind: "xpress", address: "Sample lane, Ruaka", town: "Kiambu",
+    lat: -1.2066, lng: 36.7783, hours: [{ days: "Mon–Fri", hours: "09:00–19:00" }, { days: "Sat", hours: "09:00–17:00" }, { days: "Sun", hours: "Closed" }] },
 ];
