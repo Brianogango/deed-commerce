@@ -1,0 +1,134 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, set: () => {}, delete: () => {} }), headers: async () => new Headers() }));
+
+import { decryptSecret, encryptSecret, hashPassword, passwordProblem, totpCode, verifyPassword, verifyTotp } from "@/lib/business/crypto";
+import { createRequest, decide } from "@/lib/business/requests";
+import { can, needsSecondFactor } from "@/lib/business/roles";
+import { buildRoute, DEFAULT_RULES, pickRule, resolve } from "@/lib/business/routing";
+import type { BizSession } from "@/lib/business/session";
+import { db } from "@/lib/db";
+
+describe("business sign-in security (§9)", () => {
+  it("TOTP matches the RFC 6238 test vector and allows one step of drift", () => {
+    const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // "12345678901234567890"
+    expect(totpCode(secret, 59_000)).toBe("287082");
+    expect(totpCode(secret, 1_111_111_109_000)).toBe("081804");
+    expect(verifyTotp(secret, "287082", 59_000 + 30_000)).toBe(true);
+    expect(verifyTotp(secret, "287082", 59_000 + 90_000)).toBe(false);
+    expect(verifyTotp(secret, "12345", 59_000)).toBe(false);
+  });
+  it("hashes passwords with scrypt and rejects weak ones", () => {
+    const h = hashPassword("correct horse battery");
+    expect(h).not.toContain("correct");
+    expect(verifyPassword("correct horse battery", h)).toBe(true);
+    expect(verifyPassword("wrong horse battery", h)).toBe(false);
+    expect(passwordProblem("short")).not.toBeNull();
+    expect(passwordProblem("password123456")).not.toBeNull();
+    expect(passwordProblem("blue tractor in nyeri")).toBeNull();
+  });
+  it("encrypts authenticator secrets at rest", () => {
+    const blob = encryptSecret("JBSWY3DPEHPK3PXP");
+    expect(blob).not.toContain("JBSWY3DPEHPK3PXP");
+    expect(decryptSecret(blob)).toBe("JBSWY3DPEHPK3PXP");
+    expect(() => decryptSecret(blob.slice(0, -4) + "AAAA")).toThrow();
+  });
+  it("approvers, finance and admins need a second factor; requesters don't", () => {
+    expect(needsSecondFactor(["requester"])).toBe(false);
+    expect(needsSecondFactor(["requester", "approver"])).toBe(true);
+    expect(needsSecondFactor(["finance"])).toBe(true);
+    expect(can(["requester"], "approve")).toBe(false);
+  });
+});
+
+describe("approval routing (A4.8)", () => {
+  const rules = DEFAULT_RULES.map((r) => ({ ...r, active: true }));
+  const people = [
+    { id: "dh", name: "Dept Head", title: "Department head", roles: ["approver"], active: true, delegateId: null },
+    { id: "fh", name: "Fin Head", title: "Finance head", roles: ["approver", "finance"], active: true, delegateId: null },
+    { id: "md-old", name: "Old MD", title: "Managing Director", roles: ["approver"], active: false, delegateId: "md-new" },
+    { id: "md-new", name: "New MD", title: "Deputy", roles: ["approver"], active: true, delegateId: null },
+  ];
+  it("picks the rule by amount, and off-catalogue first", () => {
+    expect(pickRule(rules, 54_600, false)!.steps).toEqual(["Department head"]);
+    expect(pickRule(rules, 100_000, false)!.steps).toEqual(["Department head", "Finance head"]);
+    expect(pickRule(rules, 568_800, false)!.steps).toEqual(["Finance head", "Managing Director"]);
+    expect(pickRule(rules, 5_000, true)!.steps).toEqual(["Procurement"]);
+  });
+  it("follows the delegate of a deactivated approver, and never routes to the requester", () => {
+    expect(resolve("Managing Director", people, "x")!.id).toBe("md-new");
+    expect(resolve("Department head", people, "dh")).toBeNull();
+  });
+  it("adds Finance when the request is over the remaining budget", () => {
+    expect(buildRoute(rules, people, { total: 50_000, offCatalogue: false, overBudget: true, requesterId: "r" }).map((s) => s.position)).toEqual(["Department head", "Finance head"]);
+  });
+});
+
+describe("approving needs a verified second factor (§18.4 done-when)", () => {
+  let orgId = "";
+  const ids: Record<string, string> = {};
+  beforeAll(async () => {
+    delete process.env.ERP_BASE_URL;
+    const stamp = Date.now();
+    const org = await db.organisation.create({
+      data: { name: "Test Org", kraPin: "P051234567X", status: "active", erpCompanyId: `co_test_${stamp}`, rules: { create: DEFAULT_RULES.map((r) => ({ ...r })) } },
+    });
+    orgId = org.id;
+    for (const [key, title, roles] of [
+      ["req", null, ["requester"]],
+      ["dh", "Department head", ["approver", "requester"]],
+    ] as const) {
+      const u = await db.businessUser.create({ data: { organisationId: org.id, email: `${key}.${stamp}@test.example`, name: key, title, roles: [...roles], passwordHash: hashPassword("blue tractor in nyeri"), totpEnabledAt: key === "dh" ? new Date() : null } });
+      ids[key] = u.id;
+    }
+  });
+  afterAll(async () => {
+    await db.purchaseRequest.deleteMany({ where: { organisationId: orgId } });
+    await db.businessAddress.deleteMany({ where: { organisationId: orgId } });
+    await db.businessUser.deleteMany({ where: { organisationId: orgId } });
+    await db.approvalRule.deleteMany({ where: { organisationId: orgId } });
+    await db.organisation.delete({ where: { id: orgId } });
+    await db.$disconnect();
+  });
+
+  async function sessionFor(key: string, mfa: boolean): Promise<BizSession> {
+    const user = await db.businessUser.findUniqueOrThrow({ where: { id: ids[key] }, include: { organisation: true } });
+    return { id: `s-${key}`, userId: user.id, tokenHash: "x", mfaVerifiedAt: mfa ? new Date() : null, expiresAt: new Date(Date.now() + 3_600_000), revokedAt: null, createdAt: new Date(), user } as BizSession;
+  }
+
+  it("a requester's request routes to the department head; the head can't approve without MFA, can with it", async () => {
+    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "p-dell-p2422h", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "New desks" });
+    expect(r.ok).toBe(true);
+    const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId } });
+    expect(req.total).toBe(2 * 25_900);
+    // Numbering is per organisation, so every organisation starts at PR-0401.
+    expect(req.number).toBe("PR-0401");
+
+    const noMfa = await decide(await sessionFor("dh", false), req.id, "approve");
+    expect(noMfa).toMatchObject({ ok: false });
+    expect((await db.purchaseRequest.findUniqueOrThrow({ where: { id: req.id } })).state).toBe("pending");
+
+    const withMfa = await decide(await sessionFor("dh", true), req.id, "approve");
+    expect(withMfa.ok).toBe(true);
+    const done = await db.purchaseRequest.findUniqueOrThrow({ where: { id: req.id } });
+    expect(done.state).toBe("ordered");
+    expect(done.orderNumber).toMatch(/^DC-B-/);
+  });
+
+  it("requesters can't approve, and nobody approves their own request", async () => {
+    const own = await createRequest(await sessionFor("dh", true), { lines: [{ productId: "acc-usbc-dock", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Spare" });
+    // The only Department head is the requester, so no approver can be resolved.
+    expect(own.ok).toBe(false);
+    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "acc-usbc-dock", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Dock" });
+    expect(r.ok).toBe(true);
+    const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId, state: "pending" } });
+    expect(await decide(await sessionFor("req", true), req.id, "approve")).toMatchObject({ ok: false });
+  });
+
+  it("two requests submitted at once get different numbers", async () => {
+    const input = { lines: [{ productId: "acc-sleeve-14", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Sleeve" };
+    const [a, b] = await Promise.all([createRequest(await sessionFor("req", false), input), createRequest(await sessionFor("req", false), input)]);
+    expect(a.ok && b.ok).toBe(true);
+    expect(a.ok && b.ok && a.number !== b.number).toBe(true);
+  });
+});

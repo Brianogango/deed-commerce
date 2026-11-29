@@ -130,6 +130,27 @@ Body: `{ erpOrderId, storeOrderNumber, lines: [{ productId, unitId?, quantity, c
 
 Trade-in and return photos are stored by the store and sent to the ERP as signed links (`/api/uploads/{id}?exp=&sig=`, HMAC with `ERP_WEBHOOK_SECRET`, valid 30 days). `POST /returns` now also carries `photoUrls`.
 
+## Phase 3: business portal (A4)
+
+The store keeps business users, sessions, approval rules and purchase requests. Everything about money and goods comes from the ERP. Amounts are KES incl. VAT.
+
+| Call | Used for | Returns |
+| --- | --- | --- |
+| `POST /companies` `{ name, kraPin, registrationNumber?, contactEmail, contactPhone }` | Organisation sign-up (A1.14) | `{ companyId }`, status `pending_review` until Deed approves |
+| `GET /companies/{id}` | Dashboard, credit check | `{ companyId, status, creditTermsDays, creditLimit, creditUsed, overdue, paidOrders }` |
+| `GET /companies/{id}/catalogue` | Request builder at contract prices | `[{ productId, name, category, listPrice, contractPrice, validTo }]` |
+| `GET /companies/{id}/budgets` | Budget bars; over-budget requests add Finance | `[{ costCentre, department, budget, spent }]` |
+| `GET /companies/{id}/quotations` | Quotations list (A4.4) | `[{ number, forText, validTo, total \| null, status: ready\|revised\|accepted\|expired\|rfq, portalPath }]` |
+| `POST /companies/{id}/rfqs` `{ text }` | Off-catalogue request for quotation | a quotation with status `rfq` |
+| `GET /companies/{id}/orders` | Orders and LPOs (A4.5) | `[{ orderNumber, lpo, items, total, delivery, status, evidence?: { note, signedBy, at, serials[] }, invoice? }]` |
+| `POST /orders` `{ paymentMethod: "company_credit", companyId, requestNumber, costCentre, lines[], total, deliverTo, lpo? }` | Final approval of a purchase request | `{ erpOrderId, orderNumber }`; the ERP re-confirms credit and may hold the order as `awaiting_credit_approval` |
+| `POST /orders/{orderNumber}/lpo` `{ lpo }` | Attach an LPO number | 204 |
+| `GET /companies/{id}/invoices` | Statements (A4.6) | `[{ number, date, due, total, status: open\|paid\|overdue }]` |
+| `GET /companies/{id}/devices` | Devices (A4.7) | `[{ serialMasked, serialRef, model, user, warranty: { status: active\|expired\|manufacturer, daysLeft? }, status }]`; `serialRef` is an opaque id, full serials stay in the ERP |
+| `POST /companies/{id}/repairs` `{ serials: serialRef[], note }` | Bulk repair: one request, one collection | `{ repairRef }` |
+
+To agree: how Deed staff approve a company (today a webhook or a re-read of `GET /companies/{id}` would do), and the bank and M-Pesa paybill details shown on statements.
+
 ## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
 
 | Call | Purpose |

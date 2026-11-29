@@ -1,0 +1,135 @@
+import "server-only";
+
+import type { Prisma } from "@prisma/client";
+
+import { db } from "../db";
+import { createCreditOrder, getBudgets, getCatalogue, getCompany } from "../erp/business";
+import { can } from "./roles";
+import { buildRoute, currentStep, type RouteStep } from "./routing";
+import { type BizSession, secondFactorDone } from "./session";
+
+/**
+ * Purchase requests (A4.2) and approvals (A4.3). Contract prices come from the
+ * ERP catalogue; credit is checked when the request is created and shown to
+ * the approver, and the ERP re-confirms it when it receives the order.
+ */
+
+export interface RequestLine {
+  productId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+}
+
+export interface NewRequestInput {
+  lines: { productId: string; quantity: number }[];
+  costCentre: string;
+  neededBy?: string;
+  deliverTo: string;
+  reason: string;
+}
+
+export async function routePreview(s: BizSession, total: number, costCentre: string) {
+  const org = s.user.organisation;
+  const [rules, people, budgets, company] = await Promise.all([
+    db.approvalRule.findMany({ where: { organisationId: org.id } }),
+    db.businessUser.findMany({ where: { organisationId: org.id } }),
+    getBudgets(org.erpCompanyId!),
+    getCompany(org.erpCompanyId!),
+  ]);
+  const budget = budgets.find((b) => b.costCentre === costCentre);
+  const overBudget = Boolean(budget && budget.spent + total > budget.budget);
+  const available = company.creditLimit - company.creditUsed;
+  const route = buildRoute(rules, people, { total, offCatalogue: false, overBudget, requesterId: s.user.id });
+  return { route, creditWithin: total <= available, available, shortfall: Math.max(0, total - available), overBudget };
+}
+
+export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string } | { ok: false; error: string }> {
+  const org = s.user.organisation;
+  if (!can(s.user.roles, "request")) return { ok: false, error: "Your role can't raise requests." };
+  if (org.status !== "active" || !org.erpCompanyId) return { ok: false, error: "Deed is still reviewing your organisation. You can raise requests once it's approved." };
+  const catalogue = await getCatalogue(org.erpCompanyId);
+  const lines: RequestLine[] = [];
+  for (const l of input.lines) {
+    const item = catalogue.find((c) => c.productId === l.productId);
+    const quantity = Math.floor(l.quantity);
+    if (!item || quantity < 1) continue;
+    lines.push({ productId: item.productId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.contractPrice });
+  }
+  if (!lines.length) return { ok: false, error: "Add at least one item from your catalogue." };
+  if (!input.costCentre) return { ok: false, error: "Choose a cost centre." };
+  if (input.deliverTo.length < 3) return { ok: false, error: "Tell us where to deliver." };
+  if (input.reason.length < 3) return { ok: false, error: "Add a short reason for the approver." };
+  const total = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  const preview = await routePreview(s, total, input.costCentre);
+  if (preview.route.some((r) => !r.approverId)) return { ok: false, error: `No active approver is set up for ${preview.route.find((r) => !r.approverId)!.position}. Ask your administrator to add one.` };
+
+  // Numbers run per organisation (PR-0401, PR-0402, …). Two people submitting at
+  // the same moment can pick the same number; the unique index catches it and we retry.
+  let number = "";
+  for (let attempt = 0; ; attempt++) {
+    const count = await db.purchaseRequest.count({ where: { organisationId: org.id } });
+    number = `PR-${String(400 + count + 1 + attempt).padStart(4, "0")}`;
+    try {
+      await db.purchaseRequest.create({
+        data: {
+          organisationId: org.id,
+          number,
+          requesterId: s.user.id,
+          reason: input.reason.slice(0, 300),
+          costCentre: input.costCentre,
+          neededBy: input.neededBy ? new Date(input.neededBy) : null,
+          deliverTo: input.deliverTo.slice(0, 200),
+          lines: lines as unknown as Prisma.InputJsonValue,
+          total,
+          route: preview.route as unknown as Prisma.InputJsonValue,
+          creditWithin: preview.creditWithin,
+          creditShortfall: preview.shortfall,
+        },
+      });
+      break;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002" || attempt >= 4) throw e;
+    }
+  }
+  // Remember a new delivery address so the next request offers it.
+  const deliverTo = input.deliverTo.slice(0, 200);
+  if (!(await db.businessAddress.findFirst({ where: { organisationId: org.id, address: deliverTo } }))) {
+    await db.businessAddress.create({ data: { organisationId: org.id, label: deliverTo.split(",")[0]!.slice(0, 40), address: deliverTo } });
+  }
+  return { ok: true, number };
+}
+
+export type DecisionResult = { ok: true; ordered?: string } | { ok: false; error: string };
+
+/**
+ * Approve, decline or ask. Only the approver at the current step may decide,
+ * never the requester, and only in a session that passed the second factor (§9).
+ */
+export async function decide(s: BizSession, requestId: string, decision: "approve" | "decline" | "ask", note?: string): Promise<DecisionResult> {
+  if (!can(s.user.roles, "approve")) return { ok: false, error: "Your role can't approve purchases." };
+  if (!secondFactorDone(s)) return { ok: false, error: "Approvals need your authenticator code. Sign in again to continue." };
+  const req = await db.purchaseRequest.findFirst({ where: { id: requestId, organisationId: s.user.organisationId } });
+  if (!req || req.state !== "pending") return { ok: false, error: "This request isn't waiting for approval." };
+  if (req.requesterId === s.user.id) return { ok: false, error: "You can't approve your own request." };
+  const route = req.route as unknown as RouteStep[];
+  const i = currentStep(route);
+  const step = route[i];
+  if (!step || step.approverId !== s.user.id) return { ok: false, error: `This step is for ${step?.approverName ?? "another approver"} (${step?.position}).` };
+
+  const at = new Date().toISOString();
+  route[i] = { ...step, status: decision === "approve" ? "approved" : decision === "decline" ? "declined" : "asked", by: s.user.name, at, note: note?.slice(0, 300) };
+  let state = req.state;
+  let orderNumber: string | undefined;
+  let erpOrderId: string | undefined;
+  if (decision === "decline") state = "declined";
+  if (decision === "approve" && currentStep(route) === -1) {
+    const lines = req.lines as unknown as RequestLine[];
+    const o = await createCreditOrder(s.user.organisation.erpCompanyId!, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+    state = "ordered";
+    orderNumber = o.orderNumber;
+    erpOrderId = o.erpOrderId;
+  }
+  await db.purchaseRequest.update({ where: { id: req.id }, data: { route: route as unknown as Prisma.InputJsonValue, state, ...(orderNumber ? { orderNumber, erpOrderId } : {}) } });
+  return { ok: true, ordered: orderNumber };
+}

@@ -550,3 +550,137 @@ model Upload {
 
   @@index([customerId, createdAt])
 }
+
+// ------------------------------------------------------------------ business portal (A4, §9)
+
+/// An organisation buying through the business portal. The client company, its
+/// credit limit, contract catalogue, quotations, orders and invoices live in the ERP.
+model Organisation {
+  id                 String   @id @default(cuid())
+  name               String
+  kraPin             String
+  registrationNumber String?
+  /// pending_review until Deed approves it in the ERP; then active.
+  status             String   @default("pending_review")
+  /// ERP client company id, set when Deed links or creates it.
+  erpCompanyId       String?  @unique
+  createdAt          DateTime @default(now())
+
+  users     BusinessUser[]
+  rules     ApprovalRule[]
+  requests  PurchaseRequest[]
+  invites   BusinessInvite[]
+  addresses BusinessAddress[]
+}
+
+/// Business users sign in with a work email and password; anyone who approves
+/// purchases or spends company credit must use an authenticator app (§9).
+model BusinessUser {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  email          String       @unique
+  name           String
+  phone          String?
+  /// requester, approver, finance, admin (any combination).
+  roles          String[]
+  /// Position used by approval rules, e.g. "Department head", "Finance head", "Managing Director".
+  title          String?
+  department     String?
+  passwordHash   String
+  /// Authenticator secret, encrypted at rest (AES-256-GCM).
+  totpSecretEnc  String?
+  totpEnabledAt  DateTime?
+  active         Boolean      @default(true)
+  /// Who takes over pending approvals if this user is deactivated (A4.8).
+  delegateId     String?
+  failedLogins   Int          @default(0)
+  lockedUntil    DateTime?
+  lastLoginAt    DateTime?
+  createdAt      DateTime     @default(now())
+
+  sessions BusinessSession[]
+  requests PurchaseRequest[]
+}
+
+model BusinessSession {
+  id            String       @id @default(cuid())
+  userId        String
+  user          BusinessUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash     String       @unique
+  /// Set when the second factor was checked in this session.
+  mfaVerifiedAt DateTime?
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime     @default(now())
+
+  @@index([userId])
+}
+
+model BusinessInvite {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  email          String
+  roles          String[]
+  title          String?
+  department     String?
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+}
+
+/// Who approves what (A4.8). Steps name positions (BusinessUser.title), in order.
+model ApprovalRule {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  minAmount      Int          @default(0)
+  maxAmount      Int?
+  /// Applies to requests with an off-catalogue line.
+  offCatalogue   Boolean      @default(false)
+  steps          String[]
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+}
+
+model BusinessAddress {
+  id             String       @id @default(cuid())
+  organisationId String
+  organisation   Organisation @relation(fields: [organisationId], references: [id])
+  label          String
+  address        String
+}
+
+/// A purchase request (A4.2) and its approval route (A4.3).
+model PurchaseRequest {
+  id              String       @id @default(cuid())
+  organisationId  String
+  organisation    Organisation @relation(fields: [organisationId], references: [id])
+  number          String
+  requesterId     String
+  requester       BusinessUser @relation(fields: [requesterId], references: [id])
+  reason          String
+  costCentre      String
+  neededBy        DateTime?
+  deliverTo       String
+  /// [{ productId, name, quantity, unitPrice }] at contract prices.
+  lines           Json
+  total           Int
+  /// pending → approved → ordered → delivered, or declined.
+  state           String       @default("pending")
+  /// [{ position, status: waiting|approved|declined|asked, by?, at?, note? }]
+  route           Json
+  /// Credit check at creation (the ERP re-confirms on the order).
+  creditWithin    Boolean
+  creditShortfall Int          @default(0)
+  erpOrderId      String?
+  orderNumber     String?
+  lpoNumber       String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([organisationId, number])
+  @@index([organisationId, state])
+}

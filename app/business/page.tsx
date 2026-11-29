@@ -14,10 +14,10 @@ export const metadata: Metadata = {
 };
 
 const FEATURES = [
-  { title: "Quotes", text: "Tell us what the team needs; our business desk answers with a quote" },
-  { title: "Matched batches", text: "The same model and grade for every desk, tested and set up" },
-  { title: "Tax invoices", text: "Issued through KRA eTIMS with your company KRA PIN" },
-  { title: "One warranty desk", text: "Deed handles claims with every brand, tracked by serial" },
+  { title: "Approvals", text: "Thresholds, cost centres, delegation, and a second factor for every approver" },
+  { title: "Quotes and LPOs", text: "Request quotes, accept them online, attach LPOs" },
+  { title: "Credit and statements", text: "Limits, open invoices, statements to pay by bank or M-Pesa" },
+  { title: "Asset registry", text: "Devices by serial, warranty status, bulk repairs" },
 ];
 
 /**
@@ -35,8 +35,16 @@ export default function BusinessPage() {
           <p className="eyebrow">Deed business</p>
           <h1 className="t-display">IT procurement without the chasing.</h1>
           <p className="hero-sub">
-            Quotes from one business desk, KRA eTIMS invoices, credit terms after your third paid order, and every device tracked by serial.
+            Contract prices, approvals your auditors will like, LPOs, credit terms after your third paid order, and every device tracked by serial.
           </p>
+          <div className="action-row">
+            <a href="/b/register" className="btn btn-secondary btn-lg">
+              Register your organisation
+            </a>
+            <a href="/b/sign-in" className="text-link">
+              Sign in to Deed Business ›
+            </a>
+          </div>
           <ul className="feature-cards">
             {FEATURES.map((f) => (
               <li key={f.title} className="card">
@@ -47,7 +55,7 @@ export default function BusinessPage() {
           </ul>
         </div>
         <div className="card form-card" id="quote">
-          <h2 className="t-h3">Get a business quote</h2>
+          <h2 className="t-h3">Prefer to talk first? Get a quote</h2>
           <p className="t-small t-muted" style={{ margin: "4px 0 18px" }}>
             First orders are paid upfront; company credit becomes available after the third paid order.
           </p>

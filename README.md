@@ -36,8 +36,13 @@ In Phase 1, customers order on **WhatsApp** (with the exact unit and build writt
 | Lipa Pole Pole: landing with planner, new plan (product → amount → terms), plan page read from the ERP, M-Pesa top-ups, price drop lowers the target, rise waits for the customer's choice | `app/lipa-pole-pole`, `app/account/lipa-pole-pole`, `lib/erp/plans.ts` | §5, A1.18, A3.7 |
 | Trade-in: serial lookup or brand and model, condition, 2–4 photos, indicative offer, store credit (+10%) or M-Pesa, inspected offer to accept | `app/trade-in`, `app/account/trade-ins`, `lib/erp/tradeins.ts` | A1.15 |
 | Private photo uploads (trade-ins and fault returns), signed links for ERP staff | `app/api/uploads`, `components/PhotoPicker.tsx`, `lib/uploads.ts` | §13 |
+| Business portal at `business.deed.africa` (rewritten to `/b` by `proxy.ts`): organisation sign-up reviewed by Deed, email and password sign-in, authenticator app (TOTP) required for approvers, finance and administrators | `app/b/(auth)`, `app/b/auth-actions.ts`, `lib/business/*` | A1.14, A4.8, §9 |
+| Purchase requests from the company catalogue at contract prices, with the approval route and credit check shown before submitting; approvals by amount, position and delegate; the final approval places a company-credit order in the ERP | `app/b/(portal)/requests`, `app/b/(portal)/approvals`, `lib/business/requests.ts`, `lib/business/routing.ts` | A4.2, A4.3 |
+| Dashboard, quotations and RFQs, orders with LPOs and delivery evidence, statements with pay details, devices with bulk repair, catalogue and budgets, users and approval rules | `app/b/(portal)/*`, `lib/erp/business.ts` | A4.1, A4.4–A4.9 |
 
-Still to come in Phase 3: the business portal with second-factor approvers, LPOs, statements and credit (A4); card payments; verified reviews; exchanges (A3.12); the agent app's sell, leads, earnings and training (A5.3, A5.6–A5.8).
+Business portal rules: nobody approves their own request; an approver must have passed the authenticator step in the current session (a password alone can't approve, pay or change users); a deactivated user's pending approvals move to their delegate; five wrong passwords lock the account for 15 minutes; authenticator secrets are encrypted at rest (`BUSINESS_MFA_KEY`). Invites are links the administrator shares until an email provider is chosen.
+
+Still to come in Phase 3: card payments; verified reviews; exchanges (A3.12); the agent app's sell, leads, earnings and training (A5.3, A5.6–A5.8).
 
 ## Phase 2: buy online
 
