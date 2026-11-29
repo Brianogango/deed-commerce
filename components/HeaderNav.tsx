@@ -22,7 +22,9 @@ interface Props {
   links: { href: string; label: string; badge?: string }[];
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield", ReactNode>;
+  /** Phase 2 onwards: cart and account in the nav and tab bar. */
+  commerce: boolean;
   whatsappHref: string;
 }
 
@@ -36,9 +38,9 @@ type Open = "none" | "shop" | "search" | "drawer";
  * (§14.3). Esc closes whatever is open.
  *
  * The tab bar hides on product pages, where the buy bar takes its place (A1.3).
- * Cart and Account join it with the cart in Phase 2.
+ * From Phase 2 the tab bar reads Home · Shop · Search · Cart · Account.
  */
-export function HeaderNav({ logo, departments, links, popularSearches, campaign, icons, whatsappHref }: Props) {
+export function HeaderNav({ logo, departments, links, popularSearches, campaign, icons, whatsappHref, commerce }: Props) {
   const [open, setOpen] = useState<Open>("none");
   const [active, setActive] = useState(departments[0]?.slug ?? "");
   const pathname = usePathname();
@@ -50,6 +52,33 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
   const searchId = useId();
 
   const close = useCallback(() => setOpen("none"), []);
+  const [me, setMe] = useState<{ signedIn: boolean; firstName: string | null; cartCount: number }>({ signedIn: false, firstName: null, cartCount: 0 });
+  const [bump, setBump] = useState(0);
+
+  // Cart count and sign-in state come from the commerce session (A1.1), fetched so pages stay static.
+  useEffect(() => {
+    if (!commerce) return;
+    let alive = true;
+    fetch("/api/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d && setMe(d))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [commerce, pathname]);
+
+  useEffect(() => {
+    const onCart = (e: Event) => {
+      const count = (e as CustomEvent<{ count?: number }>).detail?.count;
+      if (typeof count === "number") {
+        setMe((m) => ({ ...m, cartCount: count }));
+        setBump((b) => b + 1);
+      }
+    };
+    window.addEventListener("deed:cart", onCart);
+    return () => window.removeEventListener("deed:cart", onCart);
+  }, []);
 
   // Close on navigation.
   useEffect(() => {
@@ -89,7 +118,7 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
   }, [open]);
 
   const current = departments.find((d) => d.slug === active) ?? departments[0];
-  const showTabBar = !pathname.startsWith("/renewed/") && !pathname.startsWith("/p/");
+  const showTabBar = !pathname.startsWith("/renewed/") && !pathname.startsWith("/p/") && !pathname.startsWith("/checkout");
 
   const searchForm = (
     <form
@@ -117,6 +146,27 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
       </label>
     </form>
   );
+
+  // Checkout keeps its own quiet header (A2.4): nothing to wander off to mid-payment.
+  if (pathname.startsWith("/checkout")) {
+    return (
+      <div className="nav-wrap">
+        <div className="container">
+          <div className="nav nav-checkout">
+            <Link href="/" className="nav-logo" aria-label="Deed Technologies, home">
+              {logo}
+            </Link>
+            <span className="eyebrow" style={{ color: "var(--muted)" }}>
+              Checkout
+            </span>
+            <span className="nav-secure">
+              {icons.shield} Secure · M-Pesa verified with Safaricom
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="nav-wrap">
@@ -169,9 +219,26 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
             >
               {icons.search}
             </button>
-            <a className="btn btn-icon" href={whatsappHref} aria-label="Chat with us on WhatsApp" rel="noopener">
-              {icons.whatsapp}
-            </a>
+            {commerce ? (
+              <>
+                <Link className="btn btn-icon nav-account" href={me.signedIn ? "/account" : "/sign-in"} aria-label={me.signedIn ? `Your account${me.firstName ? `, ${me.firstName}` : ""}` : "Sign in"}>
+                  {icons.user}
+                  {me.firstName ? <span className="nav-name">{me.firstName}</span> : null}
+                </Link>
+                <Link className="btn btn-icon nav-cart" href="/cart" aria-label={`Cart, ${me.cartCount} ${me.cartCount === 1 ? "item" : "items"}`}>
+                  {icons.cart}
+                  {me.cartCount ? (
+                    <span key={bump} className="cart-count" aria-hidden="true">
+                      {me.cartCount}
+                    </span>
+                  ) : null}
+                </Link>
+              </>
+            ) : (
+              <a className="btn btn-icon" href={whatsappHref} aria-label="Chat with us on WhatsApp" rel="noopener">
+                {icons.whatsapp}
+              </a>
+            )}
           </div>
 
           {open === "shop" && current ? (
@@ -260,14 +327,32 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
             {icons.search}
             <span>Search</span>
           </button>
-          <Link href="/deals" className="tab" aria-current={pathname === "/deals" ? "page" : undefined}>
-            {icons.tag}
-            <span>Deals</span>
-          </Link>
-          <Link href="/help" className="tab" aria-current={pathname.startsWith("/help") ? "page" : undefined}>
-            {icons.help}
-            <span>Help</span>
-          </Link>
+          {commerce ? (
+            <>
+              <Link href="/cart" className="tab" aria-current={pathname === "/cart" ? "page" : undefined}>
+                <span className="tab-icon">
+                  {icons.cart}
+                  {me.cartCount ? <span className="cart-count">{me.cartCount}</span> : null}
+                </span>
+                <span>Cart</span>
+              </Link>
+              <Link href={me.signedIn ? "/account" : "/sign-in"} className="tab" aria-current={pathname.startsWith("/account") ? "page" : undefined}>
+                {icons.user}
+                <span>Account</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/deals" className="tab" aria-current={pathname === "/deals" ? "page" : undefined}>
+                {icons.tag}
+                <span>Deals</span>
+              </Link>
+              <Link href="/help" className="tab" aria-current={pathname.startsWith("/help") ? "page" : undefined}>
+                {icons.help}
+                <span>Help</span>
+              </Link>
+            </>
+          )}
         </nav>
       ) : null}
 

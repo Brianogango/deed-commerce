@@ -11,7 +11,7 @@ import { activeCampaign, availability, currentPrice, productHref, totalStock } f
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
-import { absoluteUrl, site } from "@/lib/site";
+import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
 import { productLd } from "@/lib/structured-data";
 
 export const revalidate = 3600;
@@ -138,7 +138,16 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             </div>
           ) : null}
 
-          <BuyOptions options={options} productName={product.name} pageUrl={absoluteUrl(productHref(product))} whatsappNumber={site.whatsapp} whatsappIcon={<Icon name="whatsapp" />} />
+          <BuyOptions
+            options={options}
+            productId={product.id}
+            productName={product.name}
+            pageUrl={absoluteUrl(productHref(product))}
+            whatsappNumber={site.whatsapp}
+            maxQuantity={Math.min(10, qty)}
+            commerce={CURRENT_PHASE >= 2}
+            icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
+          />
           <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
 
           <Promises

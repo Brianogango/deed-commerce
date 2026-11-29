@@ -37,4 +37,5 @@ export const NAV_LINKS = [
   { href: "/help", label: "Help", phase: 1 },
 ] as const;
 
-export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 1);
+/** Which phase of §18 is live. Phase 2 adds sign-in, cart, checkout and accounts. */
+export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 2);

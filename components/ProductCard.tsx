@@ -3,17 +3,20 @@ import Link from "next/link";
 import { activeCampaign, availability, conditionLabel, discountPct, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 
+import { CURRENT_PHASE } from "@/lib/site";
+
 import { Icon } from "./Icon";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
+import { QuickAdd } from "./QuickAdd";
 
 /**
  * Product card (§14.4): photo well (deal badge or "New · sealed" top-left,
  * grade bottom-left) · brand and condition · name · key specs · rating ·
  * price (struck price on a deal) · stock line. No monthly prices.
  *
- * Quick add arrives with the cart in Phase 2; in Phase 1 the card opens the
- * product page, where the customer can order on WhatsApp.
+ * Quick add (Phase 2) puts the item in the cart with its standard build;
+ * upgrades are chosen on the product page.
  */
 export function ProductCard({ product, priority, now }: { product: Product; priority?: boolean; now?: number }) {
   const deal = activeCampaign(product, now);
@@ -60,6 +63,9 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
         <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
         <div className="foot">
           <Price product={product} now={now} />
+          {CURRENT_PHASE >= 2 && avail.orderable && (product.mode === "deed_renewed" || product.mode === "new_stocked") ? (
+            <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
+          ) : null}
         </div>
       </div>
     </article>

@@ -1,0 +1,317 @@
+import "server-only";
+
+import { randomBytes } from "node:crypto";
+
+import { availability, currentPrice } from "../catalog";
+import { getProduct, isMockMode } from "./client";
+import type {
+  CreateOrderRequest,
+  ErpOrderEvent,
+  ErpOrderRef,
+  ErpOrderState,
+  ErpPaymentStatus,
+  Hold,
+  HoldLine,
+  HoldRefusal,
+  HoldRequest,
+  PaymentRequestResult,
+  PaymentStatusResult,
+} from "./commerce-types";
+
+/**
+ * ERP commerce calls (§5, §6, §11). Money is booked in the ERP before goods
+ * are released (§1): the store asks the ERP to hold stock, create the sale
+ * order and send the M-Pesa prompt, and treats an order as paid only when the
+ * ERP says the payment is booked.
+ *
+ * With no ERP_BASE_URL, a mock ERP in this file plays the ERP's part so the
+ * flow can be tried end to end. It is never used in production.
+ */
+
+const API_PREFIX = "/api/public/v1/commerce";
+const TIMEOUT_MS = 10_000;
+
+export class ErpCommerceError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message);
+    this.name = "ErpCommerceError";
+  }
+}
+
+async function call<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, idempotencyKey?: string): Promise<{ status: number; data: T }> {
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const key = process.env.ERP_API_KEY;
+  if (!key) throw new ErpCommerceError("ERP_API_KEY is not set.");
+  let res: Response;
+  try {
+    res = await fetch(`${base}${API_PREFIX}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${key}`,
+        Accept: "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(err as Error).message})`);
+  }
+  const text = await res.text();
+  const json = text ? JSON.parse(text) : null;
+  const data = json && typeof json === "object" && "data" in json ? json.data : json;
+  if (res.status >= 500) throw new ErpCommerceError(`ERP returned ${res.status} for ${method} ${path}`, res.status);
+  return { status: res.status, data };
+}
+
+// ---------------------------------------------------------------- holds (§5)
+
+/** POST /holds. Returns the hold with authoritative prices, or why it was refused. */
+export async function createHold(req: HoldRequest): Promise<{ hold: Hold } | { refusal: HoldRefusal }> {
+  if (isMockMode()) return mock.createHold(req);
+  const { status, data } = await call<Hold | HoldRefusal>("POST", "/holds", req);
+  if (status === 200 || status === 201) return { hold: data as Hold };
+  if (status === 409 || status === 422 || status === 429) return { refusal: data as HoldRefusal };
+  throw new ErpCommerceError(`Unexpected ${status} from POST /holds`, status);
+}
+
+/** DELETE /holds/{id}. Releasing a hold that already ended is fine. */
+export async function releaseHold(holdId: string): Promise<void> {
+  if (isMockMode()) return mock.releaseHold(holdId);
+  await call("DELETE", `/holds/${encodeURIComponent(holdId)}`);
+}
+
+// ---------------------------------------------------------------- orders
+
+/** POST /orders with an idempotency key: a retry never creates a second sale order. */
+export async function createErpOrder(req: CreateOrderRequest): Promise<ErpOrderRef> {
+  if (isMockMode()) return mock.createOrder(req);
+  const { status, data } = await call<ErpOrderRef>("POST", "/orders", req, req.idempotencyKey);
+  if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /orders`, status);
+  return data;
+}
+
+/** POST /orders/{id}/cancel: used when the customer abandons before paying. */
+export async function cancelErpOrder(erpOrderId: string): Promise<void> {
+  if (isMockMode()) return mock.cancelOrder(erpOrderId);
+  await call("POST", `/orders/${encodeURIComponent(erpOrderId)}/cancel`);
+}
+
+// ---------------------------------------------------------------- payments (§6)
+
+/** POST /payments/mpesa: the ERP sends the STK prompt through Daraja. Every prompt carries the order reference. */
+export async function requestMpesaPayment(input: { erpOrderId: string; orderNumber: string; phone: string; amount: number; resend?: boolean }): Promise<PaymentRequestResult> {
+  if (isMockMode()) return mock.requestPayment(input);
+  const { status, data } = await call<PaymentRequestResult>("POST", "/payments/mpesa", input);
+  if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /payments/mpesa`, status);
+  return data;
+}
+
+/** GET /payments/{ref}: "booked" only after the ERP has verified with Daraja and booked it. */
+export async function getPaymentStatus(paymentRef: string): Promise<PaymentStatusResult> {
+  if (isMockMode()) return mock.paymentStatus(paymentRef);
+  const { status, data } = await call<PaymentStatusResult>("GET", `/payments/${encodeURIComponent(paymentRef)}`);
+  if (status !== 200) throw new ErpCommerceError(`Unexpected ${status} from GET /payments`, status);
+  return data;
+}
+
+// ================================================================ mock ERP
+
+interface MockHold {
+  hold: Hold;
+  phone: string;
+  customerRef: string;
+  released: boolean;
+}
+interface MockPayment {
+  ref: string;
+  erpOrderId: string;
+  holdId: string;
+  status: ErpPaymentStatus;
+  receipt?: string;
+  resends: number;
+}
+interface MockOrder {
+  erpOrderId: string;
+  holdId: string;
+  state: ErpOrderState;
+  fulfilment: CreateOrderRequest["fulfilment"];
+  events: ErpOrderEvent[];
+}
+interface MockState {
+  holds: Map<string, MockHold>;
+  payments: Map<string, MockPayment>;
+  orders: Map<string, MockOrder>;
+  /** Renewed units sold for good (one serial, one customer). */
+  soldUnits: Set<string>;
+}
+
+const g = globalThis as unknown as { __deedMockErp?: MockState };
+const state: MockState = (g.__deedMockErp ??= { holds: new Map(), payments: new Map(), orders: new Map(), soldUnits: new Set() });
+
+const HOLD_MS = 10 * 60_000;
+const RESEND_MS = 5 * 60_000;
+const id = (prefix: string) => `${prefix}_${randomBytes(6).toString("hex")}`;
+
+function holdActive(h: MockHold, now = Date.now()) {
+  return !h.released && Date.parse(h.hold.expiresAt) > now;
+}
+
+const mock = {
+  async createHold(req: HoldRequest): Promise<{ hold: Hold } | { refusal: HoldRefusal }> {
+    const now = Date.now();
+    const active = [...state.holds.values()].filter((h) => holdActive(h, now) && (h.phone === req.customerPhone || h.customerRef === req.customerRef));
+    // §5: at most 3 active holds per customer and per phone number.
+    if (active.length >= 3) {
+      return { refusal: { reason: "hold_limit", message: "You already have 3 payments waiting. Finish or cancel one first.", productIds: [] } };
+    }
+    const lines: HoldLine[] = [];
+    const unavailable: string[] = [];
+    for (const l of req.lines) {
+      const p = await getProduct(l.productId);
+      if (!p || !availability(p).orderable) {
+        unavailable.push(l.productId);
+        continue;
+      }
+      if (p.unit) {
+        const takenByHold = [...state.holds.values()].some((h) => holdActive(h, now) && h.hold.lines.some((x) => x.unitId === p.unit!.unitId));
+        if (takenByHold || state.soldUnits.has(p.unit.unitId) || l.unitId !== p.unit.unitId) {
+          unavailable.push(l.productId);
+          continue;
+        }
+      } else {
+        const qty = p.stock.reduce((n, s) => n + s.quantity, 0);
+        if (qty < l.quantity) {
+          unavailable.push(l.productId);
+          continue;
+        }
+      }
+      const upgrades = p.unit?.upgrades.flatMap((g) => g.options).filter((o) => l.upgradeOptionIds.includes(o.id)) ?? [];
+      const extra = upgrades.reduce((n, o) => n + o.priceDelta, 0);
+      const base = currentPrice(p, now);
+      lines.push({
+        productId: p.id,
+        unitId: p.unit?.unitId,
+        quantity: p.unit ? 1 : l.quantity,
+        unitPrice: base + extra,
+        referencePrice: p.campaign && base !== p.price ? p.price + extra : undefined,
+        campaignId: base !== p.price ? p.campaign?.campaignId : undefined,
+      });
+    }
+    if (unavailable.length) {
+      return { refusal: { reason: "unavailable", message: "Something in your cart has just sold or is no longer available.", productIds: unavailable } };
+    }
+    const hold: Hold = {
+      holdId: id("hold"),
+      expiresAt: new Date(now + HOLD_MS).toISOString(),
+      lines,
+      total: lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0),
+    };
+    state.holds.set(hold.holdId, { hold, phone: req.customerPhone, customerRef: req.customerRef, released: false });
+    return { hold };
+  },
+
+  async releaseHold(holdId: string) {
+    const h = state.holds.get(holdId);
+    if (h) h.released = true;
+  },
+
+  async createOrder(req: CreateOrderRequest): Promise<ErpOrderRef> {
+    const existing = [...state.orders.values()].find((o) => o.holdId === req.holdId);
+    if (existing) return { erpOrderId: existing.erpOrderId };
+    const erpOrderId = id("so");
+    state.orders.set(erpOrderId, { erpOrderId, holdId: req.holdId, state: "awaiting_payment", fulfilment: req.fulfilment, events: [] });
+    return { erpOrderId };
+  },
+
+  async cancelOrder(erpOrderId: string) {
+    const o = state.orders.get(erpOrderId);
+    if (!o) return;
+    o.state = "cancelled";
+    await mock.releaseHold(o.holdId);
+  },
+
+  async requestPayment(input: { erpOrderId: string; phone: string; amount: number; resend?: boolean }): Promise<PaymentRequestResult> {
+    const o = state.orders.get(input.erpOrderId);
+    if (!o) throw new ErpCommerceError("Unknown order", 404);
+    const h = state.holds.get(o.holdId)!;
+    const existing = [...state.payments.values()].find((p) => p.erpOrderId === input.erpOrderId && p.status === "pending");
+    if (existing && input.resend) {
+      // §5: one resend extends the hold by 5 minutes.
+      if (existing.resends === 0) h.hold.expiresAt = new Date(Date.parse(h.hold.expiresAt) + RESEND_MS).toISOString();
+      existing.resends += 1;
+      return { paymentRef: existing.ref, holdExpiresAt: h.hold.expiresAt };
+    }
+    const ref = id("pay");
+    state.payments.set(ref, { ref, erpOrderId: o.erpOrderId, holdId: o.holdId, status: "pending", resends: 0 });
+    return { paymentRef: ref, holdExpiresAt: h.hold.expiresAt };
+  },
+
+  async paymentStatus(ref: string): Promise<PaymentStatusResult> {
+    const p = state.payments.get(ref);
+    if (!p) throw new ErpCommerceError("Unknown payment", 404);
+    const h = state.holds.get(p.holdId);
+    if (p.status === "pending" && h && !holdActive(h)) p.status = "expired";
+    return { paymentRef: ref, status: p.status, mpesaReceipt: p.receipt, holdExpiresAt: h?.hold.expiresAt };
+  },
+};
+
+// ---------------------------------------------------------------- mock controls (development only)
+
+function assertMock() {
+  if (!isMockMode() || process.env.SITE_ENV === "production") throw new Error("Mock ERP controls are only available on the sample catalogue.");
+}
+
+/** Plays the customer's side of the M-Pesa prompt: enter the PIN, cancel, or let it time out. */
+export function mockSetPaymentOutcome(paymentRef: string, outcome: "booked" | "cancelled" | "expired") {
+  assertMock();
+  const p = state.payments.get(paymentRef);
+  if (!p || p.status !== "pending") return;
+  const h = state.holds.get(p.holdId);
+  if (outcome === "expired" && h) {
+    h.hold.expiresAt = new Date(Date.now() - 1000).toISOString();
+    p.status = "expired";
+    return;
+  }
+  p.status = outcome;
+  if (outcome === "booked") {
+    p.receipt = `SKL4${randomBytes(3).toString("hex").toUpperCase()}`;
+    const o = state.orders.get(p.erpOrderId);
+    if (o) o.state = "paid";
+    h?.hold.lines.forEach((l) => l.unitId && state.soldUnits.add(l.unitId));
+    if (h) h.released = true;
+  }
+}
+
+const NEXT_STATE: Partial<Record<ErpOrderState, { collect: ErpOrderState; delivery: ErpOrderState; note: (o: MockOrder) => string }>> = {
+  paid: { collect: "preparing", delivery: "preparing", note: () => "Packed and sealed, checked against the serial" },
+  preparing: {
+    collect: "ready_to_collect",
+    delivery: "out_for_delivery",
+    note: (o) => (o.fulfilment.type === "collect" ? "At the collection point. We've sent your code by SMS." : "With the rider"),
+  },
+  ready_to_collect: { collect: "collected", delivery: "collected", note: () => "Collected. Enjoy it." },
+  out_for_delivery: { collect: "delivered", delivery: "delivered", note: () => "Delivered" },
+};
+
+/** Moves a mock order one step along §7 and returns the event the ERP would send. */
+export function mockAdvanceOrder(erpOrderId: string): ErpOrderEvent | null {
+  assertMock();
+  const o = state.orders.get(erpOrderId);
+  if (!o) return null;
+  const step = NEXT_STATE[o.state];
+  if (!step) return null;
+  o.state = step[o.fulfilment.type];
+  const event: ErpOrderEvent = { eventId: id("evt"), state: o.state, note: step.note(o), at: new Date().toISOString() };
+  if (o.state === "ready_to_collect") {
+    event.collectionCode = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
+    event.collectBy = new Date(Date.now() + 7 * 86_400_000).toISOString();
+  }
+  o.events.push(event);
+  return event;
+}

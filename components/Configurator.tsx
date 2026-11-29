@@ -1,6 +1,8 @@
 "use client";
 
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useMemo, useState } from "react";
+
+import { type AddState, addToCartAction } from "@/app/cart/actions";
 
 interface Option {
   id: string;
@@ -25,8 +27,11 @@ interface Props {
   serialMasked: string;
   pageUrl: string;
   whatsappNumber: string;
-  icons: { whatsapp: ReactNode; location: ReactNode; truck: ReactNode; shield: ReactNode };
+  icons: { whatsapp: ReactNode; location: ReactNode; truck: ReactNode; shield: ReactNode; cart: ReactNode };
   warrantyLabel: string;
+  /** Phase 2: add to cart and pay by M-Pesa. Phase 1: order on WhatsApp. */
+  commerce: boolean;
+  productId: string;
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -39,11 +44,17 @@ const delta = (n: number) => (n === 0 ? "Included" : `${n > 0 ? "+" : "−"} ${K
  * Choosing an upgrade means an ERP reconfiguration job, so the page says
  * "Ready tomorrow · after the upgrade" instead of "Collect today".
  *
- * Phase 1: ordering goes to WhatsApp with the exact unit and build written
- * out. The cart and M-Pesa checkout replace this in Phase 2.
+ * Phase 2: "Add to cart" or "Buy with M-Pesa" (the phone buy bar) with this
+ * build; buying creates the ERP reconfiguration job. Phase 1 sends the exact
+ * unit and build to WhatsApp instead.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, groups, available, readyDays, productName, serialMasked, pageUrl, whatsappNumber, icons, warrantyLabel } = props;
+  const { basePrice, referencePrice, groups, available, readyDays, productName, serialMasked, pageUrl, whatsappNumber, icons, warrantyLabel, commerce, productId } = props;
+  const formId = useId();
+  const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
+  useEffect(() => {
+    if (added.status === "added") window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+  }, [added]);
   const [choice, setChoice] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.map((g) => [g.id, g.options.find((o) => o.included)!.id])),
   );
@@ -98,13 +109,32 @@ export function Configurator(props: Props) {
         </fieldset>
       ))}
 
-      {available ? (
+      {available && commerce ? (
+        <form id={formId} action={addAction} className="stack-3">
+          <input type="hidden" name="productId" value={productId} />
+          {chosen.filter((c) => !c.option.included).map((c) => (
+            <input key={c.option.id} type="hidden" name="upgrade" value={c.option.id} />
+          ))}
+          <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg btn-block" disabled={adding} aria-busy={adding}>
+            {icons.cart} {adding ? "Adding…" : "Add to cart"}
+          </button>
+          <p className="t-small t-muted" role="status" style={{ textAlign: "center" }}>
+            {added.status === "added" ? (
+              <>
+                Added to your cart · <a href="/cart">View cart ›</a>
+              </>
+            ) : added.status === "error" ? (
+              <span style={{ color: "var(--error)" }}>{added.message}</span>
+            ) : (
+              <>
+                Held for you only once you pay. <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`}>Questions? WhatsApp us ›</a>
+              </>
+            )}
+          </p>
+        </form>
+      ) : available ? (
         <>
-          <a
-            className="btn btn-primary btn-lg btn-block"
-            href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`}
-            rel="noopener"
-          >
+          <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
             {icons.whatsapp} Order on WhatsApp
           </a>
           <p className="t-small t-muted" style={{ textAlign: "center" }}>
@@ -114,14 +144,20 @@ export function Configurator(props: Props) {
       ) : null}
 
       {available ? (
-        <div className="buy-bar" role="region" aria-label="Order this laptop">
+        <div className="buy-bar" role="region" aria-label="Buy this laptop">
           <div className="buy-bar-price">
             <span className="price">{kes(total)}</span>
             <span>{upgraded ? readyLine : "Collect today"}</span>
           </div>
-          <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
-            {icons.whatsapp} Order on WhatsApp
-          </a>
+          {commerce ? (
+            <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
+              Buy with M-Pesa
+            </button>
+          ) : (
+            <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
+              {icons.whatsapp} Order on WhatsApp
+            </a>
+          )}
         </div>
       ) : null}
 

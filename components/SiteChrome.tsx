@@ -97,7 +97,11 @@ export async function SiteHeader() {
           grid: <Icon name="table-cells-large" />,
           tag: <Icon name="tag" />,
           help: <Icon name="comment" />,
+          cart: <Icon name="cart-shopping" />,
+          user: <Icon name="user" />,
+          shield: <Icon name="shield-halved" />,
         }}
+        commerce={CURRENT_PHASE >= 2}
       />
     </>
   );

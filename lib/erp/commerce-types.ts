@@ -1,0 +1,103 @@
+/**
+ * ERP commerce endpoints from Phase 2 (§11): holds, orders, M-Pesa payments.
+ * Shapes are assumptions to confirm with deed-erp; see docs/erp-api-contract.md.
+ */
+
+export interface HoldLineRequest {
+  productId: string;
+  unitId?: string;
+  quantity: number;
+  upgradeOptionIds: string[];
+}
+
+export interface HoldRequest {
+  customerPhone: string;
+  /** Store customer id, so the ERP can apply the per-customer hold limit (§5). */
+  customerRef: string;
+  method: "mpesa";
+  lines: HoldLineRequest[];
+}
+
+export interface HoldLine {
+  productId: string;
+  unitId?: string;
+  quantity: number;
+  /** Authoritative price per unit, KES, VAT included, upgrades included. */
+  unitPrice: number;
+  /** Normal price when a campaign applies. */
+  referencePrice?: number;
+  campaignId?: string;
+}
+
+export interface Hold {
+  holdId: string;
+  expiresAt: string;
+  lines: HoldLine[];
+  total: number;
+}
+
+export type HoldRefusalReason = "unavailable" | "price_changed" | "hold_limit" | "rate_limited";
+
+export interface HoldRefusal {
+  reason: HoldRefusalReason;
+  message: string;
+  productIds: string[];
+}
+
+export interface CreateOrderRequest {
+  idempotencyKey: string;
+  holdId: string;
+  storeOrderNumber: string;
+  customer: { phone: string; name: string; email?: string; kraPin?: string; company?: string };
+  fulfilment: { type: "collect"; locationId: string } | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; landmark?: string }; fee: number };
+  lines: HoldLine[];
+  total: number;
+}
+
+export interface ErpOrderRef {
+  erpOrderId: string;
+}
+
+export type ErpPaymentStatus = "pending" | "booked" | "failed" | "cancelled" | "expired";
+
+export interface PaymentRequestResult {
+  paymentRef: string;
+  holdExpiresAt: string;
+}
+
+export interface PaymentStatusResult {
+  paymentRef: string;
+  status: ErpPaymentStatus;
+  mpesaReceipt?: string;
+  failureReason?: string;
+  /** Set when a resend extended the hold. */
+  holdExpiresAt?: string;
+}
+
+/** The order states in §7, as the ERP names them. */
+export type ErpOrderState =
+  | "awaiting_payment"
+  | "payment_expired"
+  | "paid"
+  | "paid_needs_resolution"
+  | "preparing"
+  | "ready_to_collect"
+  | "uncollected"
+  | "out_for_delivery"
+  | "delivery_failed"
+  | "collected"
+  | "delivered"
+  | "completed"
+  | "cancelled"
+  | "refunded"
+  | "partly_refunded"
+  | "return_requested";
+
+export interface ErpOrderEvent {
+  eventId: string;
+  state: ErpOrderState;
+  note?: string;
+  at: string;
+  collectionCode?: string;
+  collectBy?: string;
+}

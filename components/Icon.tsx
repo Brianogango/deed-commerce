@@ -39,7 +39,7 @@ import {
   faTableCellsLarge,
   faSliders,
 } from "@fortawesome/free-solid-svg-icons";
-import { faComment, faHeart, faUser } from "@fortawesome/free-regular-svg-icons";
+import { faClock, faComment, faHeart, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 
 /**
@@ -61,6 +61,7 @@ const ICONS = {
   "chevron-down": faChevronDown,
   "chevron-left": faChevronLeft,
   "chevron-right": faChevronRight,
+  clock: faClock,
   comment: faComment,
   "compact-disc": faCompactDisc,
   desktop: faDesktop,

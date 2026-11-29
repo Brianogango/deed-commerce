@@ -1,6 +1,11 @@
 import { revalidateTag } from "next/cache";
 
+import { Prisma } from "@prisma/client";
+
+import { db } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/erp/client";
+import type { ErpOrderEvent } from "@/lib/erp/commerce-types";
+import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
 
 /**
@@ -10,10 +15,9 @@ import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
  *
  * Body: { "id": "evt_…", "type": "catalog.changed", "data": { "product_ids": ["…"] } }
  *
- * Phase 1 handles catalog.changed and menu.changed. Payment, order, refund and
- * plan events arrive from Phase 2 and must be applied exactly once using the
- * WebhookLog table (prisma/schema.prisma); until then they are acknowledged
- * and ignored.
+ * catalog.changed and menu.changed expire cached pages. Payment and order
+ * events update the customer's view of their orders and are applied exactly
+ * once, recorded in WebhookLog (§12).
  */
 
 // Correctness over speed: after a price change, no one should be served the old price.
@@ -27,7 +31,7 @@ export async function POST(request: Request) {
     return Response.json({ error: "invalid signature" }, { status: 401 });
   }
 
-  let event: { id?: unknown; type?: unknown; data?: { product_ids?: unknown } };
+  let event: { id?: unknown; type?: unknown; data?: { product_ids?: unknown; [k: string]: unknown } };
   try {
     event = JSON.parse(raw);
   } catch {
@@ -53,12 +57,49 @@ export async function POST(request: Request) {
     case "payment.booked":
     case "payment.failed":
     case "order.status_changed":
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (event.type === "order.status_changed") {
+          const orderId = typeof d.order_id === "string" ? d.order_id : "";
+          const state = typeof d.state === "string" ? d.state : "";
+          if (!orderId || !state) return false;
+          return applyOrderEvent(orderId, {
+            eventId: id,
+            state: state as ErpOrderEvent["state"],
+            note: typeof d.note === "string" ? d.note : undefined,
+            at: typeof d.at === "string" ? d.at : new Date().toISOString(),
+            collectionCode: typeof d.collection_code === "string" ? d.collection_code : undefined,
+            collectBy: typeof d.collect_by === "string" ? d.collect_by : undefined,
+          });
+        }
+        const ref = typeof d.payment_ref === "string" ? d.payment_ref : "";
+        if (!ref) return false;
+        const status = event.type === "payment.booked" ? "booked" : d.status === "cancelled" ? "cancelled" : d.status === "expired" ? "expired" : "failed";
+        await applyPaymentStatus(ref, status, typeof d.mpesa_receipt === "string" ? d.mpesa_receipt : undefined, typeof d.reason === "string" ? d.reason : undefined);
+        return true;
+      });
     case "refund.completed":
     case "plan.updated":
-      console.info(`[webhook] ${id} ${event.type} acknowledged (handled from Phase 2)`);
+      console.info(`[webhook] ${id} ${event.type} acknowledged (handled in a later step)`);
       return Response.json({ ok: true, applied: false }, { status: 202 });
     default:
       console.warn(`[webhook] ${id} unknown event type ${event.type}`);
       return Response.json({ ok: true, applied: false }, { status: 202 });
   }
+}
+
+/** Applies an ERP event once: a repeat delivery of the same event id is acknowledged and skipped. */
+async function applyOnce(id: string, type: string, raw: string, apply: () => Promise<boolean>) {
+  if (id === "unknown") return Response.json({ error: "missing event id" }, { status: 400 });
+  if (await db.webhookLog.findUnique({ where: { erpEventId: id } })) return Response.json({ ok: true, applied: "duplicate" });
+  const applied = await apply();
+  if (!applied) return Response.json({ ok: false, error: "unknown order or payment" }, { status: 404 });
+  try {
+    await db.webhookLog.create({ data: { erpEventId: id, type, payload: JSON.parse(raw) as Prisma.InputJsonValue } });
+  } catch (err) {
+    // A concurrent delivery of the same event already recorded it.
+    if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
+  }
+  console.info(`[webhook] ${id} ${type} applied`);
+  return Response.json({ ok: true, applied: type });
 }

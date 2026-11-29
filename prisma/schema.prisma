@@ -238,6 +238,14 @@ model Order {
   readyAt           DateTime?
   /// Deed Xpress agent the sale is attributed to, if any.
   agentCode         String?
+  /// Collection code from the ERP, sent to the customer by SMS. Agents never see it (A2.7, §9).
+  collectionCode    String?
+  /// Held for collection until this time.
+  collectBy         DateTime?
+  /// When the ERP booked the payment.
+  paidAt            DateTime?
+  /// personal or business (eTIMS invoice with KRA PIN).
+  receiptType       String     @default("personal")
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
@@ -261,6 +269,10 @@ model OrderItem {
   serialMasked     String?
   sellingMode      SellingMode
   name             String
+  /// Store path and image at the time of purchase, for the order page.
+  productPath      String?
+  imageUrl         String?
+  keySpecs         String?
   upgradeOptionIds String[]
   /// ERP reconfiguration job for upgrades on a renewed unit (§3).
   erpJobId         String?

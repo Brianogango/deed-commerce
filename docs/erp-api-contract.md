@@ -62,8 +62,49 @@ List of `{ id, name, kind: shop·xpress, address, town, lat, lng, hours: [{ days
 
 Body: `{ kind: it_service·business, serviceType, company?, contactName, phone (E.164), email?, sites?, devices?, details, preferredDate?, source }`. Response: `{ reference }`.
 
+## Phase 2: holds, orders, payments
+
+All POSTs return the object directly or wrapped in `{ "data": … }`. Implemented in `lib/erp/commerce.ts`; the mock in the same file behaves the same way.
+
+### POST /holds
+
+Body: `{ customerPhone, customerRef, method: "mpesa", lines: [{ productId, unitId?, quantity, upgradeOptionIds }] }`
+
+- 200/201 → `{ holdId, expiresAt, total, lines: [{ productId, unitId?, quantity, unitPrice, referencePrice?, campaignId? }] }`. `unitPrice` is authoritative (campaign and upgrades included); the store charges this, never its own number.
+- 409/422/429 → `{ reason: unavailable·price_changed·hold_limit·rate_limited, message, productIds }`.
+- The ERP enforces §5: M-Pesa holds last 10 minutes; at most 3 active holds per customer and per phone; one renewed unit is held for one customer.
+
+### DELETE /holds/{id}
+
+Releases a hold. Releasing one that already ended is fine.
+
+### POST /orders (header `Idempotency-Key`)
+
+Body: `{ idempotencyKey, holdId, storeOrderNumber, customer: { phone, name, email?, kraPin?, company? }, fulfilment: { type: "collect", locationId } | { type: "delivery", address: { recipient, phone, county, town, street, landmark? }, fee }, lines, total }` → `{ erpOrderId }`. The same key always returns the same sale order. This is where the ERP creates or matches the customer contact by phone (§9).
+
+### POST /orders/{id}/cancel
+
+Cancels an unpaid order and releases its hold.
+
+### POST /payments/mpesa
+
+Body: `{ erpOrderId, orderNumber, phone, amount, resend? }` → `{ paymentRef, holdExpiresAt }`. The ERP sends the STK prompt through Daraja with the order number as the account reference. `resend: true` on a pending payment sends the prompt again and extends the hold by 5 minutes, once.
+
+### GET /payments/{ref}
+
+→ `{ paymentRef, status: pending·booked·failed·cancelled·expired, mpesaReceipt?, failureReason?, holdExpiresAt? }`. `booked` only after the ERP has verified with Daraja and booked the payment. The store polls this while the customer waits and also accepts the webhooks below.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.
 
-Body: `{ "id": "evt_…", "type": "catalog.changed", "data": { "product_ids": ["…"] } }`. Phase 1 applies `catalog.changed` and `menu.changed`; other events are acknowledged with 202 until Phase 2.
+Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a unique `id`; payment and order events are applied once (recorded in `WebhookLog`).
+
+| type | data |
+| --- | --- |
+| `catalog.changed` | `{ product_ids: [] }` |
+| `menu.changed` | `{}` |
+| `payment.booked` | `{ payment_ref, order_id, mpesa_receipt }` |
+| `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
+| `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
+| `refund.completed`, `plan.updated` | Acknowledged with 202; handled in a later step. |

@@ -1,6 +1,7 @@
 /** Writing rules from §14.6: prices as "KES 33,750" (VAT included), dates as "Sat 29 Nov". */
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
+export const KES_NUMBER = KES;
 
 export function formatKes(amount: number): string {
   return `KES ${KES.format(Math.round(amount))}`;

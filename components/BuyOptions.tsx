@@ -1,6 +1,8 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useState } from "react";
+
+import { type AddState, addToCartAction } from "@/app/cart/actions";
 
 export interface BuyOption {
   id: "stocked" | "vendor";
@@ -14,27 +16,46 @@ export interface BuyOption {
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
+interface Props {
+  options: BuyOption[];
+  productId: string;
+  productName: string;
+  pageUrl: string;
+  whatsappNumber: string;
+  maxQuantity: number;
+  commerce: boolean;
+  icons: { whatsapp: ReactNode; cart: ReactNode };
+}
+
 /**
  * The same model, stocked and vendor-sourced (§3): two choices on one page.
  * The stocked option comes first and is pre-selected; the vendor option shows
  * its own price and lead time. They never share a price.
  *
- * Phase 1: the order goes to WhatsApp with the choice written out.
+ * Phase 2: the stocked option goes in the cart and is paid by M-Pesa. A
+ * partner item is confirmed before payment (A2.8, Phase 3), so until then it
+ * is ordered on WhatsApp.
  */
-export function BuyOptions({ options, productName, pageUrl, whatsappNumber, whatsappIcon }: { options: BuyOption[]; productName: string; pageUrl: string; whatsappNumber: string; whatsappIcon: ReactNode }) {
+export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, icons }: Props) {
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
-  const chosen = options.find((o) => o.id === selected);
+  const [qty, setQty] = useState(1);
+  const formId = useId();
+  const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
+  useEffect(() => {
+    if (added.status === "added") window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+  }, [added]);
 
-  const message = chosen
-    ? [`Hello Deed, I'd like to order:`, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n")
-    : "";
+  const chosen = options.find((o) => o.id === selected);
+  const viaCart = commerce && chosen?.id === "stocked";
+  const message = chosen ? [`Hello Deed, I'd like to order:`, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : "";
+  const wa = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="buy-options">
       {options.length > 1 ? (
         <fieldset className="option-cards">
-          <legend className="visually-hidden">How you'd like it</legend>
+          <legend className="visually-hidden">How you&apos;d like it</legend>
           {options.map((o) => (
             <label key={o.id} className={`option-card${o.orderable ? "" : " is-disabled"}`}>
               <input type="radio" name="buy-option" value={o.id} checked={selected === o.id} disabled={!o.orderable} onChange={() => setSelected(o.id)} />
@@ -47,26 +68,65 @@ export function BuyOptions({ options, productName, pageUrl, whatsappNumber, what
           ))}
         </fieldset>
       ) : null}
-      {chosen ? (
-        <div className="buy-bar" role="region" aria-label="Order this item">
-          <div className="buy-bar-price">
-            <span className="price">KES {KES.format(chosen.price)}</span>
-            <span>{chosen.id === "stocked" ? "Collect today" : chosen.detail.split(" · ")[0]}</span>
-          </div>
-          <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
-            {whatsappIcon} Order on WhatsApp
-          </a>
-        </div>
-      ) : null}
-      {chosen ? (
-        <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
-          {whatsappIcon} Order on WhatsApp
-        </a>
-      ) : (
+
+      {!chosen ? (
         <button type="button" className="btn btn-lg btn-block" disabled>
           Out of stock
         </button>
+      ) : viaCart ? (
+        <form id={formId} action={addAction} className="buy-form">
+          <input type="hidden" name="productId" value={productId} />
+          {maxQuantity > 1 ? (
+            <div className="stepper" aria-label="Quantity">
+              <button type="button" aria-label="One fewer" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1}>
+                −
+              </button>
+              <input name="quantity" value={qty} readOnly aria-label="Quantity" />
+              <button type="button" aria-label="One more" onClick={() => setQty((q) => Math.min(maxQuantity, q + 1))} disabled={qty >= maxQuantity}>
+                +
+              </button>
+            </div>
+          ) : (
+            <input type="hidden" name="quantity" value={1} />
+          )}
+          <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg" disabled={adding} aria-busy={adding} style={{ flex: 1 }}>
+            {icons.cart} {adding ? "Adding…" : "Add to cart"}
+          </button>
+        </form>
+      ) : (
+        <a className="btn btn-primary btn-lg btn-block" href={wa} rel="noopener">
+          {icons.whatsapp} Order on WhatsApp
+        </a>
       )}
+      {viaCart ? (
+        <p className="t-small t-muted" role="status">
+          {added.status === "added" ? (
+            <>
+              Added to your cart · <a href="/cart">View cart ›</a>
+            </>
+          ) : added.status === "error" ? (
+            <span style={{ color: "var(--error)" }}>{added.message}</span>
+          ) : null}
+        </p>
+      ) : null}
+
+      {chosen ? (
+        <div className="buy-bar" role="region" aria-label="Buy this item">
+          <div className="buy-bar-price">
+            <span className="price">KES {KES.format(chosen.price * (viaCart ? qty : 1))}</span>
+            <span>{chosen.id === "stocked" ? "Collect today" : chosen.detail.split(" · ")[0]}</span>
+          </div>
+          {viaCart ? (
+            <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
+              Buy with M-Pesa
+            </button>
+          ) : (
+            <a className="btn btn-primary" href={wa} rel="noopener">
+              {icons.whatsapp} Order on WhatsApp
+            </a>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

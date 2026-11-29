@@ -28,13 +28,34 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 
 In Phase 1, customers order on **WhatsApp** (with the exact unit and build written out), at the shop, or by quote request. The cart and M-Pesa checkout arrive in Phase 2. Menu items for later phases (Lipa Pole Pole, Trade-in) stay hidden until their pages exist (`STORE_PHASE`, `lib/site.ts`).
 
+## Phase 2: buy online (in progress)
+
+Customers sign in with their phone, pay by M-Pesa and collect or get delivery (§18.3). Built so far:
+
+| Area | Where | Plan |
+| --- | --- | --- |
+| Sign in with a phone code: hashed 6-digit codes, 10-minute expiry, 5 tries, limits per phone and IP; sessions; recycled-number check | `app/sign-in`, `lib/auth/*`, `app/account/verify` | A2.1, §9, §12 |
+| Cart: guest cart by cookie merged on sign-in, quick add with the travel motion, upgrades, quantities, cart count in the nav | `app/cart`, `lib/cart.ts`, `components/QuickAdd.tsx` | A2.2, A2.3, §14.5 |
+| Checkout: collect or Nairobi delivery, personal or business (KRA PIN) receipt, M-Pesa | `app/checkout`, `components/checkout/CheckoutForm.tsx` | A2.4, A2.5 |
+| Payment: ERP hold re-prices, ERP order with idempotency key, STK prompt, 10-minute hold timer, one resend (+5 min), declined / expired / booked outcomes | `lib/orders.ts`, `lib/erp/commerce.ts`, `components/checkout/PaymentStatus.tsx` | §4, §5, §6, A2.6 |
+| Order tracking and collection pass with code and QR | `app/orders/[number]` | A2.7 |
+| Account overview and orders | `app/account` | A3.1, A3.2 |
+| Payment and order webhooks, applied once | `app/api/webhooks/erp` | §11, §12 |
+
+Still to come in Phase 2: per-line returns and refunds shown (A3.3), devices, warranty centre and billing pages (A3.4–A3.6), Deed Xpress points page and the agent app's incoming parcels and hand-over (A1.17, A5.4, A5.5), and the real SMS provider.
+
+On the sample catalogue the payment screen has test-only buttons that play the customer's phone (enter PIN, cancel, let it time out), and the order page has one that moves the order to its next step, as the ERP's events would. They never appear in production.
+
 ## Running it
 
 ```bash
 npm install
 cp .env.example .env.local
+npx prisma migrate dev   # needs Postgres at DATABASE_URL
 npm run dev
 ```
+
+On the sample catalogue, sign-in codes are shown on the code screen because no SMS provider is set.
 
 With no `ERP_BASE_URL` the store runs on a **sample catalogue** (`lib/erp/mock-data.ts`) and shows a "Sample catalogue" strip on every page. The sample is refused when `SITE_ENV=production`.
 

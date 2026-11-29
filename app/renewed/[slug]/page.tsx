@@ -12,7 +12,7 @@ import { UnitPassport } from "@/components/UnitPassport";
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
-import { absoluteUrl, site, whatsappLink } from "@/lib/site";
+import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { productLd } from "@/lib/structured-data";
 
 export const revalidate = 3600;
@@ -96,7 +96,10 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
               pageUrl={absoluteUrl(productHref(product))}
               whatsappNumber={site.whatsapp}
               warrantyLabel={`${product.warranty.months}-month Deed warranty`}
+              commerce={CURRENT_PHASE >= 2}
+              productId={product.id}
               icons={{
+                cart: <Icon name="cart-shopping" />,
                 whatsapp: <Icon name="whatsapp" />,
                 location: <Icon name="location-dot" />,
                 truck: <Icon name="truck-fast" />,
