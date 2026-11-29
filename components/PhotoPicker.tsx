@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+/**
+ * Adds 2–4 photos (§13). Each is resized in the browser to at most 1600 px and
+ * sent as JPEG, so uploads stay small on mobile data.
+ */
+export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount }: { name: string; purpose: "trade_in" | "return"; min?: number; max?: number; hint?: string; onCount?: (n: number) => void }) {
+  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  useEffect(() => onCount?.(photos.length), [photos.length, onCount]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function resize(file: File): Promise<Blob> {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("resize failed"))), "image/jpeg", 0.82));
+  }
+
+  async function add(files: FileList | null) {
+    if (!files) return;
+    setError(null);
+    setBusy(true);
+    try {
+      for (const f of [...files].slice(0, max - photos.length)) {
+        const blob = await resize(f).catch(() => f);
+        const body = new FormData();
+        body.set("file", new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" }));
+        body.set("purpose", purpose);
+        const r = await fetch("/api/uploads", { method: "POST", body });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error ?? "Upload failed.");
+        setPhotos((p) => [...p, { id: j.id, url: URL.createObjectURL(blob) }]);
+      }
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="photo-picker">
+      {photos.map((p) => (
+        <input key={p.id} type="hidden" name={name} value={p.id} />
+      ))}
+      <div className="photo-grid">
+        {photos.map((p) => (
+          <figure key={p.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.url} alt="Your photo" />
+            <button type="button" aria-label="Remove photo" onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))}>
+              ×
+            </button>
+          </figure>
+        ))}
+        {photos.length < max ? (
+          <label className="photo-add">
+            <input type="file" accept="image/*" capture="environment" multiple onChange={(e) => add(e.target.files)} disabled={busy} />
+            <span>{busy ? "Adding…" : "+ Add photo"}</span>
+          </label>
+        ) : null}
+      </div>
+      <p className="t-small t-muted">
+        {photos.length} of {min}–{max} photos{hint ? ` · ${hint}` : ""}
+      </p>
+      {error ? (
+        <p className="error" role="alert" style={{ color: "var(--error)", fontSize: 13.5 }}>
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

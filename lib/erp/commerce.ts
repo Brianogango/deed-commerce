@@ -151,7 +151,9 @@ interface MockPayment {
 }
 interface MockOrder {
   erpOrderId: string;
-  holdId: string;
+  idempotencyKey: string;
+  /** Confirm-then-pay orders get a payment window instead of a stock hold. */
+  holdId?: string;
   state: ErpOrderState;
   fulfilment: CreateOrderRequest["fulfilment"];
   events: ErpOrderEvent[];
@@ -236,10 +238,17 @@ const mock = {
   },
 
   async createOrder(req: CreateOrderRequest): Promise<ErpOrderRef> {
-    const existing = [...state.orders.values()].find((o) => o.holdId === req.holdId);
+    const existing = [...state.orders.values()].find((o) => o.idempotencyKey === req.idempotencyKey || (req.holdId && o.holdId === req.holdId));
     if (existing) return { erpOrderId: existing.erpOrderId };
     const erpOrderId = id("so");
-    state.orders.set(erpOrderId, { erpOrderId, holdId: req.holdId, state: "awaiting_payment", fulfilment: req.fulfilment, events: [] });
+    state.orders.set(erpOrderId, {
+      erpOrderId,
+      idempotencyKey: req.idempotencyKey,
+      holdId: req.holdId,
+      state: req.confirmThenPay ? "awaiting_vendor_confirmation" : "awaiting_payment",
+      fulfilment: req.fulfilment,
+      events: [],
+    });
     return { erpOrderId };
   },
 
@@ -247,12 +256,20 @@ const mock = {
     const o = state.orders.get(erpOrderId);
     if (!o) return;
     o.state = "cancelled";
-    await mock.releaseHold(o.holdId);
+    if (o.holdId) await mock.releaseHold(o.holdId);
   },
 
   async requestPayment(input: { erpOrderId: string; phone: string; amount: number; resend?: boolean }): Promise<PaymentRequestResult> {
     const o = state.orders.get(input.erpOrderId);
     if (!o) throw new ErpCommerceError("Unknown order", 404);
+    if (o.state === "awaiting_vendor_confirmation" || o.state === "unavailable") throw new ErpCommerceError("Not confirmed for payment", 409);
+    if (!o.holdId || !state.holds.get(o.holdId) || !holdActive(state.holds.get(o.holdId)!)) {
+      // Confirm-then-pay: open a 10-minute payment window for this prompt (no stock to hold).
+      const holdId = id("win");
+      state.holds.set(holdId, { hold: { holdId, expiresAt: new Date(Date.now() + HOLD_MS).toISOString(), lines: [], total: input.amount }, phone: input.phone, customerRef: o.erpOrderId, released: false });
+      if (!o.holdId) o.holdId = holdId;
+      else if (!state.holds.get(o.holdId) || !holdActive(state.holds.get(o.holdId)!)) o.holdId = holdId;
+    }
     const h = state.holds.get(o.holdId)!;
     const existing = [...state.payments.values()].find((p) => p.erpOrderId === input.erpOrderId && p.status === "pending");
     if (existing && input.resend) {
@@ -262,7 +279,7 @@ const mock = {
       return { paymentRef: existing.ref, holdExpiresAt: h.hold.expiresAt };
     }
     const ref = id("pay");
-    state.payments.set(ref, { ref, erpOrderId: o.erpOrderId, holdId: o.holdId, status: "pending", resends: 0 });
+    state.payments.set(ref, { ref, erpOrderId: o.erpOrderId, holdId: o.holdId!, status: "pending", resends: 0 });
     return { paymentRef: ref, holdExpiresAt: h.hold.expiresAt };
   },
 
@@ -303,6 +320,7 @@ export function mockSetPaymentOutcome(paymentRef: string, outcome: "booked" | "c
 }
 
 const NEXT_STATE: Partial<Record<ErpOrderState, { collect: ErpOrderState; delivery: ErpOrderState; note: (o: MockOrder) => string }>> = {
+  ordered_from_vendor: { collect: "preparing", delivery: "preparing", note: () => "Received from our partner and checked" },
   paid: { collect: "preparing", delivery: "preparing", note: () => "Packed and sealed, checked against the serial" },
   preparing: {
     collect: "ready_to_collect",
@@ -364,4 +382,25 @@ export function mockAdvanceReturn(returnId: string): ErpReturnEvent | null {
   if (to === "approved") return { returnId, state: to, refundStatus: refund ? "approved" : undefined, note: "Approved. Bring it to your collection point, or we collect it." };
   if (to === "received") return { returnId, state: to, creditNote: refund ? `CN-${new Date().getFullYear()}-${String(100 + (randomBytes(1)[0]! % 900))}` : undefined, refundStatus: refund ? "sent" : undefined, note: "Received and checked" };
   return { returnId, state: to, refundStatus: refund ? "completed" : undefined, note: refund ? "Refunded to your M-Pesa" : "Replacement ready" };
+}
+
+/** Plays the partner's answer for a confirm-then-pay order (A2.8): available at the confirmed price, or not. */
+export function mockConfirmVendor(erpOrderId: string, outcome: "available" | "unavailable"): ErpOrderEvent | null {
+  assertMock();
+  const o = state.orders.get(erpOrderId);
+  if (!o || o.state !== "awaiting_vendor_confirmation") return null;
+  o.state = outcome === "available" ? "awaiting_payment" : "unavailable";
+  // Tomorrow 18:00 in Nairobi (UTC+3).
+  const deadline = new Date();
+  deadline.setUTCDate(deadline.getUTCDate() + 1);
+  deadline.setUTCHours(15, 0, 0, 0);
+  const event: ErpOrderEvent = {
+    eventId: id("evt"),
+    state: o.state,
+    at: new Date().toISOString(),
+    note: outcome === "available" ? "Our partner confirmed stock and price" : "Our partner no longer has this item",
+    ...(outcome === "available" ? { priceValidUntil: deadline.toISOString() } : {}),
+  };
+  o.events.push(event);
+  return event;
 }

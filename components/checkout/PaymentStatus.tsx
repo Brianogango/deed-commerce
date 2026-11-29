@@ -19,6 +19,8 @@ interface Props {
   holdStartedAt: string;
   mock: boolean;
   collectLine: string;
+  /** Where "Pay again" leads: checkout for cart orders, the pay page for confirm-then-pay. */
+  retryHref?: string;
   icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode };
 }
 
@@ -36,7 +38,7 @@ function remaining(expiresAt: string | null, now: number) {
  * polls the store, which asks the ERP. Success uses the receipt motion, never
  * a confetti burst.
  */
-export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, icons }: Props) {
+export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, retryHref = "/checkout", icons }: Props) {
   const [s, setS] = useState<Status>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
@@ -114,8 +116,8 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
       <div className="outcome" role="status">
         <span className="outcome-mark warn">{icons.clock}</span>
         <h1 className="t-h1">Time ran out</h1>
-        <p className="t-body2">We released your items. They may still be available.</p>
-        <Link href="/checkout" className="btn btn-secondary btn-lg btn-block">
+        <p className="t-body2">{retryHref === "/checkout" ? "We released your items. They may still be available." : "The prompt expired. Your confirmed price still holds until its deadline."}</p>
+        <Link href={retryHref} className="btn btn-secondary btn-lg btn-block">
           Pay again
         </Link>
         <p className="notice notice-info">
@@ -137,7 +139,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
             {busy ? "Sending…" : "Try again"}
           </button>
         ) : (
-          <Link href="/checkout" className="btn btn-secondary btn-lg btn-block">
+          <Link href={retryHref} className="btn btn-secondary btn-lg btn-block">
             Try again
           </Link>
         )}

@@ -37,8 +37,8 @@ export const NAV_LINKS = [
   { href: "/help", label: "Help", phase: 1 },
 ] as const;
 
-/** Which phase of §18 is live. Phase 2 adds sign-in, cart, checkout and accounts. */
-export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 2);
+/** Which phase of §18 is live. 2 adds sign-in, cart, checkout and accounts; 3 adds partner items, Lipa Pole Pole and trade-in. */
+export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 3);
 
 /**
  * Deed's ERP customer portal (repairs, warranty certificates; items marked ↗ in A3).

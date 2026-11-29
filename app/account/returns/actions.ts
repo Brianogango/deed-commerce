@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
+import { signedUploadUrl } from "@/lib/uploads";
 import { mockAdvanceReturn } from "@/lib/erp/commerce";
 import type { Resolution, ReturnReason } from "@/lib/return-rules";
 import { applyReturnEvent, createReturn } from "@/lib/returns";
@@ -23,7 +24,13 @@ export async function submitReturn(_prev: ReturnFormState, form: FormData): Prom
   const resolution = String(form.get("resolution")) as Resolution;
   if (!["damaged", "defective", "unwanted"].includes(reason)) return { error: "Tell us what's wrong." };
   if (!["refund", "replace"].includes(resolution)) return { error: "Choose what you'd like." };
-  const r = await createReturn(orderWhere, session.customerId, number, { lines, reason, resolution, note: String(form.get("note") ?? "") });
+  const photoIds = form.getAll("photo").map(String).slice(0, 4);
+  if (photoIds.length) {
+    const owned = await db.upload.count({ where: { id: { in: photoIds }, customerId: session.customerId, purpose: "return" } });
+    if (owned !== photoIds.length) return { error: "Add the photos again, please." };
+  }
+  if ((reason === "damaged" || reason === "defective") && !photoIds.length) return { error: "Add at least one photo of the fault." };
+  const r = await createReturn(orderWhere, session.customerId, number, { lines, reason, resolution, note: String(form.get("note") ?? ""), photoUrls: photoIds.map((id) => signedUploadUrl(id)) });
   if (!r.ok) return { error: r.error };
   redirect(`/account/returns/${r.returnId}`);
 }

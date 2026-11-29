@@ -229,7 +229,7 @@ export async function refreshPayment(order: Order & { payments: { id: string; er
   const pay = order.payments.find((p) => p.status === "PENDING" && p.erpPaymentRef);
   if (!pay) {
     // No prompt waiting: the hold may simply have run out.
-    if (order.state === "AWAITING_PAYMENT" && order.holdExpiresAt && order.holdExpiresAt.getTime() < Date.now()) await expireOrder(order.id);
+    if (order.state === "AWAITING_PAYMENT" && (order.priceValidUntil ?? order.holdExpiresAt) && (order.priceValidUntil ?? order.holdExpiresAt)!.getTime() < Date.now()) await expireOrder(order.id);
     return;
   }
   try {
@@ -260,6 +260,8 @@ export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentS
 async function expireOrder(orderId: string) {
   const o = await db.order.findUnique({ where: { id: orderId } });
   if (!o || o.state !== "AWAITING_PAYMENT") return;
+  // Confirm-then-pay: a missed prompt doesn't end the order while the confirmed price still holds (A2.8).
+  if (o.priceValidUntil && o.priceValidUntil.getTime() > Date.now()) return;
   await db.order.update({ where: { id: orderId }, data: { state: "PAYMENT_EXPIRED" } });
   await db.orderEvent.create({ data: { orderId, state: "PAYMENT_EXPIRED", note: "The hold ended without payment; items were released", occurredAt: new Date() } });
 }
@@ -275,6 +277,9 @@ export function maskReceipt(r: string): string {
 }
 
 const ORDER_STATE: Record<ErpOrderState, OrderState> = {
+  awaiting_vendor_confirmation: "AWAITING_VENDOR_CONFIRMATION",
+  unavailable: "UNAVAILABLE",
+  ordered_from_vendor: "ORDERED_FROM_VENDOR",
   awaiting_payment: "AWAITING_PAYMENT",
   payment_expired: "PAYMENT_EXPIRED",
   paid: "PAID",
@@ -308,6 +313,7 @@ export async function applyOrderEvent(erpOrderId: string, e: ErpOrderEvent) {
         ...(e.collectionCode ? { collectionCode: e.collectionCode } : {}),
         ...(e.collectBy ? { collectBy: new Date(e.collectBy) } : {}),
         ...(e.invoiceNumber ? { invoiceNumber: e.invoiceNumber } : {}),
+        ...(e.priceValidUntil ? { priceValidUntil: new Date(e.priceValidUntil), holdExpiresAt: new Date(e.priceValidUntil) } : {}),
         ...(state === "PAID" && !order.paidAt ? { paidAt: new Date(e.at) } : {}),
       },
     }),

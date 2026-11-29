@@ -146,14 +146,15 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             whatsappNumber={site.whatsapp}
             maxQuantity={Math.min(10, qty)}
             commerce={CURRENT_PHASE >= 2}
+            reserveHref={CURRENT_PHASE >= 3 && product.vendorOption?.orderable ? `/reserve/${product.slug}` : undefined}
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
           />
           <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
 
           <Promises
             items={[
-              { icon: "shield-halved", title: "Warranty claims come to Deed.", text: `Bring it to the shop; we deal with ${brandWarranty} for you and keep you updated by SMS.` },
-              { icon: "truck-fast", title: "Dead on arrival?", text: "Tell us within 7 days and we swap it from stock, no repair wait." },
+              { icon: "shield-halved", title: "Warranty claims come to Deed.", text: product.mode === "new_stocked" ? `Bring it to the shop; we deal with ${brandWarranty} for you and keep you updated by SMS.` : "Bring it to the shop; we take it through our partner's returns process and keep you updated by SMS." },
+              ...(product.mode === "new_stocked" ? [{ icon: "truck-fast", title: "Dead on arrival?", text: "Tell us within 7 days and we swap it from stock, no repair wait." }] : [{ icon: "truck-fast", title: "Faulty or not as described?", text: "Tell us and we arrange a refund or replacement through Deed." }]),
               ...(product.mode === "new_stocked" && product.departmentSlug !== "software"
                 ? [{ icon: "rotate-left", title: "Changed your mind?", text: "Return it unopened within 7 days for a full refund." }]
                 : []),

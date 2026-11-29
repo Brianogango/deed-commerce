@@ -98,6 +98,38 @@ Body: `{ erpOrderId, orderNumber, phone, amount, resend? }` → `{ paymentRef, h
 
 Body: `{ erpOrderId, storeOrderNumber, lines: [{ productId, unitId?, quantity, condition: good·damaged·defective }], reason: damaged·defective·unwanted, preferredResolution: refund·replace, refundPhone, refundAmount, note? }` → `{ returnId, number }`. Creates the ERP return order in state "requested" against the sale order. Refunds up to KES 10,000 are approved with the return; above that, Finance approves (§6).
 
+## Phase 3: partner items, Lipa Pole Pole, trade-in
+
+### Confirm-then-pay (A2.8)
+
+`POST /orders` with `confirmThenPay: true` and no `holdId`: lines carry the vendor price. The ERP checks with the vendor and sends `order.status_changed` with `state: awaiting_payment` and `price_valid_until` (the confirmed price holds until then), or `state: unavailable`. `POST /payments/mpesa` is refused (409) until the order is confirmed. A held vendor offer (`vendorOption.orderable: false`) is never sent; the ERP re-checks price against the latest accepted cost plus minimum margin at payment (§4).
+
+### Lipa Pole Pole (§5, A3.7)
+
+| Call | Purpose |
+| --- | --- |
+| `POST /plans` (§11) | `{ customerRef, phone, referenceProductId, amount, frequency: weekly·monthly }` → plan |
+| `GET /plans/{id}` (§11) | `{ planId, number, state: active·completed·cancelled, spec: { referenceProductId, label, note }, target, saved, schedule, nextDueAt, contributions: [{ at, amount, receipt }], lastPriceChange?: { from, to, at }, terms, pendingPaymentRef?, allocatedOrderNumber? }`. The balance is always read from here. |
+| `POST /plans/{id}/topups` | `{ phone, amount ≥ 500 }` → `{ paymentRef }`; M-Pesa against the plan number. |
+| `POST /plans/{id}/cancel` | Cancel and refund the savings to M-Pesa. |
+| `plan.updated` (§11) | Nothing is stored on the store side; acknowledged. |
+
+**To settle with Deed before launch:** §5 says plans save "at a locked price", while A1.18/A3.7 let a price rise be topped up, swapped or refunded; A1.18 says cancelling refunds "less KES 500", A3.7 says "full refund". The ERP should own the terms text and return it with the plan (`terms`).
+
+### Trade-in (A1.15)
+
+| Call | Purpose |
+| --- | --- |
+| `GET /trade-ins/lookup?serial=` | → `{ brand, model, processor?, memory?, storage?, soldByDeed? }` from Deed's sales history, or 404 |
+| `POST /trade-ins/quote` | `{ device, answers: { condition: good·fair·poor, powersOn, charger } }` → `{ indicative, storeCredit }` |
+| `POST /trade-ins` (§11) | `{ customerPhone, customerName, device, answers, photoUrls, settlement: store_credit·mpesa, indicative }` → `{ buyBackId, number }` (draft buy-back) |
+| `GET /trade-ins/{id}` (§11) | → `{ state: booked·inspected·accepted·declined·settled, offerPrice?, storeCreditOffer?, note? }` |
+| `POST /trade-ins/{id}/accept` or `/decline` | `{ settlement }` |
+
+### Customer photos
+
+Trade-in and return photos are stored by the store and sent to the ERP as signed links (`/api/uploads/{id}?exp=&sig=`, HMAC with `ERP_WEBHOOK_SECRET`, valid 30 days). `POST /returns` now also carries `photoUrls`.
+
 ## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
 
 | Call | Purpose |
@@ -127,7 +159,7 @@ Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a
 | `menu.changed` | `{}` |
 | `payment.booked` | `{ payment_ref, order_id, mpesa_receipt }` |
 | `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
-| `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
+| `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number?, price_valid_until? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
 | `refund.completed` | `{ return_id, credit_note? }`: the return is refunded; order lines record the refunded quantity (partly refunded or refunded). |
 | `return.status_changed` | **Proposed** (no return event is in §11): `{ return_id, state: requested·approved·received·refunded·replaced·declined, refund_status?: awaiting_approval·approved·sent·completed, credit_note? }`. |
-| `plan.updated` | Acknowledged with 202; Lipa Pole Pole arrives in Phase 3. |
+| `plan.updated` | `{ plan_id }`: acknowledged; plans are read live from the ERP. |

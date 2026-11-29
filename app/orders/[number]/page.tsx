@@ -34,7 +34,8 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
     include: { items: true, payments: { orderBy: { createdAt: "desc" } }, events: { orderBy: { occurredAt: "asc" } } },
   });
   if (!order) notFound();
-  if (order.state === "AWAITING_PAYMENT") redirect(`/checkout/status/${number}`);
+  if (["AWAITING_VENDOR_CONFIRMATION", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}/pay`);
+  if (order.state === "AWAITING_PAYMENT") redirect(order.priceValidUntil && !order.payments.some((p) => p.status === "PENDING") ? `/orders/${number}/pay` : `/checkout/status/${number}`);
 
   const location = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
   const pointName = location?.name.split(",")[0] ?? "the collection point";

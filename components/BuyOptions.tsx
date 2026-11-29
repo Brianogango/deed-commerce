@@ -24,6 +24,8 @@ interface Props {
   whatsappNumber: string;
   maxQuantity: number;
   commerce: boolean;
+  /** Phase 3: partner items are reserved, then paid once Deed confirms (A2.8). */
+  reserveHref?: string;
   icons: { whatsapp: ReactNode; cart: ReactNode };
 }
 
@@ -36,7 +38,7 @@ interface Props {
  * partner item is confirmed before payment (A2.8, Phase 3), so until then it
  * is ordered on WhatsApp.
  */
-export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, icons }: Props) {
+export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, reserveHref, icons }: Props) {
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
@@ -48,6 +50,7 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
 
   const chosen = options.find((o) => o.id === selected);
   const viaCart = commerce && chosen?.id === "stocked";
+  const viaReserve = commerce && chosen?.id === "vendor" && chosen.orderable && reserveHref;
   const message = chosen ? [`Hello Deed, I'd like to order:`, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : "";
   const wa = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
@@ -93,11 +96,16 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
             {icons.cart} {adding ? "Adding…" : "Add to cart"}
           </button>
         </form>
+      ) : viaReserve ? (
+        <a className="btn btn-primary btn-lg btn-block" href={reserveHref}>
+          Reserve without paying
+        </a>
       ) : (
         <a className="btn btn-primary btn-lg btn-block" href={wa} rel="noopener">
           {icons.whatsapp} Order on WhatsApp
         </a>
       )}
+      {viaReserve ? <p className="t-small t-muted">No payment now. We confirm stock and price with our partner, then send you a payment request.</p> : null}
       {viaCart ? (
         <p className="t-small t-muted" role="status">
           {added.status === "added" ? (
@@ -120,6 +128,10 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
             <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
               Buy with M-Pesa
             </button>
+          ) : viaReserve ? (
+            <a className="btn btn-primary" href={reserveHref}>
+              Reserve
+            </a>
           ) : (
             <a className="btn btn-primary" href={wa} rel="noopener">
               {icons.whatsapp} Order on WhatsApp

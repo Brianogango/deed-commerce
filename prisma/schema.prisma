@@ -46,6 +46,8 @@ model Customer {
   orders    Order[]
   returns   ReturnRequest[]
   tradeIns  TradeInRequest[]
+  plans     SavingsPlan[]
+  uploads   Upload[]
   quotes    QuoteRequest[]
   reviews   Review[]
 }
@@ -246,6 +248,8 @@ model Order {
   paidAt            DateTime?
   /// eTIMS tax invoice number once KRA has accepted it (A3.6); "Issuing…" until then.
   invoiceNumber     String?
+  /// Confirm-then-pay (A2.8): the confirmed price holds until this time.
+  priceValidUntil   DateTime?
   /// personal or business (eTIMS invoice with KRA PIN).
   receiptType       String     @default("personal")
   createdAt         DateTime   @default(now())
@@ -413,22 +417,33 @@ model ReturnLine {
 // ------------------------------------------------------------------ requests held until sent to the ERP
 
 model TradeInRequest {
-  id           String     @id @default(cuid())
-  customerId   String
-  customer     Customer   @relation(fields: [customerId], references: [id])
-  brand        String
-  model        String
-  processor    String?
-  memory       String?
-  storage      String?
+  id              String     @id @default(cuid())
+  customerId      String
+  customer        Customer   @relation(fields: [customerId], references: [id])
+  brand           String
+  model           String
+  processor       String?
+  memory          String?
+  storage         String?
   /// Answers to the condition questions.
-  condition    Json
-  photoUrls    String[]
+  condition       Json
+  photoUrls       String[]
   /// Draft buy-back in the ERP (After-sales › Buy-backs).
-  erpBuyBackId String?    @unique
-  syncStatus   SyncStatus @default(PENDING)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  erpBuyBackId    String?    @unique
+  /// Customer-facing number, e.g. TI-0412.
+  number          String?    @unique
+  /// booked → inspected (offer ready) → accepted / declined → settled.
+  state           String     @default("booked")
+  /// Indicative price shown online; confirmed at inspection.
+  indicativePrice Int?
+  /// The technician's offer after inspection, from the ERP.
+  offerPrice      Int?
+  /// store_credit or mpesa.
+  settlement      String     @default("store_credit")
+  serialEntered   String?
+  syncStatus      SyncStatus @default(PENDING)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 }
 
 model QuoteRequest {
@@ -507,4 +522,31 @@ model HandoverAttempt {
   createdAt  DateTime @default(now())
 
   @@index([orderId, createdAt])
+}
+
+/// Lipa Pole Pole (§5, A3.7). The plan, its balance and contributions live in the ERP
+/// (customer deposits, account 3100); the store keeps only the reference.
+model SavingsPlan {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id])
+  erpPlanId  String   @unique
+  number     String   @unique
+  createdAt  DateTime @default(now())
+
+  @@index([customerId])
+}
+
+/// Photos a customer adds to a trade-in or a return (§13). Resized in the browser; served only to their owner and staff.
+model Upload {
+  id          String   @id @default(cuid())
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  contentType String
+  bytes       Bytes
+  size        Int
+  purpose     String
+  createdAt   DateTime @default(now())
+
+  @@index([customerId, createdAt])
 }

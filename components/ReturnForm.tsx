@@ -5,6 +5,8 @@ import { type ReactNode, useActionState, useMemo, useState } from "react";
 import { type ReturnFormState, submitReturn } from "@/app/account/returns/actions";
 import { REASONS, type Resolution, type ReturnReason } from "@/lib/return-rules";
 
+import { PhotoPicker } from "./PhotoPicker";
+
 interface Line {
   id: string;
   name: string;
@@ -26,6 +28,8 @@ export function ReturnForm({ order, lines, refundTo, icon }: { order: string; li
   const [picked, setPicked] = useState<string[]>(eligible.length === 1 ? [eligible[0]!.id] : []);
   const [reason, setReason] = useState<ReturnReason | null>(null);
   const [resolution, setResolution] = useState<Resolution>("refund");
+  const [photos, setPhotos] = useState(0);
+  const fault = reason === "damaged" || reason === "defective";
   const chosen = lines.filter((l) => picked.includes(l.id));
   const allowed = useMemo(() => (chosen.length ? (["damaged", "defective", "unwanted"] as ReturnReason[]).filter((r) => chosen.every((l) => l.reasons.includes(r))) : []), [chosen]);
   const amount = chosen.reduce((n, l) => n + l.unitPrice, 0);
@@ -102,16 +106,23 @@ export function ReturnForm({ order, lines, refundTo, icon }: { order: string; li
         </div>
       </fieldset>
 
+      {fault ? (
+        <div className="field">
+          <span style={{ fontWeight: 700, fontSize: 14 }}>Photos of the fault</span>
+          <PhotoPicker name="photo" purpose="return" min={1} max={4} hint="show the damage or the error on screen" onCount={setPhotos} />
+        </div>
+      ) : null}
+
       <div className="field">
         <label htmlFor="note">Anything we should know? (optional)</label>
-        <textarea id="note" name="note" placeholder={reason === "damaged" || reason === "defective" ? "What happens when you use it? We may ask for photos on WhatsApp." : "For example: the box is still sealed."} />
+        <textarea id="note" name="note" placeholder={fault ? "What happens when you use it?" : "For example: the box is still sealed."} />
       </div>
 
       <p className="t-small t-muted">
         {resolution === "refund" ? `Refunds go to ${refundTo}, the number you paid with, within one business day of approval. ` : ""}
         Damaged items are checked when they arrive. If it was damaged in use, we offer a repair instead.
       </p>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen.length || !reason}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen.length || !reason || (fault && photos < 1)}>
         {pending ? "Sending…" : "Send request"}
       </button>
     </form>

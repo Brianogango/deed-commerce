@@ -72,6 +72,7 @@ export async function POST(request: Request) {
             collectionCode: typeof d.collection_code === "string" ? d.collection_code : undefined,
             collectBy: typeof d.collect_by === "string" ? d.collect_by : undefined,
             invoiceNumber: typeof d.invoice_number === "string" ? d.invoice_number : undefined,
+            priceValidUntil: typeof d.price_valid_until === "string" ? d.price_valid_until : undefined,
           });
         }
         const ref = typeof d.payment_ref === "string" ? d.payment_ref : "";
@@ -99,8 +100,9 @@ export async function POST(request: Request) {
         });
       });
     case "plan.updated":
-      console.info(`[webhook] ${id} ${event.type} acknowledged (Lipa Pole Pole arrives in Phase 3)`);
-      return Response.json({ ok: true, applied: false }, { status: 202 });
+      // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.
+      console.info(`[webhook] ${id} plan.updated`);
+      return Response.json({ ok: true, applied: "plan.updated" });
     default:
       console.warn(`[webhook] ${id} unknown event type ${event.type}`);
       return Response.json({ ok: true, applied: false }, { status: 202 });

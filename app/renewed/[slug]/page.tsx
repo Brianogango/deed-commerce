@@ -118,6 +118,16 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
             </div>
           )}
 
+          {avail.orderable && CURRENT_PHASE >= 3 ? (
+            <Link href="/trade-in" className="card trade-row">
+              <Icon name="arrow-right-arrow-left" />
+              <span>
+                <strong>Trading in?</strong> Get an offer for your old laptop in a minute and take it off this order as store credit.
+              </span>
+              <span className="text-link">Value it ›</span>
+            </Link>
+          ) : null}
+
           {!avail.orderable && similar.length ? (
             <div>
               <p className="eyebrow" style={{ color: "var(--muted)", marginBottom: 6 }}>
@@ -145,6 +155,12 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
           {avail.orderable ? (
             <p className="t-small t-muted">
               Collect from {unit.locationName}, or get it delivered in Nairobi.
+              {CURRENT_PHASE >= 3 ? (
+                <>
+                  {" "}
+                  Or save for this specification with <Link href={`/lipa-pole-pole?product=${product.id}`}>Lipa Pole Pole</Link> and collect when it&apos;s paid.
+                </>
+              ) : null}
             </p>
           ) : null}
         </div>

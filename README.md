@@ -28,7 +28,18 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 
 In Phase 1, customers order on **WhatsApp** (with the exact unit and build written out), at the shop, or by quote request. The cart and M-Pesa checkout arrive in Phase 2. Menu items for later phases (Lipa Pole Pole, Trade-in) stay hidden until their pages exist (`STORE_PHASE`, `lib/site.ts`).
 
-## Phase 2: buy online (in progress)
+## Phase 3: more ways to buy (in progress)
+
+| Area | Where | Plan |
+| --- | --- | --- |
+| Partner and vendor-refurbished listings; reserve without paying; partner confirms or declines; pay by the deadline; held offers never orderable | `app/reserve`, `app/orders/[number]/pay`, `lib/vendor-orders.ts` | §3, §4, A1.8, A2.8 |
+| Lipa Pole Pole: landing with planner, new plan (product → amount → terms), plan page read from the ERP, M-Pesa top-ups, price drop lowers the target, rise waits for the customer's choice | `app/lipa-pole-pole`, `app/account/lipa-pole-pole`, `lib/erp/plans.ts` | §5, A1.18, A3.7 |
+| Trade-in: serial lookup or brand and model, condition, 2–4 photos, indicative offer, store credit (+10%) or M-Pesa, inspected offer to accept | `app/trade-in`, `app/account/trade-ins`, `lib/erp/tradeins.ts` | A1.15 |
+| Private photo uploads (trade-ins and fault returns), signed links for ERP staff | `app/api/uploads`, `components/PhotoPicker.tsx`, `lib/uploads.ts` | §13 |
+
+Still to come in Phase 3: the business portal with second-factor approvers, LPOs, statements and credit (A4); card payments; verified reviews; exchanges (A3.12); the agent app's sell, leads, earnings and training (A5.3, A5.6–A5.8).
+
+## Phase 2: buy online
 
 Customers sign in with their phone, pay by M-Pesa and collect or get delivery (§18.3). Built so far:
 

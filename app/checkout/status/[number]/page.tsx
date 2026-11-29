@@ -35,6 +35,7 @@ export default async function PaymentPage({ params }: PageProps<"/checkout/statu
         }}
         mock={isMockMode() && process.env.SITE_ENV !== "production"}
         collectLine={collectLine}
+        retryHref={order.priceValidUntil ? `/orders/${order.number}/pay` : "/checkout"}
         icons={{ check: <Icon name="check" />, xmark: <Icon name="xmark" />, clock: <Icon name="clock" />, shield: <Icon name="shield-halved" /> }}
       />
     </div>

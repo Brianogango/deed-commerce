@@ -44,6 +44,7 @@ export interface ReturnInput {
   reason: ReturnReason;
   resolution: Resolution;
   note?: string;
+  photoUrls?: string[];
 }
 
 export type CreateReturnResult = { ok: true; returnId: string } | { ok: false; error: string };
@@ -76,6 +77,7 @@ export async function createReturn(orderWhere: Prisma.OrderWhereInput, customerI
       refundPhone: data.refundPhone,
       refundAmount,
       note: input.note?.slice(0, 1000),
+      photoUrls: input.photoUrls ?? [],
     });
   } catch (err) {
     if (err instanceof ErpCommerceError) return { ok: false, error: "We can't reach our after-sales system right now. Nothing was sent; try again in a few minutes." };
@@ -96,7 +98,7 @@ export async function createReturn(orderWhere: Prisma.OrderWhereInput, customerI
       refundAmount: input.resolution === "refund" ? refundAmount : null,
       refundStatus: input.resolution === "refund" ? (financeNeeded ? "AWAITING_APPROVAL" : "NOT_DUE") : "NOT_DUE",
       needsFinanceApproval: financeNeeded,
-      lines: { create: chosen.map((c) => ({ orderItemId: c.line.item.id, quantity: c.quantity, reason: input.reason, condition, photoUrls: [] })) },
+      lines: { create: chosen.map((c) => ({ orderItemId: c.line.item.id, quantity: c.quantity, reason: input.reason, condition, photoUrls: input.photoUrls ?? [] })) },
     },
   });
   await db.order.update({ where: { id: data.order.id }, data: { state: "RETURN_REQUESTED" } });

@@ -46,7 +46,10 @@ export interface HoldRefusal {
 
 export interface CreateOrderRequest {
   idempotencyKey: string;
-  holdId: string;
+  /** Stocked items are held first. Confirm-then-pay orders (partner items, A2.8) have no hold. */
+  holdId?: string;
+  /** Partner items: the vendor confirms stock and price before the customer pays. */
+  confirmThenPay?: boolean;
   storeOrderNumber: string;
   customer: { phone: string; name: string; email?: string; kraPin?: string; company?: string };
   fulfilment: { type: "collect"; locationId: string } | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; landmark?: string }; fee: number };
@@ -76,6 +79,9 @@ export interface PaymentStatusResult {
 
 /** The order states in §7, as the ERP names them. */
 export type ErpOrderState =
+  | "awaiting_vendor_confirmation"
+  | "unavailable"
+  | "ordered_from_vendor"
   | "awaiting_payment"
   | "payment_expired"
   | "paid"
@@ -102,6 +108,8 @@ export interface ErpOrderEvent {
   collectBy?: string;
   /** eTIMS invoice number once KRA accepts it. */
   invoiceNumber?: string;
+  /** Confirm-then-pay: the confirmed price holds until this time. */
+  priceValidUntil?: string;
 }
 
 // ---------------------------------------------------------------- returns (A3.3)
@@ -124,6 +132,8 @@ export interface CreateReturnRequest {
   refundPhone: string;
   refundAmount: number;
   note?: string;
+  /** Store links to the customer's photos of a fault; the ERP fetches them with the store key. */
+  photoUrls?: string[];
 }
 
 export interface ErpReturnRef {
