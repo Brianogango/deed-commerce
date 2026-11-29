@@ -1,0 +1,51 @@
+/** Writing rules from §14.6: prices as "KES 33,750" (VAT included), dates as "Sat 29 Nov". */
+
+const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
+
+export function formatKes(amount: number): string {
+  return `KES ${KES.format(Math.round(amount))}`;
+}
+
+/** "+ 2,000" or "− 3,000" for upgrade deltas; empty string for 0. */
+export function formatDelta(amount: number): string {
+  if (amount === 0) return "";
+  return `${amount > 0 ? "+" : "−"} ${KES.format(Math.abs(amount))}`;
+}
+
+const TZ = "Africa/Nairobi";
+
+export function formatDate(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  const weekday = d.toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ });
+  const day = d.toLocaleDateString("en-GB", { day: "numeric", timeZone: TZ });
+  const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: TZ });
+  return `${weekday} ${day} ${month}`;
+}
+
+export function formatLongDate(isoOrDate: string | Date): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
+}
+
+/** "2d 14h", "5h 20m" or "12m" until a moment. */
+export function formatTimeLeft(endsAt: string, now: number = Date.now()): string {
+  const ms = Math.max(0, new Date(endsAt).getTime() - now);
+  const mins = Math.floor(ms / 60_000);
+  const days = Math.floor(mins / 1440);
+  const hours = Math.floor((mins % 1440) / 60);
+  const m = mins % 60;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${m}m`;
+  return `${m}m`;
+}
+
+/** "about 4h 50m" for battery runtime. */
+export function formatRuntime(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `about ${h}h ${m}m` : `about ${h}h`;
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}

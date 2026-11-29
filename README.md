@@ -1,2 +1,65 @@
 # deed-commerce
-An ecommerce site for deed technologies
+
+The online store for Deed Technologies: tested renewed laptops with their test records shown, new office IT, and IT-service quotes.
+
+It follows **Deed Commerce · Plan and designs v2.1** (29 Nov 2026). The one rule from the plan: **the ERP is the system of record; the store is a shop window with a till.** The store never invents a price, a stock level or a grade. It shows what the ERP says.
+
+```
+Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► deed-erp (products, stock, money)
+            server-to-server HTTPS with a store API key; signed webhooks back
+```
+
+## What's here (Phase 1: catalogue live)
+
+| Area | Where | Plan |
+| --- | --- | --- |
+| Design system: colour, Deed Sans, spacing, buttons, chips, badges, cards, floating nav, motion, reduced-motion/transparency/contrast | `app/globals.css` | §14 |
+| Header, mega menu from the ERP Shop menu, phone drawer, `/` search shortcut, footer | `components/SiteChrome.tsx`, `components/HeaderNav.tsx` | A1.1 |
+| Homepage: banner slideshow, quick picks, departments, deal / renewed / new shelves, trust row | `app/page.tsx` | A1.2, A1.3 |
+| Department and brand listings with URL filters built from product attributes; no JS needed | `app/c/[department]`, `app/brands/[brand]`, `components/Listing.tsx` | A1.4, A1.5, A1.11 |
+| Renewed unit page: the exact unit, unit passport, upgrades with ready date | `app/renewed/[slug]`, `components/Configurator.tsx`, `components/UnitPassport.tsx` | §3, A1.9 |
+| New product page: in stock at Deed first, partner option second | `app/p/[slug]`, `components/BuyOptions.tsx` | §3, A1.8, A1.8b |
+| Deals, search with removable interpretation chips | `app/deals`, `app/search` | A1.6, A1.12 |
+| IT services and business quote requests → ERP CRM (`POST /leads`) | `app/services`, `app/business`, `app/actions.ts` | §11, §13, A1.14 |
+| Help centre, grade guide, not found, ERP-unreachable state | `app/help`, `app/not-found.tsx`, `app/error.tsx` | A1.19, A1.20 |
+| Structured data, sitemap, robots, `/llms.txt` | `lib/structured-data.ts`, `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt` | §17 |
+| ERP client, whitelist parsers, signed revalidation webhook | `lib/erp/*`, `app/api/webhooks/erp` | §2, §10, §11 |
+| Store database schema (used from Phase 2) | `prisma/schema.prisma` | §12 |
+
+In Phase 1, customers order on **WhatsApp** (with the exact unit and build written out), at the shop, or by quote request. The cart and M-Pesa checkout arrive in Phase 2. Menu items for later phases (Lipa Pole Pole, Trade-in) stay hidden until their pages exist (`STORE_PHASE`, `lib/site.ts`).
+
+## Running it
+
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+With no `ERP_BASE_URL` the store runs on a **sample catalogue** (`lib/erp/mock-data.ts`) and shows a "Sample catalogue" strip on every page. The sample is refused when `SITE_ENV=production`.
+
+To use the real ERP, set `ERP_BASE_URL`, `ERP_API_KEY` (ERP → Settings → Partner API, with Online store ticked) and `ERP_WEBHOOK_SECRET`.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Local development |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run typecheck` | Route types + TypeScript |
+| `npm test` | Unit tests (parsers, webhook signatures, phone numbers, availability, search, lead validation) |
+| `npm run db:validate` | Check the Prisma schema (needs `DATABASE_URL`) |
+
+## Rules the code enforces
+
+- **No Internal or Restricted data (§10).** Every ERP response goes through `lib/erp/parse.ts`, which copies only named public fields. Cost, margin, supplier and full serials can't reach a page, `llms.txt` or structured data even if the ERP sent them. A serial that isn't masked is rejected. Tests cover this.
+- **Prices and stock come from the ERP (§1, §4).** Campaign prices apply only between their dates; a held vendor offer shows "Unavailable to order"; supplier stock is never called "In stock".
+- **Fresh prices.** Pages are pre-built and cached; the ERP isn't called per visit. A signed `catalog.changed` or `menu.changed` webhook expires the cache immediately (`revalidateTag(..., { expire: 0 })`), with an hourly safety net.
+- **Staging stays out of search engines (§19).** Anything but `SITE_ENV=production` sends `noindex` and a blocking `robots.txt`.
+- **Fonts and icons (§14).** Deed Sans uses Trebuchet MS where installed and the self-hosted Source Sans 3 Latin subset (29 KB) otherwise. Font Awesome 6 Free icons are rendered as inline SVG on the server, so no icon script reaches the browser.
+
+## Before this can go live
+
+See `docs/erp-api-contract.md` for the API shapes this store assumes; they need checking against deed-erp. Also:
+
+- **JS budget (§17).** Home page JS is about 157 KB Brotli / 182 KB gzip against a 120 KB target. The store's own code is about 12 KB of that; the rest is the Next.js 16 + React 19 runtime. The plan's 111 KB starter figure was measured on an older stack. Options: accept a revised budget, or trim client components further and test a lighter runtime.
+- **Content to supply:** product photos (the ERP has none in the sample; an icon stands in rather than borrowing another listing's photo), the Grade C definition for the grade guide, IT-services copy, the full privacy policy after ODPC registration, and the lawyer's review of the return policy (§8).
+- **Real contact details:** `STORE_WHATSAPP`, `STORE_PHONE_DISPLAY`, `STORE_EMAIL`; the sample locations are placeholders.

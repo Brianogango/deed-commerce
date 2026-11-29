@@ -1,0 +1,234 @@
+/**
+ * Shapes the store uses for ERP data (plan §2, §3, §11).
+ *
+ * These are the store's own types. Every ERP response passes through the
+ * parsers in ./parse.ts, which copy only the fields listed here. Anything else
+ * the ERP sends (and in particular any Internal or Restricted field such as
+ * cost, margin or supplier, §10) is dropped before it reaches a page.
+ */
+
+/** The four ways an item reaches the store (§3). */
+export type SellingMode =
+  | "deed_renewed" // Deed-tested renewed: one exact unit with its passport. Phase 1.
+  | "new_stocked" // New, stocked by Deed: quantity per location. Phase 1.
+  | "new_vendor" // New, vendor-sourced: vendor confirms before payment. Phase 3.
+  | "vendor_refurbished"; // Vendor's own description and warranty, no Deed grade. Phase 3.
+
+/** Only Deed's bench test gives a grade (§3). */
+export type Grade = "A" | "B" | "C";
+
+export type WarrantyProvider = "deed" | "manufacturer" | "vendor";
+
+export interface Warranty {
+  months: number;
+  provider: WarrantyProvider;
+  /** Brand name for manufacturer warranties, e.g. "Epson". */
+  providerName?: string;
+  /** Terms text set in the ERP product form. */
+  terms?: string;
+}
+
+export interface ProductImage {
+  url: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+
+export interface Spec {
+  label: string;
+  value: string;
+}
+
+export interface InTheBoxItem {
+  title: string;
+  detail: string;
+}
+
+export interface StockAtLocation {
+  locationId: string;
+  locationName: string;
+  quantity: number;
+}
+
+/** A live campaign price (§4). The ERP checks validity again at payment. */
+export interface CampaignPrice {
+  campaignId: string;
+  campaignName: string;
+  dealPrice: number;
+  /** The price charged for at least 28 days before the deal (A1.12). */
+  referencePrice: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface PassportCheck {
+  name: string;
+  passed: boolean;
+}
+
+/** The unit passport: what the bench test found on this exact machine (§14.4). */
+export interface UnitPassport {
+  /** Masked serial, e.g. "••7F2". The full serial never leaves the ERP. */
+  serialMasked: string;
+  grade: Grade;
+  testedAt: string;
+  technician: string;
+  batteryHealthPct: number;
+  batteryRuntimeMinutes?: number;
+  storageHealthPct: number;
+  cosmeticNotes: string;
+  checks: PassportCheck[];
+}
+
+export interface UpgradeOption {
+  id: string;
+  label: string;
+  /** Change from the unit's price in KES. 0 for the fitted part. */
+  priceDelta: number;
+  /** True for the part the unit has now. */
+  included: boolean;
+}
+
+/** A segmented choice on a renewed unit (§14.4). Incompatible options are never sent. */
+export interface UpgradeGroup {
+  id: string;
+  label: string;
+  options: UpgradeOption[];
+}
+
+/** One sellable renewed unit (§3: unit listing, not graded pools). */
+export interface RenewedUnit {
+  unitId: string;
+  passport: UnitPassport;
+  locationId: string;
+  locationName: string;
+  /** False once the unit is held or sold. */
+  available: boolean;
+  upgrades: UpgradeGroup[];
+  /** Working days an upgrade adds before collection (shown as "Ready tomorrow · after the upgrade"). */
+  upgradeReadyDays: number;
+}
+
+/** The vendor choice shown second on a product page (§3). Phase 3. */
+export interface VendorOption {
+  price: number;
+  leadTimeDaysMin: number;
+  leadTimeDaysMax: number;
+  warranty: Warranty;
+  /** A held offer never sets a price: the option shows "Unavailable to order" (§4). */
+  orderable: boolean;
+}
+
+export interface Rating {
+  average: number;
+  count: number;
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  mode: SellingMode;
+  name: string;
+  brand: string;
+  brandSlug: string;
+  departmentSlug: string;
+  categorySlug: string;
+  categoryName: string;
+  /** Store description (ERP product form). */
+  description: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  /** Two or three short facts for cards, e.g. "Core i5 · 16 GB · 512 GB". */
+  keySpecs: string[];
+  /** Filterable attributes from the category's attribute schema, e.g. { processor: "Core i5" }. */
+  attributes: Record<string, string>;
+  specs: Spec[];
+  inTheBox: InTheBoxItem[];
+  /** Selling price in whole KES, VAT included (§4). */
+  price: number;
+  campaign?: CampaignPrice;
+  /** New, stocked items: quantity per location. Empty for other modes. */
+  stock: StockAtLocation[];
+  /** Deed-tested renewed items: the one unit this listing sells. */
+  unit?: RenewedUnit;
+  vendorOption?: VendorOption;
+  warranty: Warranty;
+  images: ProductImage[];
+  rating?: Rating;
+  /** Ids of compatible products ("Works with", A1.8). */
+  worksWith: string[];
+  updatedAt: string;
+}
+
+export type MenuDepartmentKind = "products" | "services";
+
+export interface MenuCategory {
+  slug: string;
+  name: string;
+  count: number;
+}
+
+export interface MenuFeature {
+  eyebrow: string;
+  title: string;
+  href: string;
+  cta: string;
+}
+
+/** A department in the Shop menu (ERP → Settings → Online store, A6.0). */
+export interface MenuDepartment {
+  slug: string;
+  name: string;
+  /** Font Awesome 6 Free icon name, e.g. "laptop". */
+  icon: string;
+  kind: MenuDepartmentKind;
+  /** Short line under the department title, e.g. "Cameras, recorders and alarms". */
+  blurb: string;
+  count: number;
+  categories: MenuCategory[];
+  featured?: MenuFeature;
+}
+
+export interface Menu {
+  departments: MenuDepartment[];
+}
+
+export interface OpeningHours {
+  /** "Mon–Fri", "Sat", "Sun" */
+  days: string;
+  /** "08:30–18:00" or "Closed" */
+  hours: string;
+}
+
+/** A collection point (GET /locations, Phase 1). */
+export interface Location {
+  id: string;
+  name: string;
+  kind: "shop" | "xpress";
+  address: string;
+  town: string;
+  lat: number;
+  lng: number;
+  hours: OpeningHours[];
+}
+
+/** POST /leads: an IT-service or business quote request (§13). */
+export interface LeadRequest {
+  kind: "it_service" | "business";
+  serviceType: string;
+  company?: string;
+  contactName: string;
+  phone: string;
+  email?: string;
+  sites?: number;
+  devices?: number;
+  details: string;
+  preferredDate?: string;
+  /** Page the request came from, for the CRM. */
+  source: string;
+}
+
+export interface LeadResult {
+  reference: string;
+}

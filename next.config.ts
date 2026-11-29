@@ -1,0 +1,31 @@
+import type { NextConfig } from "next";
+
+// Product photos come from the ERP. Allow its host (and an optional CDN) for next/image.
+const imageHosts = [process.env.ERP_BASE_URL, process.env.ERP_IMAGE_BASE_URL]
+  .filter((v): v is string => Boolean(v))
+  .map((u) => new URL(u));
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    remotePatterns: imageHosts.map((u) => ({
+      protocol: u.protocol.replace(":", "") as "http" | "https",
+      hostname: u.hostname,
+    })),
+  },
+  async headers() {
+    const headers = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
+    // Staging stays out of search engines until launch (Phase 0 checklist, item 3).
+    if (process.env.SITE_ENV !== "production") {
+      headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
+    }
+    return [{ source: "/:path*", headers }];
+  },
+};
+
+export default nextConfig;

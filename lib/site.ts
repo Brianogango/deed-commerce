@@ -1,0 +1,40 @@
+/** Site-wide settings read from the environment (see .env.example). */
+
+export const site = {
+  name: "Deed Technologies",
+  shortName: "Deed",
+  tagline: "Tested renewed laptops, new office IT and IT services in Nairobi.",
+  description:
+    "Buy tested renewed laptops with their test records shown, new laptops, printers, CCTV, networking, software and parts, and outsourced IT services. Pay by M-Pesa and collect the same day in Nairobi, or get delivery.",
+  url: (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
+  email: process.env.STORE_EMAIL ?? "hello@deed.africa",
+  phoneDisplay: process.env.STORE_PHONE_DISPLAY ?? "0700 000 000",
+  whatsapp: (process.env.STORE_WHATSAPP ?? "254700000000").replace(/\D/g, ""),
+  /** Only "production" may be indexed. Staging stays closed to search engines until launch (§19). */
+  indexable: process.env.SITE_ENV === "production",
+  social: { instagram: "deedtech", tiktok: "deedtech" },
+} as const;
+
+export function absoluteUrl(path: string): string {
+  return `${site.url}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** Phase 1 buying channel: WhatsApp with the product and build already written. */
+export function whatsappLink(message: string): string {
+  return `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+/**
+ * Navigation. Items from later phases stay hidden until their pages exist, so
+ * nothing in the menu leads to a dead end (§14.4).
+ */
+export const NAV_LINKS = [
+  { href: "/deals", label: "Deals", badge: "Sale", phase: 1 },
+  { href: "/lipa-pole-pole", label: "Lipa Pole Pole", phase: 3 },
+  { href: "/trade-in", label: "Trade-in", phase: 3 },
+  { href: "/services", label: "IT services", phase: 1 },
+  { href: "/business", label: "Business", phase: 1 },
+  { href: "/help", label: "Help", phase: 1 },
+] as const;
+
+export const CURRENT_PHASE = Number(process.env.STORE_PHASE ?? 1);

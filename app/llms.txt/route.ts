@@ -1,0 +1,70 @@
+import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
+import { getMenu, getProducts } from "@/lib/erp/client";
+import { formatDate, formatKes } from "@/lib/format";
+import { absoluteUrl, site } from "@/lib/site";
+
+// Refreshed at least hourly, and within seconds when the ERP signals a catalogue change (§17).
+export const revalidate = 3600;
+
+/**
+ * /llms.txt: a plain summary of Deed for AI assistants, with every department
+ * and every in-stock product with its price. Public data only (§10).
+ */
+export async function GET() {
+  const [menu, products] = await Promise.all([getMenu(), getProducts()]);
+  const now = Date.now();
+  const lines: string[] = [];
+
+  lines.push(`# ${site.name}`);
+  lines.push("");
+  lines.push(`> ${site.description}`);
+  lines.push("");
+  lines.push("Key facts:");
+  lines.push("- Location: Nairobi, Kenya. Collection the same day, or delivery.");
+  lines.push("- Prices are in Kenyan shillings (KES) and include VAT. Tax invoices through KRA eTIMS.");
+  lines.push("- Deed-tested renewed laptops are sold as individual units. Each has a published unit passport: grade (A, B or C), battery health, storage health and every check passed.");
+  lines.push("- Warranty: 6 months from Deed on renewed laptops; manufacturer warranty on new items, with claims handled by Deed.");
+  lines.push("- Returns: renewed laptops within 7 days for any reason; new sealed items within 7 days if unopened.");
+  lines.push(`- Contact: ${site.email}, call or WhatsApp ${site.phoneDisplay}.`);
+  lines.push("");
+  lines.push("## Departments");
+  lines.push("");
+  for (const d of menu.departments) {
+    const url = d.kind === "services" ? absoluteUrl("/services") : absoluteUrl(`/c/${d.slug}`);
+    lines.push(`- [${d.name}](${url}): ${d.blurb}${d.kind === "products" ? ` (${d.count} in stock)` : ""}`);
+  }
+
+  for (const d of menu.departments.filter((x) => x.kind === "products")) {
+    const inStock = products.filter((p) => p.departmentSlug === d.slug && availability(p).orderable);
+    if (!inStock.length) continue;
+    lines.push("");
+    lines.push(`## ${d.name}`);
+    lines.push("");
+    for (const p of inStock) {
+      const c = activeCampaign(p, now);
+      const price = c ? `${formatKes(currentPrice(p, now))} (deal until ${formatDate(c.endsAt)}, normally ${formatKes(c.referencePrice)})` : formatKes(p.price);
+      const extra: string[] = [];
+      if (p.unit) {
+        const pp = p.unit.passport;
+        extra.push(`renewed, Grade ${pp.grade}, battery ${pp.batteryHealthPct}%, ${pp.checks.filter((x) => x.passed).length}/${pp.checks.length} checks passed`);
+      } else {
+        extra.push(p.mode === "vendor_refurbished" ? "vendor-refurbished" : "new");
+      }
+      extra.push(availability(p).label);
+      lines.push(`- [${p.name}](${absoluteUrl(productHref(p))}): ${price}; ${extra.join("; ")}`);
+    }
+  }
+
+  lines.push("");
+  lines.push(`## More`);
+  lines.push("");
+  lines.push(`- [Grade guide](${absoluteUrl("/help/grades")})`);
+  lines.push(`- [Help centre: warranty, returns, collection](${absoluteUrl("/help")})`);
+  lines.push(`- [IT services and quotes](${absoluteUrl("/services")})`);
+  lines.push(`- [Business](${absoluteUrl("/business")})`);
+  lines.push("");
+
+  return new Response(lines.join("\n"), {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}

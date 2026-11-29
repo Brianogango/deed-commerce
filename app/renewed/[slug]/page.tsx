@@ -1,0 +1,147 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+
+import { Configurator } from "@/components/Configurator";
+import { Icon } from "@/components/Icon";
+import { JsonLd } from "@/components/JsonLd";
+import { ProductCard } from "@/components/ProductCard";
+import { Gallery, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { UnitPassport } from "@/components/UnitPassport";
+import { activeCampaign, availability, productHref } from "@/lib/catalog";
+import { getProductBySlug, getProducts } from "@/lib/erp/client";
+import { formatKes } from "@/lib/format";
+import { absoluteUrl, site, whatsappLink } from "@/lib/site";
+import { productLd } from "@/lib/structured-data";
+
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return (await getProducts()).filter((p) => p.mode === "deed_renewed").map((p) => ({ slug: p.slug }));
+}
+
+const GRADE_WORDS = { A: "like new", B: "light marks", C: "visible wear" } as const;
+
+export async function generateMetadata({ params }: PageProps<"/renewed/[slug]">): Promise<Metadata> {
+  const product = await getProductBySlug((await params).slug);
+  if (!product?.unit) return {};
+  const pp = product.unit.passport;
+  return {
+    title: product.seoTitle ?? `${product.name} · Renewed, Grade ${pp.grade}`,
+    description:
+      product.seoDescription ??
+      `Tested renewed ${product.name}, Grade ${pp.grade}. Battery ${pp.batteryHealthPct}%, SSD ${pp.storageHealthPct}%, ${pp.checks.filter((c) => c.passed).length} of ${pp.checks.length} checks passed. ${formatKes(product.price)} with a 6-month Deed warranty.`,
+    alternates: { canonical: productHref(product) },
+  };
+}
+
+/**
+ * Deed-tested renewed product page (A1.9): evidence first, then the build,
+ * then one clear way to pay. It sells one exact unit (§3: unit listing).
+ */
+export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]">) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+  if (product.mode !== "deed_renewed" || !product.unit) permanentRedirect(productHref(product));
+
+  const now = Date.now();
+  const unit = product.unit;
+  const pp = unit.passport;
+  const campaign = activeCampaign(product, now);
+  const avail = availability(product);
+  const all = await getProducts();
+  const similar = all
+    .filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available)
+    .sort((a, b) => Number(b.unit?.passport.grade === pp.grade) - Number(a.unit?.passport.grade === pp.grade) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
+    .slice(0, 4);
+  const worksWith = product.worksWith.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+
+  return (
+    <div className="container">
+      <Link href="/c/laptops?category=renewed-laptops" className="back-link">
+        <Icon name="arrow-left" /> Back to renewed laptops
+      </Link>
+
+      <div className="pdp">
+        <Gallery
+          product={product}
+          badge={<span className={`badge badge-grade${pp.grade === "A" ? " badge-grade-a" : ""}`}>Grade {pp.grade}</span>}
+          caption={`Photos of this exact laptop, serial ${pp.serialMasked}, taken after testing.`}
+        />
+
+        <div className="pdp-info">
+          <p className="eyebrow">{product.categoryName.replace("Renewed ", "")} · Renewed</p>
+          <h1 className="t-h1 pdp-title">{product.name}</h1>
+          {product.description ? <p className="t-body2">{product.description}</p> : null}
+
+          <SummaryTiles
+            tiles={[
+              { label: "Grade", value: `${pp.grade} · ${GRADE_WORDS[pp.grade]}` },
+              { label: "Battery", value: `${pp.batteryHealthPct}% health` },
+              { label: "Warranty", value: `${product.warranty.months} months` },
+            ]}
+          />
+
+          {avail.orderable ? (
+            <Configurator
+              basePrice={campaign?.dealPrice ?? product.price}
+              referencePrice={campaign?.referencePrice}
+              groups={unit.upgrades}
+              available={unit.available}
+              readyDays={unit.upgradeReadyDays}
+              productName={product.name}
+              serialMasked={pp.serialMasked}
+              pageUrl={absoluteUrl(productHref(product))}
+              whatsappNumber={site.whatsapp}
+              warrantyLabel={`${product.warranty.months}-month Deed warranty`}
+              icons={{
+                whatsapp: <Icon name="whatsapp" />,
+                location: <Icon name="location-dot" />,
+                truck: <Icon name="truck-fast" />,
+                shield: <Icon name="shield-halved" />,
+              }}
+            />
+          ) : (
+            <div className="sold card">
+              <span className="badge badge-soft">Out of stock</span>
+              <p>
+                <strong>This unit has been sold.</strong> Get a WhatsApp message when another Grade {pp.grade} {product.name.split(" — ")[0]} is tested.
+              </p>
+              <a className="btn btn-secondary btn-block" href={whatsappLink(`Hello Deed, please tell me when another Grade ${pp.grade} ${product.name.split(" — ")[0]} is in stock.`)}>
+                <Icon name="whatsapp" /> Notify me
+              </a>
+            </div>
+          )}
+
+          {avail.orderable ? (
+            <p className="t-small t-muted">
+              Collect from {unit.locationName}, or get it delivered in Nairobi.
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <UnitPassport passport={pp} />
+
+      <SpecsTable product={product} />
+
+      <WorksWith items={worksWith} now={now} />
+
+      {similar.length ? (
+        <section className="section" aria-labelledby="similar">
+          <h2 className="t-h2" id="similar" style={{ marginBottom: 20 }}>
+            {avail.orderable ? "Similar tested laptops" : "Similar, in stock"}
+          </h2>
+          <div className="shelf">
+            {similar.map((p) => (
+              <ProductCard key={p.id} product={p} now={now} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <JsonLd data={productLd(product, now)} />
+    </div>
+  );
+}

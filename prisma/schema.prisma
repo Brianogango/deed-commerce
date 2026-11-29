@@ -1,0 +1,477 @@
+// Deed Commerce store database (plan §12).
+//
+// Postgres, owned by the store. It holds accounts, carts and the customer's
+// view of orders. It holds no prices or stock except snapshots taken at the
+// moment of purchase: the ERP is the system of record (§1).
+//
+// Phase 1 (catalogue) does not use the database. Phase 2 (buy online) does.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ------------------------------------------------------------------ accounts (§9)
+
+model Customer {
+  id                 String    @id @default(cuid())
+  /// E.164, e.g. +254712345678. Sign-in is by phone and SMS code.
+  phone              String    @unique
+  email              String?
+  firstName          String?
+  lastName           String?
+  /// For business invoices through eTIMS.
+  kraPin             String?
+  companyName        String?
+  isBusiness         Boolean   @default(false)
+  marketingConsent   Boolean   @default(false)
+  marketingConsentAt DateTime?
+  /// ERP contact id. Set at first purchase (created or matched by phone), never at sign-up (§9).
+  erpContactId       String?   @unique
+  /// Recycled-number check (§9): last time this number was seen active.
+  lastActiveAt       DateTime?
+  /// Set when the recycled-number check has passed on this account's current device.
+  verifiedAt         DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  sessions  Session[]
+  addresses Address[]
+  carts     Cart[]
+  wishlist  WishlistItem[]
+  orders    Order[]
+  returns   ReturnRequest[]
+  tradeIns  TradeInRequest[]
+  quotes    QuoteRequest[]
+  reviews   Review[]
+}
+
+/// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
+model OtpCode {
+  id          String     @id @default(cuid())
+  phone       String
+  codeHash    String
+  purpose     OtpPurpose @default(SIGN_IN)
+  attempts    Int        @default(0)
+  maxAttempts Int        @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  ip          String?
+  createdAt   DateTime   @default(now())
+
+  @@index([phone, createdAt])
+}
+
+enum OtpPurpose {
+  SIGN_IN
+  /// Second check after a long gap on a possibly recycled number (§9).
+  RECYCLED_NUMBER_CHECK
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// Hash of the session token; the token itself lives only in the cookie.
+  tokenHash  String    @unique
+  deviceId   String?
+  userAgent  String?
+  ip         String?
+  /// False until the recycled-number check passes; then addresses, orders and warranties may be shown.
+  fullAccess Boolean   @default(true)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime  @default(now())
+
+  @@index([customerId])
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label      String?
+  recipient  String
+  phone      String
+  county     String
+  town       String
+  street     String
+  landmark   String?
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([customerId])
+}
+
+// ------------------------------------------------------------------ carts and wishlists
+
+/// Guest carts by cookie, merged on sign-in (§12).
+model Cart {
+  id           String     @id @default(cuid())
+  customerId   String?
+  customer     Customer?  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// Hash of the guest cart cookie.
+  guestToken   String?    @unique
+  mergedIntoId String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  items        CartItem[]
+
+  @@index([customerId])
+}
+
+model CartItem {
+  id               String      @id @default(cuid())
+  cartId           String
+  cart             Cart        @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  erpProductId     String
+  /// Set for a Deed-tested renewed unit: one serial for one customer (§3).
+  erpUnitId        String?
+  /// Chosen upgrade option ids on a renewed unit, e.g. ["mem-32", "ssd-1024"].
+  upgradeOptionIds String[]
+  sellingMode      SellingMode
+  quantity         Int         @default(1)
+  /// The price the customer saw, in KES. Re-checked with the ERP at checkout; never trusted for payment.
+  priceSeen        Int
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@unique([cartId, erpProductId, erpUnitId])
+}
+
+model WishlistItem {
+  id           String   @id @default(cuid())
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  erpProductId String
+  /// Price alert: notify when the price falls to or below this (Phase 4).
+  alertBelow   Int?
+  createdAt    DateTime @default(now())
+
+  @@unique([customerId, erpProductId])
+}
+
+enum SellingMode {
+  DEED_RENEWED
+  NEW_STOCKED
+  NEW_VENDOR
+  VENDOR_REFURBISHED
+}
+
+// ------------------------------------------------------------------ orders (§7)
+
+enum OrderState {
+  AWAITING_PAYMENT
+  AWAITING_TRANSFER
+  AWAITING_CREDIT_APPROVAL
+  AWAITING_VENDOR_CONFIRMATION
+  PAYMENT_EXPIRED
+  PAID
+  PAID_NEEDS_RESOLUTION
+  ORDERED_FROM_VENDOR
+  PREPARING
+  PARTLY_SHIPPED
+  READY_TO_COLLECT
+  UNCOLLECTED
+  OUT_FOR_DELIVERY
+  DELIVERY_FAILED
+  COLLECTED
+  DELIVERED
+  RETURN_REQUESTED
+  PARTLY_REFUNDED
+  REFUNDED
+  CANCELLED
+  COMPLETED
+  CLOSED
+  DECLINED
+  UNAVAILABLE
+}
+
+enum Fulfilment {
+  COLLECT
+  DELIVERY
+}
+
+enum SyncStatus {
+  PENDING
+  SYNCED
+  FAILED
+}
+
+model Order {
+  id                String     @id @default(cuid())
+  /// Customer-facing number, e.g. DC-10482.
+  number            String     @unique
+  customerId        String
+  customer          Customer   @relation(fields: [customerId], references: [id])
+  state             OrderState @default(AWAITING_PAYMENT)
+  fulfilment        Fulfilment
+  /// ERP collection point id when collecting.
+  collectionPointId String?
+  /// Snapshot of the delivery address at the time of the order.
+  deliveryAddress   Json?
+  contactName       String
+  contactPhone      String
+  contactEmail      String?
+  kraPin            String?
+  companyName       String?
+  /// Totals in KES as confirmed by the ERP hold, VAT included.
+  subtotal          Int
+  deliveryFee       Int        @default(0)
+  discount          Int        @default(0)
+  total             Int
+  /// ERP stock hold id and its expiry (§5).
+  erpHoldId         String?
+  holdExpiresAt     DateTime?
+  /// Sent with POST /orders so a retry never creates a second ERP sale order.
+  idempotencyKey    String     @unique
+  erpSaleOrderId    String?    @unique
+  syncStatus        SyncStatus @default(PENDING)
+  syncError         String?
+  /// Earliest ready date when an item needs an upgrade or comes from a vendor.
+  readyAt           DateTime?
+  /// Deed Xpress agent the sale is attributed to, if any.
+  agentCode         String?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+  events   OrderEvent[]
+  returns  ReturnRequest[]
+  reviews  Review[]
+
+  @@index([customerId, createdAt])
+  @@index([state])
+}
+
+model OrderItem {
+  id               String      @id @default(cuid())
+  orderId          String
+  order            Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  erpProductId     String
+  erpUnitId        String?
+  /// Masked serial snapshot, e.g. ••7F2.
+  serialMasked     String?
+  sellingMode      SellingMode
+  name             String
+  upgradeOptionIds String[]
+  /// ERP reconfiguration job for upgrades on a renewed unit (§3).
+  erpJobId         String?
+  quantity         Int
+  /// Snapshots at the moment of purchase, KES, VAT included.
+  unitPrice        Int
+  lineTotal        Int
+  campaignId       String?
+  warrantyMonths   Int
+  warrantyProvider String
+  /// Per-line state, so a partial return never refunds the whole order (§7).
+  refundedQuantity Int         @default(0)
+
+  returnLines ReturnLine[]
+
+  @@index([orderId])
+}
+
+enum PaymentMethod {
+  MPESA_STK
+  BANK_TRANSFER
+  CARD
+  COMPANY_CREDIT
+  PAY_LATER
+}
+
+enum PaymentStatus {
+  REQUESTED
+  PENDING
+  BOOKED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+/// Each payment attempt (§12). "Paid" only once the ERP has booked it, never from a callback alone (A2.6).
+model Payment {
+  id            String        @id @default(cuid())
+  orderId       String
+  order         Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method        PaymentMethod
+  phone         String?
+  amount        Int
+  erpPaymentRef String?       @unique
+  mpesaReceipt  String?       @unique
+  status        PaymentStatus @default(REQUESTED)
+  failureReason String?
+  resendCount   Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+/// The order timeline mirrored from ERP events.
+model OrderEvent {
+  id         String     @id @default(cuid())
+  orderId    String
+  order      Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  state      OrderState
+  note       String?
+  erpEventId String?    @unique
+  occurredAt DateTime
+  createdAt  DateTime   @default(now())
+
+  @@index([orderId, occurredAt])
+}
+
+// ------------------------------------------------------------------ returns (§8)
+
+enum ReturnState {
+  REQUESTED
+  APPROVED
+  RECEIVED
+  DECLINED
+  PARTLY_REFUNDED
+  REFUNDED
+  REPLACED
+  CLOSED
+}
+
+enum RefundStatus {
+  NOT_DUE
+  AWAITING_APPROVAL
+  APPROVED
+  SENT
+  COMPLETED
+}
+
+model ReturnRequest {
+  id                  String       @id @default(cuid())
+  orderId             String
+  order               Order        @relation(fields: [orderId], references: [id])
+  customerId          String
+  customer            Customer     @relation(fields: [customerId], references: [id])
+  state               ReturnState  @default(REQUESTED)
+  /// Refund, replacement, repair or credit note, as the customer prefers.
+  preferredResolution String
+  /// Refunds go to the original M-Pesa number (§6).
+  refundPhone         String?
+  refundStatus        RefundStatus @default(NOT_DUE)
+  refundAmount        Int?
+  erpReturnId         String?      @unique
+  syncStatus          SyncStatus   @default(PENDING)
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  lines ReturnLine[]
+
+  @@index([customerId])
+}
+
+model ReturnLine {
+  id            String        @id @default(cuid())
+  returnId      String
+  returnRequest ReturnRequest @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItemId   String
+  orderItem     OrderItem     @relation(fields: [orderItemId], references: [id])
+  quantity      Int
+  reason        String
+  /// good, damaged or defective (A3.3).
+  condition     String
+  photoUrls     String[]
+
+  @@index([returnId])
+}
+
+// ------------------------------------------------------------------ requests held until sent to the ERP
+
+model TradeInRequest {
+  id           String     @id @default(cuid())
+  customerId   String
+  customer     Customer   @relation(fields: [customerId], references: [id])
+  brand        String
+  model        String
+  processor    String?
+  memory       String?
+  storage      String?
+  /// Answers to the condition questions.
+  condition    Json
+  photoUrls    String[]
+  /// Draft buy-back in the ERP (After-sales › Buy-backs).
+  erpBuyBackId String?    @unique
+  syncStatus   SyncStatus @default(PENDING)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model QuoteRequest {
+  id            String     @id @default(cuid())
+  customerId    String?
+  customer      Customer?  @relation(fields: [customerId], references: [id])
+  kind          String
+  serviceType   String
+  company       String?
+  contactName   String
+  phone         String
+  email         String?
+  sites         Int?
+  devices       Int?
+  details       String
+  preferredDate DateTime?
+  /// CRM lead created by POST /leads.
+  erpLeadRef    String?
+  syncStatus    SyncStatus @default(PENDING)
+  createdAt     DateTime   @default(now())
+}
+
+// ------------------------------------------------------------------ reviews
+
+/// Verified-buyer reviews, moderated. Only after collection (§13).
+model Review {
+  id           String       @id @default(cuid())
+  customerId   String
+  customer     Customer     @relation(fields: [customerId], references: [id])
+  orderId      String
+  order        Order        @relation(fields: [orderId], references: [id])
+  erpProductId String
+  rating       Int
+  title        String
+  body         String
+  status       ReviewStatus @default(PENDING)
+  createdAt    DateTime     @default(now())
+  moderatedAt  DateTime?
+
+  @@unique([orderId, erpProductId])
+  @@index([erpProductId, status])
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+// ------------------------------------------------------------------ plumbing
+
+/// Each ERP event applied once (§12).
+model WebhookLog {
+  id         String   @id @default(cuid())
+  erpEventId String   @unique
+  type       String
+  payload    Json
+  appliedAt  DateTime @default(now())
+}
+
+/// Old URLs redirected (e.g. from the previous site, or a renamed product).
+model Redirect {
+  id        String   @id @default(cuid())
+  fromPath  String   @unique
+  toPath    String
+  permanent Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

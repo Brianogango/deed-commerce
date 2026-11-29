@@ -1,0 +1,357 @@
+import type { CampaignPrice, Product } from "./erp/types";
+
+/**
+ * Display rules for catalogue data. The store never invents a price, a stock
+ * level or a grade (§1): everything here only decides how ERP data is shown.
+ */
+
+export function activeCampaign(p: Product, now: number = Date.now()): CampaignPrice | undefined {
+  const c = p.campaign;
+  if (!c) return undefined;
+  const start = Date.parse(c.startsAt);
+  const end = Date.parse(c.endsAt);
+  return now >= start && now < end ? c : undefined;
+}
+
+/** The price the customer would pay today (the ERP checks it again at payment). */
+export function currentPrice(p: Product, now?: number): number {
+  return activeCampaign(p, now)?.dealPrice ?? p.price;
+}
+
+export function discountPct(c: CampaignPrice): number {
+  return Math.round(((c.referencePrice - c.dealPrice) / c.referencePrice) * 100);
+}
+
+export function productHref(p: Pick<Product, "mode" | "slug">): string {
+  return p.mode === "deed_renewed" ? `/renewed/${p.slug}` : `/p/${p.slug}`;
+}
+
+export function totalStock(p: Product): number {
+  if (p.mode === "deed_renewed") return p.unit?.available ? 1 : 0;
+  return p.stock.reduce((n, s) => n + s.quantity, 0);
+}
+
+export type AvailabilityTone = "success" | "warning" | "muted" | "error";
+
+export interface Availability {
+  /** Full line for product pages (§14.4 availability line). */
+  label: string;
+  /** Short line for cards and lists. */
+  short: string;
+  tone: AvailabilityTone;
+  /** Deed holds it now and it can be collected today. */
+  collectToday: boolean;
+  /** Can be ordered at all (from Deed or a partner). */
+  orderable: boolean;
+}
+
+const LOW_STOCK = 3;
+
+export function availability(p: Product): Availability {
+  if (p.mode === "deed_renewed") {
+    if (p.unit?.available) {
+      return { label: "In stock at Deed · Collect today", short: "Collect today", tone: "success", collectToday: true, orderable: true };
+    }
+    return { label: "Sold · this unit has found a home", short: "Sold", tone: "muted", collectToday: false, orderable: false };
+  }
+
+  const qty = totalStock(p);
+  if (p.mode === "new_stocked" && qty > 0) {
+    if (qty <= LOW_STOCK) {
+      return { label: `In stock at Deed · Only ${qty} left`, short: `Only ${qty} left`, tone: "warning", collectToday: true, orderable: true };
+    }
+    return { label: "In stock at Deed · Collect today", short: `Collect today · ${qty}`, tone: "success", collectToday: true, orderable: true };
+  }
+
+  // Supplier stock is never labelled "In stock" (A1.4).
+  const v = p.vendorOption;
+  if (v?.orderable) {
+    const days = `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}`;
+    return {
+      label: `Order from our partner · ready in ${days} working days`,
+      short: "Available to order",
+      tone: "muted",
+      collectToday: false,
+      orderable: true,
+    };
+  }
+  if (v && !v.orderable) {
+    // A held vendor offer never sets a price (§4).
+    return { label: "Unavailable to order", short: "Unavailable", tone: "muted", collectToday: false, orderable: false };
+  }
+  return { label: "Out of stock", short: "Out of stock", tone: "muted", collectToday: false, orderable: false };
+}
+
+export function isRenewed(p: Product): boolean {
+  return p.mode === "deed_renewed";
+}
+
+export function conditionLabel(p: Product): string {
+  switch (p.mode) {
+    case "deed_renewed":
+      return "Renewed";
+    case "new_stocked":
+    case "new_vendor":
+      return "New";
+    case "vendor_refurbished":
+      return "Vendor-refurbished";
+  }
+}
+
+export interface CampaignSummary {
+  id: string;
+  name: string;
+  endsAt: string;
+  maxPct: number;
+  count: number;
+  brands: string[];
+}
+
+/** The live campaign across the catalogue, for the top bar, banner and deals page. */
+export function liveCampaign(products: Product[], now?: number): CampaignSummary | undefined {
+  const byId = new Map<string, CampaignSummary>();
+  for (const p of products) {
+    const c = activeCampaign(p, now);
+    if (!c || totalStock(p) === 0) continue;
+    const s = byId.get(c.campaignId) ?? { id: c.campaignId, name: c.campaignName, endsAt: c.endsAt, maxPct: 0, count: 0, brands: [] };
+    s.count += 1;
+    s.maxPct = Math.max(s.maxPct, discountPct(c));
+    if (!s.brands.includes(p.brand)) s.brands.push(p.brand);
+    if (c.endsAt < s.endsAt) s.endsAt = c.endsAt;
+    byId.set(c.campaignId, s);
+  }
+  return [...byId.values()].sort((a, b) => b.count - a.count)[0];
+}
+
+// ---------------------------------------------------------------- listing filters
+
+export const SORTS = {
+  best: "Best value",
+  "price-asc": "Price: low to high",
+  "price-desc": "Price: high to low",
+  newest: "Newest",
+} as const;
+export type SortKey = keyof typeof SORTS;
+
+export interface Facet {
+  /** URL parameter name, e.g. "processor" or "print-type". */
+  id: string;
+  label: string;
+  values: { value: string; count: number }[];
+}
+
+export interface ListingQuery {
+  category?: string;
+  sale: boolean;
+  collectToday: boolean;
+  min?: number;
+  max?: number;
+  sort: SortKey;
+  /** Facet id → selected values. */
+  attrs: Record<string, string[]>;
+  brands: string[];
+}
+
+const slugKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const labelFor = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+
+/** Facets come from the attributes the products in this list actually carry (their category's attribute schema). */
+export function buildFacets(products: Product[]): Facet[] {
+  const keys = new Map<string, string>();
+  for (const p of products) for (const k of Object.keys(p.attributes)) keys.set(slugKey(k), k);
+
+  const facets: Facet[] = [];
+  for (const [id, key] of keys) {
+    const counts = new Map<string, number>();
+    for (const p of products) {
+      const v = p.attributes[key];
+      if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    if (counts.size < 2) continue;
+    facets.push({
+      id,
+      label: labelFor(key),
+      values: [...counts.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value, "en", { numeric: true })),
+    });
+  }
+  // Condition first: it matters most for laptops (A1.4).
+  return facets.sort((a, b) => (a.id === "condition" ? -1 : b.id === "condition" ? 1 : 0));
+}
+
+export function brandFacet(products: Product[]): Facet {
+  const counts = new Map<string, number>();
+  for (const p of products) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+  return {
+    id: "brand",
+    label: "Brand",
+    values: [...counts.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)),
+  };
+}
+
+type Params = Record<string, string | string[] | undefined>;
+
+function list(v: string | string[] | undefined): string[] {
+  if (v === undefined) return [];
+  return (Array.isArray(v) ? v : [v]).filter(Boolean);
+}
+
+function positiveInt(v: string | string[] | undefined): number | undefined {
+  const s = list(v)[0];
+  if (!s) return undefined;
+  const n = Number(s.replace(/[^\d]/g, ""));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+const RESERVED = new Set(["category", "sale", "today", "min", "max", "sort", "brand", "q"]);
+
+export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery {
+  const attrs: Record<string, string[]> = {};
+  for (const f of facets) {
+    if (RESERVED.has(f.id)) continue;
+    const allowed = new Set(f.values.map((v) => v.value));
+    const chosen = list(params[f.id]).filter((v) => allowed.has(v));
+    if (chosen.length) attrs[f.id] = chosen;
+  }
+  const sort = list(params.sort)[0];
+  return {
+    category: list(params.category)[0],
+    sale: list(params.sale)[0] === "1",
+    collectToday: list(params.today)[0] === "1",
+    min: positiveInt(params.min),
+    max: positiveInt(params.max),
+    sort: sort && sort in SORTS ? (sort as SortKey) : "best",
+    attrs,
+    brands: list(params.brand),
+  };
+}
+
+export function applyListingQuery(products: Product[], q: ListingQuery, facets: Facet[], now?: number): Product[] {
+  const keyById = new Map<string, string>();
+  for (const p of products) for (const k of Object.keys(p.attributes)) keyById.set(slugKey(k), k);
+
+  const filtered = products.filter((p) => {
+    if (q.category && p.categorySlug !== q.category) return false;
+    if (q.sale && !activeCampaign(p, now)) return false;
+    if (q.collectToday && !availability(p).collectToday) return false;
+    const price = currentPrice(p, now);
+    if (q.min !== undefined && price < q.min) return false;
+    if (q.max !== undefined && price > q.max) return false;
+    if (q.brands.length && !q.brands.includes(p.brand)) return false;
+    for (const [id, values] of Object.entries(q.attrs)) {
+      const key = keyById.get(id);
+      if (!key || !values.includes(p.attributes[key] ?? "")) return false;
+    }
+    return true;
+  });
+  void facets;
+  return sortProducts(filtered, q.sort, now);
+}
+
+export function sortProducts(products: Product[], sort: SortKey, now?: number): Product[] {
+  const sellable = (p: Product) => (availability(p).orderable ? 0 : 1);
+  const copy = [...products];
+  switch (sort) {
+    case "price-asc":
+      return copy.sort((a, b) => sellable(a) - sellable(b) || currentPrice(a, now) - currentPrice(b, now));
+    case "price-desc":
+      return copy.sort((a, b) => sellable(a) - sellable(b) || currentPrice(b, now) - currentPrice(a, now));
+    case "newest":
+      return copy.sort((a, b) => sellable(a) - sellable(b) || b.updatedAt.localeCompare(a.updatedAt));
+    case "best":
+    default:
+      // Sellable first, then deals, then collect-today, then rating.
+      return copy.sort(
+        (a, b) =>
+          sellable(a) - sellable(b) ||
+          Number(Boolean(activeCampaign(b, now))) - Number(Boolean(activeCampaign(a, now))) ||
+          Number(availability(b).collectToday) - Number(availability(a).collectToday) ||
+          (b.rating?.average ?? 0) - (a.rating?.average ?? 0),
+      );
+  }
+}
+
+/** Builds a listing URL with one parameter changed. `null` removes it. */
+export function withParam(base: string, params: Params, key: string, value: string | null, multi = false): string {
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) for (const x of list(v)) sp.append(k, x);
+  if (multi && value !== null) {
+    const current = sp.getAll(key);
+    sp.delete(key);
+    const next = current.includes(value) ? current.filter((x) => x !== value) : [...current, value];
+    for (const x of next) sp.append(key, x);
+  } else {
+    sp.delete(key);
+    if (value !== null) sp.set(key, value);
+  }
+  const s = sp.toString();
+  return s ? `${base}?${s}` : base;
+}
+
+// ---------------------------------------------------------------- search
+
+export interface SearchInterpretation {
+  terms: string[];
+  maxPrice?: number;
+  chips: { label: string; removeQuery: string }[];
+}
+
+const STOP = new Set(["a", "an", "the", "for", "my", "with", "and", "of", "to", "in", "laptop?"]);
+
+/**
+ * Turns a plain-words query into structured filters the customer can see and
+ * correct (A1.6). Only real catalogue products match; nothing is invented.
+ */
+export function interpretQuery(raw: string): SearchInterpretation {
+  let q = raw.toLowerCase().trim();
+  let maxPrice: number | undefined;
+  const price = q.match(/(?:under|below|less than|max)\s*(?:kes|ksh|sh)?\s*([\d,.]+)\s*(k)?/);
+  if (price) {
+    const n = Number(price[1]!.replace(/,/g, ""));
+    maxPrice = price[2] ? n * 1000 : n;
+    q = q.replace(price[0], " ");
+  }
+  const terms = q
+    .split(/[^a-z0-9.]+/)
+    .map((t) => t.replace(/\.$/, ""))
+    .filter((t) => t.length > 1 && !STOP.has(t));
+
+  const chips: SearchInterpretation["chips"] = [];
+  if (maxPrice) chips.push({ label: `Under KES ${maxPrice.toLocaleString("en-KE")}`, removeQuery: raw.replace(price![0], "").trim() });
+  for (const t of terms) {
+    const rest = raw.replace(new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "").replace(/\s+/g, " ").trim();
+    chips.push({ label: t, removeQuery: rest });
+  }
+  return { terms, maxPrice, chips };
+}
+
+function haystack(p: Product): string {
+  return [
+    p.name,
+    p.brand,
+    p.categoryName,
+    conditionLabel(p),
+    p.keySpecs.join(" "),
+    Object.values(p.attributes).join(" "),
+    p.specs.map((s) => s.value).join(" "),
+    p.unit ? `grade ${p.unit.passport.grade}` : "",
+  ]
+    .join(" ")
+    .toLowerCase()
+    .replace(/(\d+)\s+(gb|tb)/g, "$1$2");
+}
+
+export function searchProducts(products: Product[], interpretation: SearchInterpretation, now?: number): Product[] {
+  const { maxPrice } = interpretation;
+  const hay = new Map(products.map((p) => [p.id, haystack(p)]));
+  const has = (p: Product, t: string) => hay.get(p.id)!.includes(t.replace(/\s+/g, ""));
+
+  // Words the catalogue doesn't know ("for my daughter") are ignored, but if most of
+  // the query is unknown ("macbook pro m3"), we show nothing rather than near-misses.
+  const known = interpretation.terms.filter((t) => products.some((p) => has(p, t)));
+  const unknown = interpretation.terms.length - known.length;
+  if (unknown > known.length) return [];
+  if (!known.length && !maxPrice) return [];
+
+  const matches = products.filter((p) => known.every((t) => has(p, t)) && (!maxPrice || currentPrice(p, now) <= maxPrice));
+  return sortProducts(matches, "best", now);
+}
