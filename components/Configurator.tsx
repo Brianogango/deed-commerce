@@ -73,9 +73,12 @@ export function Configurator(props: Props) {
         {extra !== 0 ? <span className="config-delta">{delta(extra)} for your upgrades</span> : null}
       </div>
 
-      {groups.map((g) => (
+      {groups.map((g, i) => (
         <fieldset key={g.id} className="segmented">
-          <legend className="eyebrow">{g.label}</legend>
+          <legend className="eyebrow segmented-legend">
+            {g.label}
+            {i === 0 ? <a href="/help#memory-and-storage">Which do I need?</a> : null}
+          </legend>
           <div className="segments" style={{ gridTemplateColumns: `repeat(${g.options.length}, minmax(0, 1fr))` }}>
             {g.options.map((o) => (
               <label key={o.id} className="segment">
@@ -108,6 +111,18 @@ export function Configurator(props: Props) {
             We confirm the price and that this unit is still free before you pay.
           </p>
         </>
+      ) : null}
+
+      {available ? (
+        <div className="buy-bar" role="region" aria-label="Order this laptop">
+          <div className="buy-bar-price">
+            <span className="price">{kes(total)}</span>
+            <span>{upgraded ? readyLine : "Collect today"}</span>
+          </div>
+          <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
+            {icons.whatsapp} Order on WhatsApp
+          </a>
+        </div>
       ) : null}
 
       <ul className="promise-tiles">

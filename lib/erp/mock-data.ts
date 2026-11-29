@@ -61,6 +61,15 @@ function laptopUpgrades(memGb: number, storageGb: number) {
   ];
 }
 
+/** Sample illustrations (not photos) so galleries and cards render as designed. Real ERP photos replace them. */
+function sampleLaptopImages(finish: "dark" | "silver" | "navy") {
+  const lid = finish === "silver" ? "silver" : "dark";
+  return [
+    { url: `/sample/laptop-${finish}.svg`, alt: "Front", width: 1000, height: 800 },
+    { url: `/sample/lid-${lid}.svg`, alt: "Lid", width: 1000, height: 800 },
+  ];
+}
+
 interface RenewedInput {
   id: string;
   slug: string;
@@ -84,6 +93,7 @@ interface RenewedInput {
   description: string;
   os?: string;
   testedDaysAgo?: number;
+  finish?: "dark" | "silver" | "navy";
 }
 
 function renewed(p: RenewedInput) {
@@ -139,7 +149,7 @@ function renewed(p: RenewedInput) {
       upgradeReadyDays: 1,
     },
     warranty: DEED_RENEWED_WARRANTY,
-    images: [],
+    images: sampleLaptopImages(p.finish ?? (p.brand === "HP" ? "silver" : "dark")),
     rating: p.rating,
     worksWith: ["p-kingston-16gb", "p-samsung-870-1tb"],
     updatedAt: iso(-2 * HOUR),
@@ -168,6 +178,7 @@ interface NewInput {
   rating?: { average: number; count: number };
   worksWith?: string[];
   vendorOption?: { price: number; min: number; max: number };
+  images?: { url: string; alt: string; width: number; height: number }[];
 }
 
 function stocked(p: NewInput) {
@@ -202,7 +213,7 @@ function stocked(p: NewInput) {
         }
       : undefined,
     warranty: { months: p.warrantyMonths, provider: "manufacturer", providerName: p.brand },
-    images: [],
+    images: p.images ?? [],
     rating: p.rating,
     worksWith: p.worksWith ?? [],
     updatedAt: iso(-3 * HOUR),
@@ -227,7 +238,7 @@ export const mockProducts: unknown[] = [
   renewed({
     id: "r-t480-k21", slug: "lenovo-thinkpad-t480-core-i5-8gb-256gb-k21", name: "Lenovo ThinkPad T480",
     brand: "Lenovo", brandSlug: "lenovo", processor: "Core i5 8th Gen", memGb: 8, storageGb: 256, screen: '14" HD',
-    grade: "B", serial: "K21", price: 33200, deal: 29900, battery: 84, runtime: 230, ssd: 95,
+    grade: "B", serial: "K21", price: 33200, finish: "navy", deal: 29900, battery: 84, runtime: 230, ssd: 95,
     cosmetic: "Light marks on the lid and base · screen clean", rating: { average: 4.7, count: 38 },
     description: "8th Gen Intel Core i5 with 8 GB and a 256 GB SSD. A dependable everyday laptop at a lower price for light marks.",
   }),
@@ -255,7 +266,7 @@ export const mockProducts: unknown[] = [
   renewed({
     id: "r-t14g1-x8p", slug: "lenovo-thinkpad-t14-gen-1-core-i5-16gb-512gb-x8p", name: "Lenovo ThinkPad T14 Gen 1",
     brand: "Lenovo", brandSlug: "lenovo", processor: "Core i5 10th Gen", memGb: 16, storageGb: 512, screen: '14" Full HD',
-    grade: "A", serial: "X8P", price: 45900, battery: 90, runtime: 300, ssd: 98, available: false,
+    grade: "A", serial: "X8P", price: 45900, finish: "navy", battery: 90, runtime: 300, ssd: 98, available: false,
     cosmetic: "Like new",
     description: "10th Gen Intel Core i5, 14\" Full HD, Windows 11 Pro.",
   }),
@@ -268,6 +279,7 @@ export const mockProducts: unknown[] = [
     specs: [["Processor", "Intel Core i5-1235U"], ["Memory", "8 GB DDR4"], ["Storage", "512 GB SSD"], ["Screen", '15.6" Full HD'], ["Operating system", "Windows 11 Home"]],
     inTheBox: [["Laptop", "HP 250 G9"], ["Charger", "45 W"], ["Documents", "Warranty card"]],
     description: "A new, sealed 15.6\" laptop with a 12th Gen Core i5. Manufacturer warranty, with claims handled by Deed.",
+    images: sampleLaptopImages("silver"),
     rating: { average: 4.5, count: 19 },
   }),
   stocked({

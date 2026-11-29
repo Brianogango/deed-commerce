@@ -22,7 +22,7 @@ interface Props {
   links: { href: string; label: string; badge?: string }[];
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help", ReactNode>;
   whatsappHref: string;
 }
 
@@ -32,7 +32,11 @@ type Open = "none" | "shop" | "search" | "drawer";
  * Floating nav (§14.3, A1.1): Shop opens the departments from the ERP's Shop
  * menu; pointing at one shows its categories, counts and a featured offer.
  * Search opens with the icon or "/". On phones a drawer holds search,
- * departments and the same links. Esc closes whatever is open.
+ * departments and the same links, and a floating tab bar sits under the thumb
+ * (§14.3). Esc closes whatever is open.
+ *
+ * The tab bar hides on product pages, where the buy bar takes its place (A1.3).
+ * Cart and Account join it with the cart in Phase 2.
  */
 export function HeaderNav({ logo, departments, links, popularSearches, campaign, icons, whatsappHref }: Props) {
   const [open, setOpen] = useState<Open>("none");
@@ -85,6 +89,7 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
   }, [open]);
 
   const current = departments.find((d) => d.slug === active) ?? departments[0];
+  const showTabBar = !pathname.startsWith("/renewed/") && !pathname.startsWith("/p/");
 
   const searchForm = (
     <form
@@ -240,6 +245,31 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
           ) : null}
         </nav>
       </div>
+
+      {showTabBar ? (
+        <nav className="tabbar" aria-label="Quick links">
+          <Link href="/" className="tab" aria-current={pathname === "/" ? "page" : undefined}>
+            {icons.home}
+            <span>Home</span>
+          </Link>
+          <button type="button" className="tab" aria-expanded={open === "drawer"} onClick={() => setOpen("drawer")} data-active={pathname.startsWith("/c/") ? "" : undefined}>
+            {icons.grid}
+            <span>Shop</span>
+          </button>
+          <button type="button" className="tab" aria-expanded={open === "search"} onClick={() => setOpen(open === "search" ? "none" : "search")} data-active={pathname === "/search" ? "" : undefined}>
+            {icons.search}
+            <span>Search</span>
+          </button>
+          <Link href="/deals" className="tab" aria-current={pathname === "/deals" ? "page" : undefined}>
+            {icons.tag}
+            <span>Deals</span>
+          </Link>
+          <Link href="/help" className="tab" aria-current={pathname.startsWith("/help") ? "page" : undefined}>
+            {icons.help}
+            <span>Help</span>
+          </Link>
+        </nav>
+      ) : null}
 
       {open === "drawer" ? (
         <>

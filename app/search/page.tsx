@@ -5,6 +5,7 @@ import { Icon } from "@/components/Icon";
 import { ProductGrid } from "@/components/ProductCard";
 import { interpretQuery, searchProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
+import { formatKes } from "@/lib/format";
 import { whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -23,31 +24,34 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const interpretation = interpretQuery(q);
   const results = q ? searchProducts(await getProducts(), interpretation, now) : [];
 
+  const parts: string[] = [];
+  if (interpretation.terms.length) parts.push(`matching “${interpretation.terms.join(" ")}”`);
+  if (interpretation.maxPrice) parts.push(`under ${formatKes(interpretation.maxPrice)}`);
+
   return (
     <div className="container">
-      <form action="/search" role="search" className="search-page-form">
-        <label className="search-field">
-          <Icon name="magnifying-glass" />
-          <span className="visually-hidden">Search the store</span>
-          <input type="search" name="q" defaultValue={q} placeholder="Try “ThinkPad 16GB under 40k”" enterKeyHint="search" />
-        </label>
-        <button type="submit" className="btn btn-primary">
-          Search
-        </button>
-      </form>
-
       {q ? (
         <>
-          <h1 className="t-h2" style={{ marginTop: 28 }}>
-            {results.length ? `${results.length} ${results.length === 1 ? "result" : "results"} for “${q}”` : `No results for “${q}”`}
-          </h1>
-          {interpretation.chips.length ? (
-            <div className="chips" style={{ margin: "14px 0 22px" }} aria-label="What we searched for">
-              <span className="t-small t-muted" style={{ alignSelf: "center" }}>
-                We looked for:
+          <header style={{ margin: "16px 0 0" }}>
+            <p className="eyebrow">Search</p>
+            <h1 className="t-h1 page-head-title">“{q}”</h1>
+          </header>
+          {results.length ? (
+            <p className="search-note">
+              <Icon name="magnifying-glass" />
+              <span>
+                Showing {results.length} {results.length === 1 ? "product" : "products"} {parts.join(" ")}.{" "}
+                <a href={whatsappLink(`Hello Deed, I'm looking for: ${q}`)}>
+                  <strong>Ask us on WhatsApp to refine.</strong>
+                </a>
               </span>
+            </p>
+          ) : null}
+          {interpretation.chips.length ? (
+            <div className="understood" aria-label="What we searched for">
+              <span className="t-small t-muted">Understood as:</span>
               {interpretation.chips.map((c) => (
-                <Link key={c.label} className="chip is-selected" href={c.removeQuery ? `/search?q=${encodeURIComponent(c.removeQuery)}` : "/search"} aria-label={`Remove ${c.label}`}>
+                <Link key={c.label} className="chip chip-sm is-selected" href={c.removeQuery ? `/search?q=${encodeURIComponent(c.removeQuery)}` : "/search"} aria-label={`Remove ${c.label}`}>
                   {c.label} <Icon name="xmark" />
                 </Link>
               ))}
@@ -60,6 +64,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               <div className="state-mark">
                 <Icon name="magnifying-glass" />
               </div>
+              <h2 className="t-h3">Nothing in stock matches that</h2>
               <p>Try fewer words, or tell us what you need on WhatsApp and we&apos;ll find it.</p>
               <a className="btn btn-secondary" href={whatsappLink(`Hello Deed, I'm looking for: ${q}`)}>
                 <Icon name="whatsapp" /> Ask on WhatsApp
@@ -69,8 +74,18 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         </>
       ) : (
         <div className="state">
+          <div className="state-mark">
+            <Icon name="magnifying-glass" />
+          </div>
           <h1 className="t-h2">Search Deed</h1>
           <p>Search by model, brand or what you need it for, like “laptop for school under 35k”.</p>
+          <form action="/search" role="search" style={{ width: "100%" }}>
+            <label className="search-field">
+              <Icon name="magnifying-glass" />
+              <span className="visually-hidden">Search the store</span>
+              <input type="search" name="q" placeholder="Try “ThinkPad 16GB under 40k”" enterKeyHint="search" autoFocus />
+            </label>
+          </form>
         </div>
       )}
     </div>

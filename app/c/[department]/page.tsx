@@ -50,6 +50,7 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
         products={products}
         params={sp}
         categories={department.categories}
+        noun={department.slug === "laptops" ? "laptops" : "products"}
         now={Date.now()}
       />
     </>

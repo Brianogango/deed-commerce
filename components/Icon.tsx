@@ -35,6 +35,9 @@ import {
   faXmark,
   faBoxOpen,
   faBuilding,
+  faHouse,
+  faTableCellsLarge,
+  faSliders,
 } from "@fortawesome/free-solid-svg-icons";
 import { faComment, faHeart, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
@@ -65,6 +68,7 @@ const ICONS = {
   "hard-drive": faHardDrive,
   headset: faHeadset,
   heart: faHeart,
+  house: faHouse,
   laptop: faLaptop,
   "location-dot": faLocationDot,
   "magnifying-glass": faMagnifyingGlass,
@@ -76,8 +80,10 @@ const ICONS = {
   "rotate-left": faRotateLeft,
   "screwdriver-wrench": faScrewdriverWrench,
   "shield-halved": faShieldHalved,
+  sliders: faSliders,
   star: faStar,
   store: faStore,
+  "table-cells-large": faTableCellsLarge,
   tag: faTag,
   "truck-fast": faTruckFast,
   user: faUser,

@@ -7,8 +7,9 @@ import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductCard } from "@/components/ProductCard";
 import { Gallery, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
-import { activeCampaign, availability, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 import { absoluteUrl, site, whatsappLink } from "@/lib/site";
@@ -114,6 +115,30 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
             </div>
           )}
 
+          {!avail.orderable && similar.length ? (
+            <div>
+              <p className="eyebrow" style={{ color: "var(--muted)", marginBottom: 6 }}>
+                Similar, in stock
+              </p>
+              <ul className="similar-rows">
+                {similar.slice(0, 3).map((p) => (
+                  <li key={p.id}>
+                    <span className="mini-well">
+                      <ProductImage product={p} sizes="56px" />
+                    </span>
+                    <span className="similar-text">
+                      <Link href={productHref(p)}>
+                        {p.name.split(" — ")[0]} · Grade {p.unit?.passport.grade}
+                      </Link>
+                      <span className="t-small t-muted">{p.name.split(" — ")[1]}</span>
+                    </span>
+                    <span className="price">{formatKes(currentPrice(p, now))}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           {avail.orderable ? (
             <p className="t-small t-muted">
               Collect from {unit.locationName}, or get it delivered in Nairobi.
@@ -128,10 +153,10 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
 
       <WorksWith items={worksWith} now={now} />
 
-      {similar.length ? (
+      {similar.length && avail.orderable ? (
         <section className="section" aria-labelledby="similar">
           <h2 className="t-h2" id="similar" style={{ marginBottom: 20 }}>
-            {avail.orderable ? "Similar tested laptops" : "Similar, in stock"}
+            Similar tested laptops
           </h2>
           <div className="shelf">
             {similar.map((p) => (

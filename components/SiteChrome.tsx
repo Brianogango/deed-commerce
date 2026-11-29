@@ -93,6 +93,10 @@ export async function SiteHeader() {
           chevRight: <Icon name="chevron-right" />,
           arrow: <Icon name="arrow-right" />,
           whatsapp: <Icon name="whatsapp" />,
+          home: <Icon name="house" />,
+          grid: <Icon name="table-cells-large" />,
+          tag: <Icon name="tag" />,
+          help: <Icon name="comment" />,
         }}
       />
     </>

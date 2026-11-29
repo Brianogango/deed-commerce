@@ -4,27 +4,29 @@ import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 
+import { GalleryViewer } from "./GalleryViewer";
 import { Icon } from "./Icon";
 import { ProductImage } from "./ProductImage";
 
 export function Gallery({ product, badge, caption }: { product: Product; badge?: React.ReactNode; caption?: string }) {
-  const thumbs = product.images.slice(1, 5);
+  const count = Math.max(1, product.images.length);
+  const indexes = Array.from({ length: count }, (_, i) => i);
   return (
     <div className="gallery">
-      <div className="gallery-main">
-        <ProductImage product={product} sizes="(max-width: 900px) 100vw, 560px" priority />
-        {badge ? <div className="gallery-badge">{badge}</div> : null}
-      </div>
-      {thumbs.length ? (
-        <ul className="gallery-thumbs">
-          {thumbs.map((img, i) => (
-            <li key={img.url}>
-              <ProductImage product={product} index={i + 1} sizes="120px" />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {caption && product.images.length ? <p className="t-small t-muted">{caption}</p> : null}
+      <GalleryViewer
+        slides={indexes.map((i) => (
+          <ProductImage key={i} product={product} index={i} sizes="(max-width: 900px) 100vw, 560px" priority={i === 0} />
+        ))}
+        thumbs={indexes.map((i) => (
+          <ProductImage key={i} product={product} index={i} sizes="120px" />
+        ))}
+        labels={indexes.map((i) => product.images[i]?.alt || `Photo ${i + 1}`)}
+        badge={badge}
+        prevIcon={<Icon name="chevron-left" />}
+        nextIcon={<Icon name="chevron-right" />}
+      />
+      {/* The "photos of this exact laptop" caption only applies to real photos, not the sample illustrations. */}
+      {caption && product.images.some((i) => !i.url.startsWith("/sample/")) ? <p className="t-small t-muted">{caption}</p> : null}
     </div>
   );
 }

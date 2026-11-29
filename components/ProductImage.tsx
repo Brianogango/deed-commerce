@@ -46,6 +46,7 @@ export function ProductImage({
       height={img.height}
       sizes={sizes}
       priority={priority}
+      unoptimized={img.url.endsWith(".svg")}
       style={{ width: "100%", height: "100%", objectFit: "contain" }}
     />
   );

@@ -139,6 +139,37 @@ export default async function HelpPage() {
             </ul>
           ) : null}
 
+          <h2 id="memory-and-storage">Choosing memory and storage</h2>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th scope="col">If you mostly…</th>
+                  <th scope="col">Memory</th>
+                  <th scope="col">Storage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Write documents, browse and email</th>
+                  <td>8 GB</td>
+                  <td>256 GB</td>
+                </tr>
+                <tr>
+                  <th scope="row">Keep many tabs open, use spreadsheets and video calls</th>
+                  <td>16 GB</td>
+                  <td>512 GB</td>
+                </tr>
+                <tr>
+                  <th scope="row">Edit photos or video, or run design software</th>
+                  <td>32 GB</td>
+                  <td>1 TB</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p style={{ marginTop: 14 }}>Not sure? Tell us what you use your laptop for on WhatsApp and we&apos;ll suggest a build. Upgrades are fitted and tested in our workshop before collection.</p>
+
           <h2 id="paying">Paying</h2>
           <p>
             All prices are in Kenyan shillings and include VAT. Every purchase gets a tax invoice through KRA eTIMS; give us your KRA PIN and company name for a business invoice. Order on WhatsApp or at the

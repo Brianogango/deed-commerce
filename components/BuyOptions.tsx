@@ -48,6 +48,17 @@ export function BuyOptions({ options, productName, pageUrl, whatsappNumber, what
         </fieldset>
       ) : null}
       {chosen ? (
+        <div className="buy-bar" role="region" aria-label="Order this item">
+          <div className="buy-bar-price">
+            <span className="price">KES {KES.format(chosen.price)}</span>
+            <span>{chosen.id === "stocked" ? "Collect today" : chosen.detail.split(" · ")[0]}</span>
+          </div>
+          <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
+            {whatsappIcon} Order on WhatsApp
+          </a>
+        </div>
+      ) : null}
+      {chosen ? (
         <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
           {whatsappIcon} Order on WhatsApp
         </a>

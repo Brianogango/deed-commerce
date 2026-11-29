@@ -5,6 +5,7 @@ import {
   applyListingQuery,
   brandFacet,
   buildFacets,
+  currentPrice,
   type Facet,
   parseListingQuery,
   SORTS,
@@ -15,9 +16,11 @@ import type { MenuCategory, Product } from "@/lib/erp/types";
 import { formatKes, formatTimeLeft } from "@/lib/format";
 import { itemListLd } from "@/lib/structured-data";
 
+import { FilterSheet } from "./FilterSheet";
 import { Icon } from "./Icon";
 import { JsonLd } from "./JsonLd";
 import { ProductGrid } from "./ProductCard";
+import { ProductImage } from "./ProductImage";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -30,61 +33,56 @@ interface Props {
   params: Params;
   categories?: MenuCategory[];
   hideBrand?: boolean;
+  /** What the results are called on the sheet button, e.g. "laptops". */
+  noun?: string;
   now: number;
 }
 
+const PRICE_BANDS = [
+  { label: "Under KES 25k", min: undefined, max: 25000 },
+  { label: "KES 25–40k", min: 25000, max: 40000 },
+  { label: "KES 40–60k", min: 40000, max: 60000 },
+  { label: "KES 60k+", min: 60000, max: undefined },
+];
+
 /**
  * Category listing (A1.4, A1.5). Filters come from the attributes this list's
- * products carry, write to the URL so a filtered list can be shared, and work
- * without JavaScript. On phones the filters fold into a sheet.
+ * products carry and write to the URL, so a filtered list can be shared and
+ * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
-export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, now }: Props) {
+export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now }: Props) {
   const facets = buildFacets(products);
   const brands = brandFacet(products);
   const query = parseListingQuery(params, facets);
   const results = applyListingQuery(products, query, facets, now);
   const onSale = products.filter((p) => activeCampaign(p, now));
-  const campaignName = onSale[0] ? activeCampaign(onSale[0], now)!.campaignName : undefined;
-  const campaignEnds = onSale[0] ? activeCampaign(onSale[0], now)!.endsAt : undefined;
+  const campaign = onSale[0] ? activeCampaign(onSale[0], now) : undefined;
 
   const href = (key: string, value: string | null, multi = false) => withParam(basePath, params, key, value, multi);
-  const activeFilters = Object.keys(params).filter((k) => k !== "sort" && params[k] !== undefined).length;
-
+  const priceHref = (min?: number, max?: number) => withParam(basePath, { ...params, min: min ? String(min) : undefined }, "max", max ? String(max) : null);
   const allFacets: Facet[] = hideBrand || brands.values.length < 2 ? facets : [...facets.slice(0, 1), brands, ...facets.slice(1)];
   const selected = (f: Facet, v: string) => (f.id === "brand" ? query.brands.includes(v) : (query.attrs[f.id] ?? []).includes(v));
+  const activeCount = Object.keys(params).filter((k) => k !== "sort" && params[k] !== undefined).length;
 
-  const filters = (
-    <div className="filters">
-      {campaignName ? (
+  // Quick chips (A1.4): deals, price bands that have products, and the two most useful facet values.
+  const prices = products.map((p) => currentPrice(p, now));
+  const bands = PRICE_BANDS.filter((b) => prices.some((x) => (b.min === undefined || x >= b.min) && (b.max === undefined || x <= b.max)));
+  const quickFacets = allFacets
+    .filter((f) => f.id !== "condition" && f.id !== "brand")
+    .slice(0, 2)
+    .map((f) => ({ f, v: [...f.values].sort((a, b) => b.count - a.count)[0]! }));
+
+  const filterGroups = (variant: "list" | "chips") => (
+    <div className={`filters filters-${variant}`}>
+      {campaign ? (
         <fieldset className="filter-group">
           <legend>Deals</legend>
-          <FilterLink href={href("sale", query.sale ? null : "1")} checked={query.sale} label="On sale" count={onSale.length} />
+          <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label="On sale" count={onSale.length} />
         </fieldset>
       ) : null}
       <fieldset className="filter-group">
         <legend>Availability</legend>
-        <FilterLink href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label="Collect today" />
-      </fieldset>
-      <fieldset className="filter-group">
-        <legend>Price (KES)</legend>
-        <form action={basePath} method="get" className="price-form">
-          {Object.entries(params).flatMap(([k, v]) =>
-            k === "min" || k === "max" || v === undefined
-              ? []
-              : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
-          )}
-          <label>
-            <span>From</span>
-            <input name="min" inputMode="numeric" defaultValue={query.min ?? ""} placeholder="0" />
-          </label>
-          <label>
-            <span>To</span>
-            <input name="max" inputMode="numeric" defaultValue={query.max ?? ""} placeholder="Any" />
-          </label>
-          <button type="submit" className="btn btn-outline btn-sm">
-            Apply
-          </button>
-        </form>
+        <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label="Collect today" />
       </fieldset>
       {allFacets.map((f) => (
         <fieldset key={f.id} className="filter-group">
@@ -97,59 +95,119 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             ) : null}
           </legend>
           {f.values.map((v) => (
-            <FilterLink key={v.value} href={href(f.id, v.value, true)} checked={selected(f, v.value)} label={v.value} count={v.count} />
+            <FilterOption key={v.value} variant={variant} href={href(f.id, v.value, true)} checked={selected(f, v.value)} label={v.value} count={v.count} />
           ))}
         </fieldset>
       ))}
+      <fieldset className="filter-group">
+        <legend>Price (KES)</legend>
+        <form action={basePath} method="get" className="price-form">
+          {Object.entries(params).flatMap(([k, v]) =>
+            k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
+          )}
+          <label>
+            <span>From</span>
+            <input name="min" inputMode="numeric" defaultValue={query.min ?? ""} placeholder="0" />
+          </label>
+          <label>
+            <span>To</span>
+            <input name="max" inputMode="numeric" defaultValue={query.max ?? ""} placeholder="Any" />
+          </label>
+          <button type="submit" className="btn btn-outline btn-sm">
+            Apply price
+          </button>
+        </form>
+      </fieldset>
     </div>
   );
 
   return (
     <div className="container listing">
-      {campaignName && campaignEnds ? (
+      {campaign ? (
         <div className="campaign-strip">
-          <p>
-            <strong>{campaignName}</strong> · {onSale.length} {onSale.length === 1 ? "deal" : "deals"} here · ends in {formatTimeLeft(campaignEnds, now)}
-          </p>
-          <Link href={href("sale", query.sale ? null : "1")} className="btn btn-primary btn-sm">
-            {query.sale ? "Show everything" : "Show deals only"}
-          </Link>
+          <p className="campaign-strip-title">{campaign.campaignName.split(" ").map((w, i) => (i === 0 ? <span key={i}>{w}</span> : <span key={i} className="outline"> {w}</span>))}</p>
+          <ul className="campaign-strip-items">
+            {onSale.slice(0, 3).map((p) => {
+              const c = activeCampaign(p, now)!;
+              return (
+                <li key={p.id}>
+                  <span className="mini-well">
+                    <ProductImage product={p} sizes="56px" />
+                  </span>
+                  <span>
+                    <strong>{p.name.split(" — ")[0]}</strong> <span className="badge badge-grade-a mini">−{Math.round(((c.referencePrice - c.dealPrice) / c.referencePrice) * 100)}%</span>
+                    <br />
+                    <span className="t-small t-muted">
+                      {formatKes(c.dealPrice)} · was {formatKes(c.referencePrice).replace("KES ", "")}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="campaign-strip-cta">
+            <span className="t-small">
+              Ends in <strong>{formatTimeLeft(campaign.endsAt, now)}</strong>
+            </span>
+            <Link href={href("sale", query.sale ? null : "1")} className="btn btn-primary" scroll={false}>
+              {query.sale ? "Show everything" : "Show deals only"}
+            </Link>
+          </div>
         </div>
       ) : null}
 
       <div className="listing-head">
         <div>
-          <h1 className="t-h1">{title}</h1>
-          {subtitle ? <p className="t-body2" style={{ marginTop: 6 }}>{subtitle}</p> : null}
+          <h1 className="t-display listing-title">{title}</h1>
+          {subtitle ? <p className="t-body2">{subtitle}</p> : null}
         </div>
         {categories.length > 1 ? (
-          <div className="segmented-links" role="list">
-            <Link role="listitem" href={href("category", null)} className={!query.category ? "is-selected" : ""}>
-              All
+          <nav className="segmented-links" aria-label="Category">
+            <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
+              All · {categories.reduce((n, c) => n + c.count, 0)}
             </Link>
             {categories.map((c) => (
-              <Link key={c.slug} role="listitem" href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""}>
-                {c.name} · {c.count}
+              <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
+                {c.name.replace(/ laptops$/i, "")} · {c.count}
               </Link>
             ))}
-          </div>
+          </nav>
         ) : null}
       </div>
 
       <div className="listing-bar">
         <div className="chips chips-scroll">
-          {query.sale ? <ActiveChip href={href("sale", null)} label="On sale" /> : null}
-          {query.collectToday ? <ActiveChip href={href("today", null)} label="Collect today" /> : null}
-          {query.min || query.max ? (
-            <ActiveChip
-              href={withParam(basePath, { ...params, min: undefined }, "max", null)}
-              label={`${query.min ? formatKes(query.min) : "KES 0"} – ${query.max ? formatKes(query.max).replace("KES ", "") : "any"}`}
-            />
+          <FilterSheet
+            label={activeCount ? `Filters · ${activeCount}` : "Filters"}
+            count={results.length}
+            noun={noun}
+            clearHref={basePath}
+            icon={<Icon name="sliders" />}
+            closeIcon={<Icon name="xmark" />}
+          >
+            {filterGroups("chips")}
+          </FilterSheet>
+          {campaign ? (
+            <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} dark>
+              On sale <span className="chip-count">{onSale.length}</span>
+            </QuickChip>
           ) : null}
-          {query.brands.map((b) => (
-            <ActiveChip key={b} href={href("brand", b, true)} label={b} />
+          {bands.map((b) => {
+            const on = query.min === b.min && query.max === b.max;
+            return (
+              <QuickChip key={b.label} href={on ? priceHref() : priceHref(b.min, b.max)} on={on}>
+                {b.label}
+              </QuickChip>
+            );
+          })}
+          {quickFacets.map(({ f, v }) => (
+            <QuickChip key={f.id} href={href(f.id, v.value, true)} on={selected(f, v.value)}>
+              {v.value}
+            </QuickChip>
           ))}
-          {Object.entries(query.attrs).flatMap(([id, values]) => values.map((v) => <ActiveChip key={`${id}-${v}`} href={href(id, v, true)} label={v} />))}
+          <QuickChip href={href("today", query.collectToday ? null : "1")} on={query.collectToday}>
+            Collect today
+          </QuickChip>
         </div>
         <details className="sort">
           <summary>
@@ -158,7 +216,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <ul>
             {(Object.keys(SORTS) as SortKey[]).map((k) => (
               <li key={k}>
-                <Link href={href("sort", k === "best" ? null : k)} aria-current={k === query.sort ? "true" : undefined}>
+                <Link href={href("sort", k === "best" ? null : k)} aria-current={k === query.sort ? "true" : undefined} scroll={false}>
                   {SORTS[k]}
                 </Link>
               </li>
@@ -169,17 +227,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
 
       <div className="listing-body">
         <aside className="filters-desktop" aria-label="Filters">
-          {filters}
+          {filterGroups("list")}
         </aside>
-        <details className="filters-sheet">
-          <summary className="btn btn-outline">
-            Filters{activeFilters ? ` · ${activeFilters}` : ""} <Icon name="chevron-down" />
-          </summary>
-          {filters}
-        </details>
-
         <div>
-          <p className="t-small t-muted" role="status" style={{ marginBottom: 12 }}>
+          <p className="visually-hidden" role="status">
             {results.length} {results.length === 1 ? "result" : "results"}
           </p>
           {results.length ? (
@@ -203,7 +254,15 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   );
 }
 
-function FilterLink({ href, checked, label, count }: { href: string; checked: boolean; label: string; count?: number }) {
+function FilterOption({ variant, href, checked, label, count }: { variant: "list" | "chips"; href: string; checked: boolean; label: string; count?: number }) {
+  if (variant === "chips") {
+    return (
+      <Link href={href} className={`chip chip-sm${checked ? " is-selected" : ""}`} role="checkbox" aria-checked={checked} scroll={false}>
+        {label}
+        {count !== undefined ? <span className="chip-num">{count}</span> : null}
+      </Link>
+    );
+  }
   return (
     <Link href={href} className="filter-link" role="checkbox" aria-checked={checked} scroll={false}>
       <span className="box" aria-hidden="true">
@@ -215,10 +274,11 @@ function FilterLink({ href, checked, label, count }: { href: string; checked: bo
   );
 }
 
-function ActiveChip({ href, label }: { href: string; label: string }) {
+function QuickChip({ href, on, dark, children }: { href: string; on: boolean; dark?: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className="chip is-selected" scroll={false} aria-label={`Remove filter: ${label}`}>
-      {label} <Icon name="xmark" />
+    <Link href={href} className={`chip${on ? " is-selected" : ""}${dark && !on ? " chip-dark" : ""}`} aria-pressed={on} scroll={false}>
+      {children}
+      {on ? <Icon name="xmark" /> : null}
     </Link>
   );
 }

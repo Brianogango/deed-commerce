@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { departmentHref } from "@/components/SiteChrome";
+import { ShelfArrows } from "@/components/ShelfArrows";
 import { Slideshow } from "@/components/Slideshow";
 import { activeCampaign, availability, discountPct, liveCampaign, productHref, sortProducts } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
@@ -24,20 +25,24 @@ const QUICK_PICKS = [
 
 function Shelf({ eyebrow, title, href, linkLabel, products, now }: { eyebrow: string; title: string; href: string; linkLabel: string; products: Product[]; now: number }) {
   if (!products.length) return null;
+  const id = href.replace(/[^a-z0-9]+/gi, "-");
   return (
-    <section className="section container" aria-labelledby={`shelf-${href}`}>
+    <section className="section container" aria-labelledby={`shelf-${id}`}>
       <div className="section-head">
         <div>
           <p className="eyebrow">{eyebrow}</p>
-          <h2 className="t-h2" id={`shelf-${href}`}>
+          <h2 className="t-h2" id={`shelf-${id}`}>
             {title}
           </h2>
         </div>
-        <Link href={href} className="text-link">
-          {linkLabel} <Icon name="arrow-right" />
-        </Link>
+        <span className="section-actions">
+          <Link href={href} className="text-link">
+            {linkLabel} <Icon name="arrow-right" />
+          </Link>
+          <ShelfArrows target={`shelf-list-${id}`} prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} />
+        </span>
       </div>
-      <div className="shelf">
+      <div className="shelf" id={`shelf-list-${id}`}>
         {products.map((p) => (
           <ProductCard key={p.id} product={p} now={now} />
         ))}
