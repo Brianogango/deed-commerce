@@ -27,7 +27,7 @@ export default async function BillingPage() {
       at: p.createdAt,
       what: `Payment · order ${p.order.number}`,
       href: `/orders/${p.order.number}`,
-      method: p.mpesaReceipt ? `M-Pesa · ${maskReceipt(p.mpesaReceipt)}` : "M-Pesa",
+      method: p.method === "CARD" ? `Card${p.cardSummary ? ` · ${p.cardSummary}` : ""}` : p.mpesaReceipt ? `M-Pesa · ${maskReceipt(p.mpesaReceipt)}` : "M-Pesa",
       amount: p.amount,
       doc: p.order.invoiceNumber ? `Tax invoice ${p.order.invoiceNumber} · eTIMS ✓` : "Tax invoice · issuing…",
     })),

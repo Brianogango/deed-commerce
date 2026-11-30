@@ -50,6 +50,7 @@ model Customer {
   uploads   Upload[]
   quotes    QuoteRequest[]
   reviews   Review[]
+  exchanges ExchangeRequest[]
 }
 
 /// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
@@ -121,6 +122,8 @@ model Cart {
   /// Hash of the guest cart cookie.
   guestToken   String?    @unique
   mergedIntoId String?
+  /// Opened from a Deed Xpress agent's payment link (A5.3): the order is attributed to the agent.
+  agentLinkId  String?
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   items        CartItem[]
@@ -260,6 +263,7 @@ model Order {
   events   OrderEvent[]
   returns  ReturnRequest[]
   reviews  Review[]
+  exchanges ExchangeRequest[]
 
   @@index([customerId, createdAt])
   @@index([state])
@@ -293,6 +297,7 @@ model OrderItem {
   refundedQuantity Int         @default(0)
 
   returnLines ReturnLine[]
+  review      Review?
 
   @@index([orderId])
 }
@@ -324,6 +329,10 @@ model Payment {
   amount        Int
   erpPaymentRef String?       @unique
   mpesaReceipt  String?       @unique
+  /// Card payments: brand and last four digits from the provider, e.g. "Visa ••4242". The store never sees card numbers (§6).
+  cardSummary   String?
+  /// Card payments: the provider's hosted payment page for this attempt.
+  checkoutUrl   String?
   status        PaymentStatus @default(REQUESTED)
   failureReason String?
   resendCount   Int           @default(0)
@@ -475,16 +484,57 @@ model Review {
   customer     Customer     @relation(fields: [customerId], references: [id])
   orderId      String
   order        Order        @relation(fields: [orderId], references: [id])
+  /// One review per bought line, only once it was handed over (§12).
+  orderItemId  String       @unique
+  orderItem    OrderItem    @relation(fields: [orderItemId], references: [id])
   erpProductId String
+  /// Reviews are pooled per model for renewed units (one serial is one listing) and per product otherwise.
+  reviewKey    String
+  productName  String
+  /// "Jane W." — first name and initial, never the phone number.
+  displayName  String
   rating       Int
   title        String
   body         String
   status       ReviewStatus @default(PENDING)
+  rejectReason String?
   createdAt    DateTime     @default(now())
   moderatedAt  DateTime?
 
-  @@unique([orderId, erpProductId])
-  @@index([erpProductId, status])
+  @@index([reviewKey, status])
+  @@index([status, createdAt])
+}
+
+/// Exchange a device (A3.12). States mirror the ERP client exchange.
+model ExchangeRequest {
+  id                String   @id @default(cuid())
+  /// ERP number, e.g. EXC-0091.
+  number            String   @unique
+  erpExchangeId     String   @unique
+  customerId        String
+  customer          Customer @relation(fields: [customerId], references: [id])
+  orderId           String
+  order             Order    @relation(fields: [orderId], references: [id])
+  orderItemId       String
+  oldName           String
+  /// What the customer paid for the old item; credited in full within the window.
+  credit            Int
+  newProductId      String
+  newUnitId         String?
+  newName           String
+  newPrice          Int
+  newWarrantyMonths Int
+  newWarrantyBy     String
+  /// newPrice − credit, KES. Positive: paid at collection. Negative: customer credit.
+  difference        Int
+  /// requested | approved | completed | declined | cancelled
+  state             String   @default("requested")
+  note              String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([orderItemId])
 }
 
 enum ReviewStatus {
@@ -683,4 +733,56 @@ model PurchaseRequest {
 
   @@unique([organisationId, number])
   @@index([organisationId, state])
+}
+
+// ------------------------------------------------------------------ Deed Xpress agents (A5.3, A5.6–A5.8)
+
+/** A cart an agent built and sent to a customer by SMS (A5.3). The customer pays Deed directly. */
+model AgentPaymentLink {
+  id            String   @id @default(cuid())
+  tokenHash     String   @unique
+  agentId       String
+  pointId       String
+  /// The customer's phone, for the SMS only.
+  customerPhone String
+  /// [{ productId, name, quantity, unitPrice }] at the time it was sent.
+  lines         Json
+  total         Int
+  expiresAt     DateTime
+  openedAt      DateTime?
+  orderNumber   String?
+  createdAt     DateTime @default(now())
+
+  @@index([agentId, createdAt])
+}
+
+/** A referral for something the customer can't buy on the spot (A5.6). Status mirrors the ERP CRM. */
+model AgentLead {
+  id            String   @id @default(cuid())
+  agentId       String
+  /// repair | business | trade_in | other
+  kind          String
+  title         String
+  detail        String
+  customerName  String
+  customerPhone String
+  /// ERP CRM reference.
+  reference     String?  @unique
+  /// new | with_sales | booked | won | lost
+  status        String   @default("new")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([agentId, createdAt])
+}
+
+/** Training academy progress (A5.8). */
+model AgentCourseProgress {
+  id          String   @id @default(cuid())
+  agentId     String
+  courseId    String
+  score       Int
+  completedAt DateTime @default(now())
+
+  @@unique([agentId, courseId])
 }

@@ -151,6 +151,46 @@ The store keeps business users, sessions, approval rules and purchase requests. 
 
 To agree: how Deed staff approve a company (today a webhook or a re-read of `GET /companies/{id}` would do), and the bank and M-Pesa paybill details shown on statements.
 
+## Phase 3: card payments, verified reviews, exchanges, agent sales
+
+### POST /payments/card (§6)
+
+`{ erpOrderId, orderNumber, amount, returnUrl }` → `{ paymentRef, checkoutUrl, holdExpiresAt }`. The ERP opens a session with the card provider for this order and amount; the store sends the customer to `checkoutUrl` (the provider's hosted page) and never sees card numbers. `checkoutUrl` must be https on a host listed in `CARD_PROVIDER_HOSTS`, or the store refuses it. The provider returns the customer to `returnUrl`; the order counts as paid only once `GET /payments/{ref}` says `booked` (or `payment.booked` arrives). `GET /payments/{ref}` and `payment.booked` should carry `cardSummary` / `card_summary` (e.g. "Visa ••4242") for receipts. Card refunds go back to the card through the provider.
+
+`POST /holds` now also takes `method: "card"`, and `POST /orders` takes an optional `agentId` (A5.3).
+
+### Verified-buyer reviews (§12)
+
+Reviews belong to the store; staff moderate them in the ERP.
+
+| Call | Purpose |
+| --- | --- |
+| `GET {SITE_URL}/api/erp/reviews?limit=` (signed like webhooks, over the path and query) | Pending reviews: `{ id, orderNumber, productId, productName, displayName, rating, title, body, createdAt }`. Never the customer's phone. |
+| webhook `review.moderated` | `{ review_id, decision: publish·reject, reason? }` |
+
+Ratings shown on the store are worked out only from published reviews. The `rating` field on `GET /products` is ignored.
+
+### Exchanges (A3.12)
+
+| Call | Purpose |
+| --- | --- |
+| `POST /exchanges` | `{ saleOrderId, storeOrderNumber, customerPhone, returnLine: { productId, unitId?, serialMasked?, name, unitPrice }, newLine: { productId, unitId?, name, unitPrice }, difference }` → `{ exchangeId, number, state: requested }`. Creates a client exchange (After-sales › Exchanges). |
+| `GET /exchanges/{id}` | `{ state: requested·approved·completed·declined·cancelled, note? }` |
+| webhook `exchange.status_changed` | `{ exchange_id, state, note? }` |
+
+The store allows an exchange within 14 days of hand-over, for an in-stock Deed item in the same department; the customer confirms it's unmarked. Completing it in the ERP returns the old serial, sells the new one, invoices a positive difference (paid at collection) or books a negative one as customer credit, and reissues the warranty (source "exchange").
+
+### Agent sales, leads and earnings (A5.3, A5.6, A5.7)
+
+| Call | Purpose |
+| --- | --- |
+| `POST /orders` with `agentId` | The sale came from an agent's payment link; the ERP books 1.5% commission in the commission ledger, held until the return window closes. |
+| `POST /leads` with `kind: "agent_referral"` | `{ serviceType: repair·business·trade_in·other, contactName, phone, details, source, agentId }` → `{ reference }`. The customer agreed to be called. |
+| webhook `lead.status_changed` | `{ reference, status: new·with_sales·booked·won·lost }`. |
+| `GET /agents/{id}/earnings` (to agree) | The commission ledger: lines `{ ref, kind: sale·handover·referral, orderNumber?, kes, status: pending·due·paid·held·cancelled }` and payouts `{ at, gross, net }`. Until it exists, the agent app works the figures out from the store's own orders on the sample catalogue. Payouts are weekly to the agent's verified M-Pesa number, less 5% withholding tax. |
+
+Payment links are sent by the store's SMS provider; the customer opens them, signs in with their phone and pays Deed through the normal checkout. Agents can't send a link to their own number (§9 self-dealing); a paid sale whose customer or paying number matches the agent is shown as held.
+
 ## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
 
 | Call | Purpose |
@@ -178,9 +218,12 @@ Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a
 | --- | --- |
 | `catalog.changed` | `{ product_ids: [] }` |
 | `menu.changed` | `{}` |
-| `payment.booked` | `{ payment_ref, order_id, mpesa_receipt }` |
+| `payment.booked` | `{ payment_ref, order_id, mpesa_receipt?, card_summary? }` |
 | `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
 | `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number?, price_valid_until? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
 | `refund.completed` | `{ return_id, credit_note? }`: the return is refunded; order lines record the refunded quantity (partly refunded or refunded). |
 | `return.status_changed` | **Proposed** (no return event is in §11): `{ return_id, state: requested·approved·received·refunded·replaced·declined, refund_status?: awaiting_approval·approved·sent·completed, credit_note? }`. |
 | `plan.updated` | `{ plan_id }`: acknowledged; plans are read live from the ERP. |
+| `review.moderated` | `{ review_id, decision: publish·reject, reason? }` |
+| `exchange.status_changed` | `{ exchange_id, state: requested·approved·completed·declined·cancelled, note? }` |
+| `lead.status_changed` | `{ reference, status: new·with_sales·booked·won·lost }` |

@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { availability, currentPrice } from "../catalog";
 import { getProduct, isMockMode } from "./client";
 import type {
+  CardPaymentResult,
   CreateOrderRequest,
   CreateReturnRequest,
   ErpReturnEvent,
@@ -115,6 +116,37 @@ export async function requestMpesaPayment(input: { erpOrderId: string; orderNumb
   return data;
 }
 
+/**
+ * The provider's hosted page must be https on a host we expect, so a bad or
+ * tampered ERP reply can never send a customer somewhere else (§6).
+ */
+export function cardCheckoutUrlAllowed(url: string): boolean {
+  const hosts = (process.env.CARD_PROVIDER_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && hosts.includes(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * POST /payments/card: the ERP opens a session with the card provider (hosted
+ * page) for this order and amount. The store never sees card numbers; the
+ * provider returns the customer to `returnUrl`, and the payment counts only
+ * once the ERP has booked it.
+ */
+export async function requestCardPayment(input: { erpOrderId: string; orderNumber: string; amount: number; returnUrl: string }): Promise<CardPaymentResult> {
+  if (isMockMode()) {
+    const r = await mock.requestPayment({ ...input, phone: "", method: "card" });
+    return { paymentRef: r.paymentRef, holdExpiresAt: r.holdExpiresAt, checkoutUrl: `/checkout/card-test/${r.paymentRef}` };
+  }
+  const { status, data } = await call<CardPaymentResult>("POST", "/payments/card", input);
+  if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /payments/card`, status);
+  if (!data?.paymentRef || !cardCheckoutUrlAllowed(data.checkoutUrl)) throw new ErpCommerceError("Card provider page not on an allowed host", 502);
+  return data;
+}
+
 /** GET /payments/{ref}: "booked" only after the ERP has verified with Daraja and booked it. */
 export async function getPaymentStatus(paymentRef: string): Promise<PaymentStatusResult> {
   if (isMockMode()) return mock.paymentStatus(paymentRef);
@@ -147,6 +179,8 @@ interface MockPayment {
   holdId: string;
   status: ErpPaymentStatus;
   receipt?: string;
+  method?: "mpesa" | "card";
+  cardSummary?: string;
   resends: number;
 }
 interface MockOrder {
@@ -259,7 +293,7 @@ const mock = {
     if (o.holdId) await mock.releaseHold(o.holdId);
   },
 
-  async requestPayment(input: { erpOrderId: string; phone: string; amount: number; resend?: boolean }): Promise<PaymentRequestResult> {
+  async requestPayment(input: { erpOrderId: string; phone: string; amount: number; resend?: boolean; method?: "mpesa" | "card" }): Promise<PaymentRequestResult> {
     const o = state.orders.get(input.erpOrderId);
     if (!o) throw new ErpCommerceError("Unknown order", 404);
     if (o.state === "awaiting_vendor_confirmation" || o.state === "unavailable") throw new ErpCommerceError("Not confirmed for payment", 409);
@@ -271,7 +305,8 @@ const mock = {
       else if (!state.holds.get(o.holdId) || !holdActive(state.holds.get(o.holdId)!)) o.holdId = holdId;
     }
     const h = state.holds.get(o.holdId)!;
-    const existing = [...state.payments.values()].find((p) => p.erpOrderId === input.erpOrderId && p.status === "pending");
+    const method = input.method ?? "mpesa";
+    const existing = [...state.payments.values()].find((p) => p.erpOrderId === input.erpOrderId && p.status === "pending" && (p.method ?? "mpesa") === method);
     if (existing && input.resend) {
       // §5: one resend extends the hold by 5 minutes.
       if (existing.resends === 0) h.hold.expiresAt = new Date(Date.parse(h.hold.expiresAt) + RESEND_MS).toISOString();
@@ -279,7 +314,9 @@ const mock = {
       return { paymentRef: existing.ref, holdExpiresAt: h.hold.expiresAt };
     }
     const ref = id("pay");
-    state.payments.set(ref, { ref, erpOrderId: o.erpOrderId, holdId: o.holdId!, status: "pending", resends: 0 });
+    // A new attempt replaces any other attempt still waiting on this order.
+    for (const p of state.payments.values()) if (p.erpOrderId === o.erpOrderId && p.status === "pending") p.status = "cancelled";
+    state.payments.set(ref, { ref, erpOrderId: o.erpOrderId, holdId: o.holdId!, status: "pending", resends: 0, method });
     return { paymentRef: ref, holdExpiresAt: h.hold.expiresAt };
   },
 
@@ -288,7 +325,7 @@ const mock = {
     if (!p) throw new ErpCommerceError("Unknown payment", 404);
     const h = state.holds.get(p.holdId);
     if (p.status === "pending" && h && !holdActive(h)) p.status = "expired";
-    return { paymentRef: ref, status: p.status, mpesaReceipt: p.receipt, holdExpiresAt: h?.hold.expiresAt };
+    return { paymentRef: ref, status: p.status, mpesaReceipt: p.receipt, cardSummary: p.cardSummary, holdExpiresAt: h?.hold.expiresAt };
   },
 };
 
@@ -311,7 +348,8 @@ export function mockSetPaymentOutcome(paymentRef: string, outcome: "booked" | "c
   }
   p.status = outcome;
   if (outcome === "booked") {
-    p.receipt = `SKL4${randomBytes(3).toString("hex").toUpperCase()}`;
+    if (p.method === "card") p.cardSummary = "Visa ••4242";
+    else p.receipt = `SKL4${randomBytes(3).toString("hex").toUpperCase()}`;
     const o = state.orders.get(p.erpOrderId);
     if (o) o.state = "paid";
     h?.hold.lines.forEach((l) => l.unitId && state.soldUnits.add(l.unitId));

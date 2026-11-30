@@ -38,8 +38,13 @@ import {
   faHouse,
   faTableCellsLarge,
   faSliders,
+  faCreditCard,
+  faWallet,
+  faGraduationCap,
+  faUserPlus,
+  faLink,
 } from "@fortawesome/free-solid-svg-icons";
-import { faClock, faComment, faHeart, faUser } from "@fortawesome/free-regular-svg-icons";
+import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 
 /**
@@ -64,13 +69,16 @@ const ICONS = {
   clock: faClock,
   comment: faComment,
   "compact-disc": faCompactDisc,
+  "credit-card": faCreditCard,
   desktop: faDesktop,
   exclamation: faCircleExclamation,
+  "graduation-cap": faGraduationCap,
   "hard-drive": faHardDrive,
   headset: faHeadset,
   heart: faHeart,
   house: faHouse,
   laptop: faLaptop,
+  link: faLink,
   "location-dot": faLocationDot,
   "magnifying-glass": faMagnifyingGlass,
   memory: faMemory,
@@ -83,12 +91,15 @@ const ICONS = {
   "shield-halved": faShieldHalved,
   sliders: faSliders,
   star: faStar,
+  "star-empty": faStarRegular,
   store: faStore,
   "table-cells-large": faTableCellsLarge,
   tag: faTag,
   "truck-fast": faTruckFast,
   user: faUser,
+  "user-plus": faUserPlus,
   video: faVideo,
+  wallet: faWallet,
   whatsapp: faWhatsapp,
   xmark: faXmark,
 } satisfies Record<string, IconDefinition>;

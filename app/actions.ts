@@ -12,7 +12,9 @@ export interface LeadFormState {
 }
 
 /** Quote requests go to the ERP CRM through POST /leads (§11). Nothing is stored in the store. */
-export async function submitLead(kind: LeadRequest["kind"], source: string, _prev: LeadFormState, form: FormData): Promise<LeadFormState> {
+export async function submitLead(kind: Exclude<LeadRequest["kind"], "agent_referral">, source: string, _prev: LeadFormState, form: FormData): Promise<LeadFormState> {
+  // Bound arguments come from the browser: only the two public forms may post here.
+  if (kind !== "it_service" && kind !== "business") return { status: "invalid", errors: {} };
   // Honeypot: real people never fill this hidden field.
   if (typeof form.get("website") === "string" && form.get("website")) {
     return { status: "sent", errors: {} };

@@ -2,7 +2,8 @@ import Link from "next/link";
 
 import { AgentDenied } from "@/components/AgentDenied";
 import { Icon } from "@/components/Icon";
-import { COLLECTION_FEE, earningsThisMonth, listParcels } from "@/lib/agents";
+import { agentEarnings, GOLD_BADGE_COLLECTIONS } from "@/lib/agent-app";
+import { COLLECTION_FEE, listParcels } from "@/lib/agents";
 import { requireAgent } from "@/lib/agent-session";
 import { getLocations } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
@@ -10,9 +11,11 @@ import { hoursOn, nairobiNow } from "@/lib/hours";
 
 /** Agent home (A5.2): the agent's day as a route board — what to hand over, what's arriving, what they've earned. */
 export default async function AgentHome() {
-  const { agent } = await requireAgent("/xpress/app");
+  const { session, agent } = await requireAgent("/xpress/app");
   if (!agent) return <AgentDenied />;
-  const [parcels, earnings, locations] = await Promise.all([listParcels(agent), earningsThisMonth(agent), getLocations()]);
+  const [parcels, e, locations] = await Promise.all([listParcels(agent), agentEarnings(agent, session.customer.phone), getLocations()]);
+  const earnings = { totalKes: e.month.total, collections: e.month.collections, salesKes: e.month.salesKes };
+  const payDay = e.nextPayout.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
   const point = locations.find((l) => l.id === agent.pointId);
   const today = point ? hoursOn(point.hours, nairobiNow().day) : null;
   const close = today ? `${String(Math.floor(today.close / 60)).padStart(2, "0")}:${String(today.close % 60).padStart(2, "0")}` : null;
@@ -35,7 +38,9 @@ export default async function AgentHome() {
             Earned this month
           </p>
           <p className="earn-total">{formatKes(earnings.totalKes)}</p>
-          <p className="t-small t-body2">Paid to your verified M-Pesa number after the return window closes.</p>
+          <p className="t-small t-body2">
+            {e.dueNet > 0 ? `KES ${e.dueNet.toLocaleString("en-KE")} is paid to your M-Pesa on ${payDay}, after withholding tax.` : "Paid weekly to your verified M-Pesa number once the return window closes."}
+          </p>
           <div className="earn-split">
             <div>
               <span>Collections</span>
@@ -48,6 +53,18 @@ export default async function AgentHome() {
               <strong>{formatKes(earnings.salesKes)}</strong>
             </div>
           </div>
+          <div className="badge-row">
+            <span className="t-small">Gold badge at {GOLD_BADGE_COLLECTIONS} collections</span>
+            <strong className="t-small">
+              {Math.min(earnings.collections, GOLD_BADGE_COLLECTIONS)} / {GOLD_BADGE_COLLECTIONS}
+            </strong>
+          </div>
+          <div className="badge-track" role="progressbar" aria-label="Collections towards the gold badge" aria-valuemin={0} aria-valuemax={GOLD_BADGE_COLLECTIONS} aria-valuenow={Math.min(earnings.collections, GOLD_BADGE_COLLECTIONS)}>
+            <span style={{ transform: `scaleX(${Math.min(1, earnings.collections / GOLD_BADGE_COLLECTIONS)})` }} />
+          </div>
+          <Link href="/xpress/app/earnings" className="btn btn-secondary btn-block" style={{ marginTop: 14 }}>
+            See my statement
+          </Link>
         </section>
         <div className="agent-side">
           <section className="card do-now" aria-labelledby="do-now">
@@ -64,6 +81,16 @@ export default async function AgentHome() {
                 <Icon name="check" />
                 <strong>Hand over</strong>
                 <span>{waiting.length} waiting to collect</span>
+              </Link>
+              <Link href="/xpress/app/sell" className="do-tile">
+                <Icon name="cart-shopping" />
+                <strong>Sell</strong>
+                <span>Share a link · earn 1.5%</span>
+              </Link>
+              <Link href="/xpress/app/leads/new" className="do-tile">
+                <Icon name="user-plus" />
+                <strong>Add a lead</strong>
+                <span>A school asking for PCs?</span>
               </Link>
             </div>
           </section>

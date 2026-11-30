@@ -5,6 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { type BuyOption, BuyOptions } from "@/components/BuyOptions";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
 import { Gallery, InTheBox, Promises, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { activeCampaign, availability, currentPrice, productHref, totalStock } from "@/lib/catalog";
@@ -166,6 +167,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
       <InTheBox product={product} />
       <SpecsTable product={product} />
       <WorksWith items={worksWith} now={now} />
+      <ProductReviews product={product} />
 
       <JsonLd data={productLd(product, now)} />
     </div>

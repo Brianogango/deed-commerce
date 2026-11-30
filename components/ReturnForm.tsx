@@ -22,7 +22,7 @@ interface Line {
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
 /** Ask for a return in under a minute (A3.3). Conditions and outcomes are the ERP's own. */
-export function ReturnForm({ order, lines, refundTo, icon }: { order: string; lines: Line[]; refundTo: string; icon: ReactNode }) {
+export function ReturnForm({ order, lines, refundTo, icon, exchangeHref }: { order: string; lines: Line[]; refundTo: string; icon: ReactNode; exchangeHref?: string }) {
   const [state, action, pending] = useActionState<ReturnFormState, FormData>(submitReturn, {});
   const eligible = lines.filter((l) => l.eligible);
   const [picked, setPicked] = useState<string[]>(eligible.length === 1 ? [eligible[0]!.id] : []);
@@ -92,17 +92,24 @@ export function ReturnForm({ order, lines, refundTo, icon }: { order: string; li
         <legend className="t-h3" style={{ marginBottom: 10 }}>
           What would you like?
         </legend>
-        <div className="segments" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+        <div className="segments" style={{ gridTemplateColumns: `repeat(${exchangeHref ? 3 : 2}, minmax(0, 1fr))` }}>
           <label className="segment">
             <input type="radio" name="resolution" value="refund" checked={resolution === "refund"} onChange={() => setResolution("refund")} />
             <span className="segment-label">Refund</span>
-            <span className="segment-delta">{amount ? `KES ${KES.format(amount)} to M-Pesa` : "To your M-Pesa"}</span>
+            <span className="segment-delta">{refundTo.startsWith("M-Pesa") ? (amount ? `KES ${KES.format(amount)} to M-Pesa` : "To your M-Pesa") : amount ? `KES ${KES.format(amount)} to your card` : "To your card"}</span>
           </label>
           <label className="segment">
             <input type="radio" name="resolution" value="replace" checked={resolution === "replace"} onChange={() => setResolution("replace")} />
             <span className="segment-label">Replace</span>
             <span className="segment-delta">Swap from stock</span>
           </label>
+          {exchangeHref ? (
+            // A3.3: choosing Exchange opens the exchange flow (A3.12) instead.
+            <a className="segment" href={exchangeHref} style={{ color: "var(--ink)", textDecoration: "none" }}>
+              <span className="segment-label">Exchange</span>
+              <span className="segment-delta">For a different model</span>
+            </a>
+          ) : null}
         </div>
       </fieldset>
 
@@ -119,7 +126,11 @@ export function ReturnForm({ order, lines, refundTo, icon }: { order: string; li
       </div>
 
       <p className="t-small t-muted">
-        {resolution === "refund" ? `Refunds go to ${refundTo}, the number you paid with, within one business day of approval. ` : ""}
+        {resolution === "refund"
+          ? refundTo.startsWith("M-Pesa")
+            ? `Refunds go to ${refundTo}, the number you paid with, within one business day of approval. `
+            : `Refunds go back to ${refundTo} through our payment provider once approved; your bank may take a few days to show it. `
+          : ""}
         Damaged items are checked when they arrive. If it was damaged in use, we offer a repair instead.
       </p>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen.length || !reason || (fault && photos < 1)}>

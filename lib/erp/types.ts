@@ -213,9 +213,11 @@ export interface Location {
   hours: OpeningHours[];
 }
 
-/** POST /leads: an IT-service or business quote request (§13). */
+/** POST /leads: an IT-service or business quote request (§13), or a Deed Xpress agent's referral (A5.6). */
 export interface LeadRequest {
-  kind: "it_service" | "business";
+  kind: "it_service" | "business" | "agent_referral";
+  /** Agent referrals: the referral fee is paid when the lead becomes a paid sale. */
+  agentId?: string;
   serviceType: string;
   company?: string;
   contactName: string;

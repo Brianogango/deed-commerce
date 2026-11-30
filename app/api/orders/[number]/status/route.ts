@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
-import { maskReceipt, refreshPayment } from "@/lib/orders";
+import { paymentView, refreshPayment } from "@/lib/orders";
 
 /** Polled by the payment screen. Applies the ERP's answer before replying. */
 export async function GET(_req: Request, ctx: RouteContext<"/api/orders/[number]/status">) {
@@ -16,7 +16,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/orders/[number]
   return Response.json(
     {
       state: fresh.state,
-      payment: pay ? { status: pay.status, receipt: pay.mpesaReceipt ? maskReceipt(pay.mpesaReceipt) : null, resends: pay.resendCount } : null,
+      payment: paymentView(pay),
       holdExpiresAt: fresh.holdExpiresAt?.toISOString() ?? null,
     },
     { headers: { "Cache-Control": "private, no-store" } },

@@ -8,9 +8,10 @@ import { productHref } from "./catalog";
 import { db } from "./db";
 import { loadCart } from "./cart";
 import { getLocations } from "./erp/client";
-import { createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestMpesaPayment } from "./erp/commerce";
+import { createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
+import { absoluteUrl } from "./site";
 
 /**
  * Orders (§5, §6, §7). The store creates its order record, asks the ERP to
@@ -31,6 +32,8 @@ export interface CheckoutInput {
   kraPin?: string;
   companyName?: string;
   email?: string;
+  /** M-Pesa prompt (default) or the card provider's hosted page (§6, Phase 3). */
+  method?: "mpesa" | "card";
   mpesaPhone: string;
   /** The total the customer saw on the pay button. */
   expectedTotal: number;
@@ -39,7 +42,7 @@ export interface CheckoutInput {
 export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
 
 export type PlaceOrderResult =
-  | { ok: true; orderNumber: string }
+  | { ok: true; orderNumber: string; /** Card: the provider's hosted page to send the customer to. */ checkoutUrl?: string }
   | { ok: false; errors: CheckoutErrors; newTotal?: number };
 
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/i;
@@ -60,7 +63,7 @@ export function validateCheckout(input: CheckoutInput): CheckoutErrors {
     if (!input.companyName || input.companyName.length < 2) e.companyName = "Enter the company name for the invoice.";
   }
   if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) e.email = "That email address doesn't look right.";
-  if (!normaliseKenyanPhone(input.mpesaPhone)) e.mpesaPhone = "Enter the M-Pesa number that will pay, like 0712 345 678.";
+  if (input.method !== "card" && !normaliseKenyanPhone(input.mpesaPhone)) e.mpesaPhone = "Enter the M-Pesa number that will pay, like 0712 345 678.";
   return e;
 }
 
@@ -85,7 +88,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   const active = await db.order.count({ where: { customerId, state: "AWAITING_PAYMENT", holdExpiresAt: { gt: new Date() } } });
   if (active >= MAX_ACTIVE_HOLDS) return { ok: false, errors: { form: "You already have 3 payments waiting. Finish or let one expire first." } };
 
-  const mpesaPhone = normaliseKenyanPhone(input.mpesaPhone)!;
+  const card = input.method === "card";
+  // The ERP keys holds to a phone; card payers use their verified sign-in number.
+  const mpesaPhone = card ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
   if (input.fulfilment === "collect" && !location) return { ok: false, errors: { locationId: "That collection point isn't available. Choose another." } };
 
@@ -95,7 +100,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
     holdResult = await createHold({
       customerPhone: mpesaPhone,
       customerRef: customer.id,
-      method: "mpesa",
+      method: card ? "card" : "mpesa",
       lines: lines.map((l) => ({ productId: l.product.id, unitId: l.product.unit?.unitId, quantity: l.quantity, upgradeOptionIds: l.upgradeOptionIds })),
     });
   } catch (err) {
@@ -115,6 +120,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
 
   const number = await newOrderNumber();
   const idempotencyKey = randomUUID();
+  // A5.3: the cart came from an agent's payment link, so the sale is the agent's.
+  const cartRow = cart.cartId ? await db.cart.findUnique({ where: { id: cart.cartId }, select: { agentLinkId: true } }) : null;
+  const agentLink = cartRow?.agentLinkId ? await db.agentPaymentLink.findUnique({ where: { id: cartRow.agentLinkId } }) : null;
   const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "Deed customer";
   const upgraded = lines.some((l) => l.upgrades.length);
 
@@ -139,6 +147,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       erpHoldId: hold.holdId,
       holdExpiresAt: new Date(hold.expiresAt),
       idempotencyKey,
+      agentCode: agentLink?.agentId,
       readyAt: upgraded ? new Date(Date.now() + 86_400_000) : null,
       items: {
         create: lines.map((l) => {
@@ -179,8 +188,17 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
           : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee },
       lines: hold.lines,
       total,
+      agentId: agentLink?.agentId,
     });
     await db.order.update({ where: { id: order.id }, data: { erpSaleOrderId: erpOrderId, syncStatus: "SYNCED" } });
+    if (agentLink) {
+      await db.agentPaymentLink.update({ where: { id: agentLink.id }, data: { orderNumber: number } });
+      await db.cart.update({ where: { id: cart.cartId! }, data: { agentLinkId: null } });
+    }
+    if (card) {
+      const checkoutUrl = await startCardPayment(order.id, erpOrderId, number, total);
+      return { ok: true, orderNumber: number, checkoutUrl };
+    }
     await sendPrompt(order.id, erpOrderId, number, mpesaPhone, total, false);
   } catch (err) {
     console.error("[checkout] ERP order or payment request failed", err);
@@ -191,8 +209,37 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   return { ok: true, orderNumber: number };
 }
 
+/** Any other attempt still waiting is superseded by a new one (the ERP cancels it on its side too). */
+async function supersedeWaiting(orderId: string, keepRef?: string) {
+  await db.payment.updateMany({ where: { orderId, status: "PENDING", NOT: keepRef ? { erpPaymentRef: keepRef } : undefined }, data: { status: "CANCELLED", failureReason: "Replaced by a new attempt" } });
+}
+
+/** Opens a card session with the provider through the ERP and returns its hosted page. */
+async function startCardPayment(orderId: string, erpOrderId: string, number: string, amount: number): Promise<string> {
+  const r = await requestCardPayment({ erpOrderId, orderNumber: number, amount, returnUrl: absoluteUrl(`/checkout/status/${number}`) });
+  await supersedeWaiting(orderId);
+  await db.payment.create({ data: { orderId, method: "CARD", amount, erpPaymentRef: r.paymentRef, checkoutUrl: r.checkoutUrl, status: "PENDING" } });
+  await db.order.update({ where: { id: orderId }, data: { holdExpiresAt: new Date(r.holdExpiresAt) } });
+  return r.checkoutUrl;
+}
+
+/** Card again after a decline, on the same hold or confirmed-price window. */
+export async function retryCard(customerId: string, number: string): Promise<{ ok: true; checkoutUrl: string } | { ok: false; message: string }> {
+  const order = await db.order.findFirst({ where: { number, customerId } });
+  if (!order || order.state !== "AWAITING_PAYMENT" || !order.erpSaleOrderId) return { ok: false, message: "This order can't be paid any more." };
+  const until = order.priceValidUntil ?? order.holdExpiresAt;
+  if (!until || until.getTime() < Date.now()) return { ok: false, message: "The hold has ended. Start again from your cart." };
+  try {
+    return { ok: true, checkoutUrl: await startCardPayment(order.id, order.erpSaleOrderId, order.number, order.total) };
+  } catch (err) {
+    console.error("[payments] card session failed", err);
+    return { ok: false, message: "The card page isn't available right now. Try M-Pesa, or try again in a minute." };
+  }
+}
+
 async function sendPrompt(orderId: string, erpOrderId: string, number: string, phone: string, amount: number, resend: boolean) {
   const r = await requestMpesaPayment({ erpOrderId, orderNumber: number, phone, amount, resend });
+  await supersedeWaiting(orderId, r.paymentRef);
   const existing = await db.payment.findUnique({ where: { erpPaymentRef: r.paymentRef } });
   if (existing) {
     await db.payment.update({ where: { id: existing.id }, data: { resendCount: { increment: 1 }, status: "PENDING" } });
@@ -208,9 +255,10 @@ export async function resendPrompt(customerId: string, number: string): Promise<
   if (!order || order.state !== "AWAITING_PAYMENT" || !order.erpSaleOrderId) return { ok: false, message: "This order can't be paid any more." };
   if (!order.holdExpiresAt || order.holdExpiresAt.getTime() < Date.now()) return { ok: false, message: "The hold has ended. Start again from your cart." };
   const last = order.payments[0];
-  const pending = last?.status === "PENDING";
+  // From a card attempt, "Pay by M-Pesa instead" sends a fresh prompt.
+  const pending = last?.status === "PENDING" && last.method === "MPESA_STK";
   if (pending && last.resendCount >= 1) return { ok: false, message: "We've already sent it again. Use the paybill number, or wait for the prompt." };
-  await sendPrompt(order.id, order.erpSaleOrderId, order.number, last?.phone ?? order.contactPhone, order.total, pending);
+  await sendPrompt(order.id, order.erpSaleOrderId, order.number, (last?.method === "MPESA_STK" ? last.phone : null) ?? order.contactPhone, order.total, pending);
   return { ok: true };
 }
 
@@ -234,24 +282,30 @@ export async function refreshPayment(order: Order & { payments: { id: string; er
   }
   try {
     const s = await getPaymentStatus(pay.erpPaymentRef!);
-    await applyPaymentStatus(pay.erpPaymentRef!, s.status, s.mpesaReceipt, s.failureReason);
+    await applyPaymentStatus(pay.erpPaymentRef!, s.status, s.mpesaReceipt, s.failureReason, s.cardSummary);
   } catch (err) {
     if (err instanceof ErpCommerceError) console.warn("[payments] status check failed", err.message);
     else throw err;
   }
 }
 
-export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentStatus, receipt?: string, failureReason?: string) {
+export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentStatus, receipt?: string, failureReason?: string, cardSummary?: string) {
   const pay = await db.payment.findUnique({ where: { erpPaymentRef: paymentRef }, include: { order: true } });
   if (!pay || pay.status === PAYMENT_STATUS[status] || pay.status === "BOOKED") return;
-  await db.payment.update({ where: { id: pay.id }, data: { status: PAYMENT_STATUS[status], mpesaReceipt: receipt ?? pay.mpesaReceipt, failureReason: failureReason ?? null } });
+  await db.payment.update({ where: { id: pay.id }, data: { status: PAYMENT_STATUS[status], mpesaReceipt: receipt ?? pay.mpesaReceipt, cardSummary: cardSummary?.slice(0, 40) ?? pay.cardSummary, failureReason: failureReason ?? null } });
 
   if (status === "booked") {
     const order = pay.order;
     // A late payment after expiry is still booked by the ERP; it decides Paid or Paid · needs resolution via order events.
     const state: OrderState = order.state === "PAYMENT_EXPIRED" ? "PAID_NEEDS_RESOLUTION" : "PAID";
     await db.order.update({ where: { id: order.id }, data: { state, paidAt: new Date() } });
-    await db.orderEvent.create({ data: { orderId: order.id, state, note: receipt ? `M-Pesa ${maskReceipt(receipt)} confirmed with Safaricom` : "Payment confirmed with Safaricom", occurredAt: new Date() } });
+    const note =
+      pay.method === "CARD"
+        ? `Card payment${cardSummary ? ` (${cardSummary.slice(0, 40)})` : ""} confirmed by the card provider`
+        : receipt
+          ? `M-Pesa ${maskReceipt(receipt)} confirmed with Safaricom`
+          : "Payment confirmed with Safaricom";
+    await db.orderEvent.create({ data: { orderId: order.id, state, note, occurredAt: new Date() } });
     await clearPurchasedFromCart(order.customerId, order.id);
   }
   if (status === "expired") await expireOrder(pay.orderId);
@@ -270,6 +324,26 @@ async function clearPurchasedFromCart(customerId: string, orderId: string) {
   const items = await db.orderItem.findMany({ where: { orderId }, select: { erpProductId: true } });
   const carts = await db.cart.findMany({ where: { customerId, mergedIntoId: null }, select: { id: true } });
   await db.cartItem.deleteMany({ where: { cartId: { in: carts.map((c) => c.id) }, erpProductId: { in: items.map((i) => i.erpProductId) } } });
+}
+
+/** What the payment screen needs about the latest attempt; never card numbers, only the provider's summary. */
+export function paymentView(pay: { status: PaymentStatus; method: string; mpesaReceipt: string | null; cardSummary: string | null; checkoutUrl: string | null; resendCount: number } | undefined) {
+  if (!pay) return null;
+  return {
+    status: pay.status,
+    method: pay.method === "CARD" ? ("card" as const) : ("mpesa" as const),
+    receipt: pay.mpesaReceipt ? maskReceipt(pay.mpesaReceipt) : null,
+    cardSummary: pay.cardSummary,
+    checkoutUrl: pay.status === "PENDING" ? pay.checkoutUrl : null,
+    resends: pay.resendCount,
+  };
+}
+
+/** How a paid order was paid, for receipts and refund wording ("back to your card"). */
+export async function paidBy(orderId: string): Promise<{ method: "card" | "mpesa"; label: string; phone?: string }> {
+  const p = await db.payment.findFirst({ where: { orderId, status: "BOOKED" }, orderBy: { updatedAt: "desc" } });
+  if (p?.method === "CARD") return { method: "card", label: p.cardSummary ? `your card (${p.cardSummary})` : "your card" };
+  return { method: "mpesa", label: "M-Pesa", phone: p?.phone ?? undefined };
 }
 
 export function maskReceipt(r: string): string {

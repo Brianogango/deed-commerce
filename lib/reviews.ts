@@ -1,0 +1,180 @@
+import "server-only";
+
+import type { Prisma, Review } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+
+import { db } from "./db";
+import type { Product, Rating } from "./erp/types";
+
+/**
+ * Verified-buyer reviews (§12, Phase 3). The store owns them: only a customer
+ * whose order line was handed over can review it, once; every review waits for
+ * moderation in the ERP before it shows; ratings are computed only from
+ * published reviews, never supplied or invented (§17).
+ */
+
+export const HANDED_OVER = ["COLLECTED", "DELIVERED"] as const;
+export const TITLE_MAX = 80;
+export const BODY_MIN = 20;
+export const BODY_MAX = 1500;
+
+function slug(s: string) {
+  return s
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Renewed listings are one serial each, so their reviews are pooled per model; everything else per product. */
+export function reviewKeyFor(p: { id: string; name: string; unit?: unknown } | { erpProductId: string; name: string; sellingMode: string }): string {
+  // An order line also has an `id`, so tell them apart by the line's own fields.
+  if ("erpProductId" in p && "sellingMode" in p) {
+    return p.sellingMode === "DEED_RENEWED" ? `model:${slug(p.name.split(" · ")[0]!)}` : `product:${p.erpProductId}`;
+  }
+  return p.unit ? `model:${slug(p.name.split(" — ")[0]!)}` : `product:${p.id}`;
+}
+
+export interface ReviewInput {
+  rating: number;
+  title: string;
+  body: string;
+}
+
+export type ReviewErrors = Partial<Record<"rating" | "title" | "body" | "form", string>>;
+
+const URL_LIKE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|co\.ke|ke|net|org|io)\b)/i;
+const PHONE_LIKE = /(\+?\d[\d\s-]{8,}\d)/;
+
+export function validateReview(input: ReviewInput): ReviewErrors {
+  const e: ReviewErrors = {};
+  if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) e.rating = "Choose 1 to 5 stars.";
+  const title = input.title.trim();
+  const body = input.body.trim();
+  if (title.length < 3) e.title = "Add a short title.";
+  else if (title.length > TITLE_MAX) e.title = `Keep the title under ${TITLE_MAX} characters.`;
+  if (body.length < BODY_MIN) e.body = `Tell other buyers a little more (at least ${BODY_MIN} characters).`;
+  else if (body.length > BODY_MAX) e.body = `Keep it under ${BODY_MAX} characters.`;
+  // Personal details and links never reach a public page.
+  if (!e.body && (URL_LIKE.test(body) || PHONE_LIKE.test(body))) e.body = "Leave out links and phone numbers.";
+  if (!e.title && (URL_LIKE.test(title) || PHONE_LIKE.test(title))) e.title = "Leave out links and phone numbers.";
+  return e;
+}
+
+/** Lines the customer can review: handed over, not fully returned, not yet reviewed. */
+export async function reviewableItems(orderWhere: Prisma.OrderWhereInput) {
+  const items = await db.orderItem.findMany({
+    where: {
+      order: { ...orderWhere, events: { some: { state: { in: [...HANDED_OVER] } } } },
+      review: null,
+    },
+    include: { order: { select: { number: true } } },
+    orderBy: { order: { createdAt: "desc" } },
+    take: 50,
+  });
+  return items.filter((i) => i.refundedQuantity < i.quantity);
+}
+
+export async function submitReview(customerId: string, orderWhere: Prisma.OrderWhereInput, orderItemId: string, input: ReviewInput): Promise<{ ok: true } | { ok: false; errors: ReviewErrors }> {
+  const errors = validateReview(input);
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const item = await db.orderItem.findFirst({
+    where: { id: orderItemId, order: { ...orderWhere, customerId } },
+    include: { order: { include: { events: { where: { state: { in: [...HANDED_OVER] } }, take: 1 } } } },
+  });
+  if (!item) return { ok: false, errors: { form: "We can't find that purchase on your account." } };
+  if (!item.order.events.length) return { ok: false, errors: { form: "You can review this once you have it." } };
+  if (item.refundedQuantity >= item.quantity) return { ok: false, errors: { form: "This item was returned, so it can't be reviewed." } };
+  const customer = await db.customer.findUniqueOrThrow({ where: { id: customerId } });
+  const displayName = customer.firstName ? `${customer.firstName.trim()}${customer.lastName ? ` ${customer.lastName.trim()[0]!.toUpperCase()}.` : ""}` : "Deed customer";
+  try {
+    await db.review.create({
+      data: {
+        customerId,
+        orderId: item.orderId,
+        orderItemId: item.id,
+        erpProductId: item.erpProductId,
+        reviewKey: reviewKeyFor(item),
+        productName: item.name,
+        displayName,
+        rating: input.rating,
+        title: input.title.trim(),
+        body: input.body.trim(),
+      },
+    });
+  } catch (err) {
+    if ((err as { code?: string }).code === "P2002") return { ok: false, errors: { form: "You've already reviewed this." } };
+    throw err;
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- moderation (ERP)
+
+/** Applied from the ERP's review.moderated event, or the test-site moderator. Returns the review's key for cache refresh. */
+export async function moderateReview(reviewId: string, decision: "publish" | "reject", reason?: string): Promise<Review | null> {
+  const r = await db.review.findUnique({ where: { id: reviewId } });
+  if (!r) return null;
+  const updated = await db.review.update({
+    where: { id: reviewId },
+    data: { status: decision === "publish" ? "PUBLISHED" : "REJECTED", rejectReason: decision === "reject" ? (reason ?? "").slice(0, 300) || null : null, moderatedAt: new Date() },
+  });
+  ratingCache = undefined;
+  // Product pages are pre-rendered; refresh them so the review and rating show. Renewed reviews are
+  // pooled per model, so every renewed unit page is refreshed (moderation is rare, pages rebuild on next view).
+  const item = await db.orderItem.findUnique({ where: { id: r.orderItemId }, select: { productPath: true } });
+  try {
+    if (r.reviewKey.startsWith("model:")) revalidatePath("/renewed/[slug]", "page");
+    else if (item?.productPath) revalidatePath(item.productPath);
+  } catch {
+    /* not in a request (tests, scripts) */
+  }
+  return updated;
+}
+
+/** What the ERP's moderation queue reads: pending reviews with the product, never the customer's phone. */
+export async function pendingForModeration(limit = 100) {
+  const rows = await db.review.findMany({ where: { status: "PENDING" }, orderBy: { createdAt: "asc" }, take: limit, include: { order: { select: { number: true } } } });
+  return rows.map((r) => ({ id: r.id, orderNumber: r.order.number, productId: r.erpProductId, productName: r.productName, displayName: r.displayName, rating: r.rating, title: r.title, body: r.body, createdAt: r.createdAt.toISOString() }));
+}
+
+// ---------------------------------------------------------------- ratings
+
+let ratingCache: { at: number; map: Map<string, Rating> } | undefined;
+const RATING_TTL = 60_000;
+
+async function ratings(): Promise<Map<string, Rating>> {
+  if (ratingCache && Date.now() - ratingCache.at < RATING_TTL) return ratingCache.map;
+  const rows = await db.review.groupBy({ by: ["reviewKey"], where: { status: "PUBLISHED" }, _avg: { rating: true }, _count: { _all: true } });
+  const map = new Map(rows.map((r) => [r.reviewKey, { average: Math.round((r._avg.rating ?? 0) * 10) / 10, count: r._count._all }]));
+  ratingCache = { at: Date.now(), map };
+  return map;
+}
+
+/**
+ * Replaces any rating on the products with the store's published reviews.
+ * If the database can't be reached, products show no rating rather than a guess.
+ */
+export async function withStoreRatings<T extends Product>(products: T[]): Promise<T[]> {
+  let map: Map<string, Rating>;
+  try {
+    map = await ratings();
+  } catch {
+    map = new Map();
+  }
+  return products.map((p) => {
+    const r = map.get(reviewKeyFor(p));
+    return { ...p, rating: r && r.count > 0 ? r : undefined };
+  });
+}
+
+export async function publishedReviews(product: Product, take = 6) {
+  const key = reviewKeyFor(product);
+  const [rows, dist] = await Promise.all([
+    db.review.findMany({ where: { reviewKey: key, status: "PUBLISHED" }, orderBy: { createdAt: "desc" }, take }),
+    db.review.groupBy({ by: ["rating"], where: { reviewKey: key, status: "PUBLISHED" }, _count: { _all: true } }),
+  ]).catch(() => [[], []] as const);
+  const count = dist.reduce((n, d) => n + d._count._all, 0);
+  const average = count ? Math.round((dist.reduce((n, d) => n + d.rating * d._count._all, 0) / count) * 10) / 10 : 0;
+  const byStars = [5, 4, 3, 2, 1].map((s) => ({ stars: s, count: dist.find((d) => d.rating === s)?._count._all ?? 0 }));
+  return { key, pooled: key.startsWith("model:"), count, average, byStars, reviews: rows };
+}

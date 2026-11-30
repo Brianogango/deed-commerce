@@ -9,6 +9,7 @@ import { maskPhone } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
 import { isMockMode } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
+import { paidBy } from "@/lib/orders";
 import { REASONS, type ReturnReason } from "@/lib/return-rules";
 
 export const metadata: Metadata = { title: "Return", robots: { index: false } };
@@ -20,6 +21,7 @@ export default async function ReturnPage({ params }: PageProps<"/account/returns
   const r = await db.returnRequest.findFirst({ where: { id, order: orderWhere }, include: { order: true, lines: { include: { orderItem: true } } } });
   if (!r) notFound();
   const refund = r.preferredResolution === "refund";
+  const paid = await paidBy(r.orderId);
   const steps = refund ? ["Requested", "Approved", "Received", "Refunded"] : ["Requested", "Approved", "Received", "Replaced"];
   const at = { REQUESTED: 0, APPROVED: 1, RECEIVED: 2, REFUNDED: 3, REPLACED: 3, PARTLY_REFUNDED: 3, DECLINED: -1, CLOSED: 3 }[r.state];
   const message =
@@ -36,7 +38,9 @@ export default async function ReturnPage({ params }: PageProps<"/account/returns
               ? "We have it and it checks out. Your refund is on its way."
               : "We have it and your replacement is being prepared."
             : refund
-              ? "Refunded to your M-Pesa."
+              ? paid.method === "card"
+                ? "Refunded to your card. Your bank may take a few days to show it."
+                : "Refunded to your M-Pesa."
               : "Your replacement is ready.";
 
   return (
@@ -69,7 +73,7 @@ export default async function ReturnPage({ params }: PageProps<"/account/returns
             <>
               <div>
                 <dt>Refund to</dt>
-                <dd>M-Pesa {r.refundPhone ? maskPhone(r.refundPhone) : ""}</dd>
+                <dd>{paid.method === "card" ? paid.label.replace(/^your /, "Your ") : `M-Pesa ${r.refundPhone ? maskPhone(r.refundPhone) : ""}`}</dd>
               </div>
               <div>
                 <dt>Amount</dt>

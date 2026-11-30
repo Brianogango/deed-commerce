@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
-import { CancelReservationButton, MockVendor, PayConfirmedButton } from "@/components/vendor/ConfirmedPay";
+import { CancelReservationButton, MockVendor, PayByCardButton, PayConfirmedButton } from "@/components/vendor/ConfirmedPay";
 import { accountScope } from "@/lib/account";
 import { availability } from "@/lib/catalog";
 import { db } from "@/lib/db";
@@ -113,6 +113,7 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/orders/
       ) : null}
       <div style={{ marginTop: 16 }}>
         <PayConfirmedButton number={number} label={`Pay ${formatKes(order.total)} by M-Pesa`} />
+        <PayByCardButton number={number} />
       </div>
       <p style={{ marginTop: 10 }}>
         <CancelReservationButton number={number} />

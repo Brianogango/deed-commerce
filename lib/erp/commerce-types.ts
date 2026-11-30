@@ -14,7 +14,7 @@ export interface HoldRequest {
   customerPhone: string;
   /** Store customer id, so the ERP can apply the per-customer hold limit (§5). */
   customerRef: string;
-  method: "mpesa";
+  method: "mpesa" | "card";
   lines: HoldLineRequest[];
 }
 
@@ -55,6 +55,8 @@ export interface CreateOrderRequest {
   fulfilment: { type: "collect"; locationId: string } | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; landmark?: string }; fee: number };
   lines: HoldLine[];
   total: number;
+  /** Deed Xpress agent whose payment link led to this sale (A5.3); the ERP books the commission. */
+  agentId?: string;
 }
 
 export interface ErpOrderRef {
@@ -68,10 +70,19 @@ export interface PaymentRequestResult {
   holdExpiresAt: string;
 }
 
+/** POST /payments/card: the ERP opens a session with the card provider and returns its hosted page. */
+export interface CardPaymentResult {
+  paymentRef: string;
+  checkoutUrl: string;
+  holdExpiresAt: string;
+}
+
 export interface PaymentStatusResult {
   paymentRef: string;
   status: ErpPaymentStatus;
   mpesaReceipt?: string;
+  /** Card payments: brand and last four, e.g. "Visa ••4242". */
+  cardSummary?: string;
   failureReason?: string;
   /** Set when a resend extended the hold. */
   holdExpiresAt?: string;

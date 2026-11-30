@@ -22,6 +22,8 @@ interface Props {
   readyLabel: string;
   locations: LocationOption[];
   icons: { check: ReactNode; shield: ReactNode; alert: ReactNode };
+  /** Lipa Pole Pole is offered when the cart is a single laptop it can save for. */
+  lppHref?: string;
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -30,14 +32,15 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
 /**
  * One-page checkout (A2.4, A2.5): phone, how you get it, receipt, pay.
  * "Pay" creates the ERP order and the stock hold, then requests the M-Pesa
- * prompt through the ERP. Payment methods are shown by eligibility; in
- * Phase 2 that is M-Pesa.
+ * prompt through the ERP, or opens the card provider's hosted page. Payment
+ * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
+  const [method, setMethod] = useState<"mpesa" | "card">("mpesa");
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
   const total = state.newTotal ?? subtotal + fee;
@@ -187,26 +190,43 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
       <section className="step is-active" aria-labelledby="step-pay">
         <span className="step-num">4</span>
         <h2 id="step-pay">Pay</h2>
-        <span className="step-summary">M-Pesa</span>
+        <span className="step-summary">{method === "card" ? "Card" : "M-Pesa"}</span>
         <div className="step-body">
-          <div className="segments" style={{ gridTemplateColumns: "1fr" }}>
+          <div className="segments pay-methods" role="radiogroup" aria-label="How you'll pay">
             <label className="segment">
-              <input type="radio" name="method" value="mpesa" defaultChecked />
+              <input type="radio" name="method" value="mpesa" checked={method === "mpesa"} onChange={() => setMethod("mpesa")} />
               <span className="segment-label">M-Pesa</span>
-              <span className="segment-delta">Prompt on your phone</span>
+              <span className="segment-delta">prompt on phone</span>
+            </label>
+            {lppHref ? (
+              <a className="segment" href={lppHref}>
+                <span className="segment-label">Lipa Pole Pole</span>
+                <span className="segment-delta">save in parts, collect when paid</span>
+              </a>
+            ) : null}
+            <label className="segment">
+              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} />
+              <span className="segment-label">Card</span>
+              <span className="segment-delta">Visa · Mastercard</span>
             </label>
           </div>
-          <div className="field">
-            <label htmlFor="mpesaPhone">M-Pesa number</label>
-            <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("mpesaPhone")} />
-            {err("mpesaPhone")}
-          </div>
+          {method === "mpesa" ? (
+            <div className="field">
+              <label htmlFor="mpesaPhone">M-Pesa number</label>
+              <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("mpesaPhone")} />
+              {err("mpesaPhone")}
+            </div>
+          ) : null}
           <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending} aria-busy={pending}>
-            {pending ? "Holding your items…" : `Pay ${kes(total)}`}
+            {pending ? "Holding your items…" : method === "card" ? `Pay ${kes(total)} by card` : `Pay ${kes(total)}`}
           </button>
           <p className="notice notice-info">
             {icons.shield}
-            <span>If the payment fails or you cancel, the hold ends and nothing is charged. We confirm every payment with Safaricom before marking it paid.</span>
+            <span>
+              {method === "card"
+                ? "You'll enter your card on our payment provider's secure page; Deed never sees your card number. Nothing is charged if you cancel there."
+                : "If the payment fails or you cancel, the hold ends and nothing is charged. We confirm every payment with Safaricom before marking it paid."}
+            </span>
           </p>
         </div>
       </section>
@@ -217,7 +237,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
           <span className="price">{kes(total)}</span>
         </div>
         <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? "Holding…" : `Pay ${kes(total)}`}
+          {pending ? "Holding…" : method === "card" ? `Pay by card` : `Pay ${kes(total)}`}
         </button>
       </div>
     </form>

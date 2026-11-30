@@ -7,6 +7,7 @@ import { ReturnForm } from "@/components/ReturnForm";
 import { accountScope } from "@/lib/account";
 import { maskPhone } from "@/lib/auth/tokens";
 import { formatDate } from "@/lib/format";
+import { exchangeableDevices } from "@/lib/exchanges";
 import { loadReturnable } from "@/lib/returns";
 
 export const metadata: Metadata = { title: "Return an item", robots: { index: false } };
@@ -16,6 +17,8 @@ export default async function NewReturnPage({ searchParams }: PageProps<"/accoun
   const number = typeof raw === "string" ? raw : "";
   const { session, orderWhere } = await accountScope(`/account/returns/new?order=${number}`);
   const data = number ? await loadReturnable(orderWhere, number) : null;
+  // A device from this order that can still be exchanged (A3.12).
+  const exchangeItem = data ? (await exchangeableDevices(orderWhere)).find((d) => d.order.number === number && d.eligibility.eligible)?.item.id : undefined;
 
   return (
     <div className="container">
@@ -39,7 +42,8 @@ export default async function NewReturnPage({ searchParams }: PageProps<"/accoun
             </p>
             <ReturnForm
               order={data.order.number}
-              refundTo={`M-Pesa ${maskPhone(data.refundPhone)}`}
+              refundTo={data.paidByCard ? data.cardLabel : `M-Pesa ${maskPhone(data.refundPhone)}`}
+              exchangeHref={exchangeItem ? `/account/exchange?item=${exchangeItem}` : undefined}
               icon={<Icon name="box-open" />}
               lines={data.lines.map((l) => ({
                 id: l.item.id,

@@ -7,7 +7,7 @@ import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
 import { getLocations, isMockMode } from "@/lib/erp/client";
-import { maskReceipt } from "@/lib/orders";
+import { paymentView } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Payment", robots: { index: false } };
 
@@ -30,13 +30,13 @@ export default async function PaymentPage({ params }: PageProps<"/checkout/statu
         holdStartedAt={order.createdAt.toISOString()}
         initial={{
           state: order.state,
-          payment: pay ? { status: pay.status, receipt: pay.mpesaReceipt ? maskReceipt(pay.mpesaReceipt) : null, resends: pay.resendCount } : null,
+          payment: paymentView(pay),
           holdExpiresAt: order.holdExpiresAt?.toISOString() ?? null,
         }}
         mock={isMockMode() && process.env.SITE_ENV !== "production"}
         collectLine={collectLine}
         retryHref={order.priceValidUntil ? `/orders/${order.number}/pay` : "/checkout"}
-        icons={{ check: <Icon name="check" />, xmark: <Icon name="xmark" />, clock: <Icon name="clock" />, shield: <Icon name="shield-halved" /> }}
+        icons={{ check: <Icon name="check" />, xmark: <Icon name="xmark" />, clock: <Icon name="clock" />, shield: <Icon name="shield-halved" />, card: <Icon name="credit-card" /> }}
       />
     </div>
   );

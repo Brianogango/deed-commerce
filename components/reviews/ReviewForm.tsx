@@ -1,0 +1,66 @@
+"use client";
+
+import { type ReactNode, useActionState, useState } from "react";
+
+import { type ReviewFormState, submitReviewAction } from "@/app/account/reviews/actions";
+
+const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
+
+/** Write a verified-buyer review (§12): stars, a title and a few lines. It shows once moderated. */
+export function ReviewForm({ itemId, icons }: { itemId: string; icons: { star: ReactNode; empty: ReactNode } }) {
+  const [state, action, pending] = useActionState<ReviewFormState, FormData>(submitReviewAction, { errors: {} });
+  const v = state.values;
+  const [rating, setRating] = useState(v?.rating ?? 0);
+  const [hover, setHover] = useState(0);
+  const [title, setTitle] = useState(v?.title ?? "");
+  const [body, setBody] = useState(v?.body ?? "");
+  const e = state.errors;
+  const shown = hover || rating;
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <input type="hidden" name="item" value={itemId} />
+      {e.form ? (
+        <p className="notice notice-error" role="alert">
+          {e.form}
+        </p>
+      ) : null}
+      <fieldset className="field star-field" aria-describedby={e.rating ? "err-rating" : undefined}>
+        <legend>Your rating</legend>
+        <div className="star-pick" onMouseLeave={() => setHover(0)}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <label key={n} className={n <= shown ? "is-on" : ""} onMouseEnter={() => setHover(n)}>
+              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
+              <span aria-hidden="true">{n <= shown ? icons.star : icons.empty}</span>
+              <span className="visually-hidden">
+                {n} {n === 1 ? "star" : "stars"}
+              </span>
+            </label>
+          ))}
+          <span className="t-small t-muted star-word" aria-live="polite">
+            {WORDS[shown]}
+          </span>
+        </div>
+        {e.rating ? (
+          <span className="error" id="err-rating">
+            {e.rating}
+          </span>
+        ) : null}
+      </fieldset>
+      <div className="field">
+        <label htmlFor="title">Title</label>
+        <input id="title" name="title" value={title} onChange={(x) => setTitle(x.target.value)} maxLength={80} placeholder="e.g. Battery lasts a full working day" aria-invalid={e.title ? true : undefined} />
+        {e.title ? <span className="error">{e.title}</span> : null}
+      </div>
+      <div className="field">
+        <label htmlFor="body">Your review</label>
+        <textarea id="body" name="body" value={body} onChange={(x) => setBody(x.target.value)} rows={6} maxLength={1500} placeholder="What do you use it for? How has it been so far?" aria-invalid={e.body ? true : undefined} />
+        <span className="t-small t-muted">{body.trim().length} / 1500 · no phone numbers or links</span>
+        {e.body ? <span className="error">{e.body}</span> : null}
+      </div>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        {pending ? "Sending…" : "Send review"}
+      </button>
+      <p className="t-small t-muted">Reviews show your first name and initial, and a &ldquo;Verified buyer&rdquo; mark. We check each one before it appears; we don&apos;t edit what you say or remove fair criticism.</p>
+    </form>
+  );
+}

@@ -31,7 +31,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
   const { orderWhere } = await accountScope(`/orders/${number}`);
   const order = await db.order.findFirst({
     where: { ...orderWhere, number },
-    include: { items: true, payments: { orderBy: { createdAt: "desc" } }, events: { orderBy: { occurredAt: "asc" } } },
+    include: { items: { include: { review: { select: { status: true } } } }, payments: { orderBy: { createdAt: "desc" } }, events: { orderBy: { occurredAt: "asc" } } },
   });
   if (!order) notFound();
   if (["AWAITING_VENDOR_CONFIRMATION", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}/pay`);
@@ -103,7 +103,7 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
           {order.state === "PAID_NEEDS_RESOLUTION" ? "Payment received" : ["COLLECTED", "DELIVERED", "COMPLETED"].includes(order.state) ? "It's yours." : "Paid. It's yours."}
         </h1>
         <p className="t-body2">
-          {paid?.mpesaReceipt ? `M-Pesa ${maskReceipt(paid.mpesaReceipt)} confirmed${order.paidAt ? ` at ${time(order.paidAt)}` : ""}. ` : ""}
+          {paid?.mpesaReceipt ? `M-Pesa ${maskReceipt(paid.mpesaReceipt)} confirmed${order.paidAt ? ` at ${time(order.paidAt)}` : ""}. ` : paid?.method === "CARD" ? `Card${paid.cardSummary ? ` (${paid.cardSummary})` : ""} payment confirmed${order.paidAt ? ` at ${time(order.paidAt)}` : ""}. ` : ""}
           Your eTIMS receipt is on its way to {maskPhone(order.contactPhone)}.
         </p>
         {order.state === "PAID_NEEDS_RESOLUTION" ? (
@@ -156,7 +156,19 @@ export default async function OrderPage({ params }: PageProps<"/orders/[number]"
                   {[it.keySpecs, it.serialMasked ? `S/N ${it.serialMasked}` : null, it.quantity > 1 ? `Qty ${it.quantity}` : null].filter(Boolean).join(" · ")}
                 </span>
               </span>
-              <span className="price">{formatKes(it.lineTotal)}</span>
+              <span className="order-item-end">
+                <span className="price">{formatKes(it.lineTotal)}</span>
+                {/* Reviews open once the order was collected or delivered (verified buyers only, §12). */}
+                {handedOver && it.refundedQuantity < it.quantity ? (
+                  it.review ? (
+                    <span className="t-small t-muted">{it.review.status === "PUBLISHED" ? "Reviewed" : it.review.status === "PENDING" ? "Review being checked" : "Review not published"}</span>
+                  ) : (
+                    <Link className="t-small" href={`/account/reviews/new?item=${it.id}`}>
+                      Write a review
+                    </Link>
+                  )
+                ) : null}
+              </span>
             </li>
           ))}
           {order.deliveryFee ? (

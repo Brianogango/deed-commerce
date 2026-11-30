@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Configurator } from "@/components/Configurator";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
 import { Gallery, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
@@ -171,6 +172,7 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
       <SpecsTable product={product} />
 
       <WorksWith items={worksWith} now={now} />
+      <ProductReviews product={product} />
 
       {similar.length && avail.orderable ? (
         <section className="section" aria-labelledby="similar">

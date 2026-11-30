@@ -37,6 +37,8 @@ export interface Agent {
   pointName: string;
   pointAddress: string;
   approved: boolean;
+  /** When the agent was activated; required courses are due from here (A5.8). */
+  joinedAt: Date;
 }
 
 export interface Parcel {
@@ -66,7 +68,8 @@ export async function getAgentByPhone(phone: string): Promise<Agent | null> {
   if (phone !== MOCK_AGENT_PHONE) return null;
   const point = (await getLocations()).find((l) => l.kind === "xpress");
   if (!point) return null;
-  return { agentId: "agent-sample-a", name: "Joseph Mwangi", firstName: "Joseph", pointId: point.id, pointName: point.name, pointAddress: point.address, approved: true };
+  // Sample agent activated five days ago, so one required course is close to due.
+  return { agentId: "agent-sample-a", name: "Joseph Mwangi", firstName: "Joseph", pointId: point.id, pointName: point.name, pointAddress: point.address, approved: true, joinedAt: new Date(Date.now() - 5 * 86_400_000) };
 }
 
 export async function listParcels(agent: Agent): Promise<Parcel[]> {
@@ -85,16 +88,6 @@ export async function listParcels(agent: Agent): Promise<Parcel[]> {
     paid: o.paidAt !== null && o.state !== "PAID_NEEDS_RESOLUTION",
     collectBy: o.collectBy ?? undefined,
   }));
-}
-
-export async function earningsThisMonth(agent: Agent) {
-  const start = new Date();
-  start.setDate(1);
-  start.setHours(0, 0, 0, 0);
-  const collections = await db.orderEvent.count({ where: { state: "COLLECTED", occurredAt: { gte: start }, order: { collectionPointId: agent.pointId } } });
-  // Agent-attributed sales arrive with the agent catalogue in Phase 3.
-  const salesKes = 0;
-  return { collections, collectionKes: collections * COLLECTION_FEE, salesKes, totalKes: collections * COLLECTION_FEE + Math.round(salesKes * SALE_COMMISSION) };
 }
 
 /** Normalises what a scanner or a person typed: "DEED-ORDER:DC-10482", "dc10482" → "DC-10482". */

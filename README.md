@@ -42,7 +42,14 @@ In Phase 1, customers order on **WhatsApp** (with the exact unit and build writt
 
 Business portal rules: nobody approves their own request; an approver must have passed the authenticator step in the current session (a password alone can't approve, pay or change users); a deactivated user's pending approvals move to their delegate; five wrong passwords lock the account for 15 minutes; authenticator secrets are encrypted at rest (`BUSINESS_MFA_KEY`). Invites are links the administrator shares until an email provider is chosen.
 
-Still to come in Phase 3: card payments; verified reviews; exchanges (A3.12); the agent app's sell, leads, earnings and training (A5.3, A5.6–A5.8).
+| Area | Where | Plan |
+| --- | --- | --- |
+| Card payments through the provider's hosted page; card again or M-Pesa after a decline; refunds worded "back to your card" | `lib/orders.ts`, `components/checkout/*`, `app/checkout/card-test` (test sites only) | §6, A2.4 |
+| Verified-buyer reviews: only after hand-over, one per line, moderated in the ERP, ratings worked out only from published reviews (renewed units pooled per model) | `lib/reviews.ts`, `app/account/reviews`, `components/reviews`, `app/api/erp/reviews` | §12, §17 |
+| Exchange a device within 14 days: swap this, for this, difference shown first; states mirror the ERP client exchange | `lib/exchanges.ts`, `lib/erp/exchanges.ts`, `app/account/exchange` | A3.12 |
+| Agent app: Sell (catalogue with commission, cart, payment link by SMS), leads, earnings (pending → due → paid), Academy with required courses that unlock Sell, More | `app/xpress/app/*`, `app/xpress/pay/[token]`, `lib/agent-app.ts`, `lib/academy.ts` | A5.3, A5.6–A5.9 |
+
+Agent rules: the customer always pays Deed (link → normal checkout); an agent can't send a link to their own number; commission is pending until hand-over and the 7-day return window, a return cancels it, and payouts are weekly less 5% withholding tax. Academy course text restates only rules already in the plan and the grade guide; Deed should review it. Merchandise orders (A5.9) are not built yet.
 
 ## Phase 2: buy online
 

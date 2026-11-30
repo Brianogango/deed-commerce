@@ -8,7 +8,10 @@ const SERVICE_TYPES = {
   business: ["Laptops for a team", "Desktops and monitors", "Printers and consumables", "Software licences", "A business account", "Something else"],
 } as const;
 
-export function serviceTypes(kind: LeadRequest["kind"]): readonly string[] {
+/** Public quote forms: IT services and business. Agent referrals have their own form (A5.6). */
+type FormKind = keyof typeof SERVICE_TYPES;
+
+export function serviceTypes(kind: FormKind): readonly string[] {
   return SERVICE_TYPES[kind];
 }
 
@@ -24,7 +27,7 @@ function optionalCount(raw: string): number | undefined | null {
 }
 
 /** Errors are written in plain words, shown under the field (§14.4). */
-export function validateLead(form: FormData, kind: LeadRequest["kind"], source: string): { lead?: LeadRequest; errors: LeadFieldErrors } {
+export function validateLead(form: FormData, kind: FormKind, source: string): { lead?: LeadRequest; errors: LeadFieldErrors } {
   const errors: LeadFieldErrors = {};
   const serviceType = text(form, "serviceType");
   const contactName = text(form, "contactName", 120);

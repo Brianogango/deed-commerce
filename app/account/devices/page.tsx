@@ -7,6 +7,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { WarrantyChip } from "@/components/WarrantyChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { getProduct } from "@/lib/erp/client";
+import { exchangeableDevices } from "@/lib/exchanges";
 import { formatLongDate } from "@/lib/format";
 import { portalLink, whatsappLink } from "@/lib/site";
 
@@ -21,6 +22,7 @@ export default async function DevicesPage({ searchParams }: PageProps<"/account/
   const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
   const raw = (await searchParams).id;
   const selected = owned.find((o) => o.item.id === raw) ?? owned[0];
+  const exchangeable = selected ? Boolean((await exchangeableDevices(orderWhere)).find((d) => d.item.id === selected.item.id)?.eligibility.eligible) : false;
   const product = selected ? await getProduct(selected.item.erpProductId).catch(() => null) : null;
 
   return (
@@ -93,6 +95,11 @@ export default async function DevicesPage({ searchParams }: PageProps<"/account/
                 {selected.item.sellingMode === "DEED_RENEWED" ? (
                   <Link href="/c/parts-accessories?category=ram-and-ssds" className="text-link">
                     Upgrade memory ›
+                  </Link>
+                ) : null}
+                {exchangeable ? (
+                  <Link href={`/account/exchange?item=${selected.item.id}`} className="text-link">
+                    Exchange it ›
                   </Link>
                 ) : null}
                 <Link href={`/account/returns/new?order=${selected.order.number}`} className="text-link">

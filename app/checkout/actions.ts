@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { mockAdvanceOrder, mockSetPaymentOutcome } from "@/lib/erp/commerce";
-import { applyOrderEvent, type CheckoutErrors, placeOrder, resendPrompt } from "@/lib/orders";
+import { isMockMode } from "@/lib/erp/client";
+import { applyOrderEvent, type CheckoutErrors, placeOrder, resendPrompt, retryCard } from "@/lib/orders";
 
 export interface CheckoutState {
   errors: CheckoutErrors;
@@ -29,17 +30,37 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     kraPin: str(form, "kraPin", 20) || undefined,
     companyName: str(form, "companyName", 160) || undefined,
     email: str(form, "email") || undefined,
+    method: str(form, "method") === "card" ? "card" : "mpesa",
     mpesaPhone: str(form, "mpesaPhone", 30),
     expectedTotal: Number(form.get("expectedTotal")),
   });
   if (!r.ok) return { errors: r.errors, newTotal: r.newTotal };
-  redirect(`/checkout/status/${r.orderNumber}`);
+  // Card: on to the provider's hosted page (checked against CARD_PROVIDER_HOSTS by the ERP client).
+  redirect(r.checkoutUrl ?? `/checkout/status/${r.orderNumber}`);
 }
 
 export async function resendPromptAction(number: string): Promise<{ ok: boolean; message?: string }> {
   const session = await getSession();
   if (!session) return { ok: false, message: "Sign in again to continue." };
   return resendPrompt(session.customerId, number);
+}
+
+/** After a declined card: a new card session on the same hold. */
+export async function retryCardAction(number: string): Promise<{ ok: boolean; url?: string; message?: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, message: "Sign in again to continue." };
+  const r = await retryCard(session.customerId, number);
+  return r.ok ? { ok: true, url: r.checkoutUrl } : { ok: false, message: r.message };
+}
+
+/** Test sites only: the stand-in card page approves or declines, then returns to the store like the provider would. */
+export async function mockCardAction(paymentRef: string, outcome: "booked" | "cancelled"): Promise<void> {
+  if (!isMockMode() || process.env.SITE_ENV === "production") return;
+  const session = await getSession();
+  const pay = session ? await db.payment.findFirst({ where: { erpPaymentRef: paymentRef, method: "CARD", order: { customerId: session.customerId } }, include: { order: true } }) : null;
+  if (!pay) redirect("/account/orders");
+  mockSetPaymentOutcome(paymentRef, outcome);
+  redirect(`/checkout/status/${pay.order.number}`);
 }
 
 async function ownOrder(number: string) {

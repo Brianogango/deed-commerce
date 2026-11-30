@@ -49,6 +49,7 @@ export default async function CheckoutPage({ searchParams }: PageProps<"/checkou
           readyLabel={cart.readyLabel}
           locations={locations}
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
+          lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>
       <aside className="card checkout-summary" aria-label="Your order">

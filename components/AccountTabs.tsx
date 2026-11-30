@@ -9,6 +9,7 @@ const TABS = [
   { href: "/account/warranty", label: "Warranty" },
   { href: "/account/billing", label: "Billing" },
   { href: "/account/returns", label: "Returns" },
+  { href: "/account/reviews", label: "Reviews" },
   { href: "/account/lipa-pole-pole", label: "Lipa Pole Pole" },
   { href: "/account/trade-ins", label: "Trade-ins" },
   { href: "/account/profile", label: "Profile" },

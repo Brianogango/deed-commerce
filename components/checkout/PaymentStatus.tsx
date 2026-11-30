@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState, useTransition } from "react";
 
-import { mockPaymentAction, resendPromptAction } from "@/app/checkout/actions";
+import { mockPaymentAction, resendPromptAction, retryCardAction } from "@/app/checkout/actions";
 
 interface Status {
   state: string;
-  payment: { status: string; receipt: string | null; resends: number } | null;
+  payment: { status: string; method: "mpesa" | "card"; receipt: string | null; cardSummary: string | null; checkoutUrl: string | null; resends: number } | null;
   holdExpiresAt: string | null;
 }
 
@@ -21,7 +21,7 @@ interface Props {
   collectLine: string;
   /** Where "Pay again" leads: checkout for cart orders, the pay page for confirm-then-pay. */
   retryHref?: string;
-  icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode };
+  icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode; card?: ReactNode };
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -79,6 +79,14 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
       await poll();
     });
 
+  const cardAgain = () =>
+    start(async () => {
+      const r = await retryCardAction(number);
+      if (r.ok && r.url) window.location.assign(r.url);
+      else setNote(r.message ?? "We couldn't open the card page.");
+    });
+  const isCard = s.payment?.method === "card";
+
   // ------------------------------------------------------------ outcomes
   const paid = ["PAID", "PREPARING", "READY_TO_COLLECT", "OUT_FOR_DELIVERY", "COLLECTED", "DELIVERED", "COMPLETED"].includes(s.state);
   if (paid || s.state === "PAID_NEEDS_RESOLUTION") {
@@ -86,7 +94,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
       <div className="outcome receipt-in" role="status">
         <span className="outcome-mark ok">{icons.check}</span>
         <h1 className="t-h1">{s.state === "PAID_NEEDS_RESOLUTION" ? "Payment received" : "Paid. It's yours."}</h1>
-        <p className="t-small t-muted">{s.payment?.receipt ? `M-Pesa ${s.payment.receipt} · booked by Deed` : "Booked by Deed"}</p>
+        <p className="t-small t-muted">{s.payment?.receipt ? `M-Pesa ${s.payment.receipt} · booked by Deed` : s.payment?.cardSummary ? `${s.payment.cardSummary} · booked by Deed` : "Booked by Deed"}</p>
         {s.state === "PAID_NEEDS_RESOLUTION" ? (
           <p className="notice notice-warning">Your payment arrived after the hold ended and the item had sold. We&apos;ll offer an equivalent unit or a refund within one business day.</p>
         ) : null}
@@ -122,7 +130,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
         </Link>
         <p className="notice notice-info">
           {icons.shield}
-          <span>If you did pay and see an M-Pesa message, we will match it automatically and confirm by SMS.</span>
+          <span>{isCard ? "If your card was charged, we will match the payment and confirm by SMS; otherwise nothing is taken." : "If you did pay and see an M-Pesa message, we will match it automatically and confirm by SMS."}</span>
         </p>
       </div>
     );
@@ -133,8 +141,17 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
       <div className="outcome" role="status">
         <span className="outcome-mark bad">{icons.xmark}</span>
         <h1 className="t-h1">Payment not completed</h1>
-        <p className="t-body2">You cancelled the M-Pesa prompt or entered a wrong PIN. Nothing was charged.</p>
-        {left > 0 ? (
+        <p className="t-body2">{isCard ? "The card payment was declined or cancelled. Nothing was charged." : "You cancelled the M-Pesa prompt or entered a wrong PIN. Nothing was charged."}</p>
+        {isCard && left > 0 ? (
+          <>
+            <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={cardAgain} disabled={busy}>
+              {busy ? "Opening…" : "Try the card again"}
+            </button>
+            <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy}>
+              Pay by M-Pesa instead
+            </button>
+          </>
+        ) : left > 0 ? (
           <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={resend} disabled={busy}>
             {busy ? "Sending…" : "Try again"}
           </button>
@@ -152,6 +169,45 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
   }
 
   // ------------------------------------------------------------ waiting
+  if (isCard) {
+    return (
+      <div className="pay-wait">
+        <h1 className="t-h1">Finishing your card payment</h1>
+        <div className="pay-prompt">
+          <div className="card-wait-art" aria-hidden="true">
+            {icons.card}
+          </div>
+          <div className="pay-copy">
+            <h2 className="t-h3">Waiting for the card provider.</h2>
+            <p className="t-small t-body2">KES {KES.format(total)} for order {number}. As soon as the provider confirms and Deed books it, this page updates.</p>
+            <div className="hold-row">
+              <span>Items held for you</span>
+              <strong aria-live="off">
+                {mm}:{ss}
+              </strong>
+            </div>
+            <div className="hold-track" role="progressbar" aria-label="Time left on your hold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / totalMs) * 100)}>
+              <span style={{ transform: `scaleX(${Math.min(1, left / totalMs)})` }} />
+            </div>
+            {s.payment?.checkoutUrl ? (
+              <a className="text-link link-plain" href={s.payment.checkoutUrl}>
+                Back to the card page ›
+              </a>
+            ) : null}
+            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy}>
+              {busy ? "Sending…" : "Pay by M-Pesa instead"}
+            </button>
+            {note ? <p className="t-small t-muted" role="status">{note}</p> : null}
+          </div>
+        </div>
+        <p className="notice notice-info">
+          {icons.shield}
+          <span>Deed never sees your card number. We mark this paid only once the payment is booked. Closing this screen is safe.</span>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="pay-wait">
       <h1 className="t-h1">Check your phone</h1>

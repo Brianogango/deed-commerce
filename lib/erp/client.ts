@@ -3,6 +3,7 @@ import "server-only";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
+import { withStoreRatings } from "../reviews";
 
 /**
  * Server-to-server client for the Deed ERP commerce API (§2, §11).
@@ -104,7 +105,8 @@ function mockList(): Product[] {
 /** GET /products: every product shown on the online store. */
 export async function getProducts(): Promise<Product[]> {
   assertNotMockInProduction();
-  if (isMockMode()) return mockList();
+  // Ratings always come from the store's published verified-buyer reviews (§12, §17).
+  if (isMockMode()) return withStoreRatings(mockList());
 
   const all: unknown[] = [];
   let cursor: string | undefined;
@@ -116,17 +118,17 @@ export async function getProducts(): Promise<Product[]> {
     if (!next) break;
     cursor = next;
   }
-  return parseProductList(all);
+  return withStoreRatings(parseProductList(all));
 }
 
 /** GET /products/{id}: one product plus every sellable unit's passport. */
 export async function getProduct(id: string): Promise<Product | null> {
   assertNotMockInProduction();
-  if (isMockMode()) return mockList().find((p) => p.id === id) ?? null;
-
-  const body = await erpGet(`/products/${encodeURIComponent(id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(id)]);
-  if (body === null) return null;
-  return parseProduct(unwrapOne(body));
+  const found = isMockMode() ? (mockList().find((p) => p.id === id) ?? null) : await (async () => {
+    const body = await erpGet(`/products/${encodeURIComponent(id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(id)]);
+    return body === null ? null : parseProduct(unwrapOne(body));
+  })();
+  return found ? (await withStoreRatings([found]))[0]! : null;
 }
 
 /** Product pages are addressed by slug; the ERP by id. */

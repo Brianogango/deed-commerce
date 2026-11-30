@@ -7,6 +7,9 @@ import { CACHE_TAGS } from "@/lib/erp/client";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
+import { moderateReview } from "@/lib/reviews";
+import { applyExchangeState } from "@/lib/exchanges";
+import { isExchangeState } from "@/lib/erp/exchanges";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
 
 /**
@@ -78,7 +81,7 @@ export async function POST(request: Request) {
         const ref = typeof d.payment_ref === "string" ? d.payment_ref : "";
         if (!ref) return false;
         const status = event.type === "payment.booked" ? "booked" : d.status === "cancelled" ? "cancelled" : d.status === "expired" ? "expired" : "failed";
-        await applyPaymentStatus(ref, status, typeof d.mpesa_receipt === "string" ? d.mpesa_receipt : undefined, typeof d.reason === "string" ? d.reason : undefined);
+        await applyPaymentStatus(ref, status, typeof d.mpesa_receipt === "string" ? d.mpesa_receipt : undefined, typeof d.reason === "string" ? d.reason : undefined, typeof d.card_summary === "string" ? d.card_summary : undefined);
         return true;
       });
     case "refund.completed":
@@ -98,6 +101,35 @@ export async function POST(request: Request) {
           creditNote,
           refundStatus: rs && ["awaiting_approval", "approved", "sent", "completed"].includes(rs) ? (rs as ErpReturnEvent["refundStatus"]) : undefined,
         });
+      });
+    case "exchange.status_changed":
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        const exchangeId = typeof d.exchange_id === "string" ? d.exchange_id : "";
+        if (!exchangeId || !isExchangeState(d.state)) return false;
+        return applyExchangeState(exchangeId, d.state, typeof d.note === "string" ? d.note.slice(0, 300) : undefined);
+      });
+    case "lead.status_changed":
+      // Agent referrals (A5.6): the CRM moves the lead along; the agent sees it on their Leads page.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        const reference = typeof d.reference === "string" ? d.reference : "";
+        const status = typeof d.status === "string" && ["new", "with_sales", "booked", "won", "lost"].includes(d.status) ? d.status : "";
+        if (!reference || !status) return false;
+        const r = await db.agentLead.updateMany({ where: { reference }, data: { status } });
+        return r.count > 0;
+      });
+    case "review.moderated":
+      // Staff publish or reject verified-buyer reviews in the ERP's moderation queue (§12).
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        const reviewId = typeof d.review_id === "string" ? d.review_id : "";
+        const decision = d.decision === "publish" ? "publish" : d.decision === "reject" ? "reject" : null;
+        if (!reviewId || !decision) return false;
+        const r = await moderateReview(reviewId, decision, typeof d.reason === "string" ? d.reason : undefined);
+        if (!r) return false;
+        revalidateTag(CACHE_TAGS.product(r.erpProductId), EXPIRE_NOW);
+        return true;
       });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { AgentTabs } from "@/components/agent/AgentTabs";
 import { Icon } from "@/components/Icon";
 
 export const metadata: Metadata = { title: "Deed Xpress agent", robots: { index: false } };
@@ -20,20 +21,7 @@ export default function AgentLayout({ children }: { children: React.ReactNode })
         </Link>
       </header>
       <div className="container agent-body">{children}</div>
-      <nav className="agent-tabs" aria-label="Agent">
-        <Link href="/xpress/app">
-          <Icon name="house" />
-          <span>Home</span>
-        </Link>
-        <Link href="/xpress/app/parcels">
-          <Icon name="box-open" />
-          <span>Parcels</span>
-        </Link>
-        <Link href="/xpress/app/scan">
-          <Icon name="magnifying-glass" />
-          <span>Scan</span>
-        </Link>
-      </nav>
+      <AgentTabs icons={{ home: <Icon name="house" />, sell: <Icon name="cart-shopping" />, parcels: <Icon name="box-open" />, earnings: <Icon name="wallet" />, more: <Icon name="table-cells-large" /> }} />
     </div>
   );
 }

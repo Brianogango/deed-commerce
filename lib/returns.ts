@@ -3,6 +3,7 @@ import "server-only";
 import type { Prisma, RefundStatus, ReturnState } from "@prisma/client";
 
 import { db } from "./db";
+import { paidBy } from "./orders";
 import { getProduct } from "./erp/client";
 import { createErpReturn, ErpCommerceError } from "./erp/commerce";
 import type { ErpReturnEvent } from "./erp/commerce-types";
@@ -36,7 +37,9 @@ export async function loadReturnable(orderWhere: Prisma.OrderWhereInput, number:
       return { item, isSoftware, maxQty, eligibility: maxQty === 0 ? { ...eligibility, eligible: false, why: "Already being returned." } : eligibility };
     }),
   );
-  return { order, handedOverAt, lines, refundPhone: order.payments[0]?.phone ?? order.contactPhone };
+  // Card orders are refunded to the card through the provider (§6); M-Pesa orders to the paying number.
+  const paid = await paidBy(order.id);
+  return { order, handedOverAt, lines, refundPhone: paid.phone ?? order.payments[0]?.phone ?? order.contactPhone, paidByCard: paid.method === "card", cardLabel: paid.label };
 }
 
 export interface ReturnInput {
@@ -139,7 +142,7 @@ export async function applyReturnEvent(e: ErpReturnEvent): Promise<boolean> {
     const all = items.every((i) => i.refundedQuantity >= i.quantity);
     const state = all ? "REFUNDED" : "PARTLY_REFUNDED";
     await db.order.update({ where: { id: r.orderId }, data: { state } });
-    await db.orderEvent.create({ data: { orderId: r.orderId, state, note: `Return ${r.number}: refunded to M-Pesa`, occurredAt: new Date() } });
+    await db.orderEvent.create({ data: { orderId: r.orderId, state, note: `Return ${r.number}: refunded to ${(await paidBy(r.orderId)).label}`, occurredAt: new Date() } });
   } else if (e.state === "replaced" || e.state === "declined") {
     await db.order.update({ where: { id: r.orderId }, data: { state: "COMPLETED" } });
   }
