@@ -16,6 +16,7 @@ export const en = {
     nav: { deals: "Deals", sale: "Sale", lpp: "Lipa Pole Pole", tradeIn: "Trade-in", services: "IT services", business: "Business", help: "Help" },
     searchStore: "Search the store",
     searchPlaceholder: "Search laptops, printers, CCTV, software…",
+    searchPlaceholderShort: "Search laptops, printers, CCTV…",
     home: "Deed Technologies, home",
     openMenu: "Open menu",
     closeMenu: "Close menu",

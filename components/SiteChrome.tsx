@@ -83,7 +83,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
     badge: "badge" in l && campaign ? t.nav.sale : undefined,
   }));
   // Row 2, right: the offers. IT services is under All categories; Help is in the footer and the phone menu.
-  const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "calendar-days", "/trade-in": "arrow-right-arrow-left" };
+  const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "piggy-bank", "/trade-in": "arrow-right-arrow-left" };
   const offers = links.filter((l) => l.href in OFFER_ICONS).map((l) => ({ ...l, icon: <Icon name={OFFER_ICONS[l.href] ?? "tag"} /> }));
 
   return (
@@ -106,7 +106,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       <HeaderNav
-        logo={<BrandImage src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} priority sizes="60px" />}
+        logo={<BrandImage src="/brand/deed-logo-color.png" alt="Deed Technologies" width={559} height={391} priority sizes="64px" />}
         departments={departments}
         links={links}
         offers={offers}
@@ -136,6 +136,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         t={{
           searchStore: t.searchStore,
           searchPlaceholder: t.searchPlaceholder,
+          searchPlaceholderShort: t.searchPlaceholderShort,
           home: t.home,
           openMenu: t.openMenu,
           closeMenu: t.closeMenu,
@@ -246,7 +247,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </li>
               <li>
                 {t.language}:{" "}
-                <a href={`/api/lang?to=${other}&path=/`} hrefLang={other}>
+                <a href={`/api/lang?to=${other}`} hrefLang={other}>
                   {dict(lang).lang.switchLabel}
                 </a>
               </li>

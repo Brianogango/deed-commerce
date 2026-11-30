@@ -23,6 +23,8 @@ export interface NavDepartment {
 export interface NavText {
   searchStore: string;
   searchPlaceholder: string;
+  /** Phones (the v2.2 mock): the same, without "software". */
+  searchPlaceholderShort: string;
   home: string;
   openMenu: string;
   closeMenu: string;
@@ -91,7 +93,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       <label className="search-field">
         {icons.search}
         <span className="visually-hidden">{t.searchStore}</span>
-        <input id={id} type="search" name="q" placeholder={t.searchPlaceholder} autoComplete="off" enterKeyHint="search" />
+        <input id={id} type="search" name="q" placeholder={t.searchPlaceholder} data-short={t.searchPlaceholderShort} autoComplete="off" enterKeyHint="search" />
       </label>
     </form>
   );
@@ -100,19 +102,13 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <div className="hdr-cols">
       {d.groups.map((g) => (
         <div key={g.name} className="hdr-grp">
-          {g.links.length ? (
-            <h3>{g.name}</h3>
-          ) : (
-            <Link href={g.href} className="hdr-grp-solo">
-              {g.name} <span>{g.count}</span>
-            </Link>
-          )}
+          <h3>{g.name}</h3>
           {g.links.map((c) => (
             <Link key={c.href} href={c.href}>
               {c.name} <span>{c.count}</span>
             </Link>
           ))}
-          {g.links.length > 1 && d.groups.length > 1 ? (
+          {(g.links.length > 1 && d.groups.length > 1) || !g.links.length ? (
             <Link href={g.href} className="hdr-see">
               {t.seeAll.replace("{name}", g.name)}
             </Link>
@@ -146,9 +142,6 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
         <HeaderEffects commerce={commerce} />
         <header className="hdr">
           <div className="container hdr-r1">
-            <button type="button" className="btn btn-icon nav-menu-btn" aria-label={t.openMenu} popoverTarget="site-drawer">
-              {icons.bars}
-            </button>
             <Link href="/" className="nav-logo" aria-label={t.home}>
               {logo}
             </Link>
@@ -173,9 +166,6 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
             </Link>
 
             <div className="nav-actions hdr-acts">
-              <a className="nav-lang" href={switchHref} hrefLang={other} rel="alternate">
-                {t.switchLabel}
-              </a>
               <label htmlFor="site-search" className="btn btn-icon hdr-search-btn" aria-label={t.searchButton}>
                 {icons.search}
               </label>
@@ -191,6 +181,20 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               )}
             </div>
           </div>
+
+          {/* Phones: the departments as a row of chips; All categories opens the menu. */}
+          <nav className="hdr-chips" aria-label={t.departments}>
+            <button type="button" className="hdr-chip hdr-chip-all nav-menu-btn" popoverTarget="site-drawer">
+              {icons.bars}
+              {t.allCategories}
+            </button>
+            {departments.map((d) => (
+              <Link key={d.slug} href={d.href} className="hdr-chip">
+                {d.icon}
+                {d.navLabel}
+              </Link>
+            ))}
+          </nav>
 
           <nav className="hdr-r2" aria-label={t.departments}>
             <div className="container hdr-bar">

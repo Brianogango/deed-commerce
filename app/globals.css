@@ -6343,3 +6343,94 @@ html:has(.drawer:popover-open) .tab-shop {
     overflow: hidden;
   }
 }
+
+/* Header to the v2.2 mock: two-colour logo, cart pill with its count, phone department chips. */
+.hdr .nav-logo img {
+  height: 38px;
+}
+.hdr-cart .cart-count {
+  position: static;
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.hdr-intro .text-link {
+  color: var(--navy);
+  text-decoration: underline !important;
+  text-decoration-color: var(--cyan) !important;
+  text-decoration-thickness: 2px !important;
+  text-underline-offset: 7px;
+}
+.hdr-intro .text-link .icon {
+  color: var(--cyan);
+}
+.hdr-chips {
+  display: none;
+}
+@media (max-width: 900px) {
+  .hdr-r1 {
+    gap: 4px;
+    padding: 10px 14px 0;
+  }
+  .hdr .nav-logo {
+    margin-right: auto;
+  }
+  .hdr .nav-logo img {
+    height: 30px;
+  }
+  .hdr-search {
+    margin: 10px 0 12px;
+  }
+  .hdr-cart {
+    width: auto;
+    height: 42px;
+    margin-left: 4px;
+    padding: 0 14px;
+    gap: 8px;
+    background: var(--navy);
+    color: var(--white);
+  }
+  .hdr-cart .cart-count {
+    position: static;
+  }
+  .hdr-chips {
+    display: flex;
+    gap: 5px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, #000 86%, transparent);
+  }
+  .hdr-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .hdr-chip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 38px;
+    padding: 0 15px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: #eef0f3;
+    color: var(--navy);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-decoration: none !important;
+    cursor: pointer;
+  }
+  .hdr-chip .icon {
+    width: 17px;
+    height: 17px;
+    color: var(--cyan);
+  }
+  .hdr-chip-all {
+    background: var(--navy);
+    color: var(--white);
+  }
+}

@@ -65,6 +65,9 @@ export function HeaderEffects({ commerce }: { commerce: boolean }) {
   }, [pathname, commerce]);
 
   useEffect(() => {
+    // Phones get the shorter search placeholder so it isn't cut off.
+    if (window.matchMedia("(max-width: 900px)").matches)
+      document.querySelectorAll<HTMLInputElement>("input[data-short]").forEach((i) => (i.placeholder = i.dataset.short ?? i.placeholder));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         const open = document.querySelector<HTMLDetailsElement>(".hdr details[open]");
