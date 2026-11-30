@@ -22,7 +22,7 @@ interface Props {
   links: { href: string; label: string; badge?: string }[];
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart", ReactNode>;
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
@@ -221,6 +221,9 @@ export function HeaderNav({ logo, departments, links, popularSearches, campaign,
             </button>
             {commerce ? (
               <>
+                <Link className="btn btn-icon nav-saved" href={me.signedIn ? "/account/saved" : "/sign-in?next=/account/saved"} aria-label="Saved items and price alerts">
+                  {icons.heart}
+                </Link>
                 <Link className="btn btn-icon nav-account" href={me.signedIn ? "/account" : "/sign-in"} aria-label={me.signedIn ? `Your account${me.firstName ? `, ${me.firstName}` : ""}` : "Sign in"}>
                   {icons.user}
                   {me.firstName ? <span className="nav-name">{me.firstName}</span> : null}

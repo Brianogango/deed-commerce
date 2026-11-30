@@ -8,6 +8,7 @@ import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
 import { moderateReview } from "@/lib/reviews";
+import { checkPriceAlerts } from "@/lib/saved";
 import { applyExchangeState } from "@/lib/exchanges";
 import { isExchangeState } from "@/lib/erp/exchanges";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
@@ -51,7 +52,9 @@ export async function POST(request: Request) {
       // the per-product tags make sure detail fetches for these ids are refreshed too.
       revalidateTag(CACHE_TAGS.catalog, EXPIRE_NOW);
       for (const pid of ids.slice(0, 500)) revalidateTag(CACHE_TAGS.product(pid), EXPIRE_NOW);
-      console.info(`[webhook] ${id} catalog.changed (${ids.length} products)`);
+      // Phase 4: price alerts for the changed products (one SMS per drop).
+      const alerts = ids.length ? await checkPriceAlerts(ids.slice(0, 500)).catch((e) => (console.error("[alerts]", e), 0)) : 0;
+      console.info(`[webhook] ${id} catalog.changed (${ids.length} products, ${alerts} price alerts)`);
       return Response.json({ ok: true, applied: "catalog.changed" });
     }
     case "menu.changed":

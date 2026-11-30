@@ -9,6 +9,7 @@ import { Icon } from "./Icon";
 import { Price } from "./Price";
 import { ProductImage } from "./ProductImage";
 import { QuickAdd } from "./QuickAdd";
+import { SaveButton } from "./SaveButton";
 
 /**
  * Product card (§14.4): photo well (deal badge or "New · sealed" top-left,
@@ -34,6 +35,7 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
         ) : product.mode === "vendor_refurbished" ? (
           <span className="badge badge-outline badge-top">Vendor-refurbished</span>
         ) : null}
+        {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
         {grade ? <span className={`badge badge-grade badge-bottom${grade === "A" ? " badge-grade-a" : ""}`}>Grade {grade}</span> : null}
       </div>
       <div className="body">

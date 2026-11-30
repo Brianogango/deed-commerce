@@ -97,9 +97,18 @@ function unwrapOne(body: unknown): unknown {
 // ---------------------------------------------------------------- catalogue
 
 let mockCatalogue: Product[] | undefined;
+const mockPrices = ((globalThis as unknown as { __deedMockPrices?: Map<string, number> }).__deedMockPrices ??= new Map());
 function mockList(): Product[] {
   mockCatalogue ??= parseProductList(mockProducts);
-  return mockCatalogue;
+  if (!mockPrices.size) return mockCatalogue;
+  // Test sites: a price changed with mockSetPrice replaces any campaign price, as an ERP price change would.
+  return mockCatalogue.map((p) => (mockPrices.has(p.id) ? { ...p, price: mockPrices.get(p.id)!, campaign: undefined } : p));
+}
+
+/** Test sites only: change a sample product's price, as a price change in the ERP would (price alerts, Phase 4). */
+export function mockSetPrice(productId: string, price: number) {
+  if (!isMockMode() || process.env.SITE_ENV === "production") throw new Error("Mock ERP controls are only available on the sample catalogue.");
+  mockPrices.set(productId, Math.max(1, Math.round(price)));
 }
 
 /** GET /products: every product shown on the online store. */

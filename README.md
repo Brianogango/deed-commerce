@@ -28,7 +28,18 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 
 In Phase 1, customers order on **WhatsApp** (with the exact unit and build written out), at the shop, or by quote request. The cart and M-Pesa checkout arrive in Phase 2. Menu items for later phases (Lipa Pole Pole, Trade-in) stay hidden until their pages exist (`STORE_PHASE`, `lib/site.ts`).
 
-## Phase 3: more ways to buy (in progress)
+## Phase 4: grow (in progress)
+
+| Area | Where | Plan |
+| --- | --- | --- |
+| Saved items (heart in the header, on cards and product pages) with price-drop alerts by SMS: one SMS per drop, sent on the ERP's `catalog.changed` event and by the daily job | `lib/saved.ts`, `app/account/saved`, `components/SaveButton.tsx` | A3.11 |
+| Message preferences by topic and channel; order and collection messages locked on; offers only with recorded consent | `lib/messages.ts`, `app/account/messages` | A3.11, §20 |
+| Compare up to four products, differing rows shaded, "Show differences only"; recently viewed on the empty cart and home (kept in the browser only) | `app/compare`, `components/compare/*` | A1.10 |
+| Review requests by SMS three days after collection, once per order, respecting preferences | `lib/reviews.ts`, `app/api/cron/daily` | §18.5 |
+
+The daily job is `GET /api/cron/daily` with `Authorization: Bearer $CRON_SECRET`; schedule it once a day on the host. Still to come in Phase 4: Google Merchant Center feed and IndexNow, answer pages and buying guides, Kiswahili, and optional pay-later once a licensed partner is chosen.
+
+## Phase 3: more ways to buy
 
 | Area | Where | Plan |
 | --- | --- | --- |

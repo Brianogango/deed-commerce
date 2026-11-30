@@ -5,6 +5,7 @@ import { signOut } from "@/app/sign-in/actions";
 const TABS = [
   { href: "/account", label: "Overview" },
   { href: "/account/orders", label: "Orders" },
+  { href: "/account/saved", label: "Saved" },
   { href: "/account/devices", label: "Devices" },
   { href: "/account/warranty", label: "Warranty" },
   { href: "/account/billing", label: "Billing" },

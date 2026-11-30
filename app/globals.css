@@ -5515,3 +5515,238 @@ body:has(.biz-app) .tabbar {
   justify-content: space-between;
   margin: 16px 0 6px;
 }
+
+/* ---------------------------------------------------------------- Phase 4: saved items, compare, recently viewed */
+.save-heart {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+  cursor: pointer;
+  transition: transform var(--press);
+}
+.save-heart:active {
+  transform: scale(0.9);
+}
+.save-heart.is-saved {
+  color: #e0245e;
+}
+.save-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.save-link[aria-pressed="true"] .icon {
+  color: #e0245e;
+}
+.compare .section-head {
+  align-items: flex-end;
+  margin: 8px 0 18px;
+}
+.diff-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+.diff-toggle input {
+  accent-color: var(--cyan);
+}
+.compare:has(#diff-only:checked) .compare-table tr.same {
+  display: none;
+}
+.compare-table tbody tr.differs {
+  background: var(--off-white);
+}
+.compare-table th[scope="col"] {
+  vertical-align: top;
+  min-width: 180px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.compare-head {
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  margin-bottom: 10px;
+}
+.compare-well {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 3;
+  border-radius: 14px;
+  background: var(--off-white);
+  overflow: hidden;
+}
+.compare-remove {
+  display: inline-block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.compare-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.compare-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: var(--navy);
+  box-shadow: var(--shadow-nav);
+}
+.compare-go {
+  padding: 8px 16px;
+  color: var(--white);
+  font-weight: 700;
+  text-decoration: none;
+}
+.compare-clear {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--white);
+  cursor: pointer;
+  font-size: 13px;
+}
+@media (max-width: 900px) {
+  .compare-bar {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+}
+.recent {
+  margin-top: 24px;
+}
+.recent-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.recent-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.recent-list a {
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.recent-list .price {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 4px;
+}
+.gallery-wrap {
+  position: relative;
+  min-width: 0;
+}
+.gallery-wrap > .save-heart {
+  top: 14px;
+  right: 14px;
+}
+.saved-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.saved-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.saved-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--off-white);
+  color: var(--navy);
+}
+.saved-text {
+  display: grid;
+  gap: 4px;
+}
+.saved-text a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.saved-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+.saved-alert {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.saved-alert input {
+  width: 130px;
+}
+.saved-row .saved-cart {
+  position: static;
+  background: var(--navy);
+  color: var(--white);
+  border-color: var(--navy);
+}
+.prefs-table td,
+.prefs-table th[scope="col"] {
+  text-align: center;
+}
+.prefs-table input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--navy);
+}
+.compare-head strong {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.compare-remove {
+  margin-left: 12px;
+}
+.compare-go,
+.compare-clear {
+  white-space: nowrap;
+}

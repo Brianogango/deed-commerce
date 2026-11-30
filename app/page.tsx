@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
+
 import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
@@ -274,6 +276,10 @@ export default async function HomePage() {
       ) : null}
 
       <Shelf eyebrow="Deed-tested renewed" title="Fresh off the bench" href="/c/laptops?category=renewed-laptops" linkLabel="All renewed laptops" products={renewed.slice(0, 8)} now={now} />
+
+      <div className="container">
+        <RecentlyViewed title="Pick up where you left off" limit={4} />
+      </div>
 
       <section className="section container">
         <div className="banner">

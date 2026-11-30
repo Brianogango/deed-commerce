@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
+
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
@@ -33,6 +35,7 @@ export default async function CartPage() {
           <Link href="/c/laptops?category=renewed-laptops" className="btn btn-secondary btn-block">
             Shop renewed laptops
           </Link>
+          <RecentlyViewed />
         </div>
       </div>
     );

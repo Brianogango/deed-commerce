@@ -43,6 +43,8 @@ import {
   faGraduationCap,
   faUserPlus,
   faLink,
+  faHeart as faHeartSolid,
+  faScaleBalanced,
 } from "@fortawesome/free-solid-svg-icons";
 import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
@@ -76,6 +78,8 @@ const ICONS = {
   "hard-drive": faHardDrive,
   headset: faHeadset,
   heart: faHeart,
+  "heart-solid": faHeartSolid,
+  "scale-balanced": faScaleBalanced,
   house: faHouse,
   laptop: faLaptop,
   link: faLink,

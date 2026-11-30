@@ -5,6 +5,9 @@ import { revalidatePath } from "next/cache";
 
 import { db } from "./db";
 import type { Product, Rating } from "./erp/types";
+import { wants } from "./messages";
+import { absoluteUrl } from "./site";
+import { sendSms } from "./sms";
 
 /**
  * Verified-buyer reviews (§12, Phase 3). The store owns them: only a customer
@@ -177,4 +180,34 @@ export async function publishedReviews(product: Product, take = 6) {
   const average = count ? Math.round((dist.reduce((n, d) => n + d.rating * d._count._all, 0) / count) * 10) / 10 : 0;
   const byStars = [5, 4, 3, 2, 1].map((s) => ({ stars: s, count: dist.find((d) => d.rating === s)?._count._all ?? 0 }));
   return { key, pooled: key.startsWith("model:"), count, average, byStars, reviews: rows };
+}
+
+// ---------------------------------------------------------------- review requests (Phase 4)
+
+export const REVIEW_REQUEST_AFTER_DAYS = 3;
+
+/**
+ * One SMS per order, a few days after hand-over, asking for a review of what
+ * hasn't been reviewed. Respects the customer's "Review requests" preference.
+ * Run daily by the scheduled job. Returns how many were sent.
+ */
+export async function sendReviewRequests(now = new Date(), limit = 200): Promise<number> {
+  const from = new Date(now.getTime() - 30 * 86_400_000);
+  const to = new Date(now.getTime() - REVIEW_REQUEST_AFTER_DAYS * 86_400_000);
+  const orders = await db.order.findMany({
+    where: { reviewRequestedAt: null, events: { some: { state: { in: [...HANDED_OVER] }, occurredAt: { gte: from, lte: to } } } },
+    include: { items: { include: { review: { select: { id: true } } } }, customer: { select: { id: true, phone: true } } },
+    take: limit,
+  });
+  let sent = 0;
+  for (const o of orders) {
+    const open = o.items.filter((i) => !i.review && i.refundedQuantity < i.quantity);
+    if (open.length && (await wants(o.customer.id, "reviews", "sms"))) {
+      const name = open[0]!.name.split(" · ")[0];
+      await sendSms(o.customer.phone, `Deed: How's your ${name}? A short review helps other buyers: ${absoluteUrl("/account/reviews")} Stop these: ${absoluteUrl("/account/messages")}`);
+      sent += 1;
+    }
+    await db.order.update({ where: { id: o.id }, data: { reviewRequestedAt: now } });
+  }
+  return sent;
 }

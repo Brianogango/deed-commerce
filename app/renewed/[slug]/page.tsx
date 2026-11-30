@@ -4,6 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { Configurator } from "@/components/Configurator";
 import { Icon } from "@/components/Icon";
+import { CompareToggle } from "@/components/compare/CompareToggle";
+import { RecordView } from "@/components/compare/RecentlyViewed";
+import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
@@ -66,11 +69,14 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
       </Link>
 
       <div className="pdp">
+        <div className="gallery-wrap">
         <Gallery
           product={product}
           badge={<span className={`badge badge-grade${pp.grade === "A" ? " badge-grade-a" : ""}`}>Grade {pp.grade}</span>}
           caption={`Photos of this exact laptop, serial ${pp.serialMasked}, taken after testing.`}
         />
+          {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+        </div>
 
         <div className="pdp-info">
           <p className="eyebrow">{product.categoryName.replace("Renewed ", "")} · Renewed</p>
@@ -119,6 +125,11 @@ export default async function RenewedPage({ params }: PageProps<"/renewed/[slug]
             </div>
           )}
 
+          <div className="product-actions">
+            {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+            <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />
+          </div>
+          <RecordView productId={product.id} />
           {avail.orderable && CURRENT_PHASE >= 3 ? (
             <Link href="/trade-in" className="card trade-row">
               <Icon name="arrow-right-arrow-left" />

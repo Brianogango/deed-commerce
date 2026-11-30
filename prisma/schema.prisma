@@ -30,6 +30,8 @@ model Customer {
   isBusiness         Boolean   @default(false)
   marketingConsent   Boolean   @default(false)
   marketingConsentAt DateTime?
+  /// Message preferences by topic and channel (A3.11), e.g. { repairs: ["sms","email"] }. Unset = defaults.
+  messagePrefs       Json?
   /// ERP contact id. Set at first purchase (created or matched by phone), never at sign-up (§9).
   erpContactId       String?   @unique
   /// Recycled-number check (§9): last time this number was seen active.
@@ -156,8 +158,13 @@ model WishlistItem {
   customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
   erpProductId String
   /// Price alert: notify when the price falls to or below this (Phase 4).
-  alertBelow   Int?
-  createdAt    DateTime @default(now())
+  alertBelow     Int?
+  /// The price when it was saved, so the list can say "Price dropped to …".
+  savedPrice     Int?
+  /// Last alert sent, so one drop sends one SMS.
+  alertSentAt    DateTime?
+  alertSentPrice Int?
+  createdAt      DateTime  @default(now())
 
   @@unique([customerId, erpProductId])
 }
@@ -249,6 +256,8 @@ model Order {
   collectBy         DateTime?
   /// When the ERP booked the payment.
   paidAt            DateTime?
+  /// Phase 4: one review request after hand-over.
+  reviewRequestedAt DateTime?
   /// eTIMS tax invoice number once KRA has accepted it (A3.6); "Issuing…" until then.
   invoiceNumber     String?
   /// Confirm-then-pay (A2.8): the confirmed price holds until this time.

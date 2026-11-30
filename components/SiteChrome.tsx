@@ -99,6 +99,7 @@ export async function SiteHeader() {
           help: <Icon name="comment" />,
           cart: <Icon name="cart-shopping" />,
           user: <Icon name="user" />,
+          heart: <Icon name="heart" />,
           shield: <Icon name="shield-halved" />,
         }}
         commerce={CURRENT_PHASE >= 2}

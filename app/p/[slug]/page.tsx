@@ -4,6 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { type BuyOption, BuyOptions } from "@/components/BuyOptions";
 import { Icon } from "@/components/Icon";
+import { CompareToggle } from "@/components/compare/CompareToggle";
+import { RecordView } from "@/components/compare/RecentlyViewed";
+import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
@@ -100,6 +103,7 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
       />
 
       <div className="pdp">
+        <div className="gallery-wrap">
         <Gallery
           product={product}
           badge={
@@ -112,6 +116,8 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             )
           }
         />
+          {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+        </div>
 
         <div className="pdp-info">
           <p className="eyebrow">
@@ -151,6 +157,11 @@ export default async function ProductPage({ params }: PageProps<"/p/[slug]">) {
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
           />
           <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
+          <div className="product-actions">
+            {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+            <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />
+          </div>
+          <RecordView productId={product.id} />
 
           <Promises
             items={[

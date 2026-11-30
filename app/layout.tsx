@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { CompareBar } from "@/components/compare/CompareBar";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { site } from "@/lib/site";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <SiteHeader />
         <main id="main">{children}</main>
+        <CompareBar />
         <SiteFooter />
         <JsonLd data={[organizationLd(), websiteLd()]} />
       </body>
