@@ -12,7 +12,6 @@ import { formatLongDate } from "@/lib/format";
 import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
-import { portalLink, whatsappLink } from "@/lib/site";
 
 const T = texts({
   en: {
@@ -130,7 +129,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
                 </div>
               </dl>
               <div className="action-row">
-                <a className="btn btn-secondary" href={portalLink(`/repair/new?serial=${encodeURIComponent(selected.item.erpUnitId ?? selected.item.erpProductId)}`) ?? whatsappLink(`Hello Deed, I'd like to book a repair for my ${selected.item.name} (order ${selected.order.number}${selected.item.serialMasked ? `, serial ending ${selected.item.serialMasked.replace(/•/g, "")}` : ""}).`)} rel="noopener">
+                <a className="btn btn-secondary" href={`/api/portal?to=repair_new&serial=${encodeURIComponent(selected.item.erpUnitId ?? selected.item.erpProductId)}&back=/account/devices`}>
                   {t.repair}
                 </a>
                 {selected.item.sellingMode === "DEED_RENEWED" ? (

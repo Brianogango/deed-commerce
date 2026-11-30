@@ -6,7 +6,7 @@ import { texts } from "@/lib/i18n/texts";
 
 const T = texts({
   en: {
-    tabs: { "/account": "Overview", "/account/orders": "Orders", "/account/saved": "Saved", "/account/devices": "Devices", "/account/warranty": "Warranty", "/account/billing": "Billing", "/account/returns": "Returns", "/account/reviews": "Reviews", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Trade-ins", "/account/profile": "Profile" },
+    tabs: { "/account": "Overview", "/account/orders": "Orders", "/account/saved": "Saved", "/account/devices": "Devices", "/account/warranty": "Warranty", "/account/billing": "Billing", "/account/repairs": "Repairs", "/account/returns": "Returns", "/account/support": "Support", "/account/reviews": "Reviews", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Trade-ins", "/account/profile": "Profile" },
     since: (y: number) => `My account · since ${y}`,
     hi: (name: string) => `Hi, ${name}.`,
     hiThere: "Hi there.",
@@ -14,7 +14,7 @@ const T = texts({
     signOut: "Sign out",
   },
   sw: {
-    tabs: { "/account": "Muhtasari", "/account/orders": "Oda", "/account/saved": "Vilivyohifadhiwa", "/account/devices": "Vifaa", "/account/warranty": "Dhamana", "/account/billing": "Malipo", "/account/returns": "Kurudisha", "/account/reviews": "Maoni", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Kubadilisha", "/account/profile": "Wasifu" },
+    tabs: { "/account": "Muhtasari", "/account/orders": "Oda", "/account/saved": "Vilivyohifadhiwa", "/account/devices": "Vifaa", "/account/warranty": "Dhamana", "/account/billing": "Malipo", "/account/repairs": "Matengenezo", "/account/returns": "Kurudisha", "/account/support": "Msaada", "/account/reviews": "Maoni", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Kubadilisha", "/account/profile": "Wasifu" },
     since: (y: number) => `Akaunti yangu · tangu ${y}`,
     hi: (name: string) => `Habari, ${name}.`,
     hiThere: "Habari.",

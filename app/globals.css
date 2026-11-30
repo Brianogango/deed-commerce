@@ -6434,3 +6434,234 @@ html:has(.drawer:popover-open) .tab-shop {
     color: var(--white);
   }
 }
+
+/* Sample ERP customer portal (test sites only, A3.9) */
+.portal-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--white);
+  color: var(--navy);
+}
+.portal-main {
+  padding-top: 20px;
+  padding-bottom: 60px;
+}
+.portal-grid {
+  display: grid;
+  gap: 14px;
+}
+.portal-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+.portal-card {
+  padding: 22px;
+}
+
+/* Repair services (A1.16) */
+.repairs-card {
+  padding: 16px 20px 20px;
+  align-self: start;
+}
+.repairs-table th[scope="row"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.repairs-table td,
+.repairs-table th {
+  vertical-align: middle;
+}
+
+/* Account: things that need the customer (A3.9) */
+.attention-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.attention-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--cyan);
+}
+.attention-card > span {
+  display: grid;
+  gap: 2px;
+}
+@media (max-width: 900px) {
+  .attention-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Support (A3.10): requests beside their conversation */
+.support {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+.support-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.support-list a {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  padding: 12px;
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.support-list a[aria-current="true"] {
+  background: var(--off-white);
+}
+.support-thread {
+  padding: 20px;
+}
+.bubbles {
+  list-style: none;
+  margin: 14px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.bubble {
+  max-width: 78%;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--off-white);
+  color: var(--ink);
+}
+.bubble p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+}
+.bubble time {
+  color: var(--muted);
+}
+.bubble-me {
+  justify-self: end;
+  background: var(--navy);
+  color: var(--white);
+}
+.bubble-me time {
+  color: rgba(255, 255, 255, 0.7);
+}
+.reply-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+.reply-form .error {
+  grid-column: 1 / -1;
+}
+.chip-radio {
+  cursor: pointer;
+}
+.chip-radio input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.chip-radio:has(input:checked) {
+  background: var(--navy);
+  color: var(--white);
+  border-color: var(--navy);
+}
+.chip-radio:has(input:focus-visible) {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .support {
+    grid-template-columns: 1fr;
+  }
+  .support.has-selected .support-thread {
+    order: -1;
+  }
+  .bubble {
+    max-width: 92%;
+  }
+}
+.photo-doc {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: var(--off-white);
+  color: var(--navy);
+  font-weight: 700;
+}
+
+/* Agent application (A5.1) */
+.apply-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  gap: 40px;
+  align-items: start;
+  margin: 8px 0 40px;
+}
+.apply-card {
+  padding: 24px;
+}
+.status-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.status-steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.status-steps li > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+.status-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.status-steps .is-done .status-dot {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--white);
+}
+.status-steps .is-done .status-dot .icon {
+  width: 12px;
+  height: 12px;
+}
+.status-steps .is-now .status-dot {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: var(--navy);
+}
+@media (max-width: 900px) {
+  .apply-layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}

@@ -231,10 +231,13 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 <Link href="/services">{t.services}</Link>
               </li>
               <li>
+                <Link href="/repairs">{t.repairs}</Link>
+              </li>
+              <li>
                 <Link href="/xpress">{t.points}</Link>
               </li>
               <li>
-                <Link href="/xpress#agent">{t.agent}</Link>
+                <Link href="/xpress/apply">{t.agent}</Link>
               </li>
               <li>
                 <Link href="/business">{t.business}</Link>

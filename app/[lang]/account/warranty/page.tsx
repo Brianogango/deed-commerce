@@ -7,7 +7,7 @@ import { formatLongDate } from "@/lib/format";
 import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
-import { portalLink, whatsappLink } from "@/lib/site";
+import { isMockMode } from "@/lib/erp/client";
 
 const T = texts({
   en: {
@@ -72,7 +72,8 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
             </thead>
             <tbody>
               {owned.map((o) => {
-                const cert = portalLink(`/warranty/${encodeURIComponent(o.item.erpUnitId ?? o.item.erpProductId)}`);
+                // The certificate and live check are the ERP's e-warranty page, opened signed in (A3.5).
+                const cert = isMockMode() ? null : `/api/portal?to=warranty&ref=${encodeURIComponent(o.item.erpUnitId ?? o.item.erpProductId)}`;
                 return (
                   <tr key={o.item.id}>
                     <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
@@ -100,7 +101,7 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
           <p className="t-small t-body2" style={{ margin: "6px 0 14px" }}>
             {t.wrongText}
           </p>
-          <a className="btn btn-outline" href={portalLink("/repair/new") ?? whatsappLink("Hello Deed, I'd like to make a warranty claim.")} rel="noopener">
+          <a className="btn btn-outline" href="/api/portal?to=repair_new&back=/account/warranty">
             {t.claim}
           </a>
         </div>

@@ -33,6 +33,7 @@ const T = texts({
     agentEarn: "KES 100 per collection plus 1.5% of each sale",
     agentPaid: ", paid to your verified M-Pesa number after the return window closes. You never handle Deed's money.",
     talk: "Talk to us about joining",
+    apply: "Apply to become an agent",
   },
   sw: {
     title: "Deed Xpress: chukua karibu nawe",
@@ -55,6 +56,7 @@ const T = texts({
     agentEarn: "KES 100 kwa kila uchukuaji pamoja na 1.5% ya kila mauzo",
     agentPaid: ", zinalipwa kwa namba yako ya M-Pesa iliyothibitishwa baada ya muda wa kurudisha kuisha. Hushiki pesa za Deed kamwe.",
     talk: "Ongea nasi kuhusu kujiunga",
+    apply: "Omba kuwa wakala",
   },
 });
 type Filter = keyof typeof T.en.filters;
@@ -185,9 +187,14 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
             {t.agentPaid}
           </p>
         </div>
-        <a className="btn btn-secondary" href={whatsappLink("Hello Deed, I'd like to become a Deed Xpress agent.")} rel="noopener">
-          <Icon name="whatsapp" /> {t.talk}
-        </a>
+        <div className="action-row">
+          <Link className="btn btn-secondary" href="/xpress/apply">
+            {t.apply}
+          </Link>
+          <a className="text-link" href={whatsappLink("Hello Deed, I'd like to become a Deed Xpress agent.")} rel="noopener">
+            <Icon name="whatsapp" /> {t.talk}
+          </a>
+        </div>
       </section>
     </div>
   );

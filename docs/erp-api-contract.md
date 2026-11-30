@@ -191,6 +191,37 @@ The store allows an exchange within 14 days of hand-over, for an in-stock Deed i
 
 Payment links are sent by the store's SMS provider; the customer opens them, signs in with their phone and pays Deed through the normal checkout. Agents can't send a link to their own number (§9 self-dealing); a paid sale whose customer or paying number matches the agent is shown as held.
 
+## Phase 4: repairs, support tickets, agent applications (to agree)
+
+### Repairs (A1.16, A3.9)
+
+The store never stores a repair; it reads them live and opens the ERP's repair pages already signed in.
+
+| Call | Purpose |
+| --- | --- |
+| `GET /repairs/services` | Common repairs for the public page: `[{ name, from, diagnosisOnly?, daysMin, daysMax }]` (KES incl. VAT; days 0 = same day). |
+| `GET /repairs?customerPhone=` | The customer's repairs: `[{ repairId, number, device, serialMasked?, reported?, state: booked·diagnosing·quote_ready·approved·in_repair·ready·collected·declined·cancelled, quote?, updatedAt }]`. Only masked serials. |
+| `POST /portal-links` | `{ kind: repair·repair_new·repair_track·warranty, customerPhone?, ref?, serial?, returnUrl }` → `{ url, expiresAt }`: a short-lived signed link the ERP portal accepts instead of asking for the phone number and reference. The store only redirects to the ERP's own host (`ERP_PORTAL_URL`, else `ERP_BASE_URL`). Without `customerPhone` (signed out, or a possibly recycled number) the page asks itself. The portal page carries the store's design tokens and a "Back to your Deed account" link to `returnUrl`. |
+| webhook `repair.status_changed` | `{ repair_id, number, customer_phone, state }`: acknowledged; the account re-reads the list. The ERP sends its own repair SMS. |
+
+### Support tickets (A3.10)
+
+| Call | Purpose |
+| --- | --- |
+| `POST /tickets` | `{ customerPhone, customerName, topic: delivery·order·billing·product·warranty·account·other, subject, body, orderNumber? }` → `{ ticketId, number }`. The helpdesk routes it to the team authorised for the topic. `orderNumber` is only ever one of the customer's own. |
+| `GET /tickets?customerPhone=` | Summaries: `[{ ticketId, number, topic, subject, orderNumber?, state: open·answered·closed, openedAt, updatedAt }]`. The store shows a ticket only if it's in this list for the signed-in number. |
+| `GET /tickets/{id}` | Summary plus `messages: [{ from: customer·staff, author?, body, at }]`. `author` is a first name and team, never staff contact details. |
+| `POST /tickets/{id}/messages` | `{ body }` from the customer; refused by the store when the ticket is closed. |
+| webhook `ticket.replied` | `{ ticket_id }`: the store texts the customer (unless they switched "Replies to your support requests" off) with a link to the conversation. |
+
+### Agent applications (A5.1, reviewed in A6.4)
+
+| Call | Purpose |
+| --- | --- |
+| `POST /agent-applications` | `{ applicantPhone, owner: { name, idNumber, email? }, shop: { name, location, lat?, lng?, hours, type: phones·electronics·cyber·pharmacy·general·other, photoUrl }, documents: { idFront, idBack, kraPin, permit }, payoutPhone, acceptedTermsAt }` → `{ applicationId, number }`. Documents and the shop photo are signed links (as for trade-in photos; KYC documents may be PDF). `payoutPhone` is the applicant's sign-in number or a number they confirmed with an SMS code (§9). |
+| `GET /agent-applications/{id}` | `{ state: submitted·documents_checked·visit_booked·training·approved·declined, visitAt?, note? }` |
+| webhook `agent_application.status_changed` | `{ application_id, state, note? }`: the store texts the applicant at each step. Approval should also make `GET /agents?phone=` return the agent. |
+
 ## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
 
 | Call | Purpose |
@@ -206,7 +237,7 @@ The store also logs each hand-over attempt in `HandoverAttempt` and refuses unpa
 ## Account data still to agree
 
 - **In-store purchases and serials:** `GET /customers/{contactId}/orders` and `/devices` so A3.2 and A3.4 can show store and online purchases together. Today they show online orders.
-- **ERP portal links (↗ items in A3):** set `ERP_PORTAL_URL`; repair and warranty links use `/repair/new?serial=` and `/warranty/{unitId}` and should accept a signed link (A3.9). Without it those actions open WhatsApp.
+- **ERP portal links (↗ items in A3):** the store asks `POST /portal-links` for a signed link on each click (see Repairs above). If that call fails, it falls back to `ERP_PORTAL_URL` + `/repair/new`, `/repair/{number}` or `/warranty/{unitId}` unsigned, and without that to WhatsApp.
 
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 

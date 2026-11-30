@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { LANG_COOKIE } from "@/lib/i18n/config";
 
 /** Addresses that aren't store pages: left alone by the language rewrite. */
-const NOT_STORE = /^\/(?:sw(?:\/|$)|en(?:\/|$)|api\/|b(?:\/|$)|_next\/|feeds\/|brand\/|fonts\/|sample\/|(?:llms\.txt|robots\.txt|sitemap\.xml|indexnow-key\.txt|icon\.png|apple-icon\.png|favicon\.ico)$)/;
+const NOT_STORE = /^\/(?:sw(?:\/|$)|en(?:\/|$)|api\/|b(?:\/|$)|erp-portal\/|_next\/|feeds\/|brand\/|fonts\/|sample\/|(?:llms\.txt|robots\.txt|sitemap\.xml|indexnow-key\.txt|icon\.png|apple-icon\.png|favicon\.ico)$)/;
 
 /**
  * Two jobs:

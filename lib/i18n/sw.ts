@@ -59,6 +59,7 @@ export const sw: Dict = {
       returns: "Kurudisha na kurejeshewa pesa",
       delivery: "Usafirishaji na kuchukua",
       services: "Huduma za IT",
+      repairs: "Matengenezo",
       points: "Vituo vya Deed Xpress",
       agent: "Kuwa wakala",
       business: "Kwa biashara",

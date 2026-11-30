@@ -53,6 +53,8 @@ model Customer {
   quotes    QuoteRequest[]
   reviews   Review[]
   exchanges ExchangeRequest[]
+  tickets   SupportTicket[]
+  agentApplications AgentApplication[]
 }
 
 /// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
@@ -75,6 +77,8 @@ enum OtpPurpose {
   SIGN_IN
   /// Second check after a long gap on a possibly recycled number (§9).
   RECYCLED_NUMBER_CHECK
+  /// An agent applicant confirming the M-Pesa number payouts will go to (A5.1, §9).
+  PAYOUT_NUMBER
 }
 
 model Session {
@@ -794,4 +798,34 @@ model AgentCourseProgress {
   completedAt DateTime @default(now())
 
   @@unique([agentId, courseId])
+}
+
+// ------------------------------------------------------------------ support and agent applications
+
+/// A support ticket raised from the account (A3.10). The conversation lives in
+/// the ERP helpdesk; the store keeps only whose ticket it is, to tell them of replies.
+model SupportTicket {
+  id          String   @id @default(cuid())
+  customerId  String
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  erpTicketId String   @unique
+  /// Customer-facing number, e.g. T-5531.
+  number      String   @unique
+  createdAt   DateTime @default(now())
+
+  @@index([customerId])
+}
+
+/// A Deed Xpress agent application (A5.1). Reviewed in the ERP (A6.4); the
+/// store keeps only whose application it is, to show its status.
+model AgentApplication {
+  id               String   @id @default(cuid())
+  customerId       String
+  customer         Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  erpApplicationId String   @unique
+  /// Customer-facing number, e.g. XA-0331.
+  number           String   @unique
+  createdAt        DateTime @default(now())
+
+  @@index([customerId])
 }

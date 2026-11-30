@@ -17,6 +17,11 @@ import { absoluteUrl } from "@/lib/site";
 import { applyExchangeState } from "@/lib/exchanges";
 import { isExchangeState } from "@/lib/erp/exchanges";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
+import { isApplicationState } from "@/lib/erp/agent-applications";
+import { isRepairState } from "@/lib/erp/repairs";
+import { notifyReply } from "@/lib/support";
+import { notifyApplicationStatus } from "@/lib/agent-apply";
+import { revalidateStore } from "@/lib/revalidate";
 
 /**
  * Signed ERP webhooks (§2, §11). The ERP tells the store about changes;
@@ -147,6 +152,27 @@ export async function POST(request: Request) {
         if (!r) return false;
         revalidateTag(CACHE_TAGS.product(r.erpProductId), EXPIRE_NOW);
         return true;
+      });
+    case "repair.status_changed":
+      // Repairs are read live from the ERP and never stored here (A3.9); the account simply shows the new state.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.repair_id !== "string" || !isRepairState(d.state)) return false;
+        revalidateStore("/account/repairs");
+        return true;
+      });
+    case "ticket.replied":
+      // Deed Support answered in the ERP helpdesk (A3.10): tell the customer, per their preferences.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        return typeof d.ticket_id === "string" ? notifyReply(d.ticket_id) : false;
+      });
+    case "agent_application.status_changed":
+      // The Xpress manager moved an application on in the ERP (A6.4); the applicant hears by SMS.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.application_id !== "string" || !isApplicationState(d.state)) return false;
+        return notifyApplicationStatus(d.application_id, d.state);
       });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.

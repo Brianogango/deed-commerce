@@ -14,9 +14,9 @@ const T = texts({
   sw: { failed: "Imeshindwa kupakia.", alt: "Picha yako", remove: "Ondoa picha", adding: "Inaongeza…", add: "+ Ongeza picha", count: (n: number, min: number, max: number) => `Picha ${n} kati ya ${min}–${max}` },
 });
 
-export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount }: { name: string; purpose: "trade_in" | "return"; min?: number; max?: number; hint?: string; onCount?: (n: number) => void }) {
+export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount, accept = "image/*" }: { name: string; purpose: "trade_in" | "return" | "agent_shop" | "agent_kyc"; accept?: string; min?: number; max?: number; hint?: string; onCount?: (n: number) => void }) {
   const t = T[useLang()];
-  const [photos, setPhotos] = useState<{ id: string; url: string }[]>([]);
+  const [photos, setPhotos] = useState<{ id: string; url: string; pdf?: boolean }[]>([]);
   useEffect(() => onCount?.(photos.length), [photos.length, onCount]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,14 +37,15 @@ export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount }: 
     setBusy(true);
     try {
       for (const f of [...files].slice(0, max - photos.length)) {
-        const blob = await resize(f).catch(() => f);
+        const pdf = f.type === "application/pdf";
+        const blob = pdf ? f : await resize(f).catch(() => f);
         const body = new FormData();
-        body.set("file", new File([blob], "photo.jpg", { type: blob.type || "image/jpeg" }));
+        body.set("file", new File([blob], pdf ? "document.pdf" : "photo.jpg", { type: blob.type || "image/jpeg" }));
         body.set("purpose", purpose);
         const r = await fetch("/api/uploads", { method: "POST", body });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error ?? t.failed);
-        setPhotos((p) => [...p, { id: j.id, url: URL.createObjectURL(blob) }]);
+        setPhotos((p) => [...p, { id: j.id, url: URL.createObjectURL(blob), pdf }]);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -61,8 +62,12 @@ export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount }: 
       <div className="photo-grid">
         {photos.map((p) => (
           <figure key={p.id}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={t.alt} />
+            {p.pdf ? (
+              <span className="photo-doc">PDF</span>
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.url} alt={t.alt} />
+            )}
             <button type="button" aria-label={t.remove} onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))}>
               ×
             </button>
@@ -70,7 +75,7 @@ export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount }: 
         ))}
         {photos.length < max ? (
           <label className="photo-add">
-            <input type="file" accept="image/*" capture="environment" multiple onChange={(e) => add(e.target.files)} disabled={busy} />
+            <input type="file" accept={accept} capture={accept === "image/*" ? "environment" : undefined} multiple={max > 1} onChange={(e) => add(e.target.files)} disabled={busy} />
             <span>{busy ? t.adding : t.add}</span>
           </label>
         ) : null}

@@ -7,6 +7,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
+import { listRepairs, needsAttention } from "@/lib/erp/repairs";
 import { formatKes, formatLongDate, formatShortDate, formatWeekdayTime } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -19,6 +20,11 @@ const T = texts({
     confirm: "Confirm a past order",
     partialEnd: "to see your full history.",
     happening: "Happening now",
+    repairQuote: (device: string, kes: string) => `${device}: repair quote ready, ${kes}`,
+    repairReady: (device: string) => `${device} is repaired and ready to collect`,
+    repairRef: (n: string) => `Repair ${n}`,
+    approveQuote: "Review and approve ↗",
+    viewRepair: "View ↗",
     readyAt: (item: string, point: string) => `${item} is ready at ${point}`,
     yourPoint: "your collection point",
     finishPaying: (n: string) => `Finish paying for order ${n}`,
@@ -55,6 +61,11 @@ const T = texts({
     confirm: "Thibitisha oda ya zamani",
     partialEnd: "ili kuona historia yako yote.",
     happening: "Kinachoendelea sasa",
+    repairQuote: (device: string, kes: string) => `${device}: bei ya matengenezo iko tayari, ${kes}`,
+    repairReady: (device: string) => `${device} imetengenezwa na iko tayari kuchukuliwa`,
+    repairRef: (n: string) => `Matengenezo ${n}`,
+    approveQuote: "Kagua na uidhinishe ↗",
+    viewRepair: "Angalia ↗",
     readyAt: (item: string, point: string) => `${item} iko tayari ${point}`,
     yourPoint: "kwenye kituo chako cha kuchukua",
     finishPaying: (n: string) => `Maliza kulipia oda ${n}`,
@@ -107,7 +118,10 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
     take: 20,
     include: { items: true },
   });
-  const now = orders.find((o) => o.state === "READY_TO_COLLECT") ?? orders.find((o) => IN_PROGRESS.includes(o.state) && o.state !== "AWAITING_PAYMENT") ?? orders.find((o) => o.state === "AWAITING_PAYMENT" && o.holdExpiresAt && o.holdExpiresAt.getTime() > Date.now());
+  // Whatever needs the customer first (A3.1): a pass to show, then a repair quote to approve, then other orders.
+  const repair = session.fullAccess ? (await listRepairs(c.phone).catch(() => [])).find(needsAttention) : undefined;
+  const ready = orders.find((o) => o.state === "READY_TO_COLLECT");
+  const now = ready ?? (repair ? undefined : orders.find((o) => IN_PROGRESS.includes(o.state) && o.state !== "AWAITING_PAYMENT") ?? orders.find((o) => o.state === "AWAITING_PAYMENT" && o.holdExpiresAt && o.holdExpiresAt.getTime() > Date.now()));
   const locations = await getLocations().catch(() => []);
   const pointOf = (id: string | null) => locations.find((l) => l.id === id)?.name.split(",")[0];
   const devices = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
@@ -142,6 +156,18 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
           </span>
           <span className="btn btn-secondary">{now.state === "READY_TO_COLLECT" ? t.showPass : now.state === "AWAITING_PAYMENT" ? t.payNow : t.track}</span>
         </Link>
+      ) : repair ? (
+        <a href={`/api/portal?to=repair&ref=${encodeURIComponent(repair.number)}`} className="happening card">
+          <span className="happening-icon">
+            <Icon name="screwdriver-wrench" />
+          </span>
+          <span className="happening-text">
+            <span className="eyebrow">{t.happening}</span>
+            <strong>{repair.state === "quote_ready" && repair.quote ? t.repairQuote(repair.device, formatKes(repair.quote)) : t.repairReady(repair.device)}</strong>
+            <span className="t-small t-muted">{t.repairRef(repair.number)}</span>
+          </span>
+          <span className="btn btn-secondary">{repair.state === "quote_ready" ? t.approveQuote : t.viewRepair}</span>
+        </a>
       ) : null}
 
       <div className="account-cards">

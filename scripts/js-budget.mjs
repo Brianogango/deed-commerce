@@ -11,7 +11,7 @@ import { brotliCompressSync } from "node:zlib";
 
 const base = process.env.BASE ?? "http://localhost:3000";
 const budgetKb = Number(process.env.BUDGET_KB ?? 120);
-const pages = (process.env.PAGES ?? "/,/c/laptops,/search?q=thinkpad,/deals,/cart,/help,/sw,/lipa-pole-pole,/trade-in,/xpress").split(",");
+const pages = (process.env.PAGES ?? "/,/c/laptops,/search?q=thinkpad,/deals,/cart,/help,/sw,/lipa-pole-pole,/trade-in,/xpress,/repairs,/xpress/apply").split(",");
 
 const sizes = new Map();
 async function size(src) {
