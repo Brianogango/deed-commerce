@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useState, useTransition } from "react";
 
-import { mockDropPriceAction, setAlertAction, toggleSavedAction } from "@/app/account/saved/actions";
+import { mockDropPriceAction, setAlertAction, toggleSavedAction } from "@/app/[lang]/account/saved/actions";
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 

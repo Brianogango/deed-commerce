@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { addLeadAction, type LeadFormState } from "@/app/xpress/app/agent-actions";
+import { addLeadAction, type LeadFormState } from "@/app/[lang]/xpress/app/agent-actions";
 
 const KINDS = [
   ["repair", "Repair"],

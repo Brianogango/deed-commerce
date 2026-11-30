@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { PaymentStatus } from "@/components/checkout/PaymentStatus";
+import { Icon } from "@/components/Icon";
+import { requireSession } from "@/lib/auth/session";
+import { maskPhone } from "@/lib/auth/tokens";
+import { db } from "@/lib/db";
+import { getLocations, isMockMode } from "@/lib/erp/client";
+import { paymentView } from "@/lib/orders";
+import { pageMeta } from "@/lib/i18n";
+import { formatDate } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/checkout/status/[number]">): Promise<Metadata> {
+  const { lang, t } = await pageLang(params);
+  return { title: t.payment.metaTitle, ...pageMeta(lang, `/checkout/status/${(await params).number}`), robots: { index: false } };
+}
+
+export default async function PaymentPage({ params }: PageProps<"/[lang]/checkout/status/[number]">) {
+  const { lang, t } = await pageLang(params);
+  const { number } = await params;
+  const session = await requireSession(`/checkout/status/${number}`);
+  const order = await db.order.findFirst({ where: { number, customerId: session.customerId }, include: { payments: { orderBy: { createdAt: "desc" } } } });
+  if (!order) notFound();
+  const pay = order.payments[0];
+  const loc = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
+  const ready = order.readyAt ? formatDate(order.readyAt, lang).split(" ")[0] : t.payment.collectToday;
+  const collectLine = order.fulfilment === "COLLECT" ? `${ready} · ${loc?.name ?? t.payment.collectionPoint}` : t.payment.deliveryLine;
+
+  return (
+    <div className="container" style={{ maxWidth: 640 }}>
+      <PaymentStatus
+        number={order.number}
+        total={order.total}
+        phoneMasked={maskPhone(pay?.phone ?? order.contactPhone)}
+        holdStartedAt={order.createdAt.toISOString()}
+        initial={{
+          state: order.state,
+          payment: paymentView(pay),
+          holdExpiresAt: order.holdExpiresAt?.toISOString() ?? null,
+        }}
+        mock={isMockMode() && process.env.SITE_ENV !== "production"}
+        collectLine={collectLine}
+        retryHref={order.priceValidUntil ? `/orders/${order.number}/pay` : "/checkout"}
+        t={t.payment}
+        icons={{ check: <Icon name="check" />, xmark: <Icon name="xmark" />, clock: <Icon name="clock" />, shield: <Icon name="shield-halved" />, card: <Icon name="credit-card" /> }}
+      />
+    </div>
+  );
+}

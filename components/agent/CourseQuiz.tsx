@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { quizAction } from "@/app/xpress/app/agent-actions";
+import { quizAction } from "@/app/[lang]/xpress/app/agent-actions";
 
 /** Three questions; the course is passed only when all are right. Answers are checked on the server. */
 export function CourseQuiz({ courseId, questions, passed }: { courseId: string; questions: { q: string; options: string[] }[]; passed: boolean }) {

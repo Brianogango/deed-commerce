@@ -34,6 +34,46 @@ interface Props {
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
+  /** Interface text in the page's language (strings only: this is a client component). */
+  t: NavText;
+  lang: "en" | "sw";
+}
+
+export interface NavText {
+  searchStore: string;
+  searchPlaceholder: string;
+  home: string;
+  openMenu: string;
+  closeMenu: string;
+  searchButton: string;
+  saved: string;
+  savedShort: string;
+  yourAccount: string;
+  signIn: string;
+  cartOne: string;
+  cartMany: string;
+  whatsapp: string;
+  popular: string;
+  quickLinks: string;
+  tabs: { home: string; shop: string; search: string; cart: string; account: string; deals: string; help: string };
+  shopByDept: string;
+  moreFromDeed: string;
+  shop: string;
+  seeAll: string;
+  checkout: string;
+  secure: string;
+  menu: string;
+  main: string;
+  searchDialog: string;
+  switchLabel: string;
+  allCategories: string;
+  departments: string;
+}
+
+/** The page's address without the language prefix, whichever form the router reports. */
+function plainPath(p: string): string {
+  const m = p.match(/^\/(en|sw)(\/.*)?$/);
+  return m ? m[2] || "/" : p;
 }
 
 /** "all" is All categories; "d:<slug>" is one department's panel. */
@@ -52,10 +92,14 @@ type Open = "none" | "all" | "search" | "drawer" | `d:${string}`;
  * The tab bar hides on product pages, where the buy bar takes its place (A1.3).
  * From Phase 2 the tab bar reads Home · Shop · Search · Cart · Account.
  */
-export function HeaderNav({ logo, departments, links, offers, business, popularSearches, campaign, icons, whatsappHref, commerce }: Props) {
+export function HeaderNav({ logo, departments, links, offers, business, popularSearches, campaign, icons, whatsappHref, commerce, t, lang }: Props) {
   const [open, setOpen] = useState<Open>("none");
   const [active, setActive] = useState(departments[0]?.slug ?? "");
-  const pathname = usePathname();
+  const pathname = plainPath(usePathname());
+  const [query, setQuery] = useState("");
+  useEffect(() => setQuery(window.location.search), [pathname]);
+  // Language switch: remembers the choice and opens this page in the other language.
+  const switchHref = `/api/lang?to=${lang === "sw" ? "en" : "sw"}&path=${encodeURIComponent(pathname + query)}`;
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -147,12 +191,12 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     >
       <label className="search-field">
         {icons.search}
-        <span className="visually-hidden">Search the store</span>
+        <span className="visually-hidden">{t.searchStore}</span>
         <input
           ref={searchRef}
           type="search"
           name="q"
-          placeholder="Search laptops, printers, CCTV, software…"
+          placeholder={t.searchPlaceholder}
           onFocus={() => setOpen("search")}
           autoComplete="off"
           enterKeyHint="search"
@@ -167,14 +211,14 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       <div className="nav-wrap">
         <div className="container">
           <div className="nav nav-checkout">
-            <Link href="/" className="nav-logo" aria-label="Deed Technologies, home">
+            <Link href="/" className="nav-logo" aria-label={t.home}>
               {logo}
             </Link>
             <span className="eyebrow" style={{ color: "var(--muted)" }}>
-              Checkout
+              {t.checkout}
             </span>
             <span className="nav-secure">
-              {icons.shield} Secure · M-Pesa verified with Safaricom
+              {icons.shield} {t.secure}
             </span>
           </div>
         </div>
@@ -203,7 +247,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
           ))}
           {g.links.length > 1 && d.groups.length > 1 ? (
             <Link href={g.href} className="hdr-see" onClick={onPick}>
-              See all {g.name}
+              {t.seeAll.replace("{name}", g.name)}
             </Link>
           ) : null}
         </div>
@@ -218,21 +262,21 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
           <button
             type="button"
             className="btn btn-icon nav-menu-btn"
-            aria-label="Open menu"
+            aria-label={t.openMenu}
             aria-expanded={open === "drawer"}
             onClick={() => setOpen("drawer")}
           >
             {icons.bars}
           </button>
-          <Link href="/" className="nav-logo" aria-label="Deed Technologies, home">
+          <Link href="/" className="nav-logo" aria-label={t.home}>
             {logo}
           </Link>
 
           <div className="hdr-search">
             {searchForm}
             {open === "search" ? (
-              <div className="search-panel" id={searchId} role="dialog" aria-label="Popular searches">
-                <p className="eyebrow">Popular searches</p>
+              <div className="search-panel" id={searchId} role="dialog" aria-label={t.searchDialog}>
+                <p className="eyebrow">{t.popular}</p>
                 <div className="chips">
                   {popularSearches.map((s) => (
                     <Link key={s.href} href={s.href} className="chip" onClick={close}>
@@ -250,22 +294,25 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
           </Link>
 
           <div className="nav-actions hdr-acts">
-            <button type="button" className="btn btn-icon hdr-search-btn" aria-label="Search" onClick={() => { setOpen("search"); searchRef.current?.focus(); }}>
+            <a className="nav-lang" href={switchHref} hrefLang={lang === "sw" ? "en" : "sw"} rel="alternate">
+              {t.switchLabel}
+            </a>
+            <button type="button" className="btn btn-icon hdr-search-btn" aria-label={t.searchButton} onClick={() => { setOpen("search"); searchRef.current?.focus(); }}>
               {icons.search}
             </button>
             {commerce ? (
               <>
-                <Link className="hdr-act nav-account" href={me.signedIn ? "/account" : "/sign-in"} aria-label={me.signedIn ? `Your account${me.firstName ? `, ${me.firstName}` : ""}` : "Sign in"}>
+                <Link className="hdr-act nav-account" href={me.signedIn ? "/account" : "/sign-in"} aria-label={me.signedIn ? `${t.yourAccount}${me.firstName ? `, ${me.firstName}` : ""}` : t.signIn}>
                   {icons.user}
-                  <span className="hdr-act-label">{me.signedIn ? me.firstName ?? "Account" : "Sign in"}</span>
+                  <span className="hdr-act-label">{me.signedIn ? me.firstName ?? t.tabs.account : t.signIn}</span>
                 </Link>
-                <Link className="hdr-act nav-saved" href={me.signedIn ? "/account/saved" : "/sign-in?next=/account/saved"} aria-label="Saved items and price alerts">
+                <Link className="hdr-act nav-saved" href={me.signedIn ? "/account/saved" : "/sign-in?next=/account/saved"} aria-label={t.saved}>
                   {icons.heart}
-                  <span className="hdr-act-label">Saved</span>
+                  <span className="hdr-act-label">{t.savedShort}</span>
                 </Link>
-                <Link className="hdr-act hdr-cart nav-cart" href="/cart" aria-label={`Cart, ${me.cartCount} ${me.cartCount === 1 ? "item" : "items"}`}>
+                <Link className="hdr-act hdr-cart nav-cart" href="/cart" aria-label={me.cartCount === 1 ? t.cartOne : t.cartMany.replace("{n}", String(me.cartCount))}>
                   {icons.cart}
-                  <span className="hdr-act-label">Cart</span>
+                  <span className="hdr-act-label">{t.tabs.cart}</span>
                   {me.cartCount ? (
                     <span key={bump} className="cart-count" aria-hidden="true">
                       {me.cartCount}
@@ -274,14 +321,14 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                 </Link>
               </>
             ) : (
-              <a className="btn btn-icon" href={whatsappHref} aria-label="Chat with us on WhatsApp" rel="noopener">
+              <a className="btn btn-icon" href={whatsappHref} aria-label={t.whatsapp} rel="noopener">
                 {icons.whatsapp}
               </a>
             )}
           </div>
         </div>
 
-        <nav className="hdr-r2" aria-label="Departments">
+        <nav className="hdr-r2" aria-label={t.departments}>
           <div className="container hdr-bar">
             <button
               ref={shopBtnRef}
@@ -291,7 +338,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               aria-controls={megaId}
               onClick={() => setOpen(open === "all" ? "none" : "all")}
             >
-              {icons.bars} All categories
+              {icons.bars} {t.allCategories}
             </button>
             <span className="hdr-sep" aria-hidden="true" />
             {bar.map((d) => (
@@ -348,7 +395,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                 </p>
                 {current.groups.length ? deptLinks(current, close) : <div style={{ height: 18 }} />}
                 <Link href={current.href} className="text-link">
-                  See all {current.name.toLowerCase()} {icons.arrow}
+                  {t.seeAll.replace("{name}", current.name.toLowerCase())} {icons.arrow}
                 </Link>
               </div>
             </div>
@@ -362,7 +409,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                 <h2>{openDept.name}</h2>
                 {openDept.blurb ? <p>{openDept.blurb}</p> : null}
                 <Link href={openDept.href} className="text-link">
-                  See all {openDept.name} {icons.arrow}
+                  {t.seeAll.replace("{name}", openDept.name)} {icons.arrow}
                 </Link>
               </div>
               {deptLinks(openDept, close)}
@@ -381,18 +428,18 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       </header>
       {open === "all" || openDept ? <div className="hdr-dim" onClick={close} aria-hidden="true" /> : null}
       {showTabBar ? (
-        <nav className="tabbar" aria-label="Quick links">
+        <nav className="tabbar" aria-label={t.quickLinks}>
           <Link href="/" className="tab" aria-current={pathname === "/" ? "page" : undefined}>
             {icons.home}
-            <span>Home</span>
+            <span>{t.tabs.home}</span>
           </Link>
           <button type="button" className="tab" aria-expanded={open === "drawer"} onClick={() => setOpen("drawer")} data-active={pathname.startsWith("/c/") ? "" : undefined}>
             {icons.grid}
-            <span>Shop</span>
+            <span>{t.tabs.shop}</span>
           </button>
           <button type="button" className="tab" aria-expanded={open === "search"} onClick={() => setOpen(open === "search" ? "none" : "search")} data-active={pathname === "/search" ? "" : undefined}>
             {icons.search}
-            <span>Search</span>
+            <span>{t.tabs.search}</span>
           </button>
           {commerce ? (
             <>
@@ -401,22 +448,22 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                   {icons.cart}
                   {me.cartCount ? <span className="cart-count">{me.cartCount}</span> : null}
                 </span>
-                <span>Cart</span>
+                <span>{t.tabs.cart}</span>
               </Link>
               <Link href={me.signedIn ? "/account" : "/sign-in"} className="tab" aria-current={pathname.startsWith("/account") ? "page" : undefined}>
                 {icons.user}
-                <span>Account</span>
+                <span>{t.tabs.account}</span>
               </Link>
             </>
           ) : (
             <>
               <Link href="/deals" className="tab" aria-current={pathname === "/deals" ? "page" : undefined}>
                 {icons.tag}
-                <span>Deals</span>
+                <span>{t.tabs.deals}</span>
               </Link>
               <Link href="/help" className="tab" aria-current={pathname.startsWith("/help") ? "page" : undefined}>
                 {icons.help}
-                <span>Help</span>
+                <span>{t.tabs.help}</span>
               </Link>
             </>
           )}
@@ -426,12 +473,12 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       {open === "drawer" ? (
         <>
           <div className="drawer-scrim" onClick={close} aria-hidden="true" />
-          <div className="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="drawer" role="dialog" aria-modal="true" aria-label={t.menu}>
             <div className="drawer-head">
-              <Link href="/" aria-label="Deed Technologies, home" onClick={close}>
+              <Link href="/" aria-label={t.home} onClick={close}>
                 {logo}
               </Link>
-              <button type="button" className="btn btn-icon" aria-label="Close menu" onClick={close} autoFocus>
+              <button type="button" className="btn btn-icon" aria-label={t.closeMenu} onClick={close} autoFocus>
                 {icons.close}
               </button>
             </div>
@@ -441,7 +488,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                 {campaign.label} {icons.arrow}
               </Link>
             ) : null}
-            <p className="eyebrow">Shop by department</p>
+            <p className="eyebrow">{t.shopByDept}</p>
             <ul className="drawer-list">
               {departments.map((d) => {
                 const isOpen = drawerDept === d.slug;
@@ -458,7 +505,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                       <div className="drawer-groups">
                         {deptLinks(d, close)}
                         <Link href={d.href} className="hdr-see" onClick={close}>
-                          See all {d.name} {icons.arrow}
+                          {t.seeAll.replace("{name}", d.name)} {icons.arrow}
                         </Link>
                       </div>
                     ) : null}
@@ -466,7 +513,10 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                 );
               })}
             </ul>
-            <p className="eyebrow">More from Deed</p>
+            <a className="btn btn-outline btn-block" href={switchHref} hrefLang={lang === "sw" ? "en" : "sw"} style={{ marginTop: 12 }}>
+              {t.switchLabel}
+            </a>
+            <p className="eyebrow">{t.moreFromDeed}</p>
             <ul className="drawer-list">
               {links.map((l) => (
                 <li key={l.href}>

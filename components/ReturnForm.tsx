@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useMemo, useState } from "react";
 
-import { type ReturnFormState, submitReturn } from "@/app/account/returns/actions";
+import { type ReturnFormState, submitReturn } from "@/app/[lang]/account/returns/actions";
 import { REASONS, type Resolution, type ReturnReason } from "@/lib/return-rules";
 
 import { PhotoPicker } from "./PhotoPicker";

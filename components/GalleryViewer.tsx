@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useText } from "@/components/LangProvider";
 
 /**
  * Product gallery (A1.8b, A1.9): arrows, a "1 / 6" counter and labelled
@@ -8,6 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  * the finger 1:1.
  */
 export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIcon }: { slides: ReactNode[]; thumbs: ReactNode[]; labels: string[]; badge?: ReactNode; prevIcon: ReactNode; nextIcon: ReactNode }) {
+  const tx = useText({ en: { photo: "Photo {i} of {n}", prev: "Previous photo", next: "Next photo", show: "Show photo {i}" }, sw: { photo: "Picha {i} kati ya {n}", prev: "Picha iliyotangulia", next: "Picha inayofuata", show: "Onyesha picha {i}" } });
   const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const count = slides.length;
@@ -38,7 +40,7 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
       <div className="gallery-main">
         <div className="gallery-track" ref={track} aria-live="polite">
           {slides.map((s, i) => (
-            <div key={i} className="gallery-slide" aria-hidden={i !== index} aria-label={`Photo ${i + 1} of ${count}: ${labels[i]}`} role="group">
+            <div key={i} className="gallery-slide" aria-hidden={i !== index} aria-label={`${tx.photo.replace("{i}", String(i + 1)).replace("{n}", String(count))}: ${labels[i]}`} role="group">
               {s}
             </div>
           ))}
@@ -46,10 +48,10 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
         {badge ? <div className="gallery-badge">{badge}</div> : null}
         {count > 1 ? (
           <>
-            <button type="button" className="btn btn-icon gallery-arrow prev" aria-label="Previous photo" onClick={() => go(index - 1)} disabled={index === 0}>
+            <button type="button" className="btn btn-icon gallery-arrow prev" aria-label={tx.prev} onClick={() => go(index - 1)} disabled={index === 0}>
               {prevIcon}
             </button>
-            <button type="button" className="btn btn-icon gallery-arrow next" aria-label="Next photo" onClick={() => go(index + 1)} disabled={index === count - 1}>
+            <button type="button" className="btn btn-icon gallery-arrow next" aria-label={tx.next} onClick={() => go(index + 1)} disabled={index === count - 1}>
               {nextIcon}
             </button>
             <span className="gallery-count">
@@ -62,7 +64,7 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
         <ul className="gallery-thumbs">
           {thumbs.slice(0, 5).map((t, i) => (
             <li key={i}>
-              <button type="button" aria-label={`Show photo ${i + 1}: ${labels[i]}`} aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
+              <button type="button" aria-label={`${tx.show.replace("{i}", String(i + 1))}: ${labels[i]}`} aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
                 {t}
                 <span className="thumb-label">{labels[i]}</span>
               </button>

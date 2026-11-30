@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { useText } from "@/components/LangProvider";
+
 import { MAX_RECENT, readIds, RECENT_KEY, writeIds } from "./compare-store";
 
 interface Summary {
@@ -26,7 +28,8 @@ export function RecordView({ productId }: { productId: string }) {
 }
 
 /** "Recently viewed" (Phase 4), shown on the empty cart and the home page. Current prices from the catalogue. */
-export function RecentlyViewed({ title = "Recently viewed", exclude, limit = 6 }: { title?: string; exclude?: string; limit?: number }) {
+export function RecentlyViewed({ title, exclude, limit = 6 }: { title?: string; exclude?: string; limit?: number }) {
+  const t = useText({ en: { title: "Recently viewed", gone: "No longer available" }, sw: { title: "Ulivyoangalia hivi karibuni", gone: "Haipatikani tena" } });
   const [items, setItems] = useState<Summary[] | null>(null);
   useEffect(() => {
     const ids = readIds(RECENT_KEY).filter((x) => x !== exclude).slice(0, limit);
@@ -43,14 +46,14 @@ export function RecentlyViewed({ title = "Recently viewed", exclude, limit = 6 }
   return (
     <section className="recent" aria-labelledby="recent-title">
       <p className="eyebrow" id="recent-title">
-        {title}
+        {title ?? t.title}
       </p>
       <ul className="recent-list">
         {items.map((i) => (
           <li key={i.id}>
             <Link href={i.href}>
               <strong>{i.name}</strong>
-              <span className="t-small t-muted">{i.available ? i.specs : "No longer available"}</span>
+              <span className="t-small t-muted">{i.available ? i.specs : t.gone}</span>
             </Link>
             <span className="price">
               KES {KES.format(i.price)}

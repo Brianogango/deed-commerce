@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { continueFromLinkAction } from "@/app/xpress/pay/[token]/actions";
+import { continueFromLinkAction } from "@/app/[lang]/xpress/pay/[token]/actions";
 
 export function ContinueFromLink({ token, signedIn }: { token: string; signedIn: boolean }) {
   const [busy, start] = useTransition();

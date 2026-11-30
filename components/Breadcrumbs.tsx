@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { breadcrumbLd } from "@/lib/structured-data";
+import { localePath } from "@/lib/i18n/config";
+import { getRequestLang } from "@/lib/i18n/request";
 
 import { JsonLd } from "./JsonLd";
 
@@ -10,10 +12,11 @@ export interface Crumb {
 }
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
-  const all = [{ name: "Home", href: "/" }, ...items];
+  const lang = getRequestLang();
+  const all = [{ name: lang === "sw" ? "Mwanzo" : "Home", href: "/" }, ...items];
   return (
     <>
-      <nav aria-label="Breadcrumb">
+      <nav aria-label={lang === "sw" ? "Njia" : "Breadcrumb"}>
         <ol className="breadcrumbs" style={{ listStyle: "none", padding: 0 }}>
           {all.map((c, i) => (
             <li key={c.href}>
@@ -29,7 +32,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
           ))}
         </ol>
       </nav>
-      <JsonLd data={breadcrumbLd(all)} />
+      <JsonLd data={breadcrumbLd(all.map((c) => ({ ...c, href: localePath(lang, c.href) })))} />
     </>
   );
 }

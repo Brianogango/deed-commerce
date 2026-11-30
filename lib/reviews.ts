@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma, Review } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { revalidateStore } from "./revalidate";
 
 import { db } from "./db";
 import type { Product, Rating } from "./erp/types";
@@ -126,8 +126,8 @@ export async function moderateReview(reviewId: string, decision: "publish" | "re
   // pooled per model, so every renewed unit page is refreshed (moderation is rare, pages rebuild on next view).
   const item = await db.orderItem.findUnique({ where: { id: r.orderItemId }, select: { productPath: true } });
   try {
-    if (r.reviewKey.startsWith("model:")) revalidatePath("/renewed/[slug]", "page");
-    else if (item?.productPath) revalidatePath(item.productPath);
+    if (r.reviewKey.startsWith("model:")) revalidateStore("/renewed/[slug]", "page");
+    else if (item?.productPath) revalidateStore(item.productPath);
   } catch {
     /* not in a request (tests, scripts) */
   }

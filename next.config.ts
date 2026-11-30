@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
       hostname: u.hostname,
     })),
   },
+  async redirects() {
+    // English has one address: /en/... goes to the plain one.
+    return [
+      { source: "/en", destination: "/", permanent: true },
+      { source: "/en/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
   async headers() {
     const headers = [
       { key: "X-Content-Type-Options", value: "nosniff" },

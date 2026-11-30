@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { mockTradeInAction, respondAction } from "@/app/trade-in/actions";
+import { mockTradeInAction, respondAction } from "@/app/[lang]/trade-in/actions";
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 

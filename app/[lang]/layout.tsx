@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+
+import { CompareBar } from "@/components/compare/CompareBar";
+import { JsonLd } from "@/components/JsonLd";
+import { LangProvider } from "@/components/LangProvider";
+import { RememberLang } from "@/components/RememberLang";
+import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { asLang, dict, LANGS } from "@/lib/i18n";
+import { setRequestLang } from "@/lib/i18n/request";
+import { organizationLd, websiteLd } from "@/lib/structured-data";
+
+export function generateStaticParams() {
+  return LANGS.map((lang) => ({ lang }));
+}
+// Only /en and /sw exist; anything else is a 404.
+export const dynamicParams = false;
+
+export async function generateMetadata({
+  params,
+}: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const lang = asLang((await params).lang);
+  const t = dict(lang).meta;
+  return {
+    title: { default: t.title, template: "%s · Deed Technologies" },
+    description: t.description,
+    openGraph: { locale: lang === "sw" ? "sw_KE" : "en_KE" },
+    // Kiswahili pages are indexed only once translated (each translated page says so); see lib/i18n pageMeta.
+    ...(lang === "sw" ? { robots: { index: false, follow: true } } : {}),
+  };
+}
+
+/** Store pages in English or Kiswahili (Phase 4): the header, footer and page text follow the language. */
+export default async function LangLayout({
+  children,
+  params,
+}: LayoutProps<"/[lang]">) {
+  const lang = asLang((await params).lang);
+  setRequestLang(lang);
+  return (
+    <LangProvider lang={lang}>
+      <div lang={lang === "sw" ? "sw-KE" : "en-KE"} className="lang-root">
+        <a href="#main" className="skip-link">
+          {dict(lang).chrome.skip}
+        </a>
+        <SiteHeader lang={lang} />
+        <main id="main">{children}</main>
+        <CompareBar />
+        <SiteFooter lang={lang} />
+        {lang === "sw" ? <RememberLang /> : null}
+        <JsonLd data={[organizationLd(), websiteLd()]} />
+      </div>
+    </LangProvider>
+  );
+}

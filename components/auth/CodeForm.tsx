@@ -2,10 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import { checkCode, type SignInState } from "@/app/sign-in/actions";
+import { checkCode, type SignInState } from "@/app/[lang]/sign-in/actions";
 
 /** Six boxes, one digit each; paste and SMS autofill fill them all (A2.1). */
-export function CodeForm({ next }: { next: string }) {
+export function CodeForm({ next, t }: { next: string; t?: { sixDigit: string; digit: string; checking: string; continue: string } }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(checkCode, {});
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const refs = useRef<(HTMLInputElement | null)[]>([]);
@@ -41,7 +41,7 @@ export function CodeForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="code" value={code} />
       <fieldset className="otp" aria-describedby={state.error ? "code-error" : undefined}>
-        <legend className="visually-hidden">Six-digit code</legend>
+        <legend className="visually-hidden">{t?.sixDigit ?? "Six-digit code"}</legend>
         {digits.map((d, i) => (
           <input
             key={i}
@@ -51,7 +51,7 @@ export function CodeForm({ next }: { next: string }) {
             value={d}
             inputMode="numeric"
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            aria-label={`Digit ${i + 1}`}
+            aria-label={(t?.digit ?? "Digit {n}").replace("{n}", String(i + 1))}
             maxLength={i === 0 ? 6 : 1}
             autoFocus={i === 0}
             aria-invalid={state.error ? true : undefined}
@@ -81,7 +81,7 @@ export function CodeForm({ next }: { next: string }) {
         </p>
       ) : null}
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || code.length < 6} aria-busy={pending}>
-        {pending ? "Checking…" : "Continue"}
+        {pending ? (t?.checking ?? "Checking…") : (t?.continue ?? "Continue")}
       </button>
     </form>
   );

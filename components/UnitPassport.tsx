@@ -1,6 +1,9 @@
 import type { UnitPassport as Passport } from "@/lib/erp/types";
 import { formatLongDate, formatRuntime } from "@/lib/format";
 
+import { dict } from "@/lib/i18n";
+import { getRequestLang } from "@/lib/i18n/request";
+
 import { Icon } from "./Icon";
 
 /**
@@ -10,30 +13,32 @@ import { Icon } from "./Icon";
  */
 export function UnitPassport({ passport }: { passport: Passport }) {
   const passed = passport.checks.filter((c) => c.passed).length;
+  const lang = getRequestLang();
+  const t = dict(lang).passport;
   return (
     <section className="passport" aria-labelledby="passport-title">
       <div className="passport-head">
         <div>
-          <p className="eyebrow">Unit passport</p>
+          <p className="eyebrow">{t.eyebrow}</p>
           <h2 className="t-display passport-title" id="passport-title">
-            What we found when we tested it.
+            {t.title}
           </h2>
         </div>
         <span className="badge badge-grade-a">
-          {passed} of {passport.checks.length} passed
+          {t.passed(passed, passport.checks.length)}
         </span>
       </div>
       <div className="passport-body">
         <div className="passport-meters">
           <p className="t-body2">
-            From the Deed workshop record for serial {passport.serialMasked}. Tested {formatLongDate(passport.testedAt)} by {passport.technician}. Grade {passport.grade}.
+            {t.record(passport.serialMasked, formatLongDate(passport.testedAt, lang), passport.technician, passport.grade)}
           </p>
-          <Meter label="Battery health" value={passport.batteryHealthPct} detail={passport.batteryRuntimeMinutes ? `${passport.batteryHealthPct}% · ${formatRuntime(passport.batteryRuntimeMinutes)}` : `${passport.batteryHealthPct}%`} />
-          <Meter label="SSD health" value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} />
+          <Meter label={t.battery} value={passport.batteryHealthPct} detail={passport.batteryRuntimeMinutes ? `${passport.batteryHealthPct}% · ${formatRuntime(passport.batteryRuntimeMinutes, lang)}` : `${passport.batteryHealthPct}%`} />
+          <Meter label={t.ssd} value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} />
           {passport.cosmeticNotes ? (
             <div className="meter">
               <div className="meter-row">
-                <span>Case</span>
+                <span>{t.case}</span>
                 <strong>{passport.cosmeticNotes}</strong>
               </div>
             </div>
@@ -44,7 +49,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
             <li key={c.name} className={c.passed ? "" : "failed"}>
               <Icon name={c.passed ? "check" : "xmark"} />
               {c.name}
-              <span className="visually-hidden">{c.passed ? ": passed" : ": not passed"}</span>
+              <span className="visually-hidden">{c.passed ? t.ok : t.notOk}</span>
             </li>
           ))}
         </ul>

@@ -10,3 +10,11 @@ export const GRADE_ROWS = [
 
 export const BENCH_TEST =
   "battery and storage health, every port, key and hinge, the screen, camera, speakers and microphone, and a clean, licensed install";
+
+export const GRADE_ROWS_SW = [
+  { label: "Afya ya betri", a: "80% au zaidi", b: "70% au zaidi" },
+  { label: "Skrini", a: "Haina alama wala pikseli zilizokufa", b: "Alama ndogo, hakuna pikseli zilizokufa" },
+  { label: "Kasha", a: "Uchakavu kidogo tu", b: "Mikwaruzo inayoonekana au mibonyeo midogo" },
+  { label: "Kibodi", a: "Vitufe vyote kama vipya", b: "Vitufe vyote vinafanya kazi; ung'avu kidogo" },
+  { label: "Dhamana", a: "Miezi 6", b: "Miezi 6" },
+];

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useActionState, useRef, useState } from "react";
 
-import { handoverAction, type HandoverState } from "@/app/xpress/app/actions";
+import { handoverAction, type HandoverState } from "@/app/[lang]/xpress/app/actions";
 
 /**
  * Collection hand-over (A5.5): ask the customer for their 4-digit code.

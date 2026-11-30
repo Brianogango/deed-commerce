@@ -2,7 +2,8 @@
 
 import { type ReactNode, useEffect, useState, useTransition } from "react";
 
-import { toggleSavedAction } from "@/app/account/saved/actions";
+import { toggleSavedAction } from "@/app/[lang]/account/saved/actions";
+import { useText } from "@/components/LangProvider";
 
 // One request per page for every Save button on it.
 let state: { signedIn: boolean; ids: Set<string> } | null = null;
@@ -23,6 +24,7 @@ function load() {
 
 /** Save an item and set a price alert later (A3.11). Guests are asked to sign in first. */
 export function SaveButton({ productId, variant, icons }: { productId: string; variant: "heart" | "link"; icons: { off: ReactNode; on: ReactNode } }) {
+  const t = useText({ en: { remove: "Saved. Remove from saved items", save: "Save for later", saved: "Saved", saveShort: "Save" }, sw: { remove: "Imehifadhiwa. Ondoa kwenye ulivyohifadhi", save: "Hifadhi kwa baadaye", saved: "Imehifadhiwa", saveShort: "Hifadhi" } });
   const [, force] = useState(0);
   const [busy, start] = useTransition();
   useEffect(() => {
@@ -49,14 +51,14 @@ export function SaveButton({ productId, variant, icons }: { productId: string; v
     });
   if (variant === "heart") {
     return (
-      <button type="button" className={`save-heart${saved ? " is-saved" : ""}`} aria-pressed={saved} aria-label={saved ? "Saved. Remove from saved items" : "Save for later"} disabled={busy} onClick={onClick}>
+      <button type="button" className={`save-heart${saved ? " is-saved" : ""}`} aria-pressed={saved} aria-label={saved ? t.remove : t.save} disabled={busy} onClick={onClick}>
         {saved ? icons.on : icons.off}
       </button>
     );
   }
   return (
     <button type="button" className="text-link link-plain save-link" aria-pressed={saved} disabled={busy} onClick={onClick}>
-      {saved ? icons.on : icons.off} {saved ? "Saved" : "Save"} ›
+      {saved ? icons.on : icons.off} {saved ? t.saved : t.saveShort} ›
     </button>
   );
 }

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { cancelPlanAction, mockPriceAction, mockTopUpAction, planStatus, topUpAction } from "@/app/account/lipa-pole-pole/actions";
+import { cancelPlanAction, mockPriceAction, mockTopUpAction, planStatus, topUpAction } from "@/app/[lang]/account/lipa-pole-pole/actions";
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 

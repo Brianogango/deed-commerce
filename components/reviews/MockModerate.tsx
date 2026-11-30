@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 
-import { mockModerateAction } from "@/app/account/reviews/actions";
+import { mockModerateAction } from "@/app/[lang]/account/reviews/actions";
 
 /** Test sites only: stands in for the ERP's moderation queue. */
 export function MockModerate({ id }: { id: string }) {

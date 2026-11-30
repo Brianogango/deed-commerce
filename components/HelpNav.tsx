@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { getRequestLang } from "@/lib/i18n/request";
+
 export const HELP_TOPICS = [
   { href: "/help/grades", label: "Renewed grades" },
   { href: "/guides", label: "Buying guides" },
@@ -11,14 +13,26 @@ export const HELP_TOPICS = [
   { href: "/help#contact", label: "Contact us" },
 ];
 
+const HELP_TOPICS_SW: Record<string, string> = {
+  "/help/grades": "Madaraja",
+  "/guides": "Miongozo ya kununua",
+  "/help#warranty": "Dhamana",
+  "/help#returns": "Kurudisha na kurejeshewa pesa",
+  "/help#collection": "Usafirishaji na kuchukua",
+  "/help#paying": "Malipo",
+  "/business": "Akaunti za biashara",
+  "/help#contact": "Wasiliana nasi",
+};
+
 export function HelpNav({ current }: { current?: string }) {
+  const sw = getRequestLang() === "sw";
   return (
-    <nav aria-label="Help topics">
+    <nav aria-label={sw ? "Mada za msaada" : "Help topics"}>
       <ul className="help-nav">
         {HELP_TOPICS.map((t) => (
           <li key={t.href}>
             <Link href={t.href} aria-current={current === t.href ? "page" : undefined}>
-              {t.label}
+              {sw ? (HELP_TOPICS_SW[t.href] ?? t.label) : t.label}
             </Link>
           </li>
         ))}

@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 
-import { type BookState, bookTradeInAction, lookupSerialAction, quoteAction } from "@/app/trade-in/actions";
+import { type BookState, bookTradeInAction, lookupSerialAction, quoteAction } from "@/app/[lang]/trade-in/actions";
 import type { Answers, Device, Quote, TradeInCondition } from "@/lib/erp/tradeins";
 
 import { PhotoPicker } from "../PhotoPicker";

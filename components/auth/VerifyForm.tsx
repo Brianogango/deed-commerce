@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { verifyPastOrder, type VerifyState } from "@/app/account/actions";
+import { verifyPastOrder, type VerifyState } from "@/app/[lang]/account/actions";
 
 export function VerifyForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState<VerifyState, FormData>(verifyPastOrder, {});

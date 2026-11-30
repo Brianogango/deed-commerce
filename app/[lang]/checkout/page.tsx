@@ -1,0 +1,122 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import { CheckoutForm } from "@/components/checkout/CheckoutForm";
+import { Icon } from "@/components/Icon";
+import { ProductImage } from "@/components/ProductImage";
+import { requireSession } from "@/lib/auth/session";
+import { maskPhone } from "@/lib/auth/tokens";
+import { loadCart } from "@/lib/cart";
+import { getLocations } from "@/lib/erp/client";
+import { formatKes } from "@/lib/format";
+import { DELIVERY_FEE } from "@/lib/orders";
+import { pageMeta } from "@/lib/i18n";
+import { pageLang } from "@/lib/i18n/request";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">): Promise<Metadata> {
+  const { lang, t } = await pageLang(params);
+  return { title: t.checkout.metaTitle, ...pageMeta(lang, "/checkout"), robots: { index: false } };
+}
+
+/** Checkout (A2.4, A2.5). Requires a verified phone; every step that touches money waits for the ERP. */
+export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/checkout">) {
+  const { t: d } = await pageLang(params);
+  const t = d.checkout;
+  const session = await requireSession("/checkout");
+  // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
+  const cart = await loadCart();
+  const lines = cart.lines.filter((l) => l.available);
+  if (!lines.length) redirect("/cart");
+  const locations = (await getLocations().catch(() => [])).map((l) => ({
+    id: l.id,
+    name: l.name,
+    address: l.address,
+    kind: l.kind,
+    hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
+  }));
+  const point = (await searchParams).point;
+  if (typeof point === "string") {
+    const i = locations.findIndex((l) => l.id === point);
+    if (i > 0) locations.unshift(...locations.splice(i, 1));
+  }
+  const c = session.customer;
+  const nationalPhone = `0${c.phone.replace(/^\+254/, "")}`;
+
+  return (
+    <div className="container checkout-page">
+      <div>
+        <h1 className="t-display checkout-title">{t.title}</h1>
+        <CheckoutForm
+          phoneMasked={maskPhone(c.phone)}
+          defaultMpesaPhone={nationalPhone}
+          defaultName={session.fullAccess ? [c.firstName, c.lastName].filter(Boolean).join(" ") : ""}
+          email={session.fullAccess ? (c.email ?? undefined) : undefined}
+          subtotal={cart.total}
+          deliveryFee={DELIVERY_FEE}
+          readyLabel={cart.readyLabel}
+          locations={locations}
+          icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
+          t={t}
+          lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
+        />
+      </div>
+      <aside className="card checkout-summary" aria-label={t.yourOrder}>
+        <ul className="checkout-items">
+          {lines.map((l) => (
+            <li key={l.itemId}>
+              <span className="mini-well">
+                <ProductImage product={l.product} sizes="56px" />
+              </span>
+              <span>
+                <strong>{l.product.unit ? `${l.product.name.split(" — ")[0]} · ${d.cart.grade} ${l.product.unit.passport.grade}` : l.product.name}</strong>
+                <span className="t-small t-muted">
+                  {l.product.unit ? `${l.product.name.split(" — ")[1]} · S/N ${l.product.unit.passport.serialMasked}` : `${t.qty} ${l.quantity}`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <dl className="summary-rows">
+          {lines.map((l) => (
+            <div key={l.itemId}>
+              <dt>{l.product.unit ? t.laptop : l.product.name.split(" ")[0] + (l.quantity > 1 ? ` × ${l.quantity}` : "")}</dt>
+              <dd>{formatKes(l.lineTotal - l.upgrades.reduce((n, u) => n + u.priceDelta, 0) * l.quantity)}</dd>
+            </div>
+          ))}
+          {lines.flatMap((l) =>
+            l.upgrades.map((u) => (
+              <div key={`${l.itemId}-${u.label}`}>
+                <dt>
+                  {u.label} {u.group.toLowerCase()} {t.upgrade}
+                </dt>
+                <dd>{u.priceDelta >= 0 ? `+ ${formatKes(u.priceDelta)}` : `− ${formatKes(-u.priceDelta)}`}</dd>
+              </div>
+            )),
+          )}
+          {cart.savings.map((s) => (
+            <div key={s.campaignName}>
+              <dt>
+                {s.campaignName} {t.saving}
+              </dt>
+              <dd className="t-success">{t.included}</dd>
+            </div>
+          ))}
+          <div>
+            <dt>{t.vat}</dt>
+            <dd>{t.included}</dd>
+          </div>
+          <div className="summary-total">
+            <dt>{t.toPay}</dt>
+            <dd className="price">{formatKes(cart.total)}</dd>
+          </div>
+        </dl>
+        <p className="t-small t-muted">{t.deliveryAdds.replace("{fee}", formatKes(DELIVERY_FEE))}</p>
+        <div className="chips">
+          {lines.some((l) => l.product.mode === "deed_renewed") ? <span className="chip chip-sm">{t.chipWarranty}</span> : null}
+          <span className="chip chip-sm">{t.chipReturns}</span>
+          <span className="chip chip-sm">{t.chipEtims}</span>
+        </div>
+      </aside>
+    </div>
+  );
+}

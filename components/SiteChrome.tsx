@@ -5,19 +5,22 @@ import { liveCampaign } from "@/lib/catalog";
 import { getMenu, getProducts, isMockMode } from "@/lib/erp/client";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
+import { dict, type Lang } from "@/lib/i18n";
 import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
 
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
 
 const POPULAR_SEARCHES = [
-  { label: "For students", href: "/search?q=laptop+under+30k" },
-  { label: "ThinkPad", href: "/search?q=thinkpad" },
-  { label: "Core i7", href: "/search?q=core+i7" },
-  { label: "16 GB", href: "/search?q=16gb" },
-  { label: "Ink tank printer", href: "/search?q=ink+tank" },
-  { label: "Wi-Fi 6 router", href: "/search?q=wi-fi+6" },
-];
+  { key: "students", href: "/search?q=laptop+under+30k" },
+  { key: "thinkpad", href: "/search?q=thinkpad" },
+  { key: "i7", href: "/search?q=core+i7" },
+  { key: "gb16", href: "/search?q=16gb" },
+  { key: "inkTank", href: "/search?q=ink+tank" },
+  { key: "wifi6", href: "/search?q=wi-fi+6" },
+] as const;
+
+const NAV_KEY: Record<string, keyof ReturnType<typeof dict>["chrome"]["nav"]> = { "/deals": "deals", "/lipa-pole-pole": "lpp", "/trade-in": "tradeIn", "/services": "services", "/business": "business", "/help": "help" };
 
 export function departmentHref(slug: string, kind: "products" | "services"): string {
   return kind === "services" ? "/services" : `/c/${slug}`;
@@ -34,7 +37,8 @@ async function loadChrome(): Promise<{ menu: Menu; products: Product[] }> {
   }
 }
 
-export async function SiteHeader() {
+export async function SiteHeader({ lang }: { lang: Lang }) {
+  const t = dict(lang).chrome;
   const { menu, products } = await loadChrome();
   const campaign = liveCampaign(products);
 
@@ -44,7 +48,7 @@ export async function SiteHeader() {
     href: departmentHref(d.slug, d.kind),
     blurb: d.blurb,
     count: d.count,
-    countLabel: d.kind === "services" ? "Request a quote" : d.count ? `${d.count} in stock` : "",
+    countLabel: d.kind === "services" ? t.requestQuote : d.count ? t.inStockCount(d.count) : "",
     icon: <Icon name={d.icon} />,
     categories:
       d.kind === "services"
@@ -68,8 +72,8 @@ export async function SiteHeader() {
 
   const links = NAV_LINKS.filter((l) => l.phase <= CURRENT_PHASE).map((l) => ({
     href: l.href,
-    label: l.label,
-    badge: "badge" in l && campaign ? l.badge : undefined,
+    label: NAV_KEY[l.href] ? t.nav[NAV_KEY[l.href]!] : l.label,
+    badge: "badge" in l && campaign ? t.nav.sale : undefined,
   }));
   // Row 2, right: the offers. IT services is under All categories; Help is in the footer and the phone menu.
   const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "calendar-days", "/trade-in": "arrow-right-arrow-left" };
@@ -79,18 +83,18 @@ export async function SiteHeader() {
     <>
       {isMockMode() ? (
         <div className="sample-bar" role="note">
-          Sample catalogue: this site is not connected to the Deed ERP. Prices and stock are examples.
+          {t.sampleBar}
         </div>
       ) : null}
       {campaign ? (
         <div className="campaign-bar">
           <div className="container">
             <span className="tag">{campaign.name}</span>
-            <span>
-              Up to {campaign.maxPct}% off {campaign.brands.slice(0, 2).join(" & ")}
+            <span>{t.campaignOff(campaign.maxPct, campaign.brands.slice(0, 2).join(" & "))}</span>
+            <span className="ends">
+              {t.endsIn} {formatTimeLeft(campaign.endsAt, undefined, lang)}
             </span>
-            <span className="ends">Ends in {formatTimeLeft(campaign.endsAt)}</span>
-            <Link href="/deals">Shop the sale →</Link>
+            <Link href="/deals">{t.shopSale}</Link>
           </div>
         </div>
       ) : null}
@@ -99,9 +103,9 @@ export async function SiteHeader() {
         departments={departments}
         links={links}
         offers={offers}
-        business={{ href: "/business", label: "For business", icon: <Icon name="building" /> }}
-        popularSearches={POPULAR_SEARCHES}
-        campaign={campaign ? { label: `${campaign.name} · up to ${campaign.maxPct}% off`, href: "/deals" } : undefined}
+        business={{ href: "/business", label: dict(lang).chrome.footer.business, icon: <Icon name="building" /> }}
+        popularSearches={POPULAR_SEARCHES.map((p) => ({ label: t.popularItems[p.key], href: p.href }))}
+        campaign={campaign ? { label: `${campaign.name} · ${t.upToOff(campaign.maxPct)}`, href: "/deals" } : undefined}
         whatsappHref={whatsappLink("Hello Deed, I have a question.")}
         icons={{
           search: <Icon name="magnifying-glass" />,
@@ -121,12 +125,45 @@ export async function SiteHeader() {
           shield: <Icon name="shield-halved" />,
         }}
         commerce={CURRENT_PHASE >= 2}
+        lang={lang}
+        t={{
+          searchStore: t.searchStore,
+          searchPlaceholder: t.searchPlaceholder,
+          home: t.home,
+          openMenu: t.openMenu,
+          closeMenu: t.closeMenu,
+          searchButton: t.searchButton,
+          saved: t.saved,
+          yourAccount: t.yourAccount,
+          signIn: t.signIn,
+          cartOne: t.cartOne,
+          cartMany: t.cartMany,
+          whatsapp: t.whatsapp,
+          popular: t.popular,
+          quickLinks: t.quickLinks,
+          tabs: t.tabs,
+          shopByDept: t.shopByDept,
+          moreFromDeed: t.moreFromDeed,
+          shop: t.shop,
+          seeAll: t.seeAll,
+          checkout: t.checkout,
+          secure: t.secure,
+          menu: t.menu,
+          main: t.main,
+          searchDialog: t.searchDialog,
+          allCategories: t.allCategories,
+          departments: t.departmentsNav,
+          savedShort: t.savedShort,
+          switchLabel: dict(lang).lang.switchLabel,
+        }}
       />
     </>
   );
 }
 
-export async function SiteFooter() {
+export async function SiteFooter({ lang }: { lang: Lang }) {
+  const t = dict(lang).chrome.footer;
+  const other = lang === "sw" ? "en" : "sw";
   const { menu } = await loadChrome();
   const productDepts = menu.departments.filter((d) => d.kind === "products").slice(0, 5);
   const year = new Date().getFullYear();
@@ -136,15 +173,15 @@ export async function SiteFooter() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Image src="/brand/deed-logo-navy.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
-            <p>Graded laptops with their test results shown, honest advice, and collection at a shop near you.</p>
+            <p>{t.blurb}</p>
             <p className="footer-contact">
               <a href={`mailto:${site.email}`}>{site.email}</a>
               <br />
-              Call or WhatsApp <a href={whatsappLink("Hello Deed")}>{site.phoneDisplay}</a>
+              {t.callOr} <a href={whatsappLink("Hello Deed")}>{site.phoneDisplay}</a>
             </p>
           </div>
           <div>
-            <h2>Shop</h2>
+            <h2>{t.shop}</h2>
             <ul>
               {productDepts.map((d) => (
                 <li key={d.slug}>
@@ -152,60 +189,66 @@ export async function SiteFooter() {
                 </li>
               ))}
               <li>
-                <Link href="/deals">Deals</Link>
+                <Link href="/deals">{t.deals}</Link>
               </li>
             </ul>
           </div>
           <div>
-            <h2>Help</h2>
+            <h2>{t.help}</h2>
             <ul>
               <li>
-                <Link href="/help">Help centre</Link>
+                <Link href="/help">{t.helpCentre}</Link>
               </li>
               <li>
-                <Link href="/help/grades">Grade guide</Link>
+                <Link href="/help/grades">{t.gradeGuide}</Link>
               </li>
               <li>
-                <Link href="/guides">Buying guides</Link>
+                <Link href="/guides">{t.guides}</Link>
               </li>
               <li>
-                <Link href="/help#warranty">Warranty</Link>
+                <Link href="/help#warranty">{t.warranty}</Link>
               </li>
               <li>
-                <Link href="/help#returns">Returns and refunds</Link>
+                <Link href="/help#returns">{t.returns}</Link>
               </li>
               <li>
-                <Link href="/help#collection">Delivery and collection</Link>
+                <Link href="/help#collection">{t.delivery}</Link>
               </li>
             </ul>
           </div>
           <div>
-            <h2>Deed</h2>
+            <h2>{t.deed}</h2>
             <ul>
               <li>
-                <Link href="/services">IT services</Link>
+                <Link href="/services">{t.services}</Link>
               </li>
               <li>
-                <Link href="/xpress">Deed Xpress points</Link>
+                <Link href="/xpress">{t.points}</Link>
               </li>
               <li>
-                <Link href="/xpress#agent">Become an agent</Link>
+                <Link href="/xpress#agent">{t.agent}</Link>
               </li>
               <li>
-                <Link href="/business">For business</Link>
+                <Link href="/business">{t.business}</Link>
               </li>
               <li>
-                <Link href="/help#contact">Contact us</Link>
+                <Link href="/help#contact">{t.contact}</Link>
               </li>
               <li>
-                <Link href="/privacy">Privacy</Link>
+                <Link href="/privacy">{t.privacy}</Link>
+              </li>
+              <li>
+                {t.language}:{" "}
+                <a href={`/api/lang?to=${other}&path=/`} hrefLang={other}>
+                  {dict(lang).lang.switchLabel}
+                </a>
               </li>
             </ul>
           </div>
         </div>
         <div className="footer-legal">
           <span>
-            © {year} Deed Technologies Ltd · Nairobi · All prices in KES and include VAT · Tax invoices issued through KRA eTIMS
+            © {year} Deed Technologies Ltd · {t.legal}
           </span>
           <span>
             Instagram @{site.social.instagram} · TikTok @{site.social.tiktok}

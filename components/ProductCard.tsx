@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { activeCampaign, availability, conditionLabel, discountPct, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
+import { getRequestLang } from "@/lib/i18n/request";
 
 import { CURRENT_PHASE } from "@/lib/site";
 
@@ -20,8 +21,10 @@ import { SaveButton } from "./SaveButton";
  * upgrades are chosen on the product page.
  */
 export function ProductCard({ product, priority, now }: { product: Product; priority?: boolean; now?: number }) {
+  const lang = getRequestLang();
+  const sw = lang === "sw";
   const deal = activeCampaign(product, now);
-  const avail = availability(product);
+  const avail = availability(product, lang);
   const grade = product.unit?.passport.grade;
 
   return (
@@ -31,16 +34,16 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
         {deal ? (
           <span className="badge badge-deal badge-top">−{discountPct(deal)}%</span>
         ) : product.mode === "new_stocked" ? (
-          <span className="badge badge-new badge-top">New · sealed</span>
+          <span className="badge badge-new badge-top">{sw ? "Mpya · imefungwa" : "New · sealed"}</span>
         ) : product.mode === "vendor_refurbished" ? (
-          <span className="badge badge-outline badge-top">Vendor-refurbished</span>
+          <span className="badge badge-outline badge-top">{conditionLabel(product, lang)}</span>
         ) : null}
         {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
-        {grade ? <span className={`badge badge-grade badge-bottom${grade === "A" ? " badge-grade-a" : ""}`}>Grade {grade}</span> : null}
+        {grade ? <span className={`badge badge-grade badge-bottom${grade === "A" ? " badge-grade-a" : ""}`}>{sw ? "Daraja" : "Grade"} {grade}</span> : null}
       </div>
       <div className="body">
         <span className="brand">
-          {product.brand} · {conditionLabel(product)}
+          {product.brand} · {conditionLabel(product, lang)}
         </span>
         <h3 className="name">
           <Link href={productHref(product)}>{product.name}</Link>
@@ -59,7 +62,7 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
             <Icon name="star" />
             <strong>{product.rating.average.toFixed(1)}</strong>
             <span className="t-muted">({product.rating.count})</span>
-            <span className="visually-hidden"> verified reviews</span>
+            <span className="visually-hidden">{sw ? " maoni ya wanunuzi waliothibitishwa" : " verified reviews"}</span>
           </span>
         ) : null}
         <span className={`stock stock-${avail.tone}`}>{avail.short}</span>

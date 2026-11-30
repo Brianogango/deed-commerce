@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { mockAdvanceReturnAction } from "@/app/account/returns/actions";
+import { mockAdvanceReturnAction } from "@/app/[lang]/account/returns/actions";
 
 /** Test sites only: work the return through the ERP After-sales queue. */
 export function MockReturnAdvance({ id }: { id: string }) {

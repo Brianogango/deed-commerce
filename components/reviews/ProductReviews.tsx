@@ -1,8 +1,9 @@
 import { Stars } from "@/components/reviews/Stars";
 import type { Product } from "@/lib/erp/types";
 import { publishedReviews } from "@/lib/reviews";
+import { getRequestLang } from "@/lib/i18n/request";
 
-const month = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
+const month = (d: Date, sw: boolean) => d.toLocaleDateString(sw ? "sw-KE" : "en-GB", { month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
 
 /**
  * Verified-buyer reviews on a product page (§12). Only moderated reviews from
@@ -11,10 +12,11 @@ const month = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year:
 export async function ProductReviews({ product }: { product: Product }) {
   const r = await publishedReviews(product);
   const model = product.name.split(" — ")[0];
+  const sw = getRequestLang() === "sw";
   return (
     <section className="section reviews" aria-labelledby="reviews-title">
       <h2 className="t-h3" id="reviews-title" style={{ marginBottom: 14 }}>
-        Reviews
+        {sw ? "Maoni" : "Reviews"}
       </h2>
       {r.count ? (
         <div className="reviews-grid">
@@ -22,10 +24,9 @@ export async function ProductReviews({ product }: { product: Product }) {
             <span className="reviews-avg">{r.average.toFixed(1)}</span>
             <Stars value={r.average} size={18} />
             <span className="t-small t-muted">
-              {r.count} verified {r.count === 1 ? "buyer" : "buyers"}
-              {r.pooled ? ` of the ${model}` : ""}
+              {sw ? `Wanunuzi ${r.count} waliothibitishwa${r.pooled ? ` wa ${model}` : ""}` : `${r.count} verified ${r.count === 1 ? "buyer" : "buyers"}${r.pooled ? ` of the ${model}` : ""}`}
             </span>
-            <ul className="reviews-bars" aria-label="Ratings breakdown">
+            <ul className="reviews-bars" aria-label={sw ? "Mgawanyo wa nyota" : "Ratings breakdown"}>
               {r.byStars.map((b) => (
                 <li key={b.stars}>
                   <span className="t-small">{b.stars}★</span>
@@ -44,7 +45,7 @@ export async function ProductReviews({ product }: { product: Product }) {
                 <strong className="reviews-title">{x.title}</strong>
                 <p className="t-body2">{x.body}</p>
                 <span className="t-small t-muted">
-                  {x.displayName} · <span className="t-success">Verified buyer</span> · {month(x.createdAt)}
+                  {x.displayName} · <span className="t-success">{sw ? "Mnunuzi aliyethibitishwa" : "Verified buyer"}</span> · {month(x.createdAt, sw)}
                   {r.pooled ? ` · ${x.productName.split(" · ").slice(1).join(" · ")}` : ""}
                 </span>
               </li>
@@ -53,7 +54,9 @@ export async function ProductReviews({ product }: { product: Product }) {
         </div>
       ) : (
         <p className="t-body2 card" style={{ padding: 20 }}>
-          No reviews yet. Only customers who bought {r.pooled ? `a ${model}` : "this"} from Deed can review it, once they have it.
+          {sw
+            ? `Bado hakuna maoni. Ni wateja walionunua ${r.pooled ? model : "bidhaa hii"} kwa Deed tu wanaoweza kutoa maoni, baada ya kuipokea.`
+            : `No reviews yet. Only customers who bought ${r.pooled ? `a ${model}` : "this"} from Deed can review it, once they have it.`}
         </p>
       )}
     </section>

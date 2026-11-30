@@ -15,35 +15,44 @@ export function formatDelta(amount: number): string {
 
 const TZ = "Africa/Nairobi";
 
-export function formatDate(isoOrDate: string | Date): string {
+type Lang = "en" | "sw";
+const LOC = { en: "en-GB", sw: "sw-KE" } as const;
+
+export function formatDate(isoOrDate: string | Date, lang: Lang = "en"): string {
   const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
-  const weekday = d.toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ });
-  const day = d.toLocaleDateString("en-GB", { day: "numeric", timeZone: TZ });
-  const month = d.toLocaleDateString("en-GB", { month: "short", timeZone: TZ });
+  const weekday = d.toLocaleDateString(LOC[lang], { weekday: "short", timeZone: TZ });
+  const day = d.toLocaleDateString(LOC[lang], { day: "numeric", timeZone: TZ });
+  const month = d.toLocaleDateString(LOC[lang], { month: "short", timeZone: TZ });
   return `${weekday} ${day} ${month}`;
 }
 
-export function formatLongDate(isoOrDate: string | Date): string {
+export function formatLongDate(isoOrDate: string | Date, lang: Lang = "en"): string {
   const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
+  return d.toLocaleDateString(LOC[lang], { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 }
 
 /** "2d 14h", "5h 20m" or "12m" until a moment. */
-export function formatTimeLeft(endsAt: string, now: number = Date.now()): string {
+export function formatTimeLeft(endsAt: string, now: number = Date.now(), lang: "en" | "sw" = "en"): string {
   const ms = Math.max(0, new Date(endsAt).getTime() - now);
   const mins = Math.floor(ms / 60_000);
   const days = Math.floor(mins / 1440);
   const hours = Math.floor((mins % 1440) / 60);
   const m = mins % 60;
+  if (lang === "sw") {
+    if (days > 0) return `siku ${days} saa ${hours}`;
+    if (hours > 0) return `saa ${hours} dakika ${m}`;
+    return `dakika ${m}`;
+  }
   if (days > 0) return `${days}d ${hours}h`;
   if (hours > 0) return `${hours}h ${m}m`;
   return `${m}m`;
 }
 
 /** "about 4h 50m" for battery runtime. */
-export function formatRuntime(minutes: number): string {
+export function formatRuntime(minutes: number, lang: Lang = "en"): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
+  if (lang === "sw") return m ? `takriban saa ${h} dakika ${m}` : `takriban saa ${h}`;
   return m ? `about ${h}h ${m}m` : `about ${h}h`;
 }
 

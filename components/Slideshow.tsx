@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { useText } from "@/components/LangProvider";
 
 const SLIDE_MS = 6000;
 
@@ -10,6 +11,7 @@ const SLIDE_MS = 6000;
  * follows the finger 1:1), and stays put for reduced motion.
  */
 export function Slideshow({ slides, labels, prevIcon, nextIcon }: { slides: ReactNode[]; labels: string[]; prevIcon: ReactNode; nextIcon: ReactNode }) {
+  const tx = useText({ en: { region: "Highlights", of: "{i} of {n}", prev: "Previous slide", next: "Next slide", choose: "Choose a slide" }, sw: { region: "Mambo muhimu", of: "{i} kati ya {n}", prev: "Slaidi iliyotangulia", next: "Slaidi inayofuata", choose: "Chagua slaidi" } });
   const trackRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -58,7 +60,7 @@ export function Slideshow({ slides, labels, prevIcon, nextIcon }: { slides: Reac
     <section
       className="slideshow"
       aria-roledescription="carousel"
-      aria-label="Highlights"
+      aria-label={tx.region}
       onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
       onPointerLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -74,7 +76,7 @@ export function Slideshow({ slides, labels, prevIcon, nextIcon }: { slides: Reac
               className="slide"
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${count}: ${labels[i]}`}
+              aria-label={`${tx.of.replace("{i}", String(i + 1)).replace("{n}", String(count))}: ${labels[i]}`}
               aria-hidden={i !== index}
               inert={i !== index}
             >
@@ -84,17 +86,17 @@ export function Slideshow({ slides, labels, prevIcon, nextIcon }: { slides: Reac
         </div>
         {count > 1 ? (
           <div className="slide-arrows">
-            <button type="button" className="btn btn-icon" aria-label="Previous slide" onClick={() => go(index - 1)}>
+            <button type="button" className="btn btn-icon" aria-label={tx.prev} onClick={() => go(index - 1)}>
               {prevIcon}
             </button>
-            <button type="button" className="btn btn-icon" aria-label="Next slide" onClick={() => go(index + 1)}>
+            <button type="button" className="btn btn-icon" aria-label={tx.next} onClick={() => go(index + 1)}>
               {nextIcon}
             </button>
           </div>
         ) : null}
       </div>
       {count > 1 ? (
-        <div className="slide-tabs" role="tablist" aria-label="Choose a slide">
+        <div className="slide-tabs" role="tablist" aria-label={tx.choose}>
           {labels.map((label, i) => (
             <button
               key={label}

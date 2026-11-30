@@ -47,54 +47,80 @@ export interface Availability {
 
 const LOW_STOCK = 3;
 
-export function availability(p: Product): Availability {
+type L = "en" | "sw";
+const AV = {
+  en: {
+    inStock: "In stock at Deed · Collect today",
+    collectToday: "Collect today",
+    sold: "Sold · this unit has found a home",
+    soldShort: "Sold",
+    onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
+    onlyLeftShort: (n: number) => `Only ${n} left`,
+    collectTodayN: (n: number) => `Collect today · ${n}`,
+    partner: (d: string) => `Order from our partner · ready in ${d} working days`,
+    toOrder: "Available to order",
+    unavailable: "Unavailable to order",
+    unavailableShort: "Unavailable",
+    out: "Out of stock",
+  },
+  sw: {
+    inStock: "Ipo kwa Deed · Chukua leo",
+    collectToday: "Chukua leo",
+    sold: "Imeuzwa · kifaa hiki kimepata mwenyewe",
+    soldShort: "Imeuzwa",
+    onlyLeft: (n: number) => `Ipo kwa Deed · Zimebaki ${n} tu`,
+    onlyLeftShort: (n: number) => `Zimebaki ${n} tu`,
+    collectTodayN: (n: number) => `Chukua leo · ${n}`,
+    partner: (d: string) => `Agiza kutoka kwa mshirika wetu · tayari baada ya siku ${d} za kazi`,
+    toOrder: "Inapatikana kwa kuagiza",
+    unavailable: "Haipatikani kwa kuagiza",
+    unavailableShort: "Haipatikani",
+    out: "Imeisha",
+  },
+};
+
+export function availability(p: Product, lang: L = "en"): Availability {
+  const t = AV[lang];
   if (p.mode === "deed_renewed") {
     if (p.unit?.available) {
-      return { label: "In stock at Deed · Collect today", short: "Collect today", tone: "success", collectToday: true, orderable: true };
+      return { label: t.inStock, short: t.collectToday, tone: "success", collectToday: true, orderable: true };
     }
-    return { label: "Sold · this unit has found a home", short: "Sold", tone: "muted", collectToday: false, orderable: false };
+    return { label: t.sold, short: t.soldShort, tone: "muted", collectToday: false, orderable: false };
   }
 
   const qty = totalStock(p);
   if (p.mode === "new_stocked" && qty > 0) {
     if (qty <= LOW_STOCK) {
-      return { label: `In stock at Deed · Only ${qty} left`, short: `Only ${qty} left`, tone: "warning", collectToday: true, orderable: true };
+      return { label: t.onlyLeft(qty), short: t.onlyLeftShort(qty), tone: "warning", collectToday: true, orderable: true };
     }
-    return { label: "In stock at Deed · Collect today", short: `Collect today · ${qty}`, tone: "success", collectToday: true, orderable: true };
+    return { label: t.inStock, short: t.collectTodayN(qty), tone: "success", collectToday: true, orderable: true };
   }
 
   // Supplier stock is never labelled "In stock" (A1.4).
   const v = p.vendorOption;
   if (v?.orderable) {
-    const days = `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}`;
-    return {
-      label: `Order from our partner · ready in ${days} working days`,
-      short: "Available to order",
-      tone: "muted",
-      collectToday: false,
-      orderable: true,
-    };
+    return { label: t.partner(`${v.leadTimeDaysMin}–${v.leadTimeDaysMax}`), short: t.toOrder, tone: "muted", collectToday: false, orderable: true };
   }
   if (v && !v.orderable) {
     // A held vendor offer never sets a price (§4).
-    return { label: "Unavailable to order", short: "Unavailable", tone: "muted", collectToday: false, orderable: false };
+    return { label: t.unavailable, short: t.unavailableShort, tone: "muted", collectToday: false, orderable: false };
   }
-  return { label: "Out of stock", short: "Out of stock", tone: "muted", collectToday: false, orderable: false };
+  return { label: t.out, short: t.out, tone: "muted", collectToday: false, orderable: false };
 }
 
 export function isRenewed(p: Product): boolean {
   return p.mode === "deed_renewed";
 }
 
-export function conditionLabel(p: Product): string {
+export function conditionLabel(p: Product, lang: L = "en"): string {
   switch (p.mode) {
     case "deed_renewed":
-      return "Renewed";
+      return lang === "sw" ? "Iliyopimwa upya" : "Renewed";
     case "new_stocked":
     case "new_vendor":
-      return "New";
+      return lang === "sw" ? "Mpya" : "New";
     case "vendor_refurbished":
-      return "Vendor-refurbished";
+      return lang === "sw" ? "Imerekebishwa na muuzaji" : "Vendor-refurbished";
   }
 }
 
@@ -131,6 +157,12 @@ export const SORTS = {
   "price-desc": "Price: high to low",
   newest: "Newest",
 } as const;
+export const SORTS_SW: Record<keyof typeof SORTS, string> = {
+  best: "Thamani bora",
+  "price-asc": "Bei: chini hadi juu",
+  "price-desc": "Bei: juu hadi chini",
+  newest: "Mpya zaidi",
+};
 export type SortKey = keyof typeof SORTS;
 
 export interface Facet {

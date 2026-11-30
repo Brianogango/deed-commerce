@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { signOut } from "@/app/sign-in/actions";
+import { signOut } from "@/app/[lang]/sign-in/actions";
 
 const TABS = [
   { href: "/account", label: "Overview" },

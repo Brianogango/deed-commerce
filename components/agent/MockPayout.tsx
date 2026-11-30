@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 
-import { mockPayoutAction } from "@/app/xpress/app/agent-actions";
+import { mockPayoutAction } from "@/app/[lang]/xpress/app/agent-actions";
 
 export function MockPayout() {
   const [busy, start] = useTransition();

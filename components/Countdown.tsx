@@ -9,7 +9,7 @@ function parts(endsAt: string, now: number) {
 }
 
 /** Deal countdown (A1.12): days : hours : minutes, ticking once a minute. */
-export function Countdown({ endsAt, initialNow }: { endsAt: string; initialNow: number }) {
+export function Countdown({ endsAt, initialNow, label = "Ends in", aria = "Ends in {d} days, {h} hours and {m} minutes" }: { endsAt: string; initialNow: number; label?: string; aria?: string }) {
   const [now, setNow] = useState(initialNow);
   useEffect(() => {
     setNow(Date.now());
@@ -18,9 +18,9 @@ export function Countdown({ endsAt, initialNow }: { endsAt: string; initialNow: 
   }, []);
   const [d, h, m] = parts(endsAt, now);
   return (
-    <span className="countdown" aria-label={`Ends in ${Number(d)} days, ${Number(h)} hours and ${Number(m)} minutes`}>
+    <span className="countdown" aria-label={aria.replace("{d}", String(Number(d))).replace("{h}", String(Number(h))).replace("{m}", String(Number(m)))}>
       <span className="t-small t-muted" aria-hidden="true">
-        Ends in
+        {label}
       </span>
       <b aria-hidden="true">{d}</b>
       <i aria-hidden="true">:</i>

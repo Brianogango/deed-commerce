@@ -8,7 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
  * filter is a link, so the URL stays shareable; the sheet stays open while the
  * page refreshes behind it and the button shows the live result count.
  */
-export function FilterSheet({ label, count, noun, clearHref, icon, closeIcon, children }: { label: string; count: number; noun: string; clearHref: string; icon: ReactNode; closeIcon: ReactNode; children: ReactNode }) {
+export function FilterSheet({ label, count, noun, clearHref, icon, closeIcon, children, t }: { label: string; count: number; noun: string; clearHref: string; icon: ReactNode; closeIcon: ReactNode; children: ReactNode; t?: { title: string; clearAll: string; close: string; clear: string; none: string; show: string; showOne: string } }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -30,23 +30,23 @@ export function FilterSheet({ label, count, noun, clearHref, icon, closeIcon, ch
       {open ? (
         <>
           <div className="drawer-scrim" onClick={() => setOpen(false)} aria-hidden="true" />
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Filters">
+          <div className="sheet" role="dialog" aria-modal="true" aria-label={t?.title ?? "Filters"}>
             <div className="sheet-head">
-              <h2 className="t-h2">Filters</h2>
+              <h2 className="t-h2">{t?.title ?? "Filters"}</h2>
               <Link href={clearHref} scroll={false} className="t-small">
-                Clear all
+                {t?.clearAll ?? "Clear all"}
               </Link>
-              <button type="button" className="btn btn-icon" aria-label="Close filters" onClick={() => setOpen(false)}>
+              <button type="button" className="btn btn-icon" aria-label={t?.close ?? "Close filters"} onClick={() => setOpen(false)}>
                 {closeIcon}
               </button>
             </div>
             <div className="sheet-body">{children}</div>
             <div className="sheet-foot">
               <Link href={clearHref} scroll={false} className="text-link">
-                Clear ›
+                {t?.clear ?? "Clear ›"}
               </Link>
               <button type="button" className="btn btn-secondary btn-lg" onClick={() => setOpen(false)} disabled={count === 0}>
-                {count === 0 ? `No ${noun} match` : `Show ${count} ${count === 1 ? noun.replace(/s$/, "") : noun}`}
+                {t && noun === "results" ? (count === 0 ? t.none : count === 1 ? t.showOne : t.show.replace("{n}", String(count))) : count === 0 ? `No ${noun} match` : `Show ${count} ${count === 1 ? noun.replace(/s$/, "") : noun}`}
               </button>
             </div>
           </div>

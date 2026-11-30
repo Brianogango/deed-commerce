@@ -2,7 +2,8 @@
 
 import { type ReactNode, useRef, useState, useTransition } from "react";
 
-import { quickAddAction } from "@/app/cart/actions";
+import { quickAddAction } from "@/app/[lang]/cart/actions";
+import { useLang } from "@/components/LangProvider";
 
 /**
  * Quick add on a product card (§14.4). Motion (§14.5): the picture travels in
@@ -10,6 +11,7 @@ import { quickAddAction } from "@/app/cart/actions";
  * toast: the cart already says it happened. Reduced motion: no flight.
  */
 export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: string; name: string; cartIcon: ReactNode; doneIcon: ReactNode }) {
+  const sw = useLang() === "sw";
   const [pending, start] = useTransition();
   const [state, setState] = useState<"idle" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -47,7 +49,7 @@ export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: s
         ref={btn}
         type="button"
         className={`quick${state === "done" ? " is-done" : ""}`}
-        aria-label={state === "done" ? `${name} added to cart` : `Add ${name} to cart`}
+        aria-label={sw ? (state === "done" ? `${name} imeongezwa kwenye kikapu` : `Ongeza ${name} kwenye kikapu`) : state === "done" ? `${name} added to cart` : `Add ${name} to cart`}
         disabled={pending}
         onClick={() =>
           start(async () => {

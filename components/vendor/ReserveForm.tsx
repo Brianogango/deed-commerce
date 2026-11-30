@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { reserveAction, type ReserveState } from "@/app/reserve/actions";
+import { reserveAction, type ReserveState } from "@/app/[lang]/reserve/actions";
 
 interface Props {
   productId: string;

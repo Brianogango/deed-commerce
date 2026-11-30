@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { retryCardAction } from "@/app/checkout/actions";
-import { cancelReservationAction, mockVendorAction, payConfirmedAction } from "@/app/reserve/actions";
+import { retryCardAction } from "@/app/[lang]/checkout/actions";
+import { cancelReservationAction, mockVendorAction, payConfirmedAction } from "@/app/[lang]/reserve/actions";
 
 export function PayConfirmedButton({ number, label }: { number: string; label: string }) {
   const [pending, start] = useTransition();

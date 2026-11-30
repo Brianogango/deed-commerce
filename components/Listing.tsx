@@ -9,11 +9,14 @@ import {
   type Facet,
   parseListingQuery,
   SORTS,
+  SORTS_SW,
   type SortKey,
   withParam,
 } from "@/lib/catalog";
 import type { MenuCategory, Product } from "@/lib/erp/types";
 import { formatKes, formatTimeLeft } from "@/lib/format";
+import { dict } from "@/lib/i18n";
+import { getRequestLang } from "@/lib/i18n/request";
 import { itemListLd } from "@/lib/structured-data";
 
 import { FilterSheet } from "./FilterSheet";
@@ -39,10 +42,10 @@ interface Props {
 }
 
 const PRICE_BANDS = [
-  { label: "Under KES 25k", min: undefined, max: 25000 },
-  { label: "KES 25–40k", min: 25000, max: 40000 },
-  { label: "KES 40–60k", min: 40000, max: 60000 },
-  { label: "KES 60k+", min: 60000, max: undefined },
+  { i: 0, min: undefined, max: 25000 },
+  { i: 1, min: 25000, max: 40000 },
+  { i: 2, min: 40000, max: 60000 },
+  { i: 3, min: 60000, max: undefined },
 ];
 
 /**
@@ -51,6 +54,9 @@ const PRICE_BANDS = [
  * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
 export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now }: Props) {
+  const lang = getRequestLang();
+  const t = dict(lang).listing;
+  const sorts = lang === "sw" ? SORTS_SW : SORTS;
   const facets = buildFacets(products);
   const brands = brandFacet(products);
   const query = parseListingQuery(params, facets);
@@ -76,13 +82,13 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     <div className={`filters filters-${variant}`}>
       {campaign ? (
         <fieldset className="filter-group">
-          <legend>Deals</legend>
-          <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label="On sale" count={onSale.length} />
+          <legend>{t.deals}</legend>
+          <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={onSale.length} />
         </fieldset>
       ) : null}
       <fieldset className="filter-group">
-        <legend>Availability</legend>
-        <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label="Collect today" />
+        <legend>{t.availability}</legend>
+        <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} />
       </fieldset>
       {allFacets.map((f) => (
         <fieldset key={f.id} className="filter-group">
@@ -90,7 +96,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {f.label}
             {f.id === "condition" ? (
               <Link href="/help/grades" className="filter-guide">
-                Guide
+                {t.guide}
               </Link>
             ) : null}
           </legend>
@@ -100,21 +106,21 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         </fieldset>
       ))}
       <fieldset className="filter-group">
-        <legend>Price (KES)</legend>
+        <legend>{t.price}</legend>
         <form action={basePath} method="get" className="price-form">
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
           )}
           <label>
-            <span>From</span>
+            <span>{t.from}</span>
             <input name="min" inputMode="numeric" defaultValue={query.min ?? ""} placeholder="0" />
           </label>
           <label>
-            <span>To</span>
-            <input name="max" inputMode="numeric" defaultValue={query.max ?? ""} placeholder="Any" />
+            <span>{t.to}</span>
+            <input name="max" inputMode="numeric" defaultValue={query.max ?? ""} placeholder={t.any} />
           </label>
           <button type="submit" className="btn btn-outline btn-sm">
-            Apply price
+            {t.applyPrice}
           </button>
         </form>
       </fieldset>
@@ -138,7 +144,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
                     <strong>{p.name.split(" — ")[0]}</strong> <span className="badge badge-grade-a mini">−{Math.round(((c.referencePrice - c.dealPrice) / c.referencePrice) * 100)}%</span>
                     <br />
                     <span className="t-small t-muted">
-                      {formatKes(c.dealPrice)} · was {formatKes(c.referencePrice).replace("KES ", "")}
+                      {formatKes(c.dealPrice)} · {t.was} {formatKes(c.referencePrice).replace("KES ", "")}
                     </span>
                   </span>
                 </li>
@@ -147,10 +153,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           </ul>
           <div className="campaign-strip-cta">
             <span className="t-small">
-              Ends in <strong>{formatTimeLeft(campaign.endsAt, now)}</strong>
+              {t.endsIn} <strong>{formatTimeLeft(campaign.endsAt, now, lang)}</strong>
             </span>
             <Link href={href("sale", query.sale ? null : "1")} className="btn btn-primary" scroll={false}>
-              {query.sale ? "Show everything" : "Show deals only"}
+              {query.sale ? t.showAll : t.showDeals}
             </Link>
           </div>
         </div>
@@ -162,9 +168,9 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           {subtitle ? <p className="t-body2">{subtitle}</p> : null}
         </div>
         {categories.length > 1 ? (
-          <nav className="segmented-links" aria-label="Category">
+          <nav className="segmented-links" aria-label={t.category}>
             <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
-              All · {categories.reduce((n, c) => n + c.count, 0)}
+              {t.all} · {categories.reduce((n, c) => n + c.count, 0)}
             </Link>
             {categories.map((c) => (
               <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
@@ -178,9 +184,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       <div className="listing-bar">
         <div className="chips chips-scroll">
           <FilterSheet
-            label={activeCount ? `Filters · ${activeCount}` : "Filters"}
+            label={activeCount ? t.filtersN(activeCount) : t.filters}
+            t={t.sheet}
             count={results.length}
-            noun={noun}
+            noun={lang === "sw" ? "results" : noun}
             clearHref={basePath}
             icon={<Icon name="sliders" />}
             closeIcon={<Icon name="xmark" />}
@@ -189,14 +196,14 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           </FilterSheet>
           {campaign ? (
             <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} dark>
-              On sale <span className="chip-count">{onSale.length}</span>
+              {t.onSale} <span className="chip-count">{onSale.length}</span>
             </QuickChip>
           ) : null}
           {bands.map((b) => {
             const on = query.min === b.min && query.max === b.max;
             return (
-              <QuickChip key={b.label} href={on ? priceHref() : priceHref(b.min, b.max)} on={on}>
-                {b.label}
+              <QuickChip key={b.i} href={on ? priceHref() : priceHref(b.min, b.max)} on={on}>
+                {t.bands[b.i]}
               </QuickChip>
             );
           })}
@@ -206,18 +213,18 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             </QuickChip>
           ))}
           <QuickChip href={href("today", query.collectToday ? null : "1")} on={query.collectToday}>
-            Collect today
+            {t.collectToday}
           </QuickChip>
         </div>
         <details className="sort">
           <summary>
-            Sort by <strong>{SORTS[query.sort]}</strong> <Icon name="chevron-down" />
+            {t.sortBy} <strong>{sorts[query.sort]}</strong> <Icon name="chevron-down" />
           </summary>
           <ul>
             {(Object.keys(SORTS) as SortKey[]).map((k) => (
               <li key={k}>
                 <Link href={href("sort", k === "best" ? null : k)} aria-current={k === query.sort ? "true" : undefined} scroll={false}>
-                  {SORTS[k]}
+                  {sorts[k]}
                 </Link>
               </li>
             ))}
@@ -226,12 +233,12 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       </div>
 
       <div className="listing-body">
-        <aside className="filters-desktop" aria-label="Filters">
+        <aside className="filters-desktop" aria-label={t.filters}>
           {filterGroups("list")}
         </aside>
         <div>
           <p className="visually-hidden" role="status">
-            {results.length} {results.length === 1 ? "result" : "results"}
+            {t.results(results.length)}
           </p>
           {results.length ? (
             <ProductGrid products={results} now={now} />
@@ -240,10 +247,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
               <div className="state-mark">
                 <Icon name="magnifying-glass" />
               </div>
-              <h2 className="t-h3">Nothing matches all of those filters</h2>
-              <p>Try removing a filter, or ask us on WhatsApp and we&apos;ll tell you what&apos;s coming in.</p>
+              <h2 className="t-h3">{t.nothing}</h2>
+              <p>{t.nothingText}</p>
               <Link href={basePath} className="btn btn-secondary">
-                Clear filters
+                {t.clearFilters}
               </Link>
             </div>
           )}

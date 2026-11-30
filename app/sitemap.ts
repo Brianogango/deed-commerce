@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { availability, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { GUIDES } from "@/lib/guides/content";
+import { isTranslated, localePath } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -41,5 +42,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (p.mode === "deed_renewed" && !availability(p).orderable) continue;
     pages.push({ url: absoluteUrl(productHref(p)), lastModified: new Date(p.updatedAt), changeFrequency: "daily", priority: 0.7 });
   }
-  return pages;
+  // Kiswahili (Phase 4): translated pages also live under /sw, and both copies point at each other.
+  const out: MetadataRoute.Sitemap = [];
+  for (const p of pages) {
+    const path = new URL(p.url).pathname;
+    if (!isTranslated(path)) {
+      out.push(p);
+      continue;
+    }
+    const languages = { "en-KE": p.url, "sw-KE": absoluteUrl(localePath("sw", path)) };
+    out.push({ ...p, alternates: { languages } });
+    out.push({ ...p, url: languages["sw-KE"], priority: (p.priority ?? 0.5) * 0.8, alternates: { languages } });
+  }
+  return out;
 }

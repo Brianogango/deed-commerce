@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { savePrefsAction } from "@/app/account/messages/actions";
+import { savePrefsAction } from "@/app/[lang]/account/messages/actions";
 
 type Row = { id: string; label: string; locked: boolean; consent: boolean; allowed: string[]; on: string[] };
 const CH = [

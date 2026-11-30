@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 
-import { newCollectionCodeAction } from "@/app/orders/actions";
+import { newCollectionCodeAction } from "@/app/[lang]/orders/actions";
 
-export function NewCodeButton({ number }: { number: string }) {
+export function NewCodeButton({ number, t }: { number: string; t?: { sent: string; sending: string; lost: string } }) {
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
   return (
@@ -19,7 +19,7 @@ export function NewCodeButton({ number }: { number: string }) {
         })
       }
     >
-      {done ? "New code sent by SMS. The old one no longer works." : pending ? "Sending…" : "Lost the SMS? Send a new code ›"}
+      {done ? (t?.sent ?? "New code sent by SMS. The old one no longer works.") : pending ? (t?.sending ?? "Sending…") : (t?.lost ?? "Lost the SMS? Send a new code ›")}
     </button>
   );
 }

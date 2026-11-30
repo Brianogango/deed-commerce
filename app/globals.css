@@ -6154,6 +6154,29 @@ body:has(.biz-app) .tabbar {
   gap: 8px;
   min-height: 44px;
 }
+/* Small laptops and landscape tablets: the department row tightens up, and if a long ERP menu still
+   doesn't fit, the row scrolls on its own instead of widening the page. */
+.hdr-bar {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hdr-bar::-webkit-scrollbar {
+  display: none;
+}
+@media (max-width: 1279px) {
+  .hdr-dp {
+    gap: 5px;
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  .hdr-dp-ic,
+  .hdr-off-ic {
+    display: none;
+  }
+  .hdr-sep {
+    margin: 0 3px;
+  }
+}
 @media (max-width: 1180px) {
   .hdr-act-label {
     display: none;

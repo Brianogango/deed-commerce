@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useState } from "react";
 
-import { type AddState, addToCartAction } from "@/app/cart/actions";
+import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 
 interface Option {
   id: string;
@@ -17,6 +17,7 @@ interface Group {
 }
 
 interface Props {
+  t: ConfigText;
   basePrice: number;
   /** Normal price when a campaign is running, for the struck price. */
   referencePrice?: number;
@@ -36,7 +37,32 @@ interface Props {
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const kes = (n: number) => `KES ${KES.format(n)}`;
-const delta = (n: number) => (n === 0 ? "Included" : `${n > 0 ? "+" : "−"} ${KES.format(Math.abs(n))}`);
+const deltaFor = (included: string) => (n: number) => (n === 0 ? included : `${n > 0 ? "+" : "−"} ${KES.format(Math.abs(n))}`);
+
+export interface ConfigText {
+  included: string;
+  readyTomorrow: string;
+  readyIn: string;
+  inStock: string;
+  msgIntro: string;
+  msgSerial: string;
+  msgPrice: string;
+  forUpgrades: string;
+  whichNeed: string;
+  adding: string;
+  addToCart: string;
+  added: string;
+  viewCart: string;
+  held: string;
+  questions: string;
+  orderWhatsapp: string;
+  confirmNote: string;
+  buyThis: string;
+  collectToday: string;
+  buyMpesa: string;
+  sold: string;
+  delivery: string;
+}
 
 /**
  * Upgrades on a renewed unit (§3, §14.4): segmented choices, each showing its
@@ -49,7 +75,8 @@ const delta = (n: number) => (n === 0 ? "Included" : `${n > 0 ? "+" : "−"} ${K
  * unit and build to WhatsApp instead.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, groups, available, readyDays, productName, serialMasked, pageUrl, whatsappNumber, icons, warrantyLabel, commerce, productId } = props;
+  const { basePrice, referencePrice, groups, available, readyDays, productName, serialMasked, pageUrl, whatsappNumber, icons, warrantyLabel, commerce, productId, t } = props;
+  const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
@@ -63,14 +90,14 @@ export function Configurator(props: Props) {
   const extra = chosen.reduce((n, c) => n + c.option.priceDelta, 0);
   const total = basePrice + extra;
   const upgraded = chosen.some((c) => !c.option.included);
-  const readyLine = upgraded ? (readyDays <= 1 ? "Ready tomorrow · after the upgrade" : `Ready in ${readyDays} days · after the upgrade`) : "In stock at Deed · Collect today";
+  const readyLine = upgraded ? (readyDays <= 1 ? t.readyTomorrow : t.readyIn.replace("{n}", String(readyDays))) : t.inStock;
 
   const message = [
-    `Hello Deed, I'd like to order this laptop:`,
+    t.msgIntro,
     `${productName}`,
-    `Serial ending ${serialMasked.replace(/•/g, "")}`,
+    t.msgSerial.replace("{s}", serialMasked.replace(/•/g, "")),
     ...chosen.filter((c) => !c.option.included).map((c) => `${c.group.label}: ${c.option.label} (${delta(c.option.priceDelta)})`),
-    `Price shown: ${kes(total)}`,
+    t.msgPrice.replace("{p}", kes(total)),
     pageUrl,
   ].join("\n");
 
@@ -81,14 +108,14 @@ export function Configurator(props: Props) {
           {kes(total)}
         </span>
         {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
-        {extra !== 0 ? <span className="config-delta">{delta(extra)} for your upgrades</span> : null}
+        {extra !== 0 ? <span className="config-delta">{delta(extra)} {t.forUpgrades}</span> : null}
       </div>
 
       {groups.map((g, i) => (
         <fieldset key={g.id} className="segmented">
           <legend className="eyebrow segmented-legend">
             {g.label}
-            {i === 0 ? <a href="/help#memory-and-storage">Which do I need?</a> : null}
+            {i === 0 ? <a href="/help#memory-and-storage">{t.whichNeed}</a> : null}
           </legend>
           <div className="segments" style={{ gridTemplateColumns: `repeat(${g.options.length}, minmax(0, 1fr))` }}>
             {g.options.map((o) => (
@@ -116,18 +143,18 @@ export function Configurator(props: Props) {
             <input key={c.option.id} type="hidden" name="upgrade" value={c.option.id} />
           ))}
           <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg btn-block" disabled={adding} aria-busy={adding}>
-            {icons.cart} {adding ? "Adding…" : "Add to cart"}
+            {icons.cart} {adding ? t.adding : t.addToCart}
           </button>
           <p className="t-small t-muted" role="status" style={{ textAlign: "center" }}>
             {added.status === "added" ? (
               <>
-                Added to your cart · <a href="/cart">View cart ›</a>
+                {t.added} <a href="/cart">{t.viewCart}</a>
               </>
             ) : added.status === "error" ? (
               <span style={{ color: "var(--error)" }}>{added.message}</span>
             ) : (
               <>
-                Held for you only once you pay. <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`}>Questions? WhatsApp us ›</a>
+                {t.held} <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`}>{t.questions}</a>
               </>
             )}
           </p>
@@ -135,27 +162,27 @@ export function Configurator(props: Props) {
       ) : available ? (
         <>
           <a className="btn btn-primary btn-lg btn-block" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
-            {icons.whatsapp} Order on WhatsApp
+            {icons.whatsapp} {t.orderWhatsapp}
           </a>
           <p className="t-small t-muted" style={{ textAlign: "center" }}>
-            We confirm the price and that this unit is still free before you pay.
+            {t.confirmNote}
           </p>
         </>
       ) : null}
 
       {available ? (
-        <div className="buy-bar" role="region" aria-label="Buy this laptop">
+        <div className="buy-bar" role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">{kes(total)}</span>
-            <span>{upgraded ? readyLine : "Collect today"}</span>
+            <span>{upgraded ? readyLine : t.collectToday}</span>
           </div>
           {commerce ? (
             <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
-              Buy with M-Pesa
+              {t.buyMpesa}
             </button>
           ) : (
             <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
-              {icons.whatsapp} Order on WhatsApp
+              {icons.whatsapp} {t.orderWhatsapp}
             </a>
           )}
         </div>
@@ -164,11 +191,11 @@ export function Configurator(props: Props) {
       <ul className="promise-tiles">
         <li>
           {icons.location}
-          <span className={upgraded ? "" : "t-success"}>{available ? readyLine : "Sold"}</span>
+          <span className={upgraded ? "" : "t-success"}>{available ? readyLine : t.sold}</span>
         </li>
         <li>
           {icons.truck}
-          <span>Nairobi delivery</span>
+          <span>{t.delivery}</span>
         </li>
         <li>
           {icons.shield}

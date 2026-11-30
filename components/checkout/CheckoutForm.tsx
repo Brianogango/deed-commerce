@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useState } from "react";
 
-import { type CheckoutState, placeOrderAction } from "@/app/checkout/actions";
+import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
 
 interface LocationOption {
   id: string;
@@ -24,6 +24,7 @@ interface Props {
   icons: { check: ReactNode; shield: ReactNode; alert: ReactNode };
   /** Lipa Pole Pole is offered when the cart is a single laptop it can save for. */
   lppHref?: string;
+  t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -35,7 +36,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
@@ -67,15 +68,15 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
 
       <section className="step is-done" aria-labelledby="step-phone">
         <span className="step-num">{icons.check}</span>
-        <h2 id="step-phone">Your phone</h2>
-        <span className="step-summary">{phoneMasked} · verified</span>
+        <h2 id="step-phone">{t.yourPhone}</h2>
+        <span className="step-summary">{phoneMasked} · {t.verified}</span>
       </section>
 
       <section className="step" aria-labelledby="step-get">
         <span className="step-num">2</span>
-        <h2 id="step-get">How you get it</h2>
+        <h2 id="step-get">{t.howGet}</h2>
         <div className="step-body">
-          <div className="option-cards" role="radiogroup" aria-label="Collection or delivery">
+          <div className="option-cards" role="radiogroup" aria-label={t.collectOrDeliver}>
             {locations.map((l) => (
               <label key={l.id} className="option-card">
                 <input
@@ -88,9 +89,9 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
                   }}
                 />
                 <span className="option-text">
-                  <strong>{l.kind === "xpress" ? "Deed Xpress collection" : "Collect at the shop"} · free</strong>
+                  <strong>{l.kind === "xpress" ? t.xpressCollect : t.shopCollect} · {t.free}</strong>
                   <span className="t-muted">
-                    {l.name} · {readyLabel === "Collect today" ? "ready today" : "ready tomorrow"}
+                    {l.name} · {readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow}
                   </span>
                 </span>
               </label>
@@ -98,8 +99,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
             <label className="option-card">
               <input type="radio" name="choice" checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} />
               <span className="option-text">
-                <strong>Delivery · {kes(deliveryFee)}</strong>
-                <span className="t-muted">Nairobi · next working day</span>
+                <strong>{t.delivery} · {kes(deliveryFee)}</strong>
+                <span className="t-muted">{t.deliveryWhen}</span>
               </span>
             </label>
           </div>
@@ -114,35 +115,35 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
           {fulfilment === "delivery" ? (
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="recipient">Who should the rider ask for?</label>
+                <label htmlFor="recipient">{t.rider}</label>
                 <input id="recipient" name="recipient" defaultValue={defaultName} autoComplete="name" {...inv("recipient")} />
                 {err("recipient")}
               </div>
               <div className="field">
-                <label htmlFor="addressPhone">Their phone</label>
+                <label htmlFor="addressPhone">{t.theirPhone}</label>
                 <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
                 {err("phone")}
               </div>
               <div className="field">
-                <label htmlFor="county">County</label>
+                <label htmlFor="county">{t.county}</label>
                 <select id="county" name="county" defaultValue="Nairobi" {...inv("county")}>
                   <option>Nairobi</option>
                 </select>
                 {err("county")}
               </div>
               <div className="field">
-                <label htmlFor="town">Town or estate</label>
-                <input id="town" name="town" placeholder="e.g. Westlands" {...inv("town")} />
+                <label htmlFor="town">{t.town}</label>
+                <input id="town" name="town" placeholder={t.townHint} {...inv("town")} />
                 {err("town")}
               </div>
               <div className="field full">
-                <label htmlFor="street">Street or building</label>
+                <label htmlFor="street">{t.street}</label>
                 <input id="street" name="street" autoComplete="street-address" {...inv("street")} />
                 {err("street")}
               </div>
               <div className="field full">
-                <label htmlFor="landmark">Landmark (optional)</label>
-                <input id="landmark" name="landmark" placeholder="e.g. Opposite the petrol station" />
+                <label htmlFor="landmark">{t.landmark}</label>
+                <input id="landmark" name="landmark" placeholder={t.landmarkHint} />
               </div>
             </div>
           ) : null}
@@ -151,36 +152,36 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
 
       <section className="step" aria-labelledby="step-receipt">
         <span className="step-num">3</span>
-        <h2 id="step-receipt">Receipt</h2>
+        <h2 id="step-receipt">{t.receipt}</h2>
         <div className="step-body">
-          <div className="segments" style={{ gridTemplateColumns: "1fr 1fr" }} role="radiogroup" aria-label="Receipt type">
+          <div className="segments" style={{ gridTemplateColumns: "1fr 1fr" }} role="radiogroup" aria-label={t.receiptType}>
             <label className="segment">
               <input type="radio" name="receipt" value="personal" checked={receipt === "personal"} onChange={() => setReceipt("personal")} />
-              <span className="segment-label">Personal</span>
-              <span className="segment-delta">eTIMS receipt by SMS</span>
+              <span className="segment-label">{t.personal}</span>
+              <span className="segment-delta">{t.personalHint}</span>
             </label>
             <label className="segment">
               <input type="radio" name="receipt" value="business" checked={receipt === "business"} onChange={() => setReceipt("business")} />
-              <span className="segment-label">Business</span>
-              <span className="segment-delta">Invoice with your KRA PIN</span>
+              <span className="segment-label">{t.business}</span>
+              <span className="segment-delta">{t.businessHint}</span>
             </label>
           </div>
           {receipt === "business" ? (
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="companyName">Company name</label>
+                <label htmlFor="companyName">{t.company}</label>
                 <input id="companyName" name="companyName" autoComplete="organization" {...inv("companyName")} />
                 {err("companyName")}
               </div>
               <div className="field">
-                <label htmlFor="kraPin">Company KRA PIN</label>
+                <label htmlFor="kraPin">{t.kraPin}</label>
                 <input id="kraPin" name="kraPin" placeholder="P051234567X" autoCapitalize="characters" {...inv("kraPin")} />
                 {err("kraPin")}
               </div>
             </div>
           ) : null}
           <div className="field">
-            <label htmlFor="email">Email for the receipt (optional)</label>
+            <label htmlFor="email">{t.email}</label>
             <input id="email" name="email" type="email" defaultValue={email} autoComplete="email" {...inv("email")} />
             {err("email")}
           </div>
@@ -189,55 +190,53 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
 
       <section className="step is-active" aria-labelledby="step-pay">
         <span className="step-num">4</span>
-        <h2 id="step-pay">Pay</h2>
-        <span className="step-summary">{method === "card" ? "Card" : "M-Pesa"}</span>
+        <h2 id="step-pay">{t.pay}</h2>
+        <span className="step-summary">{method === "card" ? t.card : t.mpesa}</span>
         <div className="step-body">
-          <div className="segments pay-methods" role="radiogroup" aria-label="How you'll pay">
+          <div className="segments pay-methods" role="radiogroup" aria-label={t.payHow}>
             <label className="segment">
               <input type="radio" name="method" value="mpesa" checked={method === "mpesa"} onChange={() => setMethod("mpesa")} />
-              <span className="segment-label">M-Pesa</span>
-              <span className="segment-delta">prompt on phone</span>
+              <span className="segment-label">{t.mpesa}</span>
+              <span className="segment-delta">{t.mpesaHint}</span>
             </label>
             {lppHref ? (
               <a className="segment" href={lppHref}>
-                <span className="segment-label">Lipa Pole Pole</span>
-                <span className="segment-delta">save in parts, collect when paid</span>
+                <span className="segment-label">{t.lpp}</span>
+                <span className="segment-delta">{t.lppHint}</span>
               </a>
             ) : null}
             <label className="segment">
               <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} />
-              <span className="segment-label">Card</span>
-              <span className="segment-delta">Visa · Mastercard</span>
+              <span className="segment-label">{t.card}</span>
+              <span className="segment-delta">{t.cardHint}</span>
             </label>
           </div>
           {method === "mpesa" ? (
             <div className="field">
-              <label htmlFor="mpesaPhone">M-Pesa number</label>
+              <label htmlFor="mpesaPhone">{t.mpesaNumber}</label>
               <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("mpesaPhone")} />
               {err("mpesaPhone")}
             </div>
           ) : null}
           <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending} aria-busy={pending}>
-            {pending ? "Holding your items…" : method === "card" ? `Pay ${kes(total)} by card` : `Pay ${kes(total)}`}
+            {pending ? t.holding : method === "card" ? t.payCard.replace("{amount}", kes(total)) : t.payAmount.replace("{amount}", kes(total))}
           </button>
           <p className="notice notice-info">
             {icons.shield}
             <span>
-              {method === "card"
-                ? "You'll enter your card on our payment provider's secure page; Deed never sees your card number. Nothing is charged if you cancel there."
-                : "If the payment fails or you cancel, the hold ends and nothing is charged. We confirm every payment with Safaricom before marking it paid."}
+              {method === "card" ? t.cardNote : t.mpesaNote}
             </span>
           </p>
         </div>
       </section>
 
-      <div className="buy-bar" role="region" aria-label="Pay">
+      <div className="buy-bar" role="region" aria-label={t.pay}>
         <div className="buy-bar-price">
-          <span className="t-small t-muted">Total</span>
+          <span className="t-small t-muted">{t.total}</span>
           <span className="price">{kes(total)}</span>
         </div>
         <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? "Holding…" : method === "card" ? `Pay by card` : `Pay ${kes(total)}`}
+          {pending ? t.holdingShort : method === "card" ? t.payByCard : t.payAmount.replace("{amount}", kes(total))}
         </button>
       </div>
     </form>

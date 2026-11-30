@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 
-import { mockExchangeAction } from "@/app/account/exchange/actions";
+import { mockExchangeAction } from "@/app/[lang]/account/exchange/actions";
 
 /** Test sites only: stands in for ERP After-sales staff. */
 export function MockExchange({ id, state }: { id: string; state: string }) {

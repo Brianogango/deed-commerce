@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useRef, useState } from "react";
 
-import { scanAction, type ScanState } from "@/app/xpress/app/actions";
+import { scanAction, type ScanState } from "@/app/[lang]/xpress/app/actions";
 
 type Detector = { detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]> };
 

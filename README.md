@@ -15,13 +15,13 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 | --- | --- | --- |
 | Design system: colour, Deed Sans, spacing, buttons, chips, badges, cards, floating nav, motion, reduced-motion/transparency/contrast | `app/globals.css` | §14 |
 | Two-row header (logo, search, For business, account, saved, cart; then All categories, the bar departments from the ERP with group panels, and offers), phone menu with departments → groups, `/` search shortcut, footer | `components/SiteChrome.tsx`, `components/HeaderNav.tsx` | A1.1, H1–H4 |
-| Homepage: banner slideshow, quick picks, departments, deal / renewed / new shelves, trust row | `app/page.tsx` | A1.2, A1.3 |
-| Department and brand listings with URL filters built from product attributes; no JS needed | `app/c/[department]`, `app/brands/[brand]`, `components/Listing.tsx` | A1.4, A1.5, A1.11 |
-| Renewed unit page: the exact unit, unit passport, upgrades with ready date | `app/renewed/[slug]`, `components/Configurator.tsx`, `components/UnitPassport.tsx` | §3, A1.9 |
-| New product page: in stock at Deed first, partner option second | `app/p/[slug]`, `components/BuyOptions.tsx` | §3, A1.8, A1.8b |
-| Deals, search with removable interpretation chips | `app/deals`, `app/search` | A1.6, A1.12 |
-| IT services and business quote requests → ERP CRM (`POST /leads`) | `app/services`, `app/business`, `app/actions.ts` | §11, §13, A1.14 |
-| Help centre, grade guide, not found, ERP-unreachable state | `app/help`, `app/not-found.tsx`, `app/error.tsx` | A1.19, A1.20 |
+| Homepage: banner slideshow, quick picks, departments, deal / renewed / new shelves, trust row | `app/[lang]/page.tsx` | A1.2, A1.3 |
+| Department and brand listings with URL filters built from product attributes; no JS needed | `app/[lang]/c/[department]`, `app/[lang]/brands/[brand]`, `components/Listing.tsx` | A1.4, A1.5, A1.11 |
+| Renewed unit page: the exact unit, unit passport, upgrades with ready date | `app/[lang]/renewed/[slug]`, `components/Configurator.tsx`, `components/UnitPassport.tsx` | §3, A1.9 |
+| New product page: in stock at Deed first, partner option second | `app/[lang]/p/[slug]`, `components/BuyOptions.tsx` | §3, A1.8, A1.8b |
+| Deals, search with removable interpretation chips | `app/[lang]/deals`, `app/[lang]/search` | A1.6, A1.12 |
+| IT services and business quote requests → ERP CRM (`POST /leads`) | `app/[lang]/services`, `app/[lang]/business`, `app/actions.ts` | §11, §13, A1.14 |
+| Help centre, grade guide, not found, ERP-unreachable state | `app/[lang]/help`, `app/not-found.tsx`, `app/[lang]/error.tsx` | A1.19, A1.20 |
 | Structured data, sitemap, robots, `/llms.txt` | `lib/structured-data.ts`, `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt` | §17 |
 | ERP client, whitelist parsers, signed revalidation webhook | `lib/erp/*`, `app/api/webhooks/erp` | §2, §10, §11 |
 | Store database schema (used from Phase 2) | `prisma/schema.prisma` | §12 |
@@ -32,23 +32,26 @@ In Phase 1, customers order on **WhatsApp** (with the exact unit and build writt
 
 | Area | Where | Plan |
 | --- | --- | --- |
-| Saved items (heart in the header, on cards and product pages) with price-drop alerts by SMS: one SMS per drop, sent on the ERP's `catalog.changed` event and by the daily job | `lib/saved.ts`, `app/account/saved`, `components/SaveButton.tsx` | A3.11 |
-| Message preferences by topic and channel; order and collection messages locked on; offers only with recorded consent | `lib/messages.ts`, `app/account/messages` | A3.11, §20 |
-| Compare up to four products, differing rows shaded, "Show differences only"; recently viewed on the empty cart and home (kept in the browser only) | `app/compare`, `components/compare/*` | A1.10 |
+| Saved items (heart in the header, on cards and product pages) with price-drop alerts by SMS: one SMS per drop, sent on the ERP's `catalog.changed` event and by the daily job | `lib/saved.ts`, `app/[lang]/account/saved`, `components/SaveButton.tsx` | A3.11 |
+| Message preferences by topic and channel; order and collection messages locked on; offers only with recorded consent | `lib/messages.ts`, `app/[lang]/account/messages` | A3.11, §20 |
+| Compare up to four products, differing rows shaded, "Show differences only"; recently viewed on the empty cart and home (kept in the browser only) | `app/[lang]/compare`, `components/compare/*` | A1.10 |
 | Review requests by SMS three days after collection, once per order, respecting preferences | `lib/reviews.ts`, `app/api/cron/daily` | §18.5 |
-| Answer pages and buying guides: the answer first, then detail, today's stock and an FAQ; prices, stock and test results read live from the catalogue; Article and FAQPage structured data; in the sitemap and llms.txt. First five: students, business, ThinkPad vs EliteBook, how we test, CCTV cost | `lib/guides/*`, `app/guides` | §17, §18.3, §18.5 |
+| Answer pages and buying guides: the answer first, then detail, today's stock and an FAQ; prices, stock and test results read live from the catalogue; Article and FAQPage structured data; in the sitemap and llms.txt. First five: students, business, ThinkPad vs EliteBook, how we test, CCTV cost | `lib/guides/*`, `app/[lang]/guides` | §17, §18.3, §18.5 |
 | Google Merchant Center feed: selling and deal prices with dates, availability, condition, brand, delivery; held partner offers and sold units left out; no cost or supplier data | `lib/feeds.ts`, `app/feeds/google-merchant.xml` | §17, §18.4 |
 | IndexNow: changed product pages are submitted after each ERP catalogue change (live site only, with `INDEXNOW_KEY`) | `lib/indexnow.ts`, `app/indexnow-key.txt` | §17 |
+| Kiswahili for the buying journey: home, listings, search, deals, brands, product pages, cart, sign-in, checkout and payment, order and collection pass, help centre and grade guide. Plain addresses are English; `/sw/...` is Kiswahili, with `hreflang` both ways and both versions in the sitemap. The header and footer switch remembers the choice (cookie), so plain links then stay in Kiswahili. Error messages from the server are translated too | `app/[lang]`, `proxy.ts`, `lib/i18n/*`, `app/api/lang` | §17, Phase 4 |
 
-The daily job is `GET /api/cron/daily` with `Authorization: Bearer $CRON_SECRET`; schedule it once a day on the host. Register `/feeds/google-merchant.xml` as a scheduled fetch in Merchant Center. New guides are added in `lib/guides/content.tsx` as part of the monthly content calendar; the first five should be reviewed by Deed. Still to come in Phase 4: Kiswahili, and optional pay-later once a licensed partner is chosen.
+The daily job is `GET /api/cron/daily` with `Authorization: Bearer $CRON_SECRET`; schedule it once a day on the host. Register `/feeds/google-merchant.xml` as a scheduled fetch in Merchant Center. New guides are added in `lib/guides/content.tsx` as part of the monthly content calendar; the first five should be reviewed by Deed. Still to come in Phase 4: Kiswahili for the rest of the site, and optional pay-later once a licensed partner is chosen.
+
+**Kiswahili.** Interface text lives in `lib/i18n/en.ts` (the source) and `lib/i18n/sw.ts`; the type checker refuses a Kiswahili dictionary with a missing string, and a test checks nothing is left untranslated by accident. Help-centre text is in `lib/i18n/help.ts`; server messages in `lib/i18n/messages.ts` (an unknown message falls back to English). Store pages live under `app/[lang]`; `proxy.ts` serves plain addresses from `/en` (or `/sw` when the shopper chose it), and `/en/...` redirects to the plain address. Not yet translated, and kept out of search under `/sw` until they are: the account area, Lipa Pole Pole, trade-in, IT services and business, Deed Xpress points, buying guides, privacy, and the agent app. Product names, specs, department names and descriptions come from the ERP and stay English until the ERP sends Kiswahili fields. All Kiswahili text needs a native speaker's review before launch.
 
 ## Phase 3: more ways to buy
 
 | Area | Where | Plan |
 | --- | --- | --- |
-| Partner and vendor-refurbished listings; reserve without paying; partner confirms or declines; pay by the deadline; held offers never orderable | `app/reserve`, `app/orders/[number]/pay`, `lib/vendor-orders.ts` | §3, §4, A1.8, A2.8 |
-| Lipa Pole Pole: landing with planner, new plan (product → amount → terms), plan page read from the ERP, M-Pesa top-ups, price drop lowers the target, rise waits for the customer's choice | `app/lipa-pole-pole`, `app/account/lipa-pole-pole`, `lib/erp/plans.ts` | §5, A1.18, A3.7 |
-| Trade-in: serial lookup or brand and model, condition, 2–4 photos, indicative offer, store credit (+10%) or M-Pesa, inspected offer to accept | `app/trade-in`, `app/account/trade-ins`, `lib/erp/tradeins.ts` | A1.15 |
+| Partner and vendor-refurbished listings; reserve without paying; partner confirms or declines; pay by the deadline; held offers never orderable | `app/[lang]/reserve`, `app/[lang]/orders/[number]/pay`, `lib/vendor-orders.ts` | §3, §4, A1.8, A2.8 |
+| Lipa Pole Pole: landing with planner, new plan (product → amount → terms), plan page read from the ERP, M-Pesa top-ups, price drop lowers the target, rise waits for the customer's choice | `app/[lang]/lipa-pole-pole`, `app/[lang]/account/lipa-pole-pole`, `lib/erp/plans.ts` | §5, A1.18, A3.7 |
+| Trade-in: serial lookup or brand and model, condition, 2–4 photos, indicative offer, store credit (+10%) or M-Pesa, inspected offer to accept | `app/[lang]/trade-in`, `app/[lang]/account/trade-ins`, `lib/erp/tradeins.ts` | A1.15 |
 | Private photo uploads (trade-ins and fault returns), signed links for ERP staff | `app/api/uploads`, `components/PhotoPicker.tsx`, `lib/uploads.ts` | §13 |
 | Business portal at `business.deed.africa` (rewritten to `/b` by `proxy.ts`): organisation sign-up reviewed by Deed, email and password sign-in, authenticator app (TOTP) required for approvers, finance and administrators | `app/b/(auth)`, `app/b/auth-actions.ts`, `lib/business/*` | A1.14, A4.8, §9 |
 | Purchase requests from the company catalogue at contract prices, with the approval route and credit check shown before submitting; approvals by amount, position and delegate; the final approval places a company-credit order in the ERP | `app/b/(portal)/requests`, `app/b/(portal)/approvals`, `lib/business/requests.ts`, `lib/business/routing.ts` | A4.2, A4.3 |
@@ -58,10 +61,10 @@ Business portal rules: nobody approves their own request; an approver must have 
 
 | Area | Where | Plan |
 | --- | --- | --- |
-| Card payments through the provider's hosted page; card again or M-Pesa after a decline; refunds worded "back to your card" | `lib/orders.ts`, `components/checkout/*`, `app/checkout/card-test` (test sites only) | §6, A2.4 |
-| Verified-buyer reviews: only after hand-over, one per line, moderated in the ERP, ratings worked out only from published reviews (renewed units pooled per model) | `lib/reviews.ts`, `app/account/reviews`, `components/reviews`, `app/api/erp/reviews` | §12, §17 |
-| Exchange a device within 14 days: swap this, for this, difference shown first; states mirror the ERP client exchange | `lib/exchanges.ts`, `lib/erp/exchanges.ts`, `app/account/exchange` | A3.12 |
-| Agent app: Sell (catalogue with commission, cart, payment link by SMS), leads, earnings (pending → due → paid), Academy with required courses that unlock Sell, More | `app/xpress/app/*`, `app/xpress/pay/[token]`, `lib/agent-app.ts`, `lib/academy.ts` | A5.3, A5.6–A5.9 |
+| Card payments through the provider's hosted page; card again or M-Pesa after a decline; refunds worded "back to your card" | `lib/orders.ts`, `components/checkout/*`, `app/[lang]/checkout/card-test` (test sites only) | §6, A2.4 |
+| Verified-buyer reviews: only after hand-over, one per line, moderated in the ERP, ratings worked out only from published reviews (renewed units pooled per model) | `lib/reviews.ts`, `app/[lang]/account/reviews`, `components/reviews`, `app/api/erp/reviews` | §12, §17 |
+| Exchange a device within 14 days: swap this, for this, difference shown first; states mirror the ERP client exchange | `lib/exchanges.ts`, `lib/erp/exchanges.ts`, `app/[lang]/account/exchange` | A3.12 |
+| Agent app: Sell (catalogue with commission, cart, payment link by SMS), leads, earnings (pending → due → paid), Academy with required courses that unlock Sell, More | `app/[lang]/xpress/app/*`, `app/[lang]/xpress/pay/[token]`, `lib/agent-app.ts`, `lib/academy.ts` | A5.3, A5.6–A5.9 |
 
 Agent rules: the customer always pays Deed (link → normal checkout); an agent can't send a link to their own number; commission is pending until hand-over and the 7-day return window, a return cancels it, and payouts are weekly less 5% withholding tax. Academy course text restates only rules already in the plan and the grade guide; Deed should review it. Merchandise orders (A5.9) are not built yet.
 
@@ -71,17 +74,17 @@ Customers sign in with their phone, pay by M-Pesa and collect or get delivery (�
 
 | Area | Where | Plan |
 | --- | --- | --- |
-| Sign in with a phone code: hashed 6-digit codes, 10-minute expiry, 5 tries, limits per phone and IP; sessions; recycled-number check | `app/sign-in`, `lib/auth/*`, `app/account/verify` | A2.1, §9, §12 |
-| Cart: guest cart by cookie merged on sign-in, quick add with the travel motion, upgrades, quantities, cart count in the nav | `app/cart`, `lib/cart.ts`, `components/QuickAdd.tsx` | A2.2, A2.3, §14.5 |
-| Checkout: collect or Nairobi delivery, personal or business (KRA PIN) receipt, M-Pesa | `app/checkout`, `components/checkout/CheckoutForm.tsx` | A2.4, A2.5 |
+| Sign in with a phone code: hashed 6-digit codes, 10-minute expiry, 5 tries, limits per phone and IP; sessions; recycled-number check | `app/[lang]/sign-in`, `lib/auth/*`, `app/[lang]/account/verify` | A2.1, §9, §12 |
+| Cart: guest cart by cookie merged on sign-in, quick add with the travel motion, upgrades, quantities, cart count in the nav | `app/[lang]/cart`, `lib/cart.ts`, `components/QuickAdd.tsx` | A2.2, A2.3, §14.5 |
+| Checkout: collect or Nairobi delivery, personal or business (KRA PIN) receipt, M-Pesa | `app/[lang]/checkout`, `components/checkout/CheckoutForm.tsx` | A2.4, A2.5 |
 | Payment: ERP hold re-prices, ERP order with idempotency key, STK prompt, 10-minute hold timer, one resend (+5 min), declined / expired / booked outcomes | `lib/orders.ts`, `lib/erp/commerce.ts`, `components/checkout/PaymentStatus.tsx` | §4, §5, §6, A2.6 |
-| Order tracking and collection pass with code and QR | `app/orders/[number]` | A2.7 |
-| Account overview and orders | `app/account` | A3.1, A3.2 |
+| Order tracking and collection pass with code and QR | `app/[lang]/orders/[number]` | A2.7 |
+| Account overview and orders | `app/[lang]/account` | A3.1, A3.2 |
 | Payment, order, refund and return webhooks, applied once | `app/api/webhooks/erp` | §11, §12 |
-| Per-line returns with the §8 rules, refund approval threshold, return status | `app/account/returns`, `lib/return-rules.ts`, `lib/returns.ts` | A3.3, §6, §8 |
-| Devices, warranty centre (cover starts on collection), billing with invoices and credit notes | `app/account/devices`, `app/account/warranty`, `app/account/billing` | A3.4–A3.6 |
-| Deed Xpress points with open-now filters, map and agent recruitment | `app/xpress` | A1.17 |
-| Agent app: home, scan parcels in (camera or typed), hand-over with the customer's code, 5 tries then a 15-minute lock, every attempt logged; customer can request a new code | `app/xpress/app`, `lib/agents.ts` | A5.2, A5.4, A5.5, §9 |
+| Per-line returns with the §8 rules, refund approval threshold, return status | `app/[lang]/account/returns`, `lib/return-rules.ts`, `lib/returns.ts` | A3.3, §6, §8 |
+| Devices, warranty centre (cover starts on collection), billing with invoices and credit notes | `app/[lang]/account/devices`, `app/[lang]/account/warranty`, `app/[lang]/account/billing` | A3.4–A3.6 |
+| Deed Xpress points with open-now filters, map and agent recruitment | `app/[lang]/xpress` | A1.17 |
+| Agent app: home, scan parcels in (camera or typed), hand-over with the customer's code, 5 tries then a 15-minute lock, every attempt logged; customer can request a new code | `app/[lang]/xpress/app`, `lib/agents.ts` | A5.2, A5.4, A5.5, §9 |
 
 Phase 2 is feature-complete on the sample catalogue. Before it can go live it needs the ERP endpoints in `docs/erp-api-contract.md`, an SMS provider (`lib/sms.ts`), the M-Pesa B2C shortcode for refunds (§19), and delivery zones confirmed.
 
@@ -126,4 +129,5 @@ See `docs/erp-api-contract.md` for the API shapes this store assumes; they need 
 
 - **JS budget (§17).** Home page JS is about 157 KB Brotli / 182 KB gzip against a 120 KB target. The store's own code is about 12 KB of that; the rest is the Next.js 16 + React 19 runtime. The plan's 111 KB starter figure was measured on an older stack. Options: accept a revised budget, or trim client components further and test a lighter runtime.
 - **Content to supply:** product photos (the ERP has none in the sample; an icon stands in rather than borrowing another listing's photo), the Grade C definition for the grade guide, IT-services copy, the full privacy policy after ODPC registration, and the lawyer's review of the return policy (§8).
+- **Kiswahili review:** a native speaker checks `lib/i18n/sw.ts`, `lib/i18n/help.ts` and `lib/i18n/messages.ts`, alongside the lawyer's review of the return terms.
 - **Real contact details:** `STORE_WHATSAPP`, `STORE_PHONE_DISPLAY`, `STORE_EMAIL`; the sample locations are placeholders.

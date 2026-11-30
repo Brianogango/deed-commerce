@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useState } from "react";
 
-import { requestExchangeAction } from "@/app/account/exchange/actions";
+import { requestExchangeAction } from "@/app/[lang]/account/exchange/actions";
 
 interface Option {
   id: string;

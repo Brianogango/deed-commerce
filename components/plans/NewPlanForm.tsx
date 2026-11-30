@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { type PlanFormState, startPlanAction } from "@/app/account/lipa-pole-pole/actions";
+import { type PlanFormState, startPlanAction } from "@/app/[lang]/account/lipa-pole-pole/actions";
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const AMOUNTS = [2500, 5000, 7500];

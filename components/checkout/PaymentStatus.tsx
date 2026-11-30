@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useState, useTransition } from "react";
 
-import { mockPaymentAction, resendPromptAction, retryCardAction } from "@/app/checkout/actions";
+import { mockPaymentAction, resendPromptAction, retryCardAction } from "@/app/[lang]/checkout/actions";
 
 interface Status {
   state: string;
@@ -22,6 +22,7 @@ interface Props {
   /** Where "Pay again" leads: checkout for cart orders, the pay page for confirm-then-pay. */
   retryHref?: string;
   icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode; card?: ReactNode };
+  t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["payment"], string>;
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -38,7 +39,7 @@ function remaining(expiresAt: string | null, now: number) {
  * polls the store, which asks the ERP. Success uses the receipt motion, never
  * a confetti burst.
  */
-export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, retryHref = "/checkout", icons }: Props) {
+export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, retryHref = "/checkout", icons, t }: Props) {
   const [s, setS] = useState<Status>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
@@ -75,7 +76,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
   const resend = () =>
     start(async () => {
       const r = await resendPromptAction(number);
-      setNote(r.ok ? "We sent the prompt again." : (r.message ?? "We couldn't send it again."));
+      setNote(r.ok ? t.sentAgain : (r.message ?? t.couldntSend));
       await poll();
     });
 
@@ -83,7 +84,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
     start(async () => {
       const r = await retryCardAction(number);
       if (r.ok && r.url) window.location.assign(r.url);
-      else setNote(r.message ?? "We couldn't open the card page.");
+      else setNote(r.message ?? t.couldntCard);
     });
   const isCard = s.payment?.method === "card";
 
@@ -93,27 +94,27 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
     return (
       <div className="outcome receipt-in" role="status">
         <span className="outcome-mark ok">{icons.check}</span>
-        <h1 className="t-h1">{s.state === "PAID_NEEDS_RESOLUTION" ? "Payment received" : "Paid. It's yours."}</h1>
-        <p className="t-small t-muted">{s.payment?.receipt ? `M-Pesa ${s.payment.receipt} · booked by Deed` : s.payment?.cardSummary ? `${s.payment.cardSummary} · booked by Deed` : "Booked by Deed"}</p>
+        <h1 className="t-h1">{s.state === "PAID_NEEDS_RESOLUTION" ? t.received : t.paid}</h1>
+        <p className="t-small t-muted">{s.payment?.receipt ? `M-Pesa ${s.payment.receipt} · ${t.bookedBy}` : s.payment?.cardSummary ? `${s.payment.cardSummary} · ${t.bookedBy}` : t.booked}</p>
         {s.state === "PAID_NEEDS_RESOLUTION" ? (
-          <p className="notice notice-warning">Your payment arrived after the hold ended and the item had sold. We&apos;ll offer an equivalent unit or a refund within one business day.</p>
+          <p className="notice notice-warning">{t.lateNote}</p>
         ) : null}
         <dl className="outcome-rows card">
           <div>
-            <dt>Order</dt>
+            <dt>{t.order}</dt>
             <dd>{number}</dd>
           </div>
           <div>
-            <dt>Tax invoice</dt>
-            <dd>Issuing…</dd>
+            <dt>{t.invoice}</dt>
+            <dd>{t.issuing}</dd>
           </div>
           <div>
-            <dt>Collect</dt>
+            <dt>{t.collect}</dt>
             <dd>{collectLine}</dd>
           </div>
         </dl>
         <Link href={`/orders/${number}`} className="btn btn-secondary btn-lg btn-block">
-          See your collection pass
+          {t.seePass}
         </Link>
       </div>
     );
@@ -123,14 +124,14 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
     return (
       <div className="outcome" role="status">
         <span className="outcome-mark warn">{icons.clock}</span>
-        <h1 className="t-h1">Time ran out</h1>
-        <p className="t-body2">{retryHref === "/checkout" ? "We released your items. They may still be available." : "The prompt expired. Your confirmed price still holds until its deadline."}</p>
+        <h1 className="t-h1">{t.timeOut}</h1>
+        <p className="t-body2">{retryHref === "/checkout" ? t.released : t.promptExpired}</p>
         <Link href={retryHref} className="btn btn-secondary btn-lg btn-block">
-          Pay again
+          {t.payAgain}
         </Link>
         <p className="notice notice-info">
           {icons.shield}
-          <span>{isCard ? "If your card was charged, we will match the payment and confirm by SMS; otherwise nothing is taken." : "If you did pay and see an M-Pesa message, we will match it automatically and confirm by SMS."}</span>
+          <span>{isCard ? t.cardCharged : t.mpesaPaid}</span>
         </p>
       </div>
     );
@@ -140,28 +141,28 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
     return (
       <div className="outcome" role="status">
         <span className="outcome-mark bad">{icons.xmark}</span>
-        <h1 className="t-h1">Payment not completed</h1>
-        <p className="t-body2">{isCard ? "The card payment was declined or cancelled. Nothing was charged." : "You cancelled the M-Pesa prompt or entered a wrong PIN. Nothing was charged."}</p>
+        <h1 className="t-h1">{t.notCompleted}</h1>
+        <p className="t-body2">{isCard ? t.cardDeclined : t.mpesaCancelled}</p>
         {isCard && left > 0 ? (
           <>
             <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={cardAgain} disabled={busy}>
-              {busy ? "Opening…" : "Try the card again"}
+              {busy ? t.opening : t.cardAgain}
             </button>
             <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy}>
-              Pay by M-Pesa instead
+              {t.mpesaInstead}
             </button>
           </>
         ) : left > 0 ? (
           <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={resend} disabled={busy}>
-            {busy ? "Sending…" : "Try again"}
+            {busy ? t.sending : t.tryAgain}
           </button>
         ) : (
           <Link href={retryHref} className="btn btn-secondary btn-lg btn-block">
-            Try again
+            {t.tryAgain}
           </Link>
         )}
         <Link href="/cart" className="text-link">
-          Back to your cart ›
+          {t.backCart}
         </Link>
         {note ? <p className="t-small t-muted">{note}</p> : null}
       </div>
@@ -172,37 +173,37 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
   if (isCard) {
     return (
       <div className="pay-wait">
-        <h1 className="t-h1">Finishing your card payment</h1>
+        <h1 className="t-h1">{t.finishingCard}</h1>
         <div className="pay-prompt">
           <div className="card-wait-art" aria-hidden="true">
             {icons.card}
           </div>
           <div className="pay-copy">
-            <h2 className="t-h3">Waiting for the card provider.</h2>
-            <p className="t-small t-body2">KES {KES.format(total)} for order {number}. As soon as the provider confirms and Deed books it, this page updates.</p>
+            <h2 className="t-h3">{t.waitingProvider}</h2>
+            <p className="t-small t-body2">{t.cardFor.replace("{amount}", `KES ${KES.format(total)}`).replace("{number}", number)}</p>
             <div className="hold-row">
-              <span>Items held for you</span>
+              <span>{t.held}</span>
               <strong aria-live="off">
                 {mm}:{ss}
               </strong>
             </div>
-            <div className="hold-track" role="progressbar" aria-label="Time left on your hold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / totalMs) * 100)}>
+            <div className="hold-track" role="progressbar" aria-label={t.holdLeft} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / totalMs) * 100)}>
               <span style={{ transform: `scaleX(${Math.min(1, left / totalMs)})` }} />
             </div>
             {s.payment?.checkoutUrl ? (
               <a className="text-link link-plain" href={s.payment.checkoutUrl}>
-                Back to the card page ›
+                {t.backCardPage}
               </a>
             ) : null}
             <button type="button" className="text-link link-plain" onClick={resend} disabled={busy}>
-              {busy ? "Sending…" : "Pay by M-Pesa instead"}
+              {busy ? t.sending : t.mpesaInstead}
             </button>
             {note ? <p className="t-small t-muted" role="status">{note}</p> : null}
           </div>
         </div>
         <p className="notice notice-info">
           {icons.shield}
-          <span>Deed never sees your card number. We mark this paid only once the payment is booked. Closing this screen is safe.</span>
+          <span>{t.cardSafe}</span>
         </p>
       </div>
     );
@@ -210,7 +211,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
 
   return (
     <div className="pay-wait">
-      <h1 className="t-h1">Check your phone</h1>
+      <h1 className="t-h1">{t.checkPhone}</h1>
       <div className="pay-prompt">
         <div className="phone-art" aria-hidden="true">
           <div className="phone-screen">
@@ -225,23 +226,23 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
           </div>
         </div>
         <div className="pay-copy">
-          <h2 className="t-h3">Enter your M-Pesa PIN.</h2>
+          <h2 className="t-h3">{t.enterPin}</h2>
           <p className="t-small t-body2">
-            We sent a prompt for KES {KES.format(total)} to {phoneMasked}. It says Deed Technologies and account {account}, so you know it&apos;s genuine.
+            {t.promptSent.replace("{amount}", `KES ${KES.format(total)}`).replace("{phone}", phoneMasked).replace("{account}", account)}
           </p>
           <div className="hold-row">
-            <span>Items held for you</span>
+            <span>{t.held}</span>
             <strong aria-live="off">
               {mm}:{ss}
             </strong>
           </div>
-          <div className="hold-track" role="progressbar" aria-label="Time left on your hold" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / totalMs) * 100)}>
+          <div className="hold-track" role="progressbar" aria-label={t.holdLeft} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((left / totalMs) * 100)}>
             <span style={{ transform: `scaleX(${Math.min(1, left / totalMs)})` }} />
           </div>
-          <p className="t-small t-muted">If time runs out the items are released and you can pay again.</p>
+          <p className="t-small t-muted">{t.runsOut}</p>
           {waiting ? (
             <button type="button" className="text-link link-plain" onClick={resend} disabled={busy || (s.payment?.resends ?? 0) >= 1}>
-              {(s.payment?.resends ?? 0) >= 1 ? "Prompt sent again" : busy ? "Sending…" : "No prompt? Send it again"}
+              {(s.payment?.resends ?? 0) >= 1 ? t.promptAgain : busy ? t.sending : t.noPrompt}
             </button>
           ) : null}
           {note ? <p className="t-small t-muted" role="status">{note}</p> : null}
@@ -249,7 +250,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
       </div>
       <p className="notice notice-info">
         {icons.shield}
-        <span>We confirm with Safaricom before marking this paid. Closing this screen is safe.</span>
+        <span>{t.safaricom}</span>
       </p>
 
       {mock ? (

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { quickAddAction } from "@/app/cart/actions";
+import { quickAddAction } from "@/app/[lang]/cart/actions";
 
 /** "Add to cart" on the compare table (A1.10): the standard build, like quick add. */
 export function CompareAdd({ productId }: { productId: string }) {

@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState, useTransition } from "react";
 
-import { sendLinkAction } from "@/app/xpress/app/agent-actions";
+import { sendLinkAction } from "@/app/[lang]/xpress/app/agent-actions";
 
 interface Item {
   id: string;

@@ -3,6 +3,8 @@ import Link from "next/link";
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
+import { dict } from "@/lib/i18n";
+import { getRequestLang } from "@/lib/i18n/request";
 
 import { GalleryViewer } from "./GalleryViewer";
 import { Icon } from "./Icon";
@@ -20,7 +22,7 @@ export function Gallery({ product, badge, caption }: { product: Product; badge?:
         thumbs={indexes.map((i) => (
           <ProductImage key={i} product={product} index={i} sizes="120px" />
         ))}
-        labels={indexes.map((i) => product.images[i]?.alt || `Photo ${i + 1}`)}
+        labels={indexes.map((i) => product.images[i]?.alt || dict(getRequestLang()).product.photo.replace("{n}", String(i + 1)))}
         badge={badge}
         prevIcon={<Icon name="chevron-left" />}
         nextIcon={<Icon name="chevron-right" />}
@@ -46,11 +48,12 @@ export function SummaryTiles({ tiles }: { tiles: { label: string; value: string 
 
 export function InTheBox({ product }: { product: Product }) {
   if (!product.inTheBox.length) return null;
+  const t = dict(getRequestLang()).product;
   return (
     <section className="section" aria-labelledby="in-the-box">
-      <p className="eyebrow">In the box</p>
+      <p className="eyebrow">{t.inTheBox}</p>
       <h2 className="t-h2" id="in-the-box" style={{ margin: "8px 0 20px" }}>
-        What you get.
+        {t.whatYouGet}
       </h2>
       <ul className="box-grid">
         {product.inTheBox.map((b) => (
@@ -66,11 +69,12 @@ export function InTheBox({ product }: { product: Product }) {
 
 export function SpecsTable({ product }: { product: Product }) {
   if (!product.specs.length) return null;
+  const t = dict(getRequestLang()).product;
   return (
     <section className="section" aria-labelledby="specs">
-      <p className="eyebrow">Specifications</p>
+      <p className="eyebrow">{t.specs}</p>
       <h2 className="t-h2" id="specs" style={{ margin: "8px 0 20px" }}>
-        The details.
+        {t.details}
       </h2>
       <dl className="specs-table">
         {product.specs.map((s) => (
@@ -80,7 +84,7 @@ export function SpecsTable({ product }: { product: Product }) {
           </div>
         ))}
         <div>
-          <dt>Brand</dt>
+          <dt>{t.brand}</dt>
           <dd>
             <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
           </dd>
@@ -93,14 +97,15 @@ export function SpecsTable({ product }: { product: Product }) {
 /** "Works with" comes from the ERP's compatibility rules (A1.8). */
 export function WorksWith({ items, now }: { items: Product[]; now: number }) {
   if (!items.length) return null;
+  const lang = getRequestLang();
   return (
     <section className="section" aria-labelledby="works-with">
       <h2 className="t-h3" id="works-with" style={{ marginBottom: 14 }}>
-        Works with
+        {dict(lang).product.worksWith}
       </h2>
       <ul className="works-with">
         {items.map((p) => {
-          const a = availability(p);
+          const a = availability(p, lang);
           return (
             <li key={p.id} className="card">
               <span className="works-thumb">

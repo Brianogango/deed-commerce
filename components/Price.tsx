@@ -1,10 +1,12 @@
 import { activeCampaign } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
+import { getRequestLang } from "@/lib/i18n/request";
 
 /** Price in KES with the normal price struck through during a campaign (§4). */
 export function Price({ product, size, now }: { product: Product; size?: number; now?: number }) {
   const c = activeCampaign(product, now);
+  const sw = getRequestLang() === "sw";
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
       <span className="price" style={size ? { fontSize: size } : undefined}>
@@ -12,7 +14,7 @@ export function Price({ product, size, now }: { product: Product; size?: number;
       </span>
       {c ? (
         <span className="price-was">
-          <span className="visually-hidden">Normal price </span>
+          <span className="visually-hidden">{sw ? "Bei ya kawaida " : "Normal price "}</span>
           {formatKes(c.referencePrice)}
         </span>
       ) : null}

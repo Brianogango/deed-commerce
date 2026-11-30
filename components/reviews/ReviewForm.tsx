@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useState } from "react";
 
-import { type ReviewFormState, submitReviewAction } from "@/app/account/reviews/actions";
+import { type ReviewFormState, submitReviewAction } from "@/app/[lang]/account/reviews/actions";
 
 const WORDS = ["", "Poor", "Fair", "Good", "Very good", "Excellent"];
 

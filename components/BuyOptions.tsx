@@ -2,7 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useId, useState } from "react";
 
-import { type AddState, addToCartAction } from "@/app/cart/actions";
+import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 
 export interface BuyOption {
   id: "stocked" | "vendor";
@@ -16,7 +16,28 @@ export interface BuyOption {
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
+export interface BuyText {
+  orderMessage: string;
+  howYoudLike: string;
+  outOfStock: string;
+  quantity: string;
+  fewer: string;
+  more: string;
+  adding: string;
+  addToCart: string;
+  reserve: string;
+  reserveShort: string;
+  orderWhatsapp: string;
+  reserveNote: string;
+  added: string;
+  viewCart: string;
+  buyThis: string;
+  collectToday: string;
+  buyMpesa: string;
+}
+
 interface Props {
+  t: BuyText;
   options: BuyOption[];
   productId: string;
   productName: string;
@@ -38,7 +59,7 @@ interface Props {
  * partner item is confirmed before payment (A2.8, Phase 3), so until then it
  * is ordered on WhatsApp.
  */
-export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, reserveHref, icons }: Props) {
+export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, reserveHref, icons, t }: Props) {
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
@@ -51,14 +72,14 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   const chosen = options.find((o) => o.id === selected);
   const viaCart = commerce && chosen?.id === "stocked";
   const viaReserve = commerce && chosen?.id === "vendor" && chosen.orderable && reserveHref;
-  const message = chosen ? [`Hello Deed, I'd like to order:`, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : "";
+  const message = chosen ? [t.orderMessage, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : "";
   const wa = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="buy-options">
       {options.length > 1 ? (
         <fieldset className="option-cards">
-          <legend className="visually-hidden">How you&apos;d like it</legend>
+          <legend className="visually-hidden">{t.howYoudLike}</legend>
           {options.map((o) => (
             <label key={o.id} className={`option-card${o.orderable ? "" : " is-disabled"}`}>
               <input type="radio" name="buy-option" value={o.id} checked={selected === o.id} disabled={!o.orderable} onChange={() => setSelected(o.id)} />
@@ -74,18 +95,18 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
 
       {!chosen ? (
         <button type="button" className="btn btn-lg btn-block" disabled>
-          Out of stock
+          {t.outOfStock}
         </button>
       ) : viaCart ? (
         <form id={formId} action={addAction} className="buy-form">
           <input type="hidden" name="productId" value={productId} />
           {maxQuantity > 1 ? (
-            <div className="stepper" aria-label="Quantity">
-              <button type="button" aria-label="One fewer" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1}>
+            <div className="stepper" aria-label={t.quantity}>
+              <button type="button" aria-label={t.fewer} onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1}>
                 −
               </button>
-              <input name="quantity" value={qty} readOnly aria-label="Quantity" />
-              <button type="button" aria-label="One more" onClick={() => setQty((q) => Math.min(maxQuantity, q + 1))} disabled={qty >= maxQuantity}>
+              <input name="quantity" value={qty} readOnly aria-label={t.quantity} />
+              <button type="button" aria-label={t.more} onClick={() => setQty((q) => Math.min(maxQuantity, q + 1))} disabled={qty >= maxQuantity}>
                 +
               </button>
             </div>
@@ -93,24 +114,24 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
             <input type="hidden" name="quantity" value={1} />
           )}
           <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg" disabled={adding} aria-busy={adding} style={{ flex: 1 }}>
-            {icons.cart} {adding ? "Adding…" : "Add to cart"}
+            {icons.cart} {adding ? t.adding : t.addToCart}
           </button>
         </form>
       ) : viaReserve ? (
         <a className="btn btn-primary btn-lg btn-block" href={reserveHref}>
-          Reserve without paying
+          {t.reserve}
         </a>
       ) : (
         <a className="btn btn-primary btn-lg btn-block" href={wa} rel="noopener">
-          {icons.whatsapp} Order on WhatsApp
+          {icons.whatsapp} {t.orderWhatsapp}
         </a>
       )}
-      {viaReserve ? <p className="t-small t-muted">No payment now. We confirm stock and price with our partner, then send you a payment request.</p> : null}
+      {viaReserve ? <p className="t-small t-muted">{t.reserveNote}</p> : null}
       {viaCart ? (
         <p className="t-small t-muted" role="status">
           {added.status === "added" ? (
             <>
-              Added to your cart · <a href="/cart">View cart ›</a>
+              {t.added} <a href="/cart">{t.viewCart}</a>
             </>
           ) : added.status === "error" ? (
             <span style={{ color: "var(--error)" }}>{added.message}</span>
@@ -119,22 +140,22 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
       ) : null}
 
       {chosen ? (
-        <div className="buy-bar" role="region" aria-label="Buy this item">
+        <div className="buy-bar" role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">KES {KES.format(chosen.price * (viaCart ? qty : 1))}</span>
-            <span>{chosen.id === "stocked" ? "Collect today" : chosen.detail.split(" · ")[0]}</span>
+            <span>{chosen.id === "stocked" ? t.collectToday : chosen.detail.split(" · ")[0]}</span>
           </div>
           {viaCart ? (
             <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
-              Buy with M-Pesa
+              {t.buyMpesa}
             </button>
           ) : viaReserve ? (
             <a className="btn btn-primary" href={reserveHref}>
-              Reserve
+              {t.reserveShort}
             </a>
           ) : (
             <a className="btn btn-primary" href={wa} rel="noopener">
-              {icons.whatsapp} Order on WhatsApp
+              {icons.whatsapp} {t.orderWhatsapp}
             </a>
           )}
         </div>

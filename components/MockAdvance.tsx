@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 
-import { mockAdvanceAction } from "@/app/checkout/actions";
+import { mockAdvanceAction } from "@/app/[lang]/checkout/actions";
 
 /** Test sites only: move the order one step, as the ERP's order events would. */
 export function MockAdvance({ number }: { number: string }) {

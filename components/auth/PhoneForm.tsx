@@ -2,15 +2,15 @@
 
 import { useActionState } from "react";
 
-import { sendCode, type SignInState } from "@/app/sign-in/actions";
+import { sendCode, type SignInState } from "@/app/[lang]/sign-in/actions";
 
-export function PhoneForm({ next }: { next: string }) {
+export function PhoneForm({ next, t }: { next: string; t?: { phone: string; sending: string; sendCode: string } }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(sendCode, {});
   return (
     <form action={action} className="stack-4" noValidate>
       <input type="hidden" name="next" value={next} />
       <div className="field">
-        <label htmlFor="phone">Phone number</label>
+        <label htmlFor="phone">{t?.phone ?? "Phone number"}</label>
         <div className={`phone-field${state.error ? " is-invalid" : ""}`}>
           <span className="phone-prefix" aria-hidden="true">
             🇰🇪 +254
@@ -36,7 +36,7 @@ export function PhoneForm({ next }: { next: string }) {
         ) : null}
       </div>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
-        {pending ? "Sending…" : "Send code"}
+        {pending ? (t?.sending ?? "Sending…") : (t?.sendCode ?? "Send code")}
       </button>
     </form>
   );
