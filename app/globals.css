@@ -1189,6 +1189,50 @@ main {
   color: var(--ink);
   font-weight: 700;
 }
+.footer-subscribe {
+  margin-top: var(--s5);
+  max-width: 340px;
+}
+.footer-subscribe-row {
+  display: flex;
+  gap: 8px;
+}
+.footer-subscribe input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--white);
+  font-size: 16px;
+  color: var(--ink);
+}
+.footer-subscribe input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.2);
+}
+.footer-subscribe input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+.footer-subscribe .btn {
+  min-height: 44px;
+  flex: none;
+}
+.footer-subscribe-msg {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--error);
+}
+.footer-subscribe-msg:empty {
+  display: none;
+}
+.footer-subscribe-done {
+  margin-top: var(--s5);
+  font-size: 14.5px;
+  color: var(--ink);
+}
 .site-footer h2 {
   font-size: 11.5px;
   font-weight: 700;

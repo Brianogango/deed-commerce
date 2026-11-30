@@ -1,6 +1,6 @@
 "use server";
 
-import { createLead } from "@/lib/erp/client";
+import { createLead, subscribeEmail } from "@/lib/erp/client";
 import type { LeadRequest } from "@/lib/erp/types";
 import { type LeadFieldErrors, validateLead } from "@/lib/leads/validate";
 
@@ -28,5 +28,26 @@ export async function submitLead(kind: Exclude<LeadRequest["kind"], "agent_refer
   } catch (err) {
     console.error("[leads] could not send to the ERP", err);
     return { status: "failed", errors: {}, values };
+  }
+}
+
+export interface SubscribeState {
+  status: "idle" | "invalid" | "sent" | "failed";
+  email?: string;
+}
+
+/** Footer email sign-up (A1.1): one address, sent to the ERP's list. */
+export async function subscribe(_prev: SubscribeState, form: FormData): Promise<SubscribeState> {
+  if (typeof form.get("website") === "string" && form.get("website")) return { status: "sent" };
+  const raw = form.get("email");
+  const email = typeof raw === "string" ? raw.trim().slice(0, 200) : "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { status: "invalid", email };
+  const lang = form.get("lang") === "sw" ? "sw" : "en";
+  try {
+    await subscribeEmail({ email: email.toLowerCase(), lang, source: "footer" });
+    return { status: "sent" };
+  } catch (err) {
+    console.error("[subscribe] could not send to the ERP", err);
+    return { status: "failed", email };
   }
 }

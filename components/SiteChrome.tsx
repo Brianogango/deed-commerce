@@ -6,10 +6,11 @@ import { getMenu, getProducts, isMockMode } from "@/lib/erp/client";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
-import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
+import { CURRENT_PHASE, NAV_LINKS, portalLink, site, whatsappLink } from "@/lib/site";
 
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
+import { SubscribeForm } from "./SubscribeForm";
 
 const POPULAR_SEARCHES = [
   { key: "students", href: "/search?q=laptop+under+30k" },
@@ -161,12 +162,22 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
   );
 }
 
+/** A1.1 footer: brand, contact and email sign-up, then Shop · Help · Deed, then the legal line. */
 export async function SiteFooter({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome.footer;
   const other = lang === "sw" ? "en" : "sw";
   const { menu } = await loadChrome();
   const productDepts = menu.departments.filter((d) => d.kind === "products").slice(0, 5);
   const year = new Date().getFullYear();
+  // Items marked ↗ in the plan open the ERP customer portal; without it they stay on the store.
+  const warranty = portalLink("/warranty");
+  const repairs = portalLink("/repair/new");
+  const external = (href: string, label: string) => (
+    <a href={href} rel="noopener">
+      {label} <span aria-hidden="true">↗</span>
+      <span className="visually-hidden"> ({t.opensPortal})</span>
+    </a>
+  );
   return (
     <footer className="site-footer">
       <div className="container">
@@ -179,6 +190,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <br />
               {t.callOr} <a href={whatsappLink("Hello Deed")}>{site.phoneDisplay}</a>
             </p>
+            <SubscribeForm lang={lang} text={t.subscribe} />
           </div>
           <div>
             <h2>{t.shop}</h2>
@@ -200,28 +212,24 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 <Link href="/help">{t.helpCentre}</Link>
               </li>
               <li>
-                <Link href="/help/grades">{t.gradeGuide}</Link>
+                <Link href="/help#contact">{t.contact}</Link>
               </li>
               <li>
-                <Link href="/guides">{t.guides}</Link>
+                <Link href="/help#collection">{t.delivery}</Link>
               </li>
-              <li>
-                <Link href="/help#warranty">{t.warranty}</Link>
-              </li>
+              <li>{warranty ? external(warranty, t.warrantyCheck) : <Link href="/help#warranty">{t.warrantyCheck}</Link>}</li>
+              <li>{repairs ? external(repairs, t.repairs) : <a href={whatsappLink("Hello Deed, I'd like to book a repair.")}>{t.repairs}</a>}</li>
               <li>
                 <Link href="/help#returns">{t.returns}</Link>
               </li>
               <li>
-                <Link href="/help#collection">{t.delivery}</Link>
+                <Link href="/help/grades">{t.gradeGuide}</Link>
               </li>
             </ul>
           </div>
           <div>
             <h2>{t.deed}</h2>
             <ul>
-              <li>
-                <Link href="/services">{t.services}</Link>
-              </li>
               <li>
                 <Link href="/xpress">{t.points}</Link>
               </li>
@@ -232,7 +240,10 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 <Link href="/business">{t.business}</Link>
               </li>
               <li>
-                <Link href="/help#contact">{t.contact}</Link>
+                <Link href="/services">{t.services}</Link>
+              </li>
+              <li>
+                <Link href="/guides">{t.guides}</Link>
               </li>
               <li>
                 <Link href="/privacy">{t.privacy}</Link>
