@@ -23,6 +23,17 @@ export const TOPICS = [
   { id: "offers", label: "Offers", defaults: [], consent: true },
 ] as const satisfies readonly { id: string; label: string; locked?: boolean; defaults: readonly Channel[]; only?: readonly Channel[]; consent?: boolean }[];
 
+/** Topic names in Kiswahili. */
+export const TOPIC_LABEL_SW: Record<Topic, string> = {
+  orders: "Oda na malipo",
+  collection: "Namba za kuchukua",
+  repairs: "Matengenezo na dhamana",
+  savings: "Vikumbusho vya akiba",
+  price_alerts: "Arifa za bei ulizoweka",
+  reviews: "Maombi ya maoni",
+  offers: "Ofa",
+};
+
 export type Topic = (typeof TOPICS)[number]["id"];
 export type Prefs = Record<Topic, Channel[]>;
 

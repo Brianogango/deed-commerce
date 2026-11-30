@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
@@ -33,7 +35,7 @@ export interface BookState {
   error?: string;
 }
 
-export async function bookTradeInAction(_prev: BookState, form: FormData): Promise<BookState> {
+async function bookTradeInActionInner(_prev: BookState, form: FormData): Promise<BookState> {
   const session = await getSession();
   if (!session) redirect("/sign-in?next=/trade-in");
   let device: Device | null = null;
@@ -95,4 +97,8 @@ export async function mockTradeInAction(id: string): Promise<void> {
   if (!t?.erpBuyBackId) return;
   mockAdvanceTradeIn(t.erpBuyBackId);
   revalidateStore(`/account/trade-ins/${id}`);
+}
+
+export async function bookTradeInAction(...args: Parameters<typeof bookTradeInActionInner>) {
+  return localize(await bookTradeInActionInner(...args));
 }

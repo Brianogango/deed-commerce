@@ -6,10 +6,44 @@ import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getPlan } from "@/lib/erp/plans";
 import { formatKes } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "Lipa Pole Pole", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Lipa Pole Pole",
+    yours: "Your savings plans",
+    of: (a: string, b: string, n: string) => `${a} of ${b} · ${n}`,
+    saving: "Saving",
+    paid: "Paid",
+    cancelled: "Cancelled",
+    none: "No plans yet.",
+    start: "Start a plan",
+    startText: "Save for a laptop by M-Pesa, any amount from KES 500, and collect it the day it's paid. No interest, no credit check.",
+    choose: "Choose a laptop",
+  },
+  sw: {
+    title: "Lipa Pole Pole",
+    yours: "Mipango yako ya akiba",
+    of: (a: string, b: string, n: string) => `${a} kati ya ${b} · ${n}`,
+    saving: "Inaweka akiba",
+    paid: "Imelipwa",
+    cancelled: "Imesitishwa",
+    none: "Bado huna mpango.",
+    start: "Anza mpango",
+    startText: "Weka akiba ya laptop kwa M-Pesa, kiasi chochote kuanzia KES 500, na uichukue siku utakapomaliza kulipa. Hakuna riba, hakuna ukaguzi wa mkopo.",
+    choose: "Chagua laptop",
+  },
+});
 
-export default async function PlansPage() {
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/lipa-pole-pole">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
+
+export default async function PlansPage({ params }: PageProps<"/[lang]/account/lipa-pole-pole">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
   const session = await requireSession("/account/lipa-pole-pole");
   const refs = await db.savingsPlan.findMany({ where: { customerId: session.customerId }, orderBy: { createdAt: "desc" } });
   const plans = (await Promise.all(refs.map(async (r) => ({ r, p: await getPlan(r.erpPlanId).catch(() => null) })))).filter((x) => x.p);
@@ -19,7 +53,7 @@ export default async function PlansPage() {
       <div className="account-lists">
         <section className="card account-list">
           <h2 className="t-h3" style={{ marginBottom: 8 }}>
-            Your savings plans
+            {t.yours}
           </h2>
           {plans.length ? (
             <ul>
@@ -28,24 +62,24 @@ export default async function PlansPage() {
                   <Link href={`/account/lipa-pole-pole/${r.id}`}>
                     <strong>{p!.spec.label}</strong>
                     <span className="t-small t-muted">
-                      {formatKes(p!.saved)} of {formatKes(p!.target)} · {p!.number}
+                      {t.of(formatKes(p!.saved), formatKes(p!.target), p!.number)}
                     </span>
                   </Link>
-                  <span className={`status-chip ${p!.state === "completed" ? "tone-success" : p!.state === "cancelled" ? "tone-muted" : "tone-info"}`}>{p!.state === "active" ? "Saving" : p!.state === "completed" ? "Paid" : "Cancelled"}</span>
+                  <span className={`status-chip ${p!.state === "completed" ? "tone-success" : p!.state === "cancelled" ? "tone-muted" : "tone-info"}`}>{p!.state === "active" ? t.saving : p!.state === "completed" ? t.paid : t.cancelled}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="t-body2">No plans yet.</p>
+            <p className="t-body2">{t.none}</p>
           )}
         </section>
         <section className="card account-list">
-          <h2 className="t-h3">Start a plan</h2>
+          <h2 className="t-h3">{t.start}</h2>
           <p className="t-body2" style={{ margin: "6px 0 14px" }}>
-            Save for a laptop by M-Pesa, any amount from KES 500, and collect it the day it&apos;s paid. No interest, no credit check.
+            {t.startText}
           </p>
           <Link href="/lipa-pole-pole" className="btn btn-secondary">
-            Choose a laptop
+            {t.choose}
           </Link>
         </section>
       </div>

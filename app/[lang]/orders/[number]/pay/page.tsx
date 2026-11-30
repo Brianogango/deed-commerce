@@ -10,10 +10,60 @@ import { availability } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { getProduct, getProducts, isMockMode } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "Your reservation", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Your reservation",
+    expired: "The confirmed price has expired",
+    gone: (name: string) => `Sorry — our partner no longer has the ${name}.`,
+    nothingCharged: "Nothing was charged.",
+    instead: " Here's what we have in stock instead.",
+    confirm: "Confirm availability",
+    checking: "Reserved. We're checking.",
+    order: (n: string) => ` · order ${n}`,
+    noPayment: "No payment now. We check with our partner within",
+    hours: "4 working hours",
+    sms: "and send you a payment request by SMS.",
+    available: (name: string) => `Good news: your ${name} is available.`,
+    delivery: "Delivery",
+    collection: "Collection",
+    free: "Free",
+    total: "Total",
+    payBy: (when: string) => `Pay by ${when} to keep this price.`,
+    payMpesa: (a: string) => `Pay ${a} by M-Pesa`,
+    questions: "Questions?",
+    contact: "Contact us",
+  },
+  sw: {
+    title: "Bidhaa uliyoweka",
+    expired: "Bei iliyothibitishwa imeisha muda",
+    gone: (name: string) => `Samahani — mshirika wetu hana tena ${name}.`,
+    nothingCharged: "Hujatozwa chochote.",
+    instead: " Hivi ndivyo tulivyo navyo stoo badala yake.",
+    confirm: "Inathibitishwa kama ipo",
+    checking: "Imewekwa. Tunathibitisha.",
+    order: (n: string) => ` · oda ${n}`,
+    noPayment: "Hakuna malipo sasa. Tunathibitisha na mshirika wetu ndani ya",
+    hours: "saa 4 za kazi",
+    sms: "na kukutumia ombi la malipo kwa SMS.",
+    available: (name: string) => `Habari njema: ${name} yako inapatikana.`,
+    delivery: "Kuletewa",
+    collection: "Kuchukua",
+    free: "Bure",
+    total: "Jumla",
+    payBy: (when: string) => `Lipa kabla ya ${when} ili kubaki na bei hii.`,
+    payMpesa: (a: string) => `Lipa ${a} kwa M-Pesa`,
+    questions: "Maswali?",
+    contact: "Wasiliana nasi",
+  },
+});
 
-const when = (d: Date) => d.toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
+export async function generateMetadata({ params }: PageProps<"/[lang]/orders/[number]/pay">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
 
 /**
  * Confirm-then-pay (A2.8): reserve, then pay when Deed confirms. Nothing is
@@ -21,6 +71,9 @@ const when = (d: Date) => d.toLocaleString("en-GB", { weekday: "long", hour: "2-
  */
 export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/orders/[number]/pay">) {
   const { number } = await params;
+  const { lang } = await pageLang(params);
+  const t = T[lang];
+  const when = (d: Date) => d.toLocaleString(lang === "sw" ? "sw-KE" : "en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
   const { orderWhere } = await accountScope(`/orders/${number}/pay`);
   const order = await db.order.findFirst({ where: { ...orderWhere, number }, include: { items: true, payments: { where: { status: "PENDING" } } } });
   if (!order) notFound();
@@ -36,9 +89,12 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
     return (
       <div className="container" style={{ maxWidth: 640 }}>
         <h1 className="t-h1" style={{ margin: "16px 0 8px" }}>
-          {expired ? "The confirmed price has expired" : `Sorry — our partner no longer has the ${item.name.split(" — ")[0]}.`}
+          {expired ? t.expired : t.gone(item.name.split(" — ")[0] ?? "")}
         </h1>
-        <p className="t-body2">Nothing was charged.{similar.length ? " Here's what we have in stock instead." : ""}</p>
+        <p className="t-body2">
+          {t.nothingCharged}
+          {similar.length ? t.instead : ""}
+        </p>
         {similar.length ? (
           <div className="product-grid" style={{ margin: "18px 0" }}>
             {similar.map((p) => (
@@ -55,10 +111,10 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
     return (
       <div className="container" style={{ maxWidth: 640 }}>
         <span className="status-chip tone-warning" style={{ marginTop: 16 }}>
-          Confirm availability
+          {t.confirm}
         </span>
         <h1 className="t-h1" style={{ margin: "10px 0 8px" }}>
-          Reserved. We&apos;re checking.
+          {t.checking}
         </h1>
         <div className="card reserve-item">
           <span className="mini-well" style={{ display: "grid", placeItems: "center" }}>
@@ -68,12 +124,13 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
             <strong>{item.name}</strong>
             <span className="t-small t-muted">
               {formatKes(item.unitPrice)}
-              {item.quantity > 1 ? ` × ${item.quantity}` : ""} · order {order.number}
+              {item.quantity > 1 ? ` × ${item.quantity}` : ""}
+              {t.order(order.number)}
             </span>
           </span>
         </div>
         <p className="t-body2">
-          No payment now. We check with our partner within <strong>4 working hours</strong> and send you a payment request by SMS.
+          {t.noPayment} <strong>{t.hours}</strong> {t.sms}
         </p>
         <CancelReservationButton number={number} />
         {mock ? <MockVendor number={number} /> : null}
@@ -84,7 +141,7 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
   return (
     <div className="container" style={{ maxWidth: 640 }}>
       <h1 className="t-h1" style={{ margin: "16px 0 12px" }}>
-        Good news: your {item.name.split(" — ")[0]} is available.
+        {t.available(item.name.split(" — ")[0] ?? "")}
       </h1>
       <div className="card reserve-item">
         <span className="mini-well" style={{ display: "grid", placeItems: "center" }}>
@@ -97,29 +154,29 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
       </div>
       <dl className="outcome-rows card" style={{ margin: "14px 0" }}>
         <div>
-          <dt>{order.fulfilment === "DELIVERY" ? "Delivery" : "Collection"}</dt>
-          <dd>{order.deliveryFee ? formatKes(order.deliveryFee) : "Free"}</dd>
+          <dt>{order.fulfilment === "DELIVERY" ? t.delivery : t.collection}</dt>
+          <dd>{order.deliveryFee ? formatKes(order.deliveryFee) : t.free}</dd>
         </div>
         <div>
-          <dt>Total</dt>
+          <dt>{t.total}</dt>
           <dd>{formatKes(order.total)}</dd>
         </div>
       </dl>
       {order.priceValidUntil ? (
         <p className="notice notice-warning">
           <Icon name="shield-halved" />
-          <span>Pay by {when(order.priceValidUntil)} to keep this price.</span>
+          <span>{t.payBy(when(order.priceValidUntil))}</span>
         </p>
       ) : null}
       <div style={{ marginTop: 16 }}>
-        <PayConfirmedButton number={number} label={`Pay ${formatKes(order.total)} by M-Pesa`} />
+        <PayConfirmedButton number={number} label={t.payMpesa(formatKes(order.total))} />
         <PayByCardButton number={number} />
       </div>
       <p style={{ marginTop: 10 }}>
         <CancelReservationButton number={number} />
       </p>
       <p className="t-small t-muted">
-        Questions? <Link href="/help#contact">Contact us</Link>.
+        {t.questions} <Link href="/help#contact">{t.contact}</Link>.
       </p>
     </div>
   );

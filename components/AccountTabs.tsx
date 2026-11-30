@@ -1,38 +1,46 @@
 import Link from "next/link";
 
 import { signOut } from "@/app/[lang]/sign-in/actions";
+import { getRequestLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-const TABS = [
-  { href: "/account", label: "Overview" },
-  { href: "/account/orders", label: "Orders" },
-  { href: "/account/saved", label: "Saved" },
-  { href: "/account/devices", label: "Devices" },
-  { href: "/account/warranty", label: "Warranty" },
-  { href: "/account/billing", label: "Billing" },
-  { href: "/account/returns", label: "Returns" },
-  { href: "/account/reviews", label: "Reviews" },
-  { href: "/account/lipa-pole-pole", label: "Lipa Pole Pole" },
-  { href: "/account/trade-ins", label: "Trade-ins" },
-  { href: "/account/profile", label: "Profile" },
-];
+const T = texts({
+  en: {
+    tabs: { "/account": "Overview", "/account/orders": "Orders", "/account/saved": "Saved", "/account/devices": "Devices", "/account/warranty": "Warranty", "/account/billing": "Billing", "/account/returns": "Returns", "/account/reviews": "Reviews", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Trade-ins", "/account/profile": "Profile" },
+    since: (y: number) => `My account · since ${y}`,
+    hi: (name: string) => `Hi, ${name}.`,
+    hiThere: "Hi there.",
+    nav: "Account",
+    signOut: "Sign out",
+  },
+  sw: {
+    tabs: { "/account": "Muhtasari", "/account/orders": "Oda", "/account/saved": "Vilivyohifadhiwa", "/account/devices": "Vifaa", "/account/warranty": "Dhamana", "/account/billing": "Malipo", "/account/returns": "Kurudisha", "/account/reviews": "Maoni", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Kubadilisha", "/account/profile": "Wasifu" },
+    since: (y: number) => `Akaunti yangu · tangu ${y}`,
+    hi: (name: string) => `Habari, ${name}.`,
+    hiThere: "Habari.",
+    nav: "Akaunti",
+    signOut: "Toka",
+  },
+});
 
 /** Account header (A3.1): greeting and tabs. */
 export function AccountHeader({ name, since, current }: { name: string | null; since: Date; current: string }) {
+  const t = T[getRequestLang()];
   return (
     <header className="account-head">
       <div>
-        <p className="eyebrow">My account · since {since.getFullYear()}</p>
-        <h1 className="t-display account-hi">{name ? `Hi, ${name}.` : "Hi there."}</h1>
+        <p className="eyebrow">{t.since(since.getFullYear())}</p>
+        <h1 className="t-display account-hi">{name ? t.hi(name) : t.hiThere}</h1>
       </div>
-      <nav className="segmented-links account-tabs" aria-label="Account">
-        {TABS.map((t) => (
-          <Link key={t.href} href={t.href} className={current === t.href ? "is-selected" : ""} aria-current={current === t.href ? "page" : undefined}>
-            {t.label}
+      <nav className="segmented-links account-tabs" aria-label={t.nav}>
+        {Object.entries(t.tabs).map(([href, label]) => (
+          <Link key={href} href={href} className={current === href ? "is-selected" : ""} aria-current={current === href ? "page" : undefined}>
+            {label}
           </Link>
         ))}
         <form action={signOut} style={{ display: "contents" }}>
           <button type="submit" className="link-btn" style={{ padding: "0 14px" }}>
-            Sign out
+            {t.signOut}
           </button>
         </form>
       </nav>

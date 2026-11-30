@@ -58,8 +58,9 @@ export function opensSunday(hours: OpeningHours[]): boolean {
 
 const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-export function todayLine(hours: OpeningHours[], d?: Date): string {
+export function todayLine(hours: OpeningHours[], d?: Date, lang: "en" | "sw" = "en"): string {
   const { day } = nairobiNow(d);
   const h = hoursOn(hours, day);
+  if (lang === "sw") return h ? `Iko wazi leo ${fmt(h.open)}–${fmt(h.close)}` : "Imefungwa leo";
   return h ? `Open today ${fmt(h.open)}–${fmt(h.close)}` : "Closed today";
 }

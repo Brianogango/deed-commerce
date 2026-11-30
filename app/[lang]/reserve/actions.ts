@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth/session";
@@ -15,7 +17,7 @@ export interface ReserveState {
 
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 
-export async function reserveAction(_prev: ReserveState, form: FormData): Promise<ReserveState> {
+async function reserveActionInner(_prev: ReserveState, form: FormData): Promise<ReserveState> {
   const session = await getSession();
   const productId = str(form, "productId");
   if (!session) {
@@ -37,7 +39,7 @@ export async function reserveAction(_prev: ReserveState, form: FormData): Promis
   redirect(`/orders/${r.orderNumber}/pay`);
 }
 
-export async function payConfirmedAction(number: string): Promise<{ message?: string }> {
+async function payConfirmedActionInner(number: string): Promise<{ message?: string }> {
   const session = await getSession();
   if (!session) redirect(`/sign-in?next=/orders/${number}/pay`);
   const r = await payConfirmedOrder(session.customerId, number);
@@ -64,4 +66,12 @@ export async function mockVendorAction(number: string, outcome: "available" | "u
   if (!order?.erpSaleOrderId) return;
   const e = mockConfirmVendor(order.erpSaleOrderId, outcome);
   if (e) await applyOrderEvent(order.erpSaleOrderId, e);
+}
+
+export async function reserveAction(...args: Parameters<typeof reserveActionInner>) {
+  return localize(await reserveActionInner(...args));
+}
+
+export async function payConfirmedAction(...args: Parameters<typeof payConfirmedActionInner>) {
+  return localize(await payConfirmedActionInner(...args));
 }

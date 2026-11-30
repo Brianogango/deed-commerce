@@ -1,33 +1,68 @@
 import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { pageMeta } from "@/lib/i18n";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 import { site } from "@/lib/site";
-
-export const metadata: Metadata = {
-  title: "Privacy notice",
-  alternates: { canonical: "/privacy" },
-};
 
 // TODO(phase 0): replace with the full privacy policy once Deed is registered with the ODPC
 // and the policy has been reviewed (plan §18.1, §19 item 5). Keep this page truthful about
-// what the site collects at each phase.
-export default function PrivacyPage() {
+// what the site collects at each phase; the Kiswahili needs the same legal review.
+const T = texts({
+  en: {
+    title: "Privacy notice",
+    crumb: "Privacy",
+    sections: [
+      ["Your account", "You sign in with your phone number and a code we send by SMS. We keep your number, your name, and an email address and KRA PIN only if you give them. Your orders, payments, warranties, returns and devices are kept with your account."],
+      ["Orders and payments", "To fulfil an order we use your delivery address or chosen collection point, and the M-Pesa number you pay from. Card payments are taken by our payment provider on its own page; we see only the card type and last digits. Tax invoices are issued through KRA eTIMS."],
+      ["Who we share with", "Only who is needed to carry out what you asked: Safaricom for M-Pesa and SMS, our payment provider for cards, the Deed Xpress point you collect from, and, for partner items, the partner that supplies them. We don't sell your details."],
+      ["What you choose to give us", "Saved items and price alerts, message preferences, photos you add for a trade-in or a return, and reviews. Reviews show your first name and initial. Offers are sent only if you tick them, and that consent is recorded with its date; untick it at any time."],
+      ["Quote requests", "When you send a quote request, the details you type go to Deed's sales team so we can answer you, and are not used for anything else."],
+      ["Cookies and your browser", "We use a cookie to keep you signed in and one to remember your language. Your compare list and recently viewed items stay in your browser and are not sent to us."],
+    ],
+    rights: "To see, correct or delete what we hold about you, email",
+    full: "Deed's full privacy policy under the Kenya Data Protection Act, 2019 will be published here.",
+  },
+  sw: {
+    title: "Taarifa ya faragha",
+    crumb: "Faragha",
+    sections: [
+      ["Akaunti yako", "Unaingia kwa namba yako ya simu na namba ya siri tunayokutumia kwa SMS. Tunahifadhi namba yako, jina lako, na barua pepe na KRA PIN ikiwa tu utazitoa. Oda, malipo, dhamana, urudishaji na vifaa vyako vinahifadhiwa pamoja na akaunti yako."],
+      ["Oda na malipo", "Kutimiza oda tunatumia anwani yako ya kuletewa au kituo ulichochagua, na namba ya M-Pesa unayolipia. Malipo ya kadi yanapokelewa na mtoa huduma wetu wa malipo kwenye ukurasa wake; sisi tunaona aina ya kadi na tarakimu za mwisho tu. Ankara za kodi zinatolewa kupitia KRA eTIMS."],
+      ["Tunaowashirikisha", "Wale tu wanaohitajika kutekeleza ulichoomba: Safaricom kwa M-Pesa na SMS, mtoa huduma wetu wa malipo kwa kadi, kituo cha Deed Xpress unachochukulia, na, kwa bidhaa za washirika, mshirika anayezileta. Hatuuzi taarifa zako."],
+      ["Unachochagua kutupa", "Vitu ulivyohifadhi na arifa za bei, mapendeleo ya ujumbe, picha unazoongeza kwa kubadilisha kifaa au kurudisha, na maoni. Maoni yanaonyesha jina lako la kwanza na herufi ya kwanza ya jina la pili. Ofa zinatumwa tu ukiziwekea alama, na idhini hiyo inahifadhiwa pamoja na tarehe yake; iondoe wakati wowote."],
+      ["Maombi ya bei", "Ukituma ombi la bei, taarifa unazoandika zinaenda kwa timu ya mauzo ya Deed ili tukujibu, na hazitumiki kwa jambo lingine."],
+      ["Vidakuzi na kivinjari chako", "Tunatumia kidakuzi kimoja kukuweka umeingia na kingine kukumbuka lugha yako. Orodha yako ya kulinganisha na bidhaa ulizotazama karibuni zinabaki kwenye kivinjari chako na hazitumwi kwetu."],
+    ],
+    rights: "Kuona, kusahihisha au kufuta tunachohifadhi kukuhusu, tuma barua pepe kwa",
+    full: "Sera kamili ya faragha ya Deed chini ya Sheria ya Ulinzi wa Data ya Kenya, 2019 itachapishwa hapa.",
+  },
+});
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, ...pageMeta(lang, "/privacy") };
+}
+
+export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
   return (
     <div className="container">
-      <Breadcrumbs items={[{ name: "Privacy", href: "/privacy" }]} />
+      <Breadcrumbs items={[{ name: t.crumb, href: "/privacy" }]} />
       <div className="prose">
         <h1 className="t-h1" style={{ margin: "8px 0 24px" }}>
-          Privacy notice
+          {t.title}
         </h1>
+        {t.sections.map(([heading, text]) => (
+          <section key={heading}>
+            <h2 className="t-h3">{heading}</h2>
+            <p>{text}</p>
+          </section>
+        ))}
         <p>
-          This site does not have customer accounts yet. When you send a quote request, we receive the details you type in the form: your name, phone number, email address if you give one, your company and
-          what you need. They go to Deed&apos;s sales team so we can answer you, and are not used for anything else or shared with anyone outside Deed.
-        </p>
-        <p>
-          When you order on WhatsApp, your messages are handled under WhatsApp&apos;s own terms and by the Deed staff who answer them.
-        </p>
-        <p>
-          To see, correct or delete what we hold about you, email <a href={`mailto:${site.email}`}>{site.email}</a>. Deed&apos;s full privacy policy under the Kenya Data Protection Act, 2019 will be published here.
+          {t.rights} <a href={`mailto:${site.email}`}>{site.email}</a>. {t.full}
         </p>
       </div>
     </div>

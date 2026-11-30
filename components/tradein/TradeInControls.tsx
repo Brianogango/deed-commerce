@@ -3,10 +3,18 @@
 import { useState, useTransition } from "react";
 
 import { mockTradeInAction, respondAction } from "@/app/[lang]/trade-in/actions";
+import { useLang } from "@/components/LangProvider";
+import { texts } from "@/lib/i18n/texts";
+
+const T = texts({
+  en: { credit: (a: string) => `Store credit · KES ${a}`, creditNote: "+10% · applies to your next order", mpesa: (a: string) => `M-Pesa · KES ${a}`, mpesaNote: "Paid to your number", accepting: "Accepting…", accept: "Accept offer", decline: "Decline and collect my device ›" },
+  sw: { credit: (a: string) => `Salio la duka · KES ${a}`, creditNote: "+10% · linatumika kwenye oda yako ijayo", mpesa: (a: string) => `M-Pesa · KES ${a}`, mpesaNote: "Inalipwa kwa namba yako", accepting: "Inakubali…", accept: "Kubali bei", decline: "Kataa na uchukue kifaa changu ›" },
+});
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
 export function OfferChoice({ id, offer, credit }: { id: string; offer: number; credit: number }) {
+  const t = T[useLang()];
   const [settlement, setSettlement] = useState<"store_credit" | "mpesa">("store_credit");
   const [busy, start] = useTransition();
   return (
@@ -15,23 +23,23 @@ export function OfferChoice({ id, offer, credit }: { id: string; offer: number; 
         <label className="option-card">
           <input type="radio" checked={settlement === "store_credit"} onChange={() => setSettlement("store_credit")} />
           <span className="option-text">
-            <strong>Store credit · KES {KES.format(credit)}</strong>
-            <span className="t-muted">+10% · applies to your next order</span>
+            <strong>{t.credit(KES.format(credit))}</strong>
+            <span className="t-muted">{t.creditNote}</span>
           </span>
         </label>
         <label className="option-card">
           <input type="radio" checked={settlement === "mpesa"} onChange={() => setSettlement("mpesa")} />
           <span className="option-text">
-            <strong>M-Pesa · KES {KES.format(offer)}</strong>
-            <span className="t-muted">Paid to your number</span>
+            <strong>{t.mpesa(KES.format(offer))}</strong>
+            <span className="t-muted">{t.mpesaNote}</span>
           </span>
         </label>
       </div>
       <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={() => start(() => respondAction(id, true, settlement))}>
-        {busy ? "Accepting…" : "Accept offer"}
+        {busy ? t.accepting : t.accept}
       </button>
       <button type="button" className="text-link link-plain" disabled={busy} onClick={() => start(() => respondAction(id, false, settlement))}>
-        Decline and collect my device ›
+        {t.decline}
       </button>
     </div>
   );

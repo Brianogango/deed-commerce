@@ -5,10 +5,38 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatKes } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "Trade-ins", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Trade-ins",
+    yours: "Your trade-ins",
+    indicative: (n: string, a: string) => `${n} · indicative ${a}`,
+    none: "No trade-ins yet.",
+    tradeIn: "Trade in a device",
+    text: "Get an offer in a minute; take store credit (+10%) or M-Pesa after inspection.",
+    offer: "Get an offer",
+  },
+  sw: {
+    title: "Kubadilisha vifaa",
+    yours: "Vifaa ulivyoleta",
+    indicative: (n: string, a: string) => `${n} · makadirio ${a}`,
+    none: "Bado hujaleta kifaa.",
+    tradeIn: "Leta kifaa ubadilishe",
+    text: "Pata bei kwa dakika moja; chukua salio la duka (+10%) au M-Pesa baada ya ukaguzi.",
+    offer: "Pata bei",
+  },
+});
 
-export default async function TradeInsPage() {
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/trade-ins">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
+
+export default async function TradeInsPage({ params }: PageProps<"/[lang]/account/trade-ins">) {
+  const { lang } = await pageLang(params);
+  const tx = T[lang];
   const session = await requireSession("/account/trade-ins");
   const trades = await db.tradeInRequest.findMany({ where: { customerId: session.customerId }, orderBy: { createdAt: "desc" } });
   return (
@@ -17,7 +45,7 @@ export default async function TradeInsPage() {
       <div className="account-lists">
         <section className="card account-list">
           <h2 className="t-h3" style={{ marginBottom: 8 }}>
-            Your trade-ins
+            {tx.yours}
           </h2>
           {trades.length ? (
             <ul>
@@ -28,23 +56,23 @@ export default async function TradeInsPage() {
                       {t.brand} {t.model}
                     </strong>
                     <span className="t-small t-muted">
-                      {t.number} · indicative {formatKes(t.indicativePrice ?? 0)}
+                      {tx.indicative(t.number ?? "", formatKes(t.indicativePrice ?? 0))}
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="t-body2">No trade-ins yet.</p>
+            <p className="t-body2">{tx.none}</p>
           )}
         </section>
         <section className="card account-list">
-          <h2 className="t-h3">Trade in a device</h2>
+          <h2 className="t-h3">{tx.tradeIn}</h2>
           <p className="t-body2" style={{ margin: "6px 0 14px" }}>
-            Get an offer in a minute; take store credit (+10%) or M-Pesa after inspection.
+            {tx.text}
           </p>
           <Link href="/trade-in" className="btn btn-secondary">
-            Get an offer
+            {tx.offer}
           </Link>
         </section>
       </div>

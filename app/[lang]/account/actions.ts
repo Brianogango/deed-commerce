@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { redirect } from "next/navigation";
 
 import { safeNext } from "@/lib/auth/request";
@@ -15,7 +17,7 @@ export interface VerifyState {
  * warranties stay hidden until the customer proves they're the same person,
  * here with the number of a past order.
  */
-export async function verifyPastOrder(_prev: VerifyState, form: FormData): Promise<VerifyState> {
+async function verifyPastOrderInner(_prev: VerifyState, form: FormData): Promise<VerifyState> {
   const session = await getSession();
   const next = safeNext(form.get("next"));
   if (!session) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
@@ -30,4 +32,8 @@ export async function verifyPastOrder(_prev: VerifyState, form: FormData): Promi
 /** Shop on without past history; it stays hidden until staff check ID or the order number is found. */
 export async function continueWithoutHistory(form: FormData): Promise<void> {
   redirect(safeNext(form.get("next"), "/"));
+}
+
+export async function verifyPastOrder(...args: Parameters<typeof verifyPastOrderInner>) {
+  return localize(await verifyPastOrderInner(...args));
 }

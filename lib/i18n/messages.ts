@@ -40,6 +40,93 @@ const SW: Record<string, string> = {
   "Partner items are confirmed with you before payment. Ask us on WhatsApp for now.": "Bidhaa za mshirika huthibitishwa nawe kabla ya malipo. Kwa sasa tuulize kwa WhatsApp.",
   "That item is no longer available.": "Bidhaa hiyo haipatikani tena.",
   "That item is no longer on the store.": "Bidhaa hiyo haipo tena dukani.",
+  // account: verify, saved, messages
+  "That doesn't match an order on this account. Check your SMS receipts, or visit a Deed shop with your ID.": "Hiyo hailingani na oda yoyote kwenye akaunti hii. Angalia risiti zako za SMS, au tembelea duka la Deed ukiwa na kitambulisho chako.",
+  "Save the item first.": "Hifadhi bidhaa kwanza.",
+  "Enter an amount in KES.": "Weka kiasi kwa KES.",
+  "Alert removed.": "Arifa imeondolewa.",
+  "No warranty": "Hakuna dhamana",
+  "Saved.": "Imehifadhiwa.",
+  // reviews
+  "Choose 1 to 5 stars.": "Chagua nyota 1 hadi 5.",
+  "Add a short title.": "Ongeza kichwa kifupi.",
+  "Leave out links and phone numbers.": "Usiweke viungo wala namba za simu.",
+  "We can't find that purchase on your account.": "Hatuoni ununuzi huo kwenye akaunti yako.",
+  "You can review this once you have it.": "Utaweza kutoa maoni ukishaipokea.",
+  "This item was returned, so it can't be reviewed.": "Bidhaa hii ilirudishwa, kwa hiyo haiwezi kupewa maoni.",
+  "You've already reviewed this.": "Tayari umetoa maoni kuhusu hii.",
+  // exchanges
+  "You can exchange it once you have it.": "Utaweza kuibadilisha ukishaipokea.",
+  "This item was returned.": "Bidhaa hii ilirudishwa.",
+  "There's already a return or exchange for this item.": "Tayari kuna ombi la kurudisha au kubadilisha bidhaa hii.",
+  "Confirm it's unmarked and complete, with its charger and box.": "Thibitisha kuwa haina alama na imekamilika, pamoja na chaja na boksi lake.",
+  "We can't find that device on your account.": "Hatuoni kifaa hicho kwenye akaunti yako.",
+  "This order isn't linked to our system yet. Visit the shop and we'll exchange it there.": "Oda hii bado haijaunganishwa na mfumo wetu. Tembelea duka tutaibadilisha huko.",
+  "That item isn't available for an exchange any more. Choose another.": "Bidhaa hiyo haipatikani tena kwa kubadilisha. Chagua nyingine.",
+  // returns
+  "Already being returned.": "Tayari inarudishwa.",
+  "We can't find that order on your account.": "Hatuoni oda hiyo kwenye akaunti yako.",
+  "This order can't be returned online. Contact us and we'll help.": "Oda hii haiwezi kurudishwa mtandaoni. Wasiliana nasi tutakusaidia.",
+  "Choose what you're returning.": "Chagua unachorudisha.",
+  "Tell us what's wrong.": "Tuambie tatizo ni nini.",
+  "Choose what you'd like.": "Chagua unachotaka.",
+  "Add the photos again, please.": "Tafadhali ongeza picha tena.",
+  "Add at least one photo of the fault.": "Ongeza angalau picha moja ya hitilafu.",
+  "We can't reach our after-sales system right now. Nothing was sent; try again in a few minutes.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Hakuna kilichotumwa; jaribu tena baada ya dakika chache.",
+  "We can't reach our after-sales system right now. Try again shortly.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Jaribu tena baada ya muda mfupi.",
+  "You can ask for a return once you have it.": "Utaweza kuomba kurudisha ukishaipokea.",
+  "The 7-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 7 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
+  "Licences can be returned only unused and unactivated.": "Leseni zinaweza kurudishwa tu zikiwa hazijatumika wala kuamilishwa.",
+  // Lipa Pole Pole
+  "Please read and accept the plan terms.": "Tafadhali soma na ukubali masharti ya mpango.",
+  "We can't reach our system right now. Nothing has been charged; try again shortly.": "Hatuwezi kufikia mfumo wetu kwa sasa. Hujatozwa chochote; jaribu tena baada ya muda mfupi.",
+  "We couldn't send the prompt. Try again shortly.": "Hatukuweza kutuma ombi la malipo. Jaribu tena baada ya muda mfupi.",
+  "You're saving toward a specification at today's price. If the price falls while you save, your target falls with it.": "Unaweka akiba kwa ajili ya vipimo fulani kwa bei ya leo. Bei ikishuka unapoweka akiba, lengo lako linashuka pia.",
+  "If the price rises, you choose: top up the difference, choose another item for the amount saved, or cancel and get your savings back.": "Bei ikipanda, unachagua: ongeza tofauti, chagua bidhaa nyingine kwa kiasi ulichoweka, au sitisha upate akiba yako.",
+  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa against your plan number.": "Hakuna riba wala ukaguzi wa mkopo. Ongeza kiasi chochote kuanzia KES 500, siku yoyote, kwa M-Pesa ukitumia namba ya mpango wako.",
+  "Your savings are held by Deed as a refundable deposit. We allocate a unit when the plan is paid in full and send your collection code by SMS.": "Akiba yako inashikiliwa na Deed kama amana inayorejesheka. Tunakutengea kifaa mpango ukilipwa wote na kukutumia namba ya kuchukua kwa SMS.",
+  // ERP notes shown to the customer (sample ERP wording; the real ERP's own text falls back to English)
+  "Inspected: works well; a deeper scratch on the lid than described.": "Imekaguliwa: inafanya kazi vizuri; kuna mkwaruzo mkubwa zaidi kwenye kifuniko kuliko ulivyoeleza.",
+  "Store credit added to your account.": "Salio la duka limeongezwa kwenye akaunti yako.",
+  "Paid to your M-Pesa.": "Imelipwa kwenye M-Pesa yako.",
+  "The laptop has marks from use, so it can't be exchanged. You can return it for repair under warranty.": "Laptop ina alama za matumizi, kwa hiyo haiwezi kubadilishwa. Unaweza kuirudisha kwa matengenezo chini ya dhamana.",
+  // order timeline notes
+  "Order created; items held while you pay": "Oda imeundwa; bidhaa zimewekwa ukilipa",
+  "The hold ended without payment; items were released": "Muda wa kuwekewa uliisha bila malipo; bidhaa zimeachiliwa",
+  "Approved. Bring it to your collection point, or we collect it.": "Imeidhinishwa. Ilete kwenye kituo chako cha kuchukua, au tutaichukua.",
+  "Finance approved the refund": "Fedha wameidhinisha marejesho",
+  "Received and checked": "Imepokelewa na kukaguliwa",
+  "Reservation cancelled. Nothing was charged.": "Uwekaji umesitishwa. Hujatozwa chochote.",
+  "Reserved. We're checking with our partner.": "Imewekwa. Tunathibitisha na mshirika wetu.",
+  // trade-in
+  "Tell us about the device first.": "Tuambie kuhusu kifaa kwanza.",
+  "Add 2 to 4 photos: the screen, the lid and the keyboard.": "Ongeza picha 2 hadi 4: skrini, kifuniko na kibodi.",
+  // quote requests (lib/leads)
+  "Choose what you need help with.": "Chagua unachohitaji msaada nacho.",
+  "Tell us who to ask for.": "Tuambie tumuulizie nani.",
+  "Enter a Kenyan mobile number, like 0712 345 678 or +254 712 345 678.": "Weka namba ya simu ya Kenya, kama 0712 345 678 au +254 712 345 678.",
+  "Enter your organisation's name.": "Weka jina la shirika lako.",
+  "Tell us a little more so we can quote accurately.": "Tuambie zaidi kidogo ili tukupe bei sahihi.",
+  "Enter a whole number.": "Weka namba kamili.",
+  "Choose a date.": "Chagua tarehe.",
+  "Choose today or a later date.": "Chagua leo au tarehe ya baadaye.",
+  // partner items (lib/vendor-orders)
+  "This item isn't available from a partner.": "Bidhaa hii haipatikani kutoka kwa mshirika.",
+  "This item is unavailable to order right now. We'll show it again when our partner's price is approved.": "Bidhaa hii haiwezi kuagizwa kwa sasa. Tutaionyesha tena bei ya mshirika wetu ikiidhinishwa.",
+  "We can't reach our order system right now. Nothing was reserved or charged; try again shortly.": "Hatuwezi kufikia mfumo wetu wa oda kwa sasa. Hakuna kilichowekwa wala kutozwa; jaribu tena baada ya muda mfupi.",
+  "This order isn't waiting for payment.": "Oda hii haisubiri malipo.",
+  "The confirmed price has expired. Reserve again for a fresh price.": "Bei iliyothibitishwa imeisha muda. Weka tena upate bei mpya.",
+  "We can't reach our order system right now. Nothing has been charged.": "Hatuwezi kufikia mfumo wetu wa oda kwa sasa. Hujatozwa chochote.",
+  // agent payment links (customer side)
+  "This link isn't valid.": "Kiungo hiki si sahihi.",
+  "This link has expired. Ask the agent to send a new one.": "Kiungo hiki kimeisha muda. Muombe wakala akutumie kipya.",
+  // photo uploads
+  "Sign in to add photos.": "Ingia ili kuongeza picha.",
+  "No photo received.": "Hatukupokea picha.",
+  "Photos must be JPEG, PNG or WebP.": "Picha ziwe JPEG, PNG au WebP.",
+  "That photo is too large.": "Picha hiyo ni kubwa mno.",
+  "Too many photos today.": "Picha nyingi mno leo.",
+  "That file isn't a photo.": "Faili hilo si picha.",
   // sign-in
   "Enter a Kenyan mobile number, like 0712 345 678.": "Weka namba ya simu ya Kenya, kama 0712 345 678.",
   "Tell us your name, as it should appear on receipts.": "Tuambie jina lako, kama linavyopaswa kuonekana kwenye risiti.",
@@ -49,6 +136,26 @@ const SW: Record<string, string> = {
 
 /** Patterns with numbers in them. */
 const SW_PATTERNS: [RegExp, (...m: string[]) => string][] = [
+  // warranty cover (lib/warranty coverLabel)
+  [/^Deed renewed · (\d+) months$/, (_, n) => `Deed, iliyopimwa upya · miezi ${n}`],
+  [/^Deed · (\d+) months$/, (_, n) => `Deed · miezi ${n}`],
+  [/^Manufacturer · (\d+) months$/, (_, n) => `Mtengenezaji · miezi ${n}`],
+  [/^Partner · (\d+) months$/, (_, n) => `Mshirika · miezi ${n}`],
+  [/^Grade ([A-C])$/, (_, g) => `Daraja ${g}`],
+  [/^Collected at (.+)$/, (_, p) => `Imechukuliwa ${p}`],
+  [/^At (.+)\. We've sent your code by SMS\.$/, (_, p) => `Iko ${p}. Tumekutumia namba yako kwa SMS.`],
+  [/^Return (\S+) requested$/, (_, n) => `Ombi la kurudisha ${n} limetumwa`],
+  [/^Return (\S+): refunded to M-Pesa$/, (_, n) => `Urudishaji ${n}: pesa zimerejeshwa kwa M-Pesa`],
+  [/^Return (\S+): refunded to your card(.*)$/, (_, n, c) => `Urudishaji ${n}: pesa zimerejeshwa kwenye kadi yako${c}`],
+  [/^Keep the title under (\d+) characters\.$/, (_, n) => `Kichwa kisizidi herufi ${n}.`],
+  [/^Tell other buyers a little more \(at least (\d+) characters\)\.$/, (_, n) => `Waambie wanunuzi wengine zaidi kidogo (angalau herufi ${n}).`],
+  [/^Keep it under (\d+) characters\.$/, (_, n) => `Isizidi herufi ${n}.`],
+  [/^Exchanges are within (\d+) days of receiving it\. For a fault, use your warranty\.$/, (_, n) => `Kubadilisha ni ndani ya siku ${n} tangu uipokee. Kwa hitilafu, tumia dhamana yako.`],
+  [/^You can save up to (\d+) items\.$/, (_, n) => `Unaweza kuhifadhi hadi bidhaa ${n}.`],
+  [/^It's already KES ([\d,]+)\. Choose an amount below that\.$/, (_, p) => `Tayari ni KES ${p}. Chagua kiasi kilicho chini ya hapo.`],
+  [/^We'll text you when it's KES ([\d,]+) or less\.$/, (_, p) => `Tutakutumia SMS ikifika KES ${p} au chini.`],
+  [/^Contributions start at KES ([\d,]+)\.$/, (_, p) => `Michango inaanzia KES ${p}.`],
+  [/^Top-ups start at KES ([\d,]+)\.$/, (_, p) => `Nyongeza zinaanzia KES ${p}.`],
   [/^The price has changed since you added this\. The new total is KES ([\d,]+)\. Check it and pay again\.$/, (_, p) => `Bei imebadilika tangu uiweke. Jumla mpya ni KES ${p}. Iangalie kisha ulipe tena.`],
   [/^That code isn't right\. (\d+) tr(?:y|ies) left\.$/, (_, n) => `Namba hiyo si sahihi. Umebaki na majaribio ${n}.`],
   [/^Too many codes for this number\. Try again in (\d+) minutes\.$/, (_, n) => `Namba nyingi sana zimetumwa kwa simu hii. Jaribu tena baada ya dakika ${n}.`],
@@ -82,4 +189,21 @@ export async function actionLang(): Promise<Lang> {
 export function translateErrors<T extends Record<string, string | undefined>>(errors: T, lang: Lang): T {
   if (lang === "en") return errors;
   return Object.fromEntries(Object.entries(errors).map(([k, v]) => [k, translateMessage(v, lang)])) as T;
+}
+
+/**
+ * A server action's result in the shopper's language: every top-level string
+ * and any `errors` object of field messages. IDs, numbers and anything not in
+ * the table pass through unchanged.
+ */
+export async function localize<R>(r: R): Promise<R> {
+  if (!r || typeof r !== "object") return r;
+  const lang = await actionLang();
+  if (lang === "en") return r;
+  const out: Record<string, unknown> = { ...(r as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(out)) {
+    if (typeof v === "string") out[k] = translateMessage(v, lang);
+    else if (k === "errors" && v && typeof v === "object") out[k] = translateErrors(v as Record<string, string | undefined>, lang);
+  }
+  return out as R;
 }

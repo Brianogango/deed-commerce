@@ -5,16 +5,43 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { StatusChip } from "@/components/StatusChip";
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
-import { KES_NUMBER } from "@/lib/format";
+import { formatShortDate, KES_NUMBER } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 import { CANCELLED, DONE, IN_PROGRESS } from "@/lib/order-view";
 
-export const metadata: Metadata = { title: "Orders", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Orders",
+    filters: { all: "All", progress: "In progress", done: "Completed", cancelled: "Cancelled" },
+    show: "Show",
+    cols: { order: "Order", date: "Date", items: "Items", channel: "Channel", total: "Total (KES)", status: "Status" },
+    online: "Online",
+    empty: "No orders here yet.",
+    shop: "Shop laptops",
+  },
+  sw: {
+    title: "Oda",
+    filters: { all: "Zote", progress: "Zinaendelea", done: "Zimekamilika", cancelled: "Zimesitishwa" },
+    show: "Onyesha",
+    cols: { order: "Oda", date: "Tarehe", items: "Bidhaa", channel: "Njia", total: "Jumla (KES)", status: "Hali" },
+    online: "Mtandaoni",
+    empty: "Bado hakuna oda hapa.",
+    shop: "Nunua laptop",
+  },
+});
+type Filter = keyof typeof T.en.filters;
 
-const FILTERS = { all: "All", progress: "In progress", done: "Completed", cancelled: "Cancelled" } as const;
-type Filter = keyof typeof FILTERS;
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/orders">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
 
 /** Orders and order detail (A3.2). In-store orders join this list when the ERP sends them (customer orders endpoint, to agree). */
-export default async function OrdersPage({ searchParams }: PageProps<"/[lang]/account/orders">) {
+export default async function OrdersPage({ params, searchParams }: PageProps<"/[lang]/account/orders">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
+  const FILTERS = t.filters;
   const { session, orderWhere } = await accountScope("/account/orders");
   const raw = (await searchParams).show;
   const filter: Filter = typeof raw === "string" && raw in FILTERS ? (raw as Filter) : "all";
@@ -25,9 +52,9 @@ export default async function OrdersPage({ searchParams }: PageProps<"/[lang]/ac
     <div className="container">
       <AccountHeader name={session.customer.firstName} since={session.customer.createdAt} current="/account/orders" />
       <h2 className="t-h2" style={{ marginBottom: 12 }}>
-        Orders
+        {t.title}
       </h2>
-      <nav className="chips" aria-label="Show" style={{ marginBottom: 16 }}>
+      <nav className="chips" aria-label={t.show} style={{ marginBottom: 16 }}>
         {(Object.keys(FILTERS) as Filter[]).map((f) => (
           <Link key={f} href={f === "all" ? "/account/orders" : `/account/orders?show=${f}`} className={`chip chip-sm${filter === f ? " is-selected" : ""}`} aria-current={filter === f ? "page" : undefined}>
             {FILTERS[f]}
@@ -39,12 +66,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/[lang]/ac
           <table className="table orders-table">
             <thead>
               <tr>
-                <th scope="col">Order</th>
-                <th scope="col">Date</th>
-                <th scope="col">Items</th>
-                <th scope="col">Channel</th>
-                <th scope="col">Total (KES)</th>
-                <th scope="col">Status</th>
+                <th scope="col">{t.cols.order}</th>
+                <th scope="col">{t.cols.date}</th>
+                <th scope="col">{t.cols.items}</th>
+                <th scope="col">{t.cols.channel}</th>
+                <th scope="col">{t.cols.total}</th>
+                <th scope="col">{t.cols.status}</th>
               </tr>
             </thead>
             <tbody>
@@ -55,12 +82,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/[lang]/ac
                       <strong>{o.number}</strong>
                     </Link>
                   </td>
-                  <td>{o.createdAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}</td>
+                  <td>{formatShortDate(o.createdAt, lang)}</td>
                   <td>
                     {o.items[0]?.name.split(" · ")[0]}
                     {o.items.length > 1 ? ` +${o.items.length - 1}` : ""}
                   </td>
-                  <td>Online</td>
+                  <td>{t.online}</td>
                   <td>
                     <strong>{KES_NUMBER.format(o.total)}</strong>
                   </td>
@@ -74,9 +101,9 @@ export default async function OrdersPage({ searchParams }: PageProps<"/[lang]/ac
         </div>
       ) : (
         <div className="state">
-          <p>No orders here yet.</p>
+          <p>{t.empty}</p>
           <Link href="/c/laptops" className="btn btn-secondary">
-            Shop laptops
+            {t.shop}
           </Link>
         </div>
       )}

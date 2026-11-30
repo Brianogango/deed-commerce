@@ -1,3 +1,5 @@
+import type { Widen } from "./texts";
+
 /**
  * English, the source text. Kiswahili (sw.ts) must have every key: the type
  * check fails if one is missing. Product names, specs and descriptions come
@@ -531,5 +533,4 @@ export const en = {
   },
 };
 
-type Widen<T> = T extends string ? string : T extends (...a: infer A) => string ? (...a: A) => string : { [K in keyof T]: Widen<T[K]> };
 export type Dict = Widen<typeof en>;

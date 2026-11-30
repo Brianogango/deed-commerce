@@ -59,3 +59,21 @@ export function formatRuntime(minutes: number, lang: Lang = "en"): string {
 export function plural(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+
+/** "14 Dec" */
+export function formatShortDate(isoOrDate: string | Date, lang: Lang = "en"): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  return d.toLocaleDateString(LOC[lang], { day: "numeric", month: "short", timeZone: TZ });
+}
+
+/** "Sat 18:00" */
+export function formatWeekdayTime(isoOrDate: string | Date, lang: Lang = "en"): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  return d.toLocaleString(LOC[lang], { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+}
+
+/** "14 Dec, 18:00" */
+export function formatDateTime(isoOrDate: string | Date, lang: Lang = "en"): string {
+  const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
+  return d.toLocaleString(LOC[lang], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
+}

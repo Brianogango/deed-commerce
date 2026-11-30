@@ -4,10 +4,36 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
 import { cancelPlanAction, mockPriceAction, mockTopUpAction, planStatus, topUpAction } from "@/app/[lang]/account/lipa-pole-pole/actions";
+import { useLang } from "@/components/LangProvider";
+import { texts } from "@/lib/i18n/texts";
+
+const T = texts({
+  en: {
+    checkPhone: "Check your phone and enter your M-Pesa PIN. The account number is your plan number.",
+    topUp: "Top up (KES)",
+    sending: "Sending the prompt…",
+    pay: (a: string) => `Pay KES ${a} now`,
+    cancelling: "Cancelling…",
+    yesCancel: "Yes, cancel and refund",
+    keep: "Keep saving",
+    cancel: "Cancel and refund",
+  },
+  sw: {
+    checkPhone: "Angalia simu yako na uweke PIN yako ya M-Pesa. Namba ya akaunti ni namba ya mpango wako.",
+    topUp: "Ongeza (KES)",
+    sending: "Tunatuma ombi la malipo…",
+    pay: (a: string) => `Lipa KES ${a} sasa`,
+    cancelling: "Inasitisha…",
+    yesCancel: "Ndiyo, sitisha na urejeshe pesa",
+    keep: "Endelea kuweka akiba",
+    cancel: "Sitisha na urejeshewe pesa",
+  },
+});
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
 export function TopUp({ id, suggested, max, pending }: { id: string; suggested: number; max: number; pending: boolean }) {
+  const t = T[useLang()];
   const [amount, setAmount] = useState(String(Math.min(suggested, max)));
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -16,17 +42,17 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
   // While a prompt is out, refresh until the ERP books it.
   useEffect(() => {
     if (!pending) return;
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const s = await planStatus(id);
       if (s && !s.pending) router.refresh();
     }, 3000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [pending, id, router]);
 
   if (pending) {
     return (
       <p className="notice notice-info" role="status">
-        Check your phone and enter your M-Pesa PIN. The account number is your plan number.
+        {t.checkPhone}
       </p>
     );
   }
@@ -34,7 +60,7 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
   return (
     <div className="stack-3">
       <div className="field">
-        <label htmlFor="topup">Top up (KES)</label>
+        <label htmlFor="topup">{t.topUp}</label>
         <input id="topup" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} />
       </div>
       <button
@@ -49,7 +75,7 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
           })
         }
       >
-        {busy ? "Sending the prompt…" : `Pay KES ${KES.format(value)} now`}
+        {busy ? t.sending : t.pay(KES.format(value))}
       </button>
       {msg ? <p className="error" style={{ color: "var(--error)" }}>{msg}</p> : null}
     </div>
@@ -57,20 +83,21 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
 }
 
 export function CancelPlan({ id }: { id: string }) {
+  const t = T[useLang()];
   const [confirm, setConfirm] = useState(false);
   const [busy, start] = useTransition();
   return confirm ? (
     <span className="action-row">
       <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => start(() => cancelPlanAction(id))}>
-        {busy ? "Cancelling…" : "Yes, cancel and refund"}
+        {busy ? t.cancelling : t.yesCancel}
       </button>
       <button type="button" className="text-link link-plain" onClick={() => setConfirm(false)}>
-        Keep saving
+        {t.keep}
       </button>
     </span>
   ) : (
     <button type="button" className="text-link link-plain" onClick={() => setConfirm(true)}>
-      Cancel and refund
+      {t.cancel}
     </button>
   );
 }

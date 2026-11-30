@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
@@ -19,7 +21,7 @@ async function ownPlan(id: string) {
   return ref ? { ref, session: s } : null;
 }
 
-export async function startPlanAction(_prev: PlanFormState, form: FormData): Promise<PlanFormState> {
+async function startPlanActionInner(_prev: PlanFormState, form: FormData): Promise<PlanFormState> {
   const s = await getSession();
   const productId = String(form.get("productId") ?? "");
   if (!s) redirect(`/sign-in?next=${encodeURIComponent(`/account/lipa-pole-pole/new?product=${productId}`)}`);
@@ -40,7 +42,7 @@ export async function startPlanAction(_prev: PlanFormState, form: FormData): Pro
   }
 }
 
-export async function topUpAction(id: string, amount: number): Promise<{ error?: string }> {
+async function topUpActionInner(id: string, amount: number): Promise<{ error?: string }> {
   const own = await ownPlan(id);
   if (!own) return { error: "Sign in again to continue." };
   try {
@@ -80,4 +82,12 @@ export async function planStatus(id: string) {
   if (!own) return null;
   const p = await getPlan(own.ref.erpPlanId);
   return p ? { saved: p.saved, pending: Boolean(p.pendingPaymentRef), state: p.state } : null;
+}
+
+export async function startPlanAction(...args: Parameters<typeof startPlanActionInner>) {
+  return localize(await startPlanActionInner(...args));
+}
+
+export async function topUpAction(...args: Parameters<typeof topUpActionInner>) {
+  return localize(await topUpActionInner(...args));
 }

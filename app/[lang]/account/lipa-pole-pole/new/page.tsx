@@ -5,10 +5,23 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { NewPlanForm } from "@/components/plans/NewPlanForm";
 import { requireSession } from "@/lib/auth/session";
 import { planTerms, specFor } from "@/lib/erp/plans";
+import { translateMessage } from "@/lib/i18n/messages";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "New savings plan", robots: { index: false } };
+const T = texts({
+  en: { title: "New savings plan", heading: "New plan", choose: "Choose what you're saving for on the", page: "Lipa Pole Pole page", orAny: ", or from any laptop's page." },
+  sw: { title: "Mpango mpya wa akiba", heading: "Mpango mpya", choose: "Chagua unachowekea akiba kwenye", page: "ukurasa wa Lipa Pole Pole", orAny: ", au kutoka ukurasa wa laptop yoyote." },
+});
 
-export default async function NewPlanPage({ searchParams }: PageProps<"/[lang]/account/lipa-pole-pole/new">) {
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/lipa-pole-pole/new">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
+
+export default async function NewPlanPage({ params, searchParams }: PageProps<"/[lang]/account/lipa-pole-pole/new">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
   const sp = await searchParams;
   const productId = typeof sp.product === "string" ? sp.product : "";
   const session = await requireSession(`/account/lipa-pole-pole/new?product=${productId}`);
@@ -18,7 +31,7 @@ export default async function NewPlanPage({ searchParams }: PageProps<"/[lang]/a
       <AccountHeader name={session.customer.firstName} since={session.customer.createdAt} current="/account/lipa-pole-pole" />
       <div className="card" style={{ maxWidth: 560, padding: 24 }}>
         <h2 className="t-h2" style={{ marginBottom: 4 }}>
-          New plan
+          {t.heading}
         </h2>
         {s ? (
           <NewPlanForm
@@ -26,13 +39,14 @@ export default async function NewPlanPage({ searchParams }: PageProps<"/[lang]/a
             price={s.price}
             specLabel={s.spec.label}
             specNote={s.spec.note}
-            terms={planTerms()}
+            terms={planTerms().split("\n").map((x) => translateMessage(x, lang) ?? x).join("\n")}
             phone={session.customer.phone}
             months={Number(sp.months) || undefined}
           />
         ) : (
           <p className="t-body2">
-            Choose what you&apos;re saving for on the <Link href="/lipa-pole-pole">Lipa Pole Pole page</Link>, or from any laptop&apos;s page.
+            {t.choose} <Link href="/lipa-pole-pole">{t.page}</Link>
+            {t.orAny}
           </p>
         )}
       </div>

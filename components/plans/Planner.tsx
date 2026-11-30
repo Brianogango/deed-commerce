@@ -3,11 +3,37 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { useLang } from "@/components/LangProvider";
+import { texts } from "@/lib/i18n/texts";
+
 interface Option {
   id: string;
   label: string;
   price: number;
 }
+
+const T = texts({
+  en: {
+    savingFor: "Saving for",
+    priceToday: (a: string) => `KES ${a} · price today; if it falls while you save, you pay less`,
+    payOff: "Pay it off in",
+    months: "Months",
+    monthsUnit: "months",
+    perMonth: "to save a month · or any amount, any day",
+    startWith: (a: string) => `Start with KES ${a} today`,
+    note: "No interest, no credit check. Collect the day it's paid.",
+  },
+  sw: {
+    savingFor: "Unawekea akiba",
+    priceToday: (a: string) => `KES ${a} · bei ya leo; ikishuka unapoweka akiba, unalipa kidogo`,
+    payOff: "Maliza kulipa ndani ya",
+    months: "Miezi",
+    monthsUnit: "miezi",
+    perMonth: "kuweka kila mwezi · au kiasi chochote, siku yoyote",
+    startWith: (a: string) => `Anza na KES ${a} leo`,
+    note: "Hakuna riba, hakuna ukaguzi wa mkopo. Ichukue siku utakapomaliza kulipa.",
+  },
+});
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const MONTHS = [2, 3, 6, 9];
@@ -18,6 +44,7 @@ const round50 = (n: number) => Math.ceil(n / 50) * 50;
  * save each month. It's a savings plan, never credit: you collect when it's paid.
  */
 export function Planner({ options, initialId }: { options: Option[]; initialId?: string }) {
+  const t = T[useLang()];
   const [id, setId] = useState(initialId && options.some((o) => o.id === initialId) ? initialId : options[0]?.id);
   const [months, setMonths] = useState(6);
   const o = options.find((x) => x.id === id);
@@ -28,7 +55,7 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
   return (
     <div className="card planner">
       <label className="planner-product">
-        <span className="visually-hidden">Saving for</span>
+        <span className="visually-hidden">{t.savingFor}</span>
         <select value={id} onChange={(e) => setId(e.target.value)}>
           {options.map((x) => (
             <option key={x.id} value={x.id}>
@@ -36,17 +63,17 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
             </option>
           ))}
         </select>
-        <span className="t-small t-muted">KES {KES.format(o.price)} · price today; if it falls while you save, you pay less</span>
+        <span className="t-small t-muted">{t.priceToday(KES.format(o.price))}</span>
       </label>
       <p className="eyebrow" style={{ color: "var(--muted)" }}>
-        Pay it off in
+        {t.payOff}
       </p>
-      <div className="segments" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }} role="radiogroup" aria-label="Months">
+      <div className="segments" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }} role="radiogroup" aria-label={t.months}>
         {MONTHS.map((m) => (
           <label key={m} className="segment">
             <input type="radio" name="months" checked={months === m} onChange={() => setMonths(m)} />
             <span className="segment-label">{m}</span>
-            <span className="segment-delta">months</span>
+            <span className="segment-delta">{t.monthsUnit}</span>
           </label>
         ))}
       </div>
@@ -54,7 +81,7 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
         <span className="price" style={{ fontSize: 40 }}>
           KES {KES.format(monthly)}
         </span>
-        <span className="t-small t-muted">to save a month · or any amount, any day</span>
+        <span className="t-small t-muted">{t.perMonth}</span>
       </div>
       <div className="planner-bars" aria-hidden="true">
         {Array.from({ length: months }, (_, i) => (
@@ -62,9 +89,9 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
         ))}
       </div>
       <Link href={`/account/lipa-pole-pole/new?product=${o.id}&months=${months}`} className="btn btn-primary btn-lg btn-block">
-        Start with KES {KES.format(start)} today
+        {t.startWith(KES.format(start))}
       </Link>
-      <p className="t-small t-muted">No interest, no credit check. Collect the day it&apos;s paid.</p>
+      <p className="t-small t-muted">{t.note}</p>
     </div>
   );
 }

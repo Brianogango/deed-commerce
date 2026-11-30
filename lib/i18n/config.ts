@@ -29,7 +29,7 @@ export function localePath(lang: Lang, path: string): string {
  * Pages with a full Kiswahili translation. Others still render under /sw (with
  * the Kiswahili header and footer) but are kept out of search until translated.
  */
-export const TRANSLATED = [/^\/$/, /^\/c\//, /^\/p\//, /^\/renewed\//, /^\/search$/, /^\/deals$/, /^\/brands\//, /^\/help(\/grades)?$/, /^\/cart$/, /^\/checkout(\/status\/.+)?$/, /^\/sign-in(\/code|\/welcome)?$/, /^\/orders\/[^/]+$/];
+export const TRANSLATED = [/^\/$/, /^\/c\//, /^\/p\//, /^\/renewed\//, /^\/search$/, /^\/deals$/, /^\/brands\//, /^\/help(\/grades)?$/, /^\/cart$/, /^\/checkout(\/status\/.+)?$/, /^\/sign-in(\/code|\/welcome)?$/, /^\/orders\/[^/]+$/, /^\/lipa-pole-pole$/, /^\/trade-in$/, /^\/services$/, /^\/business$/, /^\/xpress$/, /^\/privacy$/];
 
 export function isTranslated(path: string): boolean {
   return TRANSLATED.some((r) => r.test(path));

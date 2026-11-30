@@ -16,6 +16,7 @@ import { maskReceipt } from "@/lib/orders";
 import { warrantyFor } from "@/lib/warranty";
 import { whatsappLink } from "@/lib/site";
 import { pageMeta } from "@/lib/i18n";
+import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/orders/[number]">): Promise<Metadata> {
@@ -143,7 +144,7 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
                 <span className="route-dot">{status === "done" ? <Icon name="check" /> : i + 1}</span>
                 <div>
                   <strong>{s.title}</strong>
-                  <span className="t-small t-muted">{ev?.note ?? s.hint}</span>
+                  <span className="t-small t-muted">{translateMessage(ev?.note ?? undefined, lang) ?? s.hint}</span>
                 </div>
                 <span className="t-small t-muted">{ev ? time(ev.occurredAt) : status === "now" ? t.now : ""}</span>
               </li>

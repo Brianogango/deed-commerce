@@ -7,15 +7,62 @@ import { getLocations } from "@/lib/erp/client";
 import type { Location } from "@/lib/erp/types";
 import { isOpenNow, opensLate, opensSunday, todayLine } from "@/lib/hours";
 import { whatsappLink } from "@/lib/site";
+import { pageMeta } from "@/lib/i18n";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = {
-  title: "Deed Xpress: collect near you",
-  description: "Collect your Deed order at a Deed Xpress point near you, or become a Deed Xpress agent: KES 100 per collection plus 1.5% of each sale.",
-  alternates: { canonical: "/xpress" },
-};
+const T = texts({
+  en: {
+    title: "Deed Xpress: collect near you",
+    description: "Collect your Deed order at a Deed Xpress point near you, or become a Deed Xpress agent: KES 100 per collection plus 1.5% of each sale.",
+    filters: { now: "Open now", late: "Open late", sunday: "Sundays" },
+    h1: "Collect near you.",
+    points: (n: number, towns: string) => `${n} ${n === 1 ? "point" : "points"} in ${towns} hold your order until you come.`,
+    filter: "Filter",
+    shop: "Deed shop · repairs on site",
+    openNow: "Open now",
+    closed: "Closed",
+    noMatch: "No points match that right now.",
+    showAll: "Show all",
+    map: (n: number) => `Map of ${n} collection points`,
+    collectHere: "Collect here",
+    directions: "Directions ›",
+    agentEyebrow: "Become a Deed Xpress agent",
+    agentTitle: "Earn from your shop.",
+    agentText: "Hold Deed parcels for customers and sell from the Deed catalogue. You earn",
+    agentEarn: "KES 100 per collection plus 1.5% of each sale",
+    agentPaid: ", paid to your verified M-Pesa number after the return window closes. You never handle Deed's money.",
+    talk: "Talk to us about joining",
+  },
+  sw: {
+    title: "Deed Xpress: chukua karibu nawe",
+    description: "Chukua oda yako ya Deed kwenye kituo cha Deed Xpress karibu nawe, au uwe wakala wa Deed Xpress: KES 100 kwa kila uchukuaji pamoja na 1.5% ya kila mauzo.",
+    filters: { now: "Viko wazi sasa", late: "Vinafunga usiku", sunday: "Jumapili" },
+    h1: "Chukua karibu nawe.",
+    points: (n: number, towns: string) => `Vituo ${n} ${towns} vinakuhifadhia oda yako hadi utakapokuja.`,
+    filter: "Chuja",
+    shop: "Duka la Deed · matengenezo papo hapo",
+    openNow: "Iko wazi sasa",
+    closed: "Imefungwa",
+    noMatch: "Hakuna kituo kinacholingana kwa sasa.",
+    showAll: "Onyesha vyote",
+    map: (n: number) => `Ramani ya vituo ${n} vya kuchukua`,
+    collectHere: "Chukua hapa",
+    directions: "Maelekezo ›",
+    agentEyebrow: "Kuwa wakala wa Deed Xpress",
+    agentTitle: "Pata kipato kutoka duka lako.",
+    agentText: "Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed. Unapata",
+    agentEarn: "KES 100 kwa kila uchukuaji pamoja na 1.5% ya kila mauzo",
+    agentPaid: ", zinalipwa kwa namba yako ya M-Pesa iliyothibitishwa baada ya muda wa kurudisha kuisha. Hushiki pesa za Deed kamwe.",
+    talk: "Ongea nasi kuhusu kujiunga",
+  },
+});
+type Filter = keyof typeof T.en.filters;
 
-const FILTERS = { now: "Open now", late: "Open late", sunday: "Sundays" } as const;
-type Filter = keyof typeof FILTERS;
+export async function generateMetadata({ params }: PageProps<"/[lang]/xpress">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, description: T[lang].description, ...pageMeta(lang, "/xpress") };
+}
 
 /** Projects the points onto the map panel, keeping a margin so pins never touch the edge. */
 function project(points: Location[]) {
@@ -33,7 +80,10 @@ function project(points: Location[]) {
  * Deed Xpress: points and agents (A1.17). Only approved, active locations
  * appear; hours come from each location's record in the ERP.
  */
-export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xpress">) {
+export default async function XpressPage({ params, searchParams }: PageProps<"/[lang]/xpress">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
+  const FILTERS = t.filters;
   const sp = await searchParams;
   const filter = typeof sp.open === "string" && sp.open in FILTERS ? (sp.open as Filter) : undefined;
   const all = await getLocations().catch(() => [] as Location[]);
@@ -51,15 +101,13 @@ export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xp
       <Breadcrumbs items={[{ name: "Deed Xpress", href: "/xpress" }]} />
       <header style={{ margin: "8px 0 24px" }}>
         <p className="eyebrow">Deed Xpress</p>
-        <h1 className="t-display xpress-title">Collect near you.</h1>
-        <p className="t-body2">
-          {all.length} {all.length === 1 ? "point" : "points"} in {towns.join(", ")} hold your order until you come.
-        </p>
+        <h1 className="t-display xpress-title">{t.h1}</h1>
+        <p className="t-body2">{t.points(all.length, towns.join(", "))}</p>
       </header>
 
       <div className="xpress">
         <div className="card xpress-list">
-          <nav className="chips" aria-label="Filter" style={{ padding: "14px 14px 8px" }}>
+          <nav className="chips" aria-label={t.filter} style={{ padding: "14px 14px 8px" }}>
             {(Object.keys(FILTERS) as Filter[]).map((f) => (
               <Link key={f} href={href({ open: filter === f ? undefined : f, point: undefined })} className={`chip chip-sm${filter === f ? " is-selected" : ""}`} aria-pressed={filter === f} scroll={false}>
                 {FILTERS[f]}
@@ -76,10 +124,10 @@ export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xp
                       <span className="point-letter">{String.fromCharCode(65 + i)}</span>
                       <span className="point-text">
                         <strong>{l.name.split(",")[0]}</strong>
-                        <span className="t-small t-muted">{l.kind === "shop" ? "Deed shop · repairs on site" : l.address}</span>
-                        <span className="t-small t-muted">{todayLine(l.hours)}</span>
+                        <span className="t-small t-muted">{l.kind === "shop" ? t.shop : l.address}</span>
+                        <span className="t-small t-muted">{todayLine(l.hours, undefined, lang)}</span>
                       </span>
-                      <span className={`stock ${open ? "stock-success" : "stock-muted"}`}>{open ? "Open now" : "Closed"}</span>
+                      <span className={`stock ${open ? "stock-success" : "stock-muted"}`}>{open ? t.openNow : t.closed}</span>
                     </Link>
                   </li>
                 );
@@ -87,12 +135,12 @@ export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xp
             </ul>
           ) : (
             <p className="t-body2" style={{ padding: 16 }}>
-              No points match that right now. <Link href="/xpress">Show all</Link>
+              {t.noMatch} <Link href="/xpress">{t.showAll}</Link>
             </p>
           )}
         </div>
 
-        <div className="xpress-map" role="img" aria-label={`Map of ${shown.length} collection points`}>
+        <div className="xpress-map" role="img" aria-label={t.map(shown.length)}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 62 L100 38" className="road" />
             <path d="M48 0 L52 100" className="road" />
@@ -112,13 +160,13 @@ export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xp
           {selected ? (
             <div className={`pin-card${pos(selected).y < 45 ? " below" : ""}`} style={{ left: `${Math.min(78, Math.max(22, pos(selected).x))}%`, top: `${pos(selected).y}%` }}>
               <strong>{selected.name.split(",")[0]}</strong>
-              <span className="t-small t-muted">{todayLine(selected.hours)}</span>
+              <span className="t-small t-muted">{todayLine(selected.hours, undefined, lang)}</span>
               <span className="action-row" style={{ marginTop: 8 }}>
                 <Link href={`/checkout?point=${selected.id}`} className="btn btn-primary btn-sm">
-                  Collect here
+                  {t.collectHere}
                 </Link>
                 <a href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`} className="text-link" rel="noopener">
-                  Directions ›
+                  {t.directions}
                 </a>
               </span>
             </div>
@@ -128,16 +176,17 @@ export default async function XpressPage({ searchParams }: PageProps<"/[lang]/xp
 
       <section className="section banner" aria-labelledby="agent">
         <div>
-          <p className="eyebrow">Become a Deed Xpress agent</p>
+          <p className="eyebrow">{t.agentEyebrow}</p>
           <h2 className="t-h2" id="agent">
-            Earn from your shop.
+            {t.agentTitle}
           </h2>
           <p className="t-body2" style={{ marginTop: 10, maxWidth: 560 }}>
-            Hold Deed parcels for customers and sell from the Deed catalogue. You earn <strong>KES 100 per collection plus 1.5% of each sale</strong>, paid to your verified M-Pesa number after the return window closes. You never handle Deed&apos;s money.
+            {t.agentText} <strong>{t.agentEarn}</strong>
+            {t.agentPaid}
           </p>
         </div>
         <a className="btn btn-secondary" href={whatsappLink("Hello Deed, I'd like to become a Deed Xpress agent.")} rel="noopener">
-          <Icon name="whatsapp" /> Talk to us about joining
+          <Icon name="whatsapp" /> {t.talk}
         </a>
       </section>
     </div>
