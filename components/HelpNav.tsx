@@ -2,6 +2,7 @@ import Link from "next/link";
 
 export const HELP_TOPICS = [
   { href: "/help/grades", label: "Renewed grades" },
+  { href: "/guides", label: "Buying guides" },
   { href: "/help#warranty", label: "Warranty" },
   { href: "/help#returns", label: "Returns and refunds" },
   { href: "/help#collection", label: "Delivery and collection" },

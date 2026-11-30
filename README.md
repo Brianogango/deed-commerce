@@ -36,8 +36,11 @@ In Phase 1, customers order on **WhatsApp** (with the exact unit and build writt
 | Message preferences by topic and channel; order and collection messages locked on; offers only with recorded consent | `lib/messages.ts`, `app/account/messages` | A3.11, §20 |
 | Compare up to four products, differing rows shaded, "Show differences only"; recently viewed on the empty cart and home (kept in the browser only) | `app/compare`, `components/compare/*` | A1.10 |
 | Review requests by SMS three days after collection, once per order, respecting preferences | `lib/reviews.ts`, `app/api/cron/daily` | §18.5 |
+| Answer pages and buying guides: the answer first, then detail, today's stock and an FAQ; prices, stock and test results read live from the catalogue; Article and FAQPage structured data; in the sitemap and llms.txt. First five: students, business, ThinkPad vs EliteBook, how we test, CCTV cost | `lib/guides/*`, `app/guides` | §17, §18.3, §18.5 |
+| Google Merchant Center feed: selling and deal prices with dates, availability, condition, brand, delivery; held partner offers and sold units left out; no cost or supplier data | `lib/feeds.ts`, `app/feeds/google-merchant.xml` | §17, §18.4 |
+| IndexNow: changed product pages are submitted after each ERP catalogue change (live site only, with `INDEXNOW_KEY`) | `lib/indexnow.ts`, `app/indexnow-key.txt` | §17 |
 
-The daily job is `GET /api/cron/daily` with `Authorization: Bearer $CRON_SECRET`; schedule it once a day on the host. Still to come in Phase 4: Google Merchant Center feed and IndexNow, answer pages and buying guides, Kiswahili, and optional pay-later once a licensed partner is chosen.
+The daily job is `GET /api/cron/daily` with `Authorization: Bearer $CRON_SECRET`; schedule it once a day on the host. Register `/feeds/google-merchant.xml` as a scheduled fetch in Merchant Center. New guides are added in `lib/guides/content.tsx` as part of the monthly content calendar; the first five should be reviewed by Deed. Still to come in Phase 4: Kiswahili, and optional pay-later once a licensed partner is chosen.
 
 ## Phase 3: more ways to buy
 

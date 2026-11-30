@@ -1,0 +1,109 @@
+import { activeCampaign, availability, currentPrice, productHref } from "./catalog";
+import type { Product } from "./erp/types";
+import { absoluteUrl, site } from "./site";
+
+/**
+ * Google Merchant Center product feed (Phase 4, §17). Built from the same
+ * public catalogue data as the product pages: selling price (and the deal
+ * price with its dates), availability, condition and brand. No cost, supplier
+ * or vendor names (§10, §18.4). Held partner offers and sold units are left
+ * out, so an unapproved price can never reach a shopping ad (§4).
+ */
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+const money = (kes: number) => `${kes.toFixed(2)} KES`;
+const tag = (name: string, value: string | number | undefined) => (value === undefined || value === "" ? "" : `<g:${name}>${esc(String(value))}</g:${name}>`);
+
+export interface FeedItem {
+  id: string;
+  title: string;
+  description: string;
+  link: string;
+  image?: string;
+  extraImages: string[];
+  availability: "in_stock" | "out_of_stock" | "backorder";
+  availabilityDate?: string;
+  price: number;
+  salePrice?: number;
+  saleDates?: string;
+  condition: "new" | "refurbished";
+  brand: string;
+  productType: string;
+}
+
+export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
+  const items: FeedItem[] = [];
+  for (const p of products) {
+    const a = availability(p);
+    const vendor = p.mode === "new_vendor" || p.mode === "vendor_refurbished";
+    // Sold renewed units and held partner offers are not offered at all.
+    if (p.mode === "deed_renewed" && !a.orderable) continue;
+    if (vendor && !p.vendorOption?.orderable) continue;
+    if (p.departmentSlug === "software") continue; // licences are sold in-store with set-up help
+
+    const deal = activeCampaign(p, now);
+    const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : vendor ? "backorder" : "in_stock";
+    const renewedName = p.unit ? `${p.name.split(" — ")[0]} Renewed Grade ${p.unit.passport.grade}${p.name.includes(" — ") ? ` — ${p.name.split(" — ")[1]}` : ""}` : p.name;
+    const facts = p.unit
+      ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`
+      : `${p.warranty.months ? `${p.warranty.months}-month ${p.warranty.provider === "manufacturer" ? "manufacturer" : "Deed"} warranty, claims handled by Deed. ` : ""}`;
+    const images = p.images.map((i) => (i.url.startsWith("http") ? i.url : absoluteUrl(i.url)));
+    items.push({
+      id: p.id,
+      title: renewedName.slice(0, 150),
+      description: `${p.description || p.keySpecs.join(" · ")} ${facts} Prices include VAT.`.replace(/\s+/g, " ").trim().slice(0, 5000),
+      link: absoluteUrl(productHref(p)),
+      image: images[0],
+      extraImages: images.slice(1, 11),
+      availability: status,
+      availabilityDate: status === "backorder" ? new Date(now + (p.vendorOption?.leadTimeDaysMax ?? 7) * 86_400_000).toISOString() : undefined,
+      price: deal ? deal.referencePrice : currentPrice(p, now),
+      salePrice: deal ? deal.dealPrice : undefined,
+      saleDates: deal ? `${deal.startsAt}/${deal.endsAt}` : undefined,
+      condition: p.mode === "deed_renewed" || p.mode === "vendor_refurbished" ? "refurbished" : "new",
+      brand: p.brand,
+      productType: `${p.departmentSlug.replace(/-/g, " ")} > ${p.categoryName}`,
+    });
+  }
+  return items;
+}
+
+export function merchantFeedXml(products: Product[], now = Date.now()): string {
+  const deliveryFee = Number(process.env.DELIVERY_FEE_NAIROBI ?? 350);
+  const body = feedItems(products, now)
+    .map((i) =>
+      [
+        "<item>",
+        tag("id", i.id),
+        `<title>${esc(i.title)}</title>`,
+        `<description>${esc(i.description)}</description>`,
+        `<link>${esc(i.link)}</link>`,
+        tag("image_link", i.image),
+        ...i.extraImages.map((u) => tag("additional_image_link", u)),
+        tag("availability", i.availability),
+        tag("availability_date", i.availabilityDate),
+        tag("price", money(i.price)),
+        i.salePrice !== undefined ? tag("sale_price", money(i.salePrice)) : "",
+        tag("sale_price_effective_date", i.saleDates),
+        tag("condition", i.condition),
+        tag("brand", i.brand),
+        tag("identifier_exists", "no"),
+        tag("product_type", i.productType),
+        `<g:shipping><g:country>KE</g:country><g:service>Nairobi delivery, or free collection</g:service><g:price>${money(deliveryFee)}</g:price></g:shipping>`,
+        "</item>",
+      ]
+        .filter(Boolean)
+        .join(""),
+    )
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+<channel>
+<title>${esc(site.name)}</title>
+<link>${esc(absoluteUrl("/"))}</link>
+<description>${esc(site.description)}</description>
+${body}
+</channel>
+</rss>
+`;
+}

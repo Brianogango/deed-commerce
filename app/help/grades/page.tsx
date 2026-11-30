@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HelpNav } from "@/components/HelpNav";
+import { GRADE_ROWS } from "@/lib/grades";
 
 export const metadata: Metadata = {
   title: "What our grades mean",
@@ -9,15 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/help/grades" },
 };
 
-// Published grade definitions (A1.19). Only Deed's bench test gives a grade (§3).
-// TODO(content): add the Grade C definition once Deed has published it.
-const ROWS = [
-  { label: "Battery health", a: "80% or more", b: "70% or more" },
-  { label: "Screen", a: "No marks or dead pixels", b: "Light marks, no dead pixels" },
-  { label: "Casing", a: "Light wear only", b: "Visible scuffs or small dents" },
-  { label: "Keyboard", a: "All keys like new", b: "All keys work; light shine" },
-  { label: "Warranty", a: "6 months", b: "6 months" },
-];
+const ROWS = GRADE_ROWS;
 
 export default function GradesPage() {
   return (

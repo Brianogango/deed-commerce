@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { availability, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
+import { GUIDES } from "@/lib/guides/content";
 import { absoluteUrl } from "@/lib/site";
 
 export const revalidate = 3600;
@@ -19,6 +20,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/business"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/help"), changeFrequency: "monthly", priority: 0.4 },
     { url: absoluteUrl("/help/grades"), changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/guides"), changeFrequency: "weekly", priority: 0.6 },
+    // Guides quote today's prices, so they change when the catalogue does.
+    ...GUIDES.map((g) => ({ url: absoluteUrl(`/guides/${g.slug}`), lastModified: new Date(newest > g.updated ? newest : g.updated), changeFrequency: "daily" as const, priority: 0.7 })),
   ];
 
   for (const d of menu.departments) {

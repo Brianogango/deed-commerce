@@ -148,6 +148,9 @@ export async function SiteFooter() {
                 <Link href="/help/grades">Grade guide</Link>
               </li>
               <li>
+                <Link href="/guides">Buying guides</Link>
+              </li>
+              <li>
                 <Link href="/help#warranty">Warranty</Link>
               </li>
               <li>

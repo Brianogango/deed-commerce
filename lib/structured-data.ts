@@ -158,3 +158,27 @@ export function itemListLd(products: Product[]): Json {
     itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(productHref(p)), name: p.name })),
   };
 }
+
+/** Answer pages and buying guides (Phase 4): Article with real modified dates, plus their FAQ. */
+export function articleLd(input: { title: string; description: string; path: string; published: string; modified: string }): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: input.title,
+    description: input.description,
+    mainEntityOfPage: absoluteUrl(input.path),
+    datePublished: input.published,
+    dateModified: input.modified,
+    author: { "@type": "Organization", name: site.name, url: absoluteUrl("/") },
+    publisher: { "@type": "Organization", name: site.name, logo: { "@type": "ImageObject", url: absoluteUrl("/brand/deed-mark-navy.png") } },
+    inLanguage: "en-KE",
+  };
+}
+
+export function faqLd(faqs: { q: string; a: string }[]): Json {
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+}

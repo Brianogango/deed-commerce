@@ -1,6 +1,7 @@
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { formatDate, formatKes } from "@/lib/format";
+import { GUIDES } from "@/lib/guides/content";
 import { absoluteUrl, site } from "@/lib/site";
 
 // Refreshed at least hourly, and within seconds when the ERP signals a catalogue change (§17).
@@ -26,6 +27,10 @@ export async function GET() {
   lines.push("- Warranty: 6 months from Deed on renewed laptops; manufacturer warranty on new items, with claims handled by Deed.");
   lines.push("- Returns: renewed laptops within 7 days for any reason; new sealed items within 7 days if unopened.");
   lines.push(`- Contact: ${site.email}, call or WhatsApp ${site.phoneDisplay}.`);
+  lines.push("");
+  lines.push("## Answers and buying guides");
+  lines.push("");
+  for (const g of GUIDES) lines.push(`- [${g.question}](${absoluteUrl(`/guides/${g.slug}`)}): ${g.description}`);
   lines.push("");
   lines.push("## Departments");
   lines.push("");

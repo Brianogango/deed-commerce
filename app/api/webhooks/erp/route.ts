@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 
 import { Prisma } from "@prisma/client";
 
@@ -9,6 +10,10 @@ import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
 import { moderateReview } from "@/lib/reviews";
 import { checkPriceAlerts } from "@/lib/saved";
+import { productHref } from "@/lib/catalog";
+import { getProduct } from "@/lib/erp/client";
+import { submitUrls } from "@/lib/indexnow";
+import { absoluteUrl } from "@/lib/site";
 import { applyExchangeState } from "@/lib/exchanges";
 import { isExchangeState } from "@/lib/erp/exchanges";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
@@ -55,6 +60,15 @@ export async function POST(request: Request) {
       // Phase 4: price alerts for the changed products (one SMS per drop).
       const alerts = ids.length ? await checkPriceAlerts(ids.slice(0, 500)).catch((e) => (console.error("[alerts]", e), 0)) : 0;
       console.info(`[webhook] ${id} catalog.changed (${ids.length} products, ${alerts} price alerts)`);
+      // Phase 4: tell IndexNow search engines which product pages changed, after replying to the ERP.
+      after(async () => {
+        const urls: string[] = [];
+        for (const pid of ids.slice(0, 500)) {
+          const p = await getProduct(pid).catch(() => null);
+          if (p) urls.push(absoluteUrl(productHref(p)));
+        }
+        if (urls.length) console.info(`[indexnow] ${await submitUrls(urls)} (${urls.length} URLs)`);
+      });
       return Response.json({ ok: true, applied: "catalog.changed" });
     }
     case "menu.changed":

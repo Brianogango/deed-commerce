@@ -19,7 +19,7 @@ const AI_AND_SEARCH_CRAWLERS = [
   "Perplexity-User",
 ];
 
-const PRIVATE = ["/api/", "/cart", "/checkout", "/account", "/orders", "/sign-in"];
+const PRIVATE = ["/api/", "/cart", "/checkout", "/account", "/orders", "/sign-in", "/compare", "/reserve/", "/xpress/app", "/xpress/pay/", "/b/"];
 
 export default function robots(): MetadataRoute.Robots {
   if (!site.indexable) {
