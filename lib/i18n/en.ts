@@ -66,7 +66,16 @@ export const en = {
       warrantyCheck: "Warranty check",
       repairs: "Repairs",
       opensPortal: "opens the Deed customer portal",
+      whyLabel: "Why buy from Deed",
+      trust: [
+        ["Bench-tested", "Every renewed laptop, every check shown"],
+        ["6-month warranty", "On renewed laptops, repaired by Deed"],
+        ["Collect today", "At our Nairobi shop, or get delivery"],
+        ["7-day returns", "On renewed laptops, for any reason"],
+      ] as [string, string][],
       subscribe: {
+        title: "First to hear about new stock and sales",
+        note: "New stock, price drops and sales. Unsubscribe from any email.",
         label: "Email address for offers and new stock",
         placeholder: "Email address",
         button: "Subscribe",
@@ -124,13 +133,6 @@ export const en = {
     newEyebrow: "New, sealed",
     newTitle: "In stock at Deed",
     searchNew: "Search new items",
-    whyLabel: "Why buy from Deed",
-    trust: [
-      ["Bench-tested", "Every renewed laptop, every check shown"],
-      ["6-month warranty", "On renewed laptops, repaired by Deed"],
-      ["Collect today", "At our Nairobi shop, or get delivery"],
-      ["7-day returns", "On renewed laptops, for any reason"],
-    ] as [string, string][],
   },
   listing: {
     bands: ["Under KES 25k", "KES 25–40k", "KES 40–60k", "KES 60k+"] as string[],

@@ -67,7 +67,16 @@ export const sw: Dict = {
       warrantyCheck: "Kuangalia dhamana",
       repairs: "Matengenezo",
       opensPortal: "inafungua tovuti ya wateja wa Deed",
+      whyLabel: "Kwa nini ununue kwa Deed",
+      trust: [
+        ["Zimepimwa kwenye benchi", "Kila laptop iliyopimwa upya, kila ukaguzi unaonyeshwa"],
+        ["Dhamana ya miezi 6", "Kwa laptop zilizopimwa upya, zinatengenezwa na Deed"],
+        ["Chukua leo", "Kwenye duka letu Nairobi, au uletewe"],
+        ["Kurudisha ndani ya siku 7", "Kwa laptop zilizopimwa upya, kwa sababu yoyote"],
+      ],
       subscribe: {
+        title: "Kuwa wa kwanza kujua kuhusu bidhaa mpya na ofa",
+        note: "Bidhaa mpya, bei zilizoshuka na ofa. Jiondoe kupitia barua pepe yoyote.",
         label: "Barua pepe ya ofa na bidhaa mpya",
         placeholder: "Barua pepe",
         button: "Jiandikishe",
@@ -125,13 +134,6 @@ export const sw: Dict = {
     newEyebrow: "Mpya, zimefungwa",
     newTitle: "Zipo kwa Deed",
     searchNew: "Tafuta bidhaa mpya",
-    whyLabel: "Kwa nini ununue kwa Deed",
-    trust: [
-      ["Zimepimwa kwenye benchi", "Kila laptop iliyopimwa upya, kila ukaguzi unaonyeshwa"],
-      ["Dhamana ya miezi 6", "Kwa laptop zilizopimwa upya, zinatengenezwa na Deed"],
-      ["Chukua leo", "Kwenye duka letu Nairobi, au uletewe"],
-      ["Kurudisha ndani ya siku 7", "Kwa laptop zilizopimwa upya, kwa sababu yoyote"],
-    ],
   },
   listing: {
     bands: ["Chini ya KES 25k", "KES 25–40k", "KES 40–60k", "KES 60k+"],
