@@ -45,6 +45,9 @@ import {
   faLink,
   faHeart as faHeartSolid,
   faScaleBalanced,
+  faBatteryFull,
+  faHeadphones,
+  faMicrochip,
 } from "@fortawesome/free-solid-svg-icons";
 import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
@@ -60,6 +63,9 @@ const ICONS = {
   "arrow-right-arrow-left": faArrowRightArrowLeft,
   bars: faBars,
   battery: faBatteryThreeQuarters,
+  "battery-full": faBatteryFull,
+  headphones: faHeadphones,
+  microchip: faMicrochip,
   "box-open": faBoxOpen,
   building: faBuilding,
   "calendar-days": faCalendarDays,

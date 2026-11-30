@@ -156,6 +156,12 @@ function countFor(products: Product[], filter: (p: Product) => boolean): number 
   }, 0);
 }
 
+const MOCK_GROUP: Record<string, string> = {
+  "renewed-laptops": "Laptops", "new-laptops": "Laptops", desktops: "Desktops", monitors: "Monitors",
+  printers: "Printers", "toner-and-ink": "Printer ink & toner", "cctv-kits": "Kits & alarms",
+  routers: "Routers & Wi-Fi", ups: "UPS & power backups", "ram-and-ssds": "Storage & memory", office: "Office & productivity",
+};
+
 function buildMockMenu(): Menu {
   const products = mockList();
   const departments = mockMenuDepartments.map((d) => {
@@ -165,7 +171,18 @@ function buildMockMenu(): Menu {
       name,
       count: countFor(inDept, (p) => p.categorySlug === slug),
     }));
-    return { ...d, count: countFor(inDept, () => true), categories };
+    // Group headings as Settings → Online store would set them; a heading whose only link has its own name shows alone.
+    const byGroup = new Map<string, typeof categories>();
+    for (const c of categories) {
+      const g = MOCK_GROUP[c.slug] ?? d.name;
+      byGroup.set(g, [...(byGroup.get(g) ?? []), c]);
+    }
+    const groups = [...byGroup.entries()].map(([name, cats]) => ({
+      name,
+      count: cats.reduce((n, c) => n + c.count, 0),
+      categories: cats.length === 1 && cats[0]?.name === name ? [] : cats,
+    }));
+    return { ...d, count: countFor(inDept, () => true), categories, groups };
   });
   return parseMenu({ departments });
 }

@@ -51,6 +51,19 @@ export async function SiteHeader() {
         ? []
         : d.categories.map((c) => ({ href: `/c/${d.slug}?category=${c.slug}`, name: c.name, count: c.count })),
     featured: d.featured,
+    navLabel: d.navLabel,
+    inBar: d.inBar,
+    groups: d.groups.map((g) => {
+      const href = (slug: string) => (d.kind === "services" ? "/services" : `/c/${d.slug}?category=${slug}`);
+      const first = g.categories[0];
+      return {
+        name: g.name,
+        count: g.count,
+        // A heading alone links to its one category (or the department when the ERP sent no category).
+        href: g.categories.length === 1 && first ? href(first.slug) : departmentHref(d.slug, d.kind),
+        links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: c.count })),
+      };
+    }),
   }));
 
   const links = NAV_LINKS.filter((l) => l.phase <= CURRENT_PHASE).map((l) => ({
@@ -58,6 +71,9 @@ export async function SiteHeader() {
     label: l.label,
     badge: "badge" in l && campaign ? l.badge : undefined,
   }));
+  // Row 2, right: the offers. IT services is under All categories; Help is in the footer and the phone menu.
+  const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "calendar-days", "/trade-in": "arrow-right-arrow-left" };
+  const offers = links.filter((l) => l.href in OFFER_ICONS).map((l) => ({ ...l, icon: <Icon name={OFFER_ICONS[l.href] ?? "tag"} /> }));
 
   return (
     <>
@@ -82,6 +98,8 @@ export async function SiteHeader() {
         logo={<Image src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} priority sizes="60px" />}
         departments={departments}
         links={links}
+        offers={offers}
+        business={{ href: "/business", label: "For business", icon: <Icon name="building" /> }}
         popularSearches={POPULAR_SEARCHES}
         campaign={campaign ? { label: `${campaign.name} · up to ${campaign.maxPct}% off`, href: "/deals" } : undefined}
         whatsappHref={whatsappLink("Hello Deed, I have a question.")}

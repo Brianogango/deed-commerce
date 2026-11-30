@@ -5821,3 +5821,404 @@ body:has(.biz-app) .tabbar {
 .prose .check-cloud {
   padding-left: 0;
 }
+
+/* ------------------------------------------------------------ Two-row header (A1.1 · plan v2.2 H1–H4)
+   Row 1: logo, search, For business, account, saved, cart. Row 2: All categories,
+   the bar departments (short names from the ERP), offers. Exact Deed colours only. */
+.hdr-wrap {
+  padding-top: 0;
+  background: var(--white);
+  box-shadow: 0 1px 0 var(--line);
+}
+.hdr {
+  position: relative;
+  z-index: 41; /* above its own dimmed backdrop (40), so another department can be picked while one is open */
+  background: var(--white);
+}
+.hdr-r1 {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 76px;
+}
+.hdr .nav-logo {
+  margin-right: 4px;
+}
+.hdr .nav-logo img {
+  height: 34px;
+}
+.hdr-search {
+  position: relative;
+  flex: 1;
+  max-width: 780px;
+}
+.hdr-search .search-field {
+  height: 50px;
+  padding: 0 20px;
+  border-radius: var(--r-pill);
+  background: #eef0f3;
+  border: 1px solid transparent;
+}
+.hdr-search .search-field .icon {
+  color: var(--navy);
+}
+.hdr-search .search-field:focus-within {
+  background: var(--white);
+  border-color: var(--cyan);
+}
+.hdr-search .search-panel {
+  top: calc(100% + 8px);
+  left: 0;
+  right: auto;
+  width: 100%;
+}
+.hdr-search .search-panel .eyebrow {
+  margin-top: 0;
+}
+.hdr-biz {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1.5px var(--line);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  flex: none;
+  text-decoration: none !important;
+  transition: box-shadow 150ms ease;
+}
+.hdr-biz .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cyan);
+}
+.hdr-acts {
+  gap: 4px;
+}
+.hdr-act {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  text-decoration: none !important;
+}
+.hdr-act .icon {
+  width: 17px;
+  height: 17px;
+}
+.hdr-cart {
+  height: 50px;
+  padding: 0 22px;
+  background: var(--navy);
+  color: var(--white);
+}
+.hdr-cart .cart-count {
+  position: static;
+}
+.hdr-search-btn {
+  display: none;
+}
+.hdr-r2 {
+  border-top: 1px solid var(--line);
+}
+.hdr-bar {
+  display: flex;
+  align-items: center;
+  height: 56px;
+}
+.hdr-dp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition: background-color 150ms ease, transform var(--press);
+}
+.hdr-dp:active {
+  transform: scale(0.97);
+}
+.hdr-dp .icon {
+  width: 15px;
+  height: 15px;
+}
+.hdr-dp-ic {
+  display: inline-flex;
+  color: var(--cyan);
+}
+.hdr-cv {
+  display: inline-flex;
+  opacity: 0.55;
+  transition: transform var(--spring-ms) var(--spring);
+}
+.hdr-cv .icon {
+  width: 10px;
+  height: 10px;
+}
+.hdr-dp[aria-expanded="true"] {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.hdr-dp[aria-expanded="true"] .hdr-dp-ic {
+  color: var(--navy);
+}
+.hdr-dp[aria-expanded="true"] .hdr-cv,
+.drawer-dept button[aria-expanded="true"] .hdr-cv {
+  transform: rotate(180deg);
+  opacity: 0.8;
+}
+.hdr-all[aria-expanded="true"] {
+  background: var(--navy);
+  color: var(--white);
+}
+.hdr-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: var(--line);
+  flex: none;
+}
+.hdr-offers {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.hdr-off-ic {
+  display: inline-flex;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hdr-dp:not([aria-expanded="true"]):hover,
+  .hdr-act:not(.hdr-cart):hover,
+  .hdr-grp a:hover {
+    background: var(--off-white);
+  }
+  .hdr-biz:hover {
+    box-shadow: 0 0 0 1.5px var(--navy);
+  }
+}
+
+/* A department's panel: full width under the bar */
+.hdr-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 2;
+  background: var(--white);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 1px 0 var(--line), 0 24px 48px rgba(32, 22, 77, 0.12);
+  animation: menu-in var(--spring-ms) var(--spring);
+}
+.hdr-panel-in {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) auto;
+  gap: 28px;
+  padding-top: 22px;
+  padding-bottom: 24px;
+}
+.hdr-panel-in .mega-feature {
+  margin: 0;
+  width: 260px;
+}
+.hdr-intro h2 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.hdr-intro p {
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+.hdr-cols {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 28px;
+  margin: 0;
+}
+.mega-panel .hdr-cols {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 16px 0;
+}
+.hdr-grp h3 {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.hdr-grp a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--navy);
+  font-size: 15px;
+  text-decoration: none !important;
+}
+.hdr-grp a span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.hdr-grp a.hdr-grp-solo,
+.hdr-see {
+  font-weight: 700;
+}
+.hdr-see {
+  color: var(--navy);
+  font-size: 14px;
+}
+/* All categories: your department rail + panel, under the bar */
+.hdr-all-wrap {
+  position: relative;
+  height: 0;
+}
+.hdr-all-wrap .mega {
+  top: 10px;
+  left: var(--gutter);
+  right: var(--gutter);
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+.hdr-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(32, 22, 77, 0.18);
+  animation: fade-in 180ms ease-out;
+}
+/* Phone menu: departments open to their groups */
+.drawer-dept > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.drawer-dept > button .hdr-cv {
+  margin-left: auto;
+}
+.drawer-dept .mega-dept[aria-current="true"] .dept-icon {
+  background: var(--navy);
+  color: var(--white);
+}
+.drawer-groups {
+  padding: 0 0 10px 42px;
+}
+.drawer-groups .hdr-cols {
+  display: block;
+}
+.drawer-groups .hdr-grp h3 {
+  margin-top: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  color: var(--navy);
+}
+.drawer-groups .hdr-grp a {
+  min-height: 40px;
+  color: var(--body-2);
+  font-weight: 400;
+}
+.drawer-groups .hdr-see {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+@media (max-width: 1180px) {
+  .hdr-act-label {
+    display: none;
+  }
+  .hdr-act {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 900px) {
+  .hdr-r1 {
+    flex-wrap: wrap;
+    gap: 2px;
+    min-height: 58px;
+    padding: 6px 6px 0;
+  }
+  .hdr .nav-logo img {
+    height: 28px;
+  }
+  .hdr-search {
+    order: 10;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 6px 6px 12px;
+  }
+  .hdr-search .search-field {
+    height: 46px;
+  }
+  .hdr-search .search-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+  .hdr-biz,
+  .hdr-r2,
+  .hdr-panel,
+  .hdr-all-wrap {
+    display: none;
+  }
+  .hdr-act {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .hdr-cart {
+    height: 44px;
+    background: none;
+    color: var(--navy);
+  }
+  .hdr-cart .cart-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+  }
+}
+
+/* Header panels are solid white, so nothing behind shows through them */
+.hdr-search .search-panel,
+.hdr-all-wrap .mega {
+  background: var(--white);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.drawer-groups .hdr-grp a.hdr-grp-solo {
+  color: var(--navy);
+  font-weight: 700;
+}

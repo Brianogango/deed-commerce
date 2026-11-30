@@ -413,13 +413,13 @@ mockProducts.push(
 export const mockMenuDepartments = [
   { slug: "laptops", name: "Laptops", icon: "laptop", kind: "products", blurb: "Tested renewed and new, ready to collect today",
     featured: { eyebrow: "Black November", title: "Up to 15% off tested EliteBooks and ThinkPads", href: "/deals", cta: "Shop the sale" } },
-  { slug: "desktops-monitors", name: "Desktops & monitors", icon: "desktop", kind: "products", blurb: "Office desktops, monitors and docks" },
-  { slug: "printers-scanners", name: "Printers & scanners", icon: "print", kind: "products", blurb: "Printers, toner and ink" },
-  { slug: "cctv-security", name: "CCTV & security", icon: "video", kind: "products", blurb: "Cameras, recorders and alarms",
+  { slug: "desktops-monitors", name: "Desktops & monitors", navLabel: "Desktops", icon: "desktop", kind: "products", blurb: "Office desktops, monitors and docks" },
+  { slug: "printers-scanners", name: "Printers & scanners", navLabel: "Printers", icon: "print", kind: "products", blurb: "Printers, toner and ink" },
+  { slug: "cctv-security", name: "CCTV & security", navLabel: "CCTV", icon: "video", kind: "products", blurb: "Cameras, recorders and alarms",
     featured: { eyebrow: "Installed for you", title: "4-camera kit, supplied and installed", href: "/services#cctv", cta: "Ask for a quote" } },
   { slug: "networking", name: "Networking", icon: "network-wired", kind: "products", blurb: "Routers, switches and access points" },
   { slug: "software", name: "Software", icon: "compact-disc", kind: "products", blurb: "Licensed Office and Windows" },
-  { slug: "parts-accessories", name: "Parts & accessories", icon: "memory", kind: "products", blurb: "RAM, SSDs, batteries and chargers" },
+  { slug: "parts-accessories", name: "Parts & accessories", navLabel: "Accessories", icon: "memory", kind: "products", blurb: "RAM, SSDs, batteries and chargers" },
   { slug: "it-services", name: "IT services", icon: "headset", kind: "services", blurb: "Support, installation and setup for offices" },
 ];
 

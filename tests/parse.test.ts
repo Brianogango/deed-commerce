@@ -59,3 +59,35 @@ describe("ERP whitelist parsing (§10)", () => {
     expect(list).toHaveLength(1);
   });
 });
+
+describe("Shop menu for the two-row header (plan v2.2, H1–H4)", () => {
+  it("reads the ERP's menu: id/label/items, short names, the bar and groups", async () => {
+    const { parseMenu } = await import("@/lib/erp/parse");
+    const menu = parseMenu({
+      departments: [
+        {
+          id: "printers", label: "Printers & scanners", icon: "print", kind: "products", blurb: null, navLabel: "Printers", inBar: true, items: 7,
+          groups: [
+            { label: "Printers", items: 5, categories: [{ name: "Laser printers", items: 3 }, { name: "Inkjet printers", items: 2 }] },
+            { label: "Scanners", items: 2, categories: [] },
+          ],
+          categories: [{ name: "Laser printers", items: 3 }],
+        },
+        { id: "it-services", label: "IT services", icon: "headset", kind: "services", inBar: false, items: 1, categories: [] },
+      ],
+    });
+    const [printers, services] = menu.departments;
+    expect(printers).toMatchObject({ slug: "printers", name: "Printers & scanners", navLabel: "Printers", inBar: true, count: 7 });
+    expect(printers?.groups.map((g) => g.name)).toEqual(["Printers", "Scanners"]);
+    expect(printers?.groups[0]?.categories[1]).toEqual({ slug: "inkjet-printers", name: "Inkjet printers", count: 2 });
+    expect(services).toMatchObject({ navLabel: "IT services", inBar: false, groups: [] });
+  });
+
+  it("keeps older menus working: first six in the bar, categories under one heading", async () => {
+    const { parseMenu } = await import("@/lib/erp/parse");
+    const departments = Array.from({ length: 8 }, (_, i) => ({ slug: `d${i}`, name: `Dept ${i}`, kind: "products", categories: [{ slug: "c", name: "Cat", count: 1 }] }));
+    const menu = parseMenu({ departments });
+    expect(menu.departments.map((d) => d.inBar)).toEqual([true, true, true, true, true, true, false, false]);
+    expect(menu.departments[0]?.groups).toEqual([{ name: "Dept 0", count: 0, categories: [{ slug: "c", name: "Cat", count: 1 }] }]);
+  });
+});

@@ -33,7 +33,7 @@ export const NAV_LINKS = [
   { href: "/lipa-pole-pole", label: "Lipa Pole Pole", phase: 3 },
   { href: "/trade-in", label: "Trade-in", phase: 3 },
   { href: "/services", label: "IT services", phase: 1 },
-  { href: "/business", label: "Business", phase: 1 },
+  { href: "/business", label: "For business", phase: 1 },
   { href: "/help", label: "Help", phase: 1 },
 ] as const;
 

@@ -176,10 +176,24 @@ export interface MenuFeature {
   cta: string;
 }
 
+/** A heading inside a department (e.g. "Printer ink & toner") with its categories as links. */
+export interface MenuGroup {
+  name: string;
+  count: number;
+  /** Links under the heading; empty when the heading is the only link. */
+  categories: MenuCategory[];
+}
+
 /** A department in the Shop menu (ERP → Settings → Online store, A6.0). */
 export interface MenuDepartment {
   slug: string;
   name: string;
+  /** Short name for the header bar, e.g. "Printers" for "Printers & scanners". */
+  navLabel: string;
+  /** Has its own button in the header bar; the rest are reached from All categories. */
+  inBar: boolean;
+  /** Group headings with their categories (department → group → sub-links). */
+  groups: MenuGroup[];
   /** Font Awesome 6 Free icon name, e.g. "laptop". */
   icon: string;
   kind: MenuDepartmentKind;

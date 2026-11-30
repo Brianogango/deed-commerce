@@ -16,6 +16,7 @@ import type {
   MenuCategory,
   MenuDepartment,
   MenuFeature,
+  MenuGroup,
   OpeningHours,
   PassportCheck,
   Product,
@@ -298,10 +299,24 @@ export function parseProductList(v: unknown): Product[] {
   return out;
 }
 
+const slugOf = (s: string) => s.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+/** The ERP's menu uses id / label / items; older payloads and the sample use slug / name / count. Both are read. */
 function parseMenuCategory(v: unknown, path: string): MenuCategory {
   const o = obj(v, path);
-  return { slug: str(o, "slug", path), name: str(o, "name", path), count: optNum(o, "count") ?? 0 };
+  const name = optStr(o, "name") ?? str(o, "label", path);
+  return { slug: optStr(o, "slug") ?? slugOf(name), name, count: optNum(o, "count") ?? optNum(o, "items") ?? 0 };
 }
+
+function parseMenuGroup(v: unknown, path: string): MenuGroup {
+  const o = obj(v, path);
+  const name = optStr(o, "name") ?? str(o, "label", path);
+  const categories = arr(o.categories, `${path}.categories`).map((c, i) => parseMenuCategory(c, `${path}.categories[${i}]`));
+  return { name, count: optNum(o, "count") ?? optNum(o, "items") ?? categories.reduce((n, c) => n + c.count, 0), categories };
+}
+
+/** Departments in the header bar when the ERP doesn't say (older ERP versions). */
+export const DEFAULT_BAR = 6;
 
 function parseMenuFeature(v: unknown, path: string): MenuFeature | undefined {
   if (v === undefined || v === null) return undefined;
@@ -314,16 +329,24 @@ function parseMenuFeature(v: unknown, path: string): MenuFeature | undefined {
   };
 }
 
-function parseDepartment(v: unknown, path: string): MenuDepartment {
+function parseDepartment(v: unknown, path: string, index: number): MenuDepartment {
   const o = obj(v, path);
+  const name = optStr(o, "name") ?? str(o, "label", path);
+  const categories = arr(o.categories, `${path}.categories`).map((c, i) => parseMenuCategory(c, `${path}.categories[${i}]`));
+  const groups = arr(o.groups, `${path}.groups`).map((g, i) => parseMenuGroup(g, `${path}.groups[${i}]`));
+  const count = optNum(o, "count") ?? optNum(o, "items") ?? 0;
   return {
-    slug: str(o, "slug", path),
-    name: str(o, "name", path),
+    slug: optStr(o, "slug") ?? optStr(o, "id") ?? str(o, "slug", path),
+    name,
+    navLabel: optStr(o, "navLabel") ?? name,
+    inBar: bool(o, "inBar", index < DEFAULT_BAR),
     icon: optStr(o, "icon") ?? "store",
     kind: oneOf(o, "kind", ["products", "services"] as const, path),
     blurb: optStr(o, "blurb") ?? "",
-    count: optNum(o, "count") ?? 0,
-    categories: arr(o.categories, `${path}.categories`).map((c, i) => parseMenuCategory(c, `${path}.categories[${i}]`)),
+    count,
+    // An older menu without groups shows its categories under one heading.
+    groups: groups.length ? groups : categories.length ? [{ name, count, categories }] : [],
+    categories,
     featured: parseMenuFeature(o.featured, `${path}.featured`),
   };
 }
@@ -331,7 +354,7 @@ function parseDepartment(v: unknown, path: string): MenuDepartment {
 export function parseMenu(v: unknown): Menu {
   const o = obj(v, "menu");
   return {
-    departments: arr(o.departments, "menu.departments").map((d, i) => parseDepartment(d, `menu.departments[${i}]`)),
+    departments: arr(o.departments, "menu.departments").map((d, i) => parseDepartment(d, `menu.departments[${i}]`, i)),
   };
 }
 
