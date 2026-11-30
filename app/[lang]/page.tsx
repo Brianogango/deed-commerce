@@ -5,7 +5,6 @@ import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
-import { departmentHref } from "@/components/SiteChrome";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { Slideshow } from "@/components/Slideshow";
 import { activeCampaign, availability, discountPct, liveCampaign, productHref, sortProducts } from "@/lib/catalog";
@@ -13,6 +12,7 @@ import { getMenu, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
+import { departmentHref } from "@/lib/nav";
 import { pageLang } from "@/lib/i18n/request";
 
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.

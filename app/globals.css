@@ -9,6 +9,16 @@
   font-style: normal;
   font-display: swap;
 }
+/* While Source Sans 3 downloads (Android), a local sans sized to its metrics stands in, so text
+   doesn't reflow when it arrives (§17: layout shift under 0.05). Measured from the woff2 against Arial. */
+@font-face {
+  font-family: "Deed Sans Fallback";
+  src: local("Arial"), local("Helvetica"), local("Roboto"), local("Liberation Sans");
+  size-adjust: 89.53%;
+  ascent-override: 114.38%;
+  descent-override: 44.68%;
+  line-gap-override: 0%;
+}
 
 /* ------------------------------------------------------------ 14.1 + 14.3 tokens */
 :root {
@@ -77,7 +87,7 @@
     0.8651, 0.9242, 0.9748, 1);
   --spring-ms: 480ms;
 
-  --font: "Deed Sans", "Segoe UI", system-ui, sans-serif;
+  --font: "Deed Sans", "Deed Sans Fallback", "Segoe UI", system-ui, sans-serif;
   color-scheme: light;
 }
 
@@ -5974,19 +5984,19 @@ body:has(.biz-app) .tabbar {
   width: 10px;
   height: 10px;
 }
-.hdr-dp[aria-expanded="true"] {
+.hdr-dd[open] > .hdr-dp {
   background: var(--cyan);
   color: var(--navy);
 }
-.hdr-dp[aria-expanded="true"] .hdr-dp-ic {
+.hdr-dd[open] > .hdr-dp .hdr-dp-ic {
   color: var(--navy);
 }
-.hdr-dp[aria-expanded="true"] .hdr-cv,
-.drawer-dept button[aria-expanded="true"] .hdr-cv {
+.hdr-dd[open] > .hdr-dp .hdr-cv,
+.drawer-dept[open] > summary .hdr-cv {
   transform: rotate(180deg);
   opacity: 0.8;
 }
-.hdr-all[aria-expanded="true"] {
+.hdr-dd[open] > .hdr-all {
   background: var(--navy);
   color: var(--white);
 }
@@ -6006,7 +6016,8 @@ body:has(.biz-app) .tabbar {
   display: inline-flex;
 }
 @media (hover: hover) and (pointer: fine) {
-  .hdr-dp:not([aria-expanded="true"]):hover,
+  .hdr-dd:not([open]) > .hdr-dp:hover,
+  a.hdr-dp:hover,
   .hdr-act:not(.hdr-cart):hover,
   .hdr-grp a:hover {
     background: var(--off-white);
@@ -6101,6 +6112,7 @@ body:has(.biz-app) .tabbar {
   grid-template-columns: 280px minmax(0, 1fr);
 }
 .hdr-dim {
+  display: none;
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -6108,7 +6120,7 @@ body:has(.biz-app) .tabbar {
   animation: fade-in 180ms ease-out;
 }
 /* Phone menu: departments open to their groups */
-.drawer-dept > button {
+.drawer-dept > summary {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -6123,10 +6135,10 @@ body:has(.biz-app) .tabbar {
   text-align: left;
   cursor: pointer;
 }
-.drawer-dept > button .hdr-cv {
+.drawer-dept > summary .hdr-cv {
   margin-left: auto;
 }
-.drawer-dept .mega-dept[aria-current="true"] .dept-icon {
+.drawer-dept[open] .mega-dept .dept-icon {
   background: var(--navy);
   color: var(--white);
 }
@@ -6244,4 +6256,90 @@ body:has(.biz-app) .tabbar {
 .drawer-groups .hdr-grp a.hdr-grp-solo {
   color: var(--navy);
   font-weight: 700;
+}
+
+/* Server-rendered header (§17 speed budget): native <details> panels, a popover menu, focus-shown suggestions. */
+.hdr-dd > summary,
+.drawer-dept > summary {
+  list-style: none;
+}
+.hdr-dd > summary::-webkit-details-marker,
+.drawer-dept > summary::-webkit-details-marker {
+  display: none;
+}
+.hdr-wrap:has(.hdr-dd[open]) .hdr-dim {
+  display: block;
+}
+.hdr-dd > .hdr-all-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 0;
+}
+.hdr-dd > .hdr-all-wrap > .container {
+  position: relative;
+}
+/* All categories: the department under the pointer (or focus) shows its groups; the first one by default. */
+.hdr-all-wrap .mega {
+  grid-template-columns: 280px;
+}
+.mega-item > .mega-panel {
+  display: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 266px;
+  right: 0;
+  padding-left: 40px;
+  overflow-y: auto;
+}
+.mega-item:hover > .mega-panel,
+.mega-item:focus-within > .mega-panel,
+.mega:not(:has(.mega-item:hover, .mega-item:focus-within)) .mega-item:first-child > .mega-panel {
+  display: block;
+}
+.mega-item:hover > .mega-dept,
+.mega-item:focus-within > .mega-dept,
+.mega:not(:has(.mega-item:hover, .mega-item:focus-within)) .mega-item:first-child > .mega-dept {
+  background: var(--off-white);
+}
+.mega-item:hover > .mega-dept .dept-icon,
+.mega-item:focus-within > .mega-dept .dept-icon,
+.mega:not(:has(.mega-item:hover, .mega-item:focus-within)) .mega-item:first-child > .mega-dept .dept-icon {
+  background: var(--navy);
+  color: var(--white);
+}
+/* Search suggestions while the search box has focus. */
+.hdr-search .search-panel {
+  display: none;
+}
+.hdr-search:focus-within .search-panel {
+  display: block;
+}
+/* Phone menu: a native popover, so Esc and tapping outside close it without script. */
+.drawer[popover] {
+  inset: 0 auto 0 0;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+}
+.drawer::backdrop {
+  background: rgba(23, 18, 58, 0.35);
+}
+html:has(.drawer:popover-open) {
+  overflow: hidden;
+}
+html:has(.drawer:popover-open) .tab-shop {
+  color: var(--navy);
+}
+@supports not selector(:popover-open) {
+  .drawer:not(.is-open) {
+    display: none;
+  }
+  html:has(.drawer.is-open) {
+    overflow: hidden;
+  }
 }

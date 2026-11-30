@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
 import { liveCampaign } from "@/lib/catalog";
@@ -22,8 +22,15 @@ const POPULAR_SEARCHES = [
 
 const NAV_KEY: Record<string, keyof ReturnType<typeof dict>["chrome"]["nav"]> = { "/deals": "deals", "/lipa-pole-pole": "lpp", "/trade-in": "tradeIn", "/services": "services", "/business": "business", "/help": "help" };
 
-export function departmentHref(slug: string, kind: "products" | "services"): string {
-  return kind === "services" ? "/services" : `/c/${slug}`;
+import { departmentHref } from "@/lib/nav";
+
+export { departmentHref };
+
+/** A static brand image as a plain <img> (next/image's client code isn't needed for it). */
+function BrandImage(p: { src: string; alt: string; width: number; height: number; sizes: string; priority?: boolean }) {
+  const { props } = getImageProps(p);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img {...props} alt={p.alt} />;
 }
 
 /** Loads what the header needs. If the ERP can't be reached, the header still renders without the menu. */
@@ -99,7 +106,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       <HeaderNav
-        logo={<Image src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} priority sizes="60px" />}
+        logo={<BrandImage src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} priority sizes="60px" />}
         departments={departments}
         links={links}
         offers={offers}
@@ -172,7 +179,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
       <div className="container">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Image src="/brand/deed-logo-navy.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
+            <BrandImage src="/brand/deed-logo-navy.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
             <p>{t.blurb}</p>
             <p className="footer-contact">
               <a href={`mailto:${site.email}`}>{site.email}</a>
