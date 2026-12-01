@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { type BuyOption, BuyOptions } from "@/components/BuyOptions";
 import { Icon } from "@/components/Icon";
 import { CompareToggle } from "@/components/compare/CompareToggle";
-import { RecordView } from "@/components/compare/RecentlyViewed";
+import { RecordView } from "@/components/compare/RecordView";
 import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";

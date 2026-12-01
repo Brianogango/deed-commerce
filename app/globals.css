@@ -2076,13 +2076,27 @@ main {
   .campaign-strip {
     grid-template-columns: 1fr;
   }
+  /* The deals row runs to the strip's edges, so a card peeks in from the edge
+     instead of being cut off at the inner padding. */
+  .campaign-strip {
+    overflow: hidden;
+  }
   .campaign-strip-items {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    margin: 0 -26px;
+    padding: 0 26px;
+    scroll-padding-inline: 26px;
+    scroll-snap-type: x mandatory;
+  }
+  .campaign-strip-items::-webkit-scrollbar {
+    display: none;
   }
   .campaign-strip-items li {
     flex: none;
+    max-width: 82%;
+    scroll-snap-align: start;
   }
   .campaign-strip-cta {
     align-items: stretch;
