@@ -177,7 +177,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
             unitPrice: hl.unitPrice,
             lineTotal: hl.unitPrice * hl.quantity,
             campaignId: hl.campaignId,
-            warrantyMonths: l.product.warranty.months,
+            // Deed Care+ extends the Deed warranty to the plan's total months.
+            warrantyMonths: l.care?.months ?? l.product.warranty.months,
             warrantyProvider: l.product.warranty.provider,
           };
         }),

@@ -10,10 +10,10 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
-import { Gallery, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { Gallery, SpecsTable, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
-import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
@@ -64,6 +64,12 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
     .sort((a, b) => Number(b.unit?.passport.grade === pp.grade) - Number(a.unit?.passport.grade === pp.grade) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
     .slice(0, 4);
   const worksWith = product.worksWith.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  const ADD_ON_ICONS: Record<string, string> = { Earbuds: "headphones", Headphones: "headphones" };
+  const addOns = product.addOnIds
+    .map((id) => all.find((p) => p.id === id))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p) && availability(p!).orderable)
+    .slice(0, 3)
+    .map((p) => ({ id: p.id, name: p.name, price: currentPrice(p, now), icon: <Icon name={ADD_ON_ICONS[p.attributes.type ?? ""] ?? "box-open"} /> }));
 
   return (
     <div className="container">
@@ -73,48 +79,63 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
       <div className="pdp">
         <div className="gallery-wrap">
-        <Gallery
-          product={product}
-          badge={<span className={`badge badge-grade${pp.grade === "A" ? " badge-grade-a" : ""}`}>{t.grade} {pp.grade}</span>}
-          caption={t.caption(pp.serialMasked)}
-        />
-          {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} />
+          <span className="pdp-tag">
+            <Icon name="rotate-left" /> {t.renewed}
+          </span>
         </div>
 
         <div className="pdp-info">
-          <p className="eyebrow">{product.categoryName.replace("Renewed ", "")} · {t.renewed}</p>
           <h1 className="t-h1 pdp-title">{product.name}</h1>
-          {product.description ? <p className="t-body2">{product.description}</p> : null}
+          <div className="pdp-tags">
+            <span className="pdp-tag-inline">
+              <Icon name="rotate-left" /> {t.renewed}
+            </span>
+            <span className={`pdp-tag-inline grade-${pp.grade.toLowerCase()}`}>
+              {t.grade} {pp.grade}
+            </span>
+          </div>
 
-          <SummaryTiles
-            tiles={[
-              { label: t.grade, value: `${pp.grade} · ${t.gradeWords[pp.grade]}` },
-              { label: t.battery, value: t.health(pp.batteryHealthPct) },
-              { label: t.warranty, value: t.months(product.warranty.months) },
-            ]}
-          />
+          <div className="pdp-features">
+            <h2>{t.keyFeatures}</h2>
+            <ul>
+              <li>{t.featGrade(pp.grade, t.gradeWords[pp.grade] ?? "", pp.checks.filter((c) => c.passed).length, pp.checks.length, pp.batteryHealthPct)}</li>
+              <li>{product.specs.filter((sp) => ["Memory", "Storage", "Screen"].includes(sp.label)).map((sp) => (sp.label === "Memory" ? `${sp.value} memory` : sp.value)).join(" · ")}</li>
+              <li>{t.featWarranty(product.warranty.months)}</li>
+            </ul>
+          </div>
 
           {avail.orderable ? (
             <Configurator
               basePrice={campaign?.dealPrice ?? product.price}
               referencePrice={campaign?.referencePrice}
+              discountPct={campaign ? discountPct(campaign) : undefined}
               groups={unit.upgrades}
+              addOns={addOns}
               available={unit.available}
               readyDays={unit.upgradeReadyDays}
+              locationName={unit.locationName}
               productName={product.name}
               serialMasked={pp.serialMasked}
               pageUrl={absoluteUrl(productHref(product))}
               whatsappNumber={site.whatsapp}
-              warrantyLabel={t.warrantyLabel(product.warranty.months)}
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}
+              saveForIt={
+                CURRENT_PHASE >= 3 ? (
+                  <>
+                    {t.orSave} <Link href={`/lipa-pole-pole?product=${product.id}`}>Lipa Pole Pole</Link> {t.andCollect}
+                  </>
+                ) : undefined
+              }
+              saveButton={CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : undefined}
               icons={{
                 cart: <Icon name="cart-shopping" />,
                 whatsapp: <Icon name="whatsapp" />,
-                location: <Icon name="location-dot" />,
-                truck: <Icon name="truck-fast" />,
+                store: <Icon name="store" />,
                 shield: <Icon name="shield-halved" />,
+                check: <Icon name="check" />,
               }}
             />
           ) : (
@@ -129,11 +150,32 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </div>
           )}
 
-          <div className="product-actions">
-            {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
+          <div className="pdp-meta">
+            <span>
+              {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
+            </span>
+            <span>
+              {t.categoryLabel} <Link href={`/c/laptops?category=${product.categorySlug}`}>{product.categoryName}</Link>
+            </span>
+            <span className="pdp-share">
+              {t.share}
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${product.name} ${absoluteUrl(productHref(product))}`)}`} rel="noopener" aria-label={t.shareOn("WhatsApp")}>
+                <Icon name="whatsapp" />
+              </a>
+              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(absoluteUrl(productHref(product)))}`} rel="noopener">
+                Facebook
+              </a>
+              <a href={`https://x.com/intent/post?url=${encodeURIComponent(absoluteUrl(productHref(product)))}`} rel="noopener">
+                X
+              </a>
+              <button type="button" className="link-plain" data-copy-link data-copied={lang === "sw" ? "Kimenakiliwa" : "Copied"}>
+                <Icon name="link" /> {t.copyLink}
+              </button>
+            </span>
             <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />
           </div>
           <RecordView productId={product.id} />
+          {product.description ? <p className="t-small t-body2 pdp-about">{product.description}</p> : null}
           {avail.orderable && CURRENT_PHASE >= 3 ? (
             <Link href="/trade-in" className="card trade-row">
               <Icon name="arrow-right-arrow-left" />
@@ -166,18 +208,6 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                 ))}
               </ul>
             </div>
-          ) : null}
-
-          {avail.orderable ? (
-            <p className="t-small t-muted">
-              {t.collectFrom(unit.locationName)}
-              {CURRENT_PHASE >= 3 ? (
-                <>
-                  {" "}
-                  {t.orSave} <Link href={`/lipa-pole-pole?product=${product.id}`}>Lipa Pole Pole</Link> {t.andCollect}
-                </>
-              ) : null}
-            </p>
           ) : null}
         </div>
       </div>

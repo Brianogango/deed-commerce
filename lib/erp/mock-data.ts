@@ -56,10 +56,29 @@ function laptopUpgrades(memGb: number, storageGb: number) {
     included: gb === storageGb,
   }));
   return [
-    { id: "memory", label: "Memory", options: memory },
-    { id: "storage", label: "Storage", options: storage },
+    { id: "memory", label: "Memory", kind: "part", options: memory },
+    { id: "storage", label: "Storage", kind: "part", options: storage },
   ];
 }
+
+/** Sample Deed Care+ plans, priced as a share of the laptop's price (the ERP sets the real prices). */
+function deedCare(price: number) {
+  const pct = (n: number) => Math.round((price * n) / 1000) * 10;
+  return {
+    id: "care",
+    label: "Deed Care+",
+    kind: "care",
+    options: [
+      { id: "care-none", label: "None", priceDelta: 0, included: true, months: 6, detail: "The standard 6-month Deed warranty." },
+      { id: "care-essential", label: "Essential", priceDelta: pct(6), included: false, months: 18, detail: "+12 months of cover · priority repair at our Nairobi workshop." },
+      { id: "care-plus", label: "Plus", priceDelta: pct(10), included: false, months: 30, detail: "+24 months · free yearly service and cleaning · loan laptop during repairs, when available." },
+      { id: "care-starter", label: "Starter Bundle", priceDelta: pct(9), included: false, months: 18, detail: "+12 months of cover · laptop bag, wireless mouse, screen protector and cleaning kit." },
+    ],
+  };
+}
+
+/** Accessories suggested with every renewed laptop ("Add to your order"). */
+const LAPTOP_ADD_ONS = ["p-sleeve-14", "p-logitech-m185", "p-ugreen-p3"];
 
 /** Sample illustrations (not photos) so galleries and cards render as designed. Real ERP photos replace them. */
 function sampleLaptopImages(finish: "dark" | "silver" | "navy") {
@@ -145,13 +164,14 @@ function renewed(p: RenewedInput) {
       },
       ...SHOP,
       available: p.available ?? true,
-      upgrades: laptopUpgrades(p.memGb, p.storageGb),
+      upgrades: [...laptopUpgrades(p.memGb, p.storageGb), deedCare(p.deal ?? p.price)],
       upgradeReadyDays: 1,
     },
     warranty: DEED_RENEWED_WARRANTY,
     images: sampleLaptopImages(p.finish ?? (p.brand === "HP" ? "silver" : "dark")),
     rating: p.rating,
     worksWith: ["p-kingston-16gb", "p-samsung-870-1tb"],
+    addOnIds: LAPTOP_ADD_ONS,
     updatedAt: iso(-2 * HOUR),
   };
 }
@@ -216,6 +236,7 @@ function stocked(p: NewInput) {
     images: p.images ?? [],
     rating: p.rating,
     worksWith: p.worksWith ?? [],
+    addOnIds: [],
     updatedAt: iso(-3 * HOUR),
   };
 }
@@ -302,6 +323,33 @@ export const mockProducts: unknown[] = [
     attributes: { "print type": "Ink tank" },
     specs: [["Colour", "Black"], ["Volume", "65 ml"], ["Yield", "About 4,500 pages"]],
     description: "Genuine Epson 103 black ink for EcoTank L3250, L3210 and L5290.",
+  }),
+  stocked({
+    id: "p-sleeve-14", slug: "deed-14-inch-laptop-sleeve", name: "Deed 14\" laptop sleeve",
+    brand: "Deed", brandSlug: "deed", departmentSlug: "parts-accessories", categorySlug: "laptop-accessories", categoryName: "Laptop accessories",
+    price: 1800, shop: 25, warehouse: 40, warrantyMonths: 0,
+    keySpecs: ["Fits 13–14\" laptops", "Water-resistant"],
+    attributes: { type: "Sleeve" },
+    specs: [["Fits", "13–14\" laptops"], ["Material", "Water-resistant neoprene"]],
+    description: "A slim, water-resistant sleeve for 13 and 14 inch laptops.",
+  }),
+  stocked({
+    id: "p-logitech-m185", slug: "logitech-m185-wireless-mouse", name: "Logitech M185 wireless mouse",
+    brand: "Logitech", brandSlug: "logitech", departmentSlug: "parts-accessories", categorySlug: "laptop-accessories", categoryName: "Laptop accessories",
+    price: 900, shop: 30, warehouse: 50, warrantyMonths: 12,
+    keySpecs: ["2.4 GHz USB receiver", "1-year battery"],
+    attributes: { type: "Mouse" },
+    specs: [["Connection", "2.4 GHz USB nano receiver"], ["Battery", "1 × AA, about 1 year"]],
+    description: "A small, reliable wireless mouse with a plug-and-play USB receiver.",
+  }),
+  stocked({
+    id: "p-ugreen-p3", slug: "ugreen-hitune-p3-wireless-earbuds-white", name: "UGREEN HiTune P3 wireless earbuds, white",
+    brand: "UGREEN", brandSlug: "ugreen", departmentSlug: "parts-accessories", categorySlug: "laptop-accessories", categoryName: "Laptop accessories",
+    price: 2000, shop: 12, warehouse: 20, warrantyMonths: 12,
+    keySpecs: ["Bluetooth 5.3", "Up to 30 h with case"],
+    attributes: { type: "Earbuds" },
+    specs: [["Connection", "Bluetooth 5.3"], ["Battery", "Up to 30 hours with the case"]],
+    description: "Light wireless earbuds for calls and online classes.",
   }),
   stocked({
     id: "p-tplink-ax55", slug: "tp-link-archer-ax55-wifi-6-router", name: "TP-Link Archer AX55 Wi-Fi 6 router",
@@ -460,7 +508,7 @@ function partner(p: {
     attributes: { condition: p.mode === "vendor_refurbished" ? "Vendor-refurbished" : "New · from a partner", ...p.attributes },
     specs: p.specs.map(([label, value]) => ({ label, value })), inTheBox: [], price: p.price, stock: [],
     vendorOption: { price: p.price, leadTimeDaysMin: p.min, leadTimeDaysMax: p.max, warranty, orderable: p.orderable },
-    warranty, images: [], worksWith: p.worksWith ?? [], updatedAt: iso(-5 * HOUR),
+    warranty, images: [], worksWith: p.worksWith ?? [], addOnIds: [], updatedAt: iso(-5 * HOUR),
   };
 }
 

@@ -265,6 +265,15 @@ The store also logs each hand-over attempt in `HandoverAttempt` and refuses unpa
 
 - **`POST /subscribers`** `{ email, lang: "en"|"sw", source: "footer" }` → `2xx`, or `409` if the address is already on the list (treated as success). The ERP keeps the list, records consent and sends the emails with an unsubscribe link. Used by the footer form (A1.1).
 
+## Deed Care+ and add-ons (to agree)
+
+The renewed product page sells extended cover and suggested accessories with the unit (A1.9, compact buy box). Both come from the ERP on `GET /products` and `GET /products/{id}`:
+
+- **Deed Care+** is one more group in `unit.upgrades` with `kind: "care"` (hardware groups are `kind: "part"`, the default). Each option carries `months` (total cover, the standard warranty included) and a one-line `detail`; exactly one option is `included` (the standard warranty, `priceDelta: 0`). Choosing a plan sends its option id in `upgradeOptionIds` like any upgrade, so holds and orders price it; it needs no reconfiguration job. The order line's warranty becomes the plan's `months`.
+- **`addOnIds`** on a product: up to three in-stock accessories the ERP suggests for it. The store adds each chosen one as its own cart line; prices and stock come from those products as usual.
+
+Sample data prices the plans at 6%, 10% and 9% of the laptop's price; the ERP sets the real prices.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.

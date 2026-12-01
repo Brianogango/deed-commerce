@@ -40,7 +40,20 @@ export function ChromeMotion() {
       });
     };
     const onClick = (e: MouseEvent) => {
-      if (!(e.target as Element | null)?.closest?.(".to-top")) return;
+      const target = e.target as Element | null;
+      // "Copy link" on product pages: copy this page's address and say so in place.
+      const copy = target?.closest?.<HTMLElement>("[data-copy-link]");
+      if (copy) {
+        navigator.clipboard?.writeText(window.location.href).then(() => {
+          const label = copy.lastChild;
+          if (!label || label.nodeType !== Node.TEXT_NODE) return;
+          const before = label.textContent;
+          label.textContent = ` ${copy.dataset.copied ?? "Copied"}`;
+          setTimeout(() => (label.textContent = before), 2000);
+        }, () => {});
+        return;
+      }
+      if (!target?.closest?.(".to-top")) return;
       e.preventDefault();
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     };

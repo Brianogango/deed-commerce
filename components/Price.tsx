@@ -8,7 +8,7 @@ export function Price({ product, size, now }: { product: Product; size?: number;
   const c = activeCampaign(product, now);
   const sw = getRequestLang() === "sw";
   return (
-    <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
+    <span className="price-stack" style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
       <span className="price" style={size ? { fontSize: size } : undefined}>
         {formatKes(c?.dealPrice ?? product.price)}
       </span>
