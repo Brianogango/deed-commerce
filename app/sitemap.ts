@@ -20,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/business"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/repairs"), changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteUrl("/parts"), changeFrequency: "weekly", priority: 0.6 },
     { url: absoluteUrl("/xpress"), changeFrequency: "weekly", priority: 0.5 },
     { url: absoluteUrl("/xpress/apply"), changeFrequency: "monthly", priority: 0.4 },
     { url: absoluteUrl("/help"), changeFrequency: "monthly", priority: 0.4 },

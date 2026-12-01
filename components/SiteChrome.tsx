@@ -211,6 +211,9 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 <Link href="/help/grades">{t.gradeGuide}</Link>
               </li>
               <li>
+                <Link href="/parts">{t.parts}</Link>
+              </li>
+              <li>
                 <Link href="/guides">{t.guides}</Link>
               </li>
               <li>

@@ -61,6 +61,7 @@ export const en = {
       delivery: "Delivery and collection",
       services: "IT services",
       repairs: "Repairs",
+      parts: "Parts finder",
       points: "Deed Xpress points",
       agent: "Become an agent",
       business: "For business",

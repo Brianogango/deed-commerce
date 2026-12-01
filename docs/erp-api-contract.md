@@ -193,6 +193,16 @@ Payment links are sent by the store's SMS provider; the customer opens them, sig
 
 ## Phase 4: repairs, support tickets, agent applications (to agree)
 
+### Parts finder (A1.13)
+
+Compatibility comes from the ERP's parts rules (free slots, maximum memory and speed per machine; which batteries, chargers, screens and keyboards fit). The ERP returns a verdict in data; the store words it in English or Kiswahili and lists parts that don't fit rather than hiding them.
+
+| Call | Purpose |
+| --- | --- |
+| `GET /parts/models` | Machines the rules know: `[{ slug, name, brand }]`. The store matches what people type against `name`. |
+| `GET /parts/fits?model={slug}` | `{ model: { slug, name, brand }, parts: [{ productId, type: battery·memory·storage·charger·screen·keyboard, fit: { status: compatible·works·incompatible, reason?, value? } }] }`. `reason`: `free_slots` (value n), `max_total` (GB), `runs_at` (MT/s), `fitted_free`, `needs` (what the machine takes, e.g. "DDR4"), `too_big` (max GB), `low_power` (W needed). `productId` is a catalogue product; price and stock come from the catalogue as everywhere else. |
+| `GET /parts/lookup?pn={part number or FRU}` | `{ productId, fits: [{ slug, name, brand, status }] }`, or 404. |
+
 ### Repairs (A1.16, A3.9)
 
 The store never stores a repair; it reads them live and opens the ERP's repair pages already signed in.

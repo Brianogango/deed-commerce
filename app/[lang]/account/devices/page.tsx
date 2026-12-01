@@ -8,6 +8,7 @@ import { WarrantyChip } from "@/components/WarrantyChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { getProduct } from "@/lib/erp/client";
 import { exchangeableDevices } from "@/lib/exchanges";
+import { findModel, listModels } from "@/lib/erp/parts";
 import { formatLongDate } from "@/lib/format";
 import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
@@ -64,6 +65,8 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
   const selected = owned.find((o) => o.item.id === raw) ?? owned[0];
   const exchangeable = selected ? Boolean((await exchangeableDevices(orderWhere)).find((d) => d.item.id === selected.item.id)?.eligibility.eligible) : false;
   const product = selected ? await getProduct(selected.item.erpProductId).catch(() => null) : null;
+  // The parts finder, already set to this laptop's model when the parts rules know it (A1.13).
+  const partsModel = selected ? findModel(await listModels().catch(() => []), selected.item.name.split(" · ")[0] ?? "")?.slug : undefined;
 
   return (
     <div className="container">
@@ -133,7 +136,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
                   {t.repair}
                 </a>
                 {selected.item.sellingMode === "DEED_RENEWED" ? (
-                  <Link href="/c/parts-accessories?category=ram-and-ssds" className="text-link">
+                  <Link href={`/parts?${new URLSearchParams(partsModel ? { model: partsModel, type: "memory" } : { type: "memory" })}`} className="text-link">
                     {t.upgrade}
                   </Link>
                 ) : null}
