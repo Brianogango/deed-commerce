@@ -463,11 +463,24 @@ main {
   background: var(--cyan);
   color: var(--navy);
 }
-.badge-deal,
 .badge-sale {
   background: var(--campaign);
   color: var(--white);
   letter-spacing: 0.04em;
+}
+/* Discount: a cyan pill with navy text. */
+.badge-deal {
+  background: var(--cyan);
+  color: var(--navy);
+  letter-spacing: 0.02em;
+  font-size: 13px;
+  height: 28px;
+  padding: 0 12px;
+}
+.badge-deal.mini {
+  font-size: 11px;
+  height: 22px;
+  padding: 0 8px;
 }
 .badge-outline {
   background: var(--white);
@@ -7238,4 +7251,63 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 .hdr-search .search-panel {
   z-index: 40;
+}
+
+/* Product cards: condition mark top right; save heart moves to the bottom right of the photo. */
+.cond-mark {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cond-mark .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--navy);
+}
+.product-card .well .save-heart {
+  top: auto;
+  bottom: 10px;
+}
+@media (max-width: 480px) {
+  .cond-mark {
+    top: 8px;
+    right: 8px;
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  /* Beside a discount on a narrow card, the mark is its icon; the word stays for screen readers. */
+  .product-card .well:has(.badge-top) .cond-mark {
+    width: 24px;
+    padding: 0;
+    justify-content: center;
+  }
+  .product-card .well:has(.badge-top) .cond-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .product-card .well .badge-top {
+    top: 8px;
+    left: 8px;
+  }
+  .product-card .well .badge-deal {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
 }

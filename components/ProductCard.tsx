@@ -31,13 +31,18 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
       <div className="well">
         <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority} />
-        {deal ? (
-          <span className="badge badge-deal badge-top">−{discountPct(deal)}%</span>
-        ) : product.mode === "new_stocked" ? (
-          <span className="badge badge-new badge-top">{sw ? "Mpya · imefungwa" : "New · sealed"}</span>
-        ) : product.mode === "vendor_refurbished" ? (
-          <span className="badge badge-outline badge-top">{conditionLabel(product, lang)}</span>
-        ) : null}
+        {deal ? <span className="badge badge-deal badge-top">−{discountPct(deal)}%</span> : null}
+        {/* Condition mark (top right): refurbished or new, at a glance. */}
+        {(() => {
+          const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
+          const label = product.mode === "vendor_refurbished" ? (sw ? "Imerekebishwa na muuzaji" : "Vendor-refurbished") : refurb ? (sw ? "Imerekebishwa" : "Refurbished") : sw ? "Mpya" : "New";
+          return (
+            <span className="cond-mark" title={label}>
+              <Icon name={refurb ? "recycle" : "box-open"} />
+              <span className="cond-text">{label}</span>
+            </span>
+          );
+        })()}
         {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
         {grade ? <span className={`badge badge-grade badge-bottom${grade === "A" ? " badge-grade-a" : ""}`}>{sw ? "Daraja" : "Grade"} {grade}</span> : null}
       </div>
