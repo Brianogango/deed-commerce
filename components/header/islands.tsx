@@ -132,11 +132,11 @@ export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: R
   );
 }
 
-/** The phone tab bar (§14.3). Hidden where the buy bar or checkout takes its place. */
+/** The phone tab bar (§14.3). Hidden where the buy bar, checkout or the assistant's composer takes its place. */
 export function TabBar({ commerce, icons, t }: { commerce: boolean; icons: { home: ReactNode; grid: ReactNode; search: ReactNode; cart: ReactNode; user: ReactNode; tag: ReactNode; help: ReactNode }; t: { label: string; home: string; shop: string; search: string; cart: string; account: string; deals: string; help: string } }) {
   const path = plainPath(usePathname());
   const m = useMe();
-  if (path.startsWith("/renewed/") || path.startsWith("/p/") || path.startsWith("/checkout")) return null;
+  if (path.startsWith("/renewed/") || path.startsWith("/p/") || path.startsWith("/checkout") || path === "/ai") return null;
   const cur = (on: boolean) => (on ? ("page" as const) : undefined);
   return (
     <nav className="tabbar" aria-label={t.label}>

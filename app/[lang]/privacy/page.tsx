@@ -19,9 +19,11 @@ const T = texts({
       ["Who we share with", "Only who is needed to carry out what you asked: Safaricom for M-Pesa and SMS, our payment provider for cards, the Deed Xpress point you collect from, and, for partner items, the partner that supplies them. We don't sell your details."],
       ["What you choose to give us", "Saved items and price alerts, message preferences, photos you add for a trade-in or a return, and reviews. Reviews show your first name and initial. Offers are sent only if you tick them, and that consent is recorded with its date; untick it at any time."],
       ["Quote and support requests", "When you send a quote or support request, what you write goes to the Deed team that handles it, so we can answer you, and is not used for anything else. Repairs are booked and tracked on Deed's repair pages, which open already signed in from your account."],
+      ["Shopping assistant", "What you type to the shopping assistant (Ask Deed) is sent to our AI provider, Anthropic, to write the answer, together with product information from our catalogue. It is not linked to your account, we don't keep the conversation on our servers, and our provider doesn't use it to train its models. The conversation stays in your browser until you close the tab. If you ask for a person, the conversation is sent to Deed's support team with your request. Please don't type personal details such as ID or M-Pesa numbers."],
       ["Becoming an agent", "If you apply to be a Deed Xpress agent, your shop details, a photo of the shop, your ID, KRA PIN certificate and business permit go to Deed's Xpress team to check your application. Commission is paid only to the M-Pesa number you confirmed."],
       ["Cookies and your browser", "We use a cookie to keep you signed in and one to remember your language. Your compare list and recently viewed items stay in your browser and are not sent to us."],
     ],
+    assistant: "Shopping assistant",
     rights: "To see, correct or delete what we hold about you, email",
     full: "Deed's full privacy policy under the Kenya Data Protection Act, 2019 will be published here.",
   },
@@ -34,9 +36,11 @@ const T = texts({
       ["Tunaowashirikisha", "Wale tu wanaohitajika kutekeleza ulichoomba: Safaricom kwa M-Pesa na SMS, mtoa huduma wetu wa malipo kwa kadi, kituo cha Deed Xpress unachochukulia, na, kwa bidhaa za washirika, mshirika anayezileta. Hatuuzi taarifa zako."],
       ["Unachochagua kutupa", "Vitu ulivyohifadhi na arifa za bei, mapendeleo ya ujumbe, picha unazoongeza kwa kubadilisha kifaa au kurudisha, na maoni. Maoni yanaonyesha jina lako la kwanza na herufi ya kwanza ya jina la pili. Ofa zinatumwa tu ukiziwekea alama, na idhini hiyo inahifadhiwa pamoja na tarehe yake; iondoe wakati wowote."],
       ["Maombi ya bei na msaada", "Ukituma ombi la bei au la msaada, unachoandika kinaenda kwa timu ya Deed inayolishughulikia, ili tukujibu, na hakitumiki kwa jambo lingine. Matengenezo yanawekwa na kufuatiliwa kwenye kurasa za matengenezo za Deed, zinazofunguka ukiwa umeshaingia kutoka akaunti yako."],
+      ["Msaidizi wa ununuzi", "Unachoandika kwa msaidizi wa ununuzi (Uliza Deed) kinatumwa kwa mtoa huduma wetu wa AI, Anthropic, ili kuandika jibu, pamoja na taarifa za bidhaa kutoka kwenye katalogi yetu. Hakihusishwi na akaunti yako, hatuhifadhi mazungumzo kwenye seva zetu, na mtoa huduma wetu hayatumii kufunza mifumo yake. Mazungumzo yanabaki kwenye kivinjari chako hadi ufunge ukurasa. Ukiomba kuongea na mtu, mazungumzo yanatumwa kwa timu ya msaada ya Deed pamoja na ombi lako. Tafadhali usiandike taarifa binafsi kama namba ya kitambulisho au ya M-Pesa."],
       ["Kuwa wakala", "Ukiomba kuwa wakala wa Deed Xpress, taarifa za duka lako, picha ya duka, kitambulisho, cheti cha KRA PIN na kibali cha biashara vinaenda kwa timu ya Xpress ya Deed kukagua maombi yako. Kamisheni inalipwa tu kwa namba ya M-Pesa uliyoithibitisha."],
       ["Vidakuzi na kivinjari chako", "Tunatumia kidakuzi kimoja kukuweka umeingia na kingine kukumbuka lugha yako. Orodha yako ya kulinganisha na bidhaa ulizotazama karibuni zinabaki kwenye kivinjari chako na hazitumwi kwetu."],
     ],
+    assistant: "Msaidizi wa ununuzi",
     rights: "Kuona, kusahihisha au kufuta tunachohifadhi kukuhusu, tuma barua pepe kwa",
     full: "Sera kamili ya faragha ya Deed chini ya Sheria ya Ulinzi wa Data ya Kenya, 2019 itachapishwa hapa.",
   },
@@ -58,7 +62,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
           {t.title}
         </h1>
         {t.sections.map(([heading, text]) => (
-          <section key={heading}>
+          <section key={heading} id={heading === t.assistant ? "assistant" : undefined}>
             <h2 className="t-h3">{heading}</h2>
             <p>{text}</p>
           </section>

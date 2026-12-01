@@ -356,7 +356,8 @@ export function interpretQuery(raw: string): SearchInterpretation {
   return { terms, maxPrice, chips };
 }
 
-function haystack(p: Product): string {
+/** Lower-case text a product can be found by (name, specs, condition). */
+export function haystack(p: Product): string {
   return [
     p.name,
     p.brand,
