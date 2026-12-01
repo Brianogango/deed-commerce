@@ -138,7 +138,10 @@ export interface CartLine {
   product: Product;
   href: string;
   quantity: number;
+  /** Workshop upgrades (parts) chosen on a renewed unit. */
   upgrades: { group: string; label: string; priceDelta: number }[];
+  /** Deed Care+ plan chosen with the unit, if any (no workshop job). */
+  care?: { label: string; months: number; priceDelta: number };
   upgradeOptionIds: string[];
   unitPrice: number;
   referencePrice?: number;
@@ -175,9 +178,12 @@ export async function loadCart(): Promise<CartView> {
       removed += 1;
       continue;
     }
-    const options = product.unit?.upgrades.flatMap((g) => g.options.map((o) => ({ ...o, group: g.label }))) ?? [];
-    const upgrades = options.filter((o) => item.upgradeOptionIds.includes(o.id)).map((o) => ({ group: o.group, label: o.label, priceDelta: o.priceDelta }));
-    const extra = upgrades.reduce((n, u) => n + u.priceDelta, 0);
+    const options = product.unit?.upgrades.flatMap((g) => g.options.map((o) => ({ ...o, group: g.label, kind: g.kind }))) ?? [];
+    const picked = options.filter((o) => item.upgradeOptionIds.includes(o.id));
+    const upgrades = picked.filter((o) => o.kind !== "care").map((o) => ({ group: o.group, label: o.label, priceDelta: o.priceDelta }));
+    const carePick = picked.find((o) => o.kind === "care");
+    const care = carePick ? { label: carePick.label, months: carePick.months ?? product.warranty.months, priceDelta: carePick.priceDelta } : undefined;
+    const extra = picked.reduce((n, o) => n + o.priceDelta, 0);
     const campaign = activeCampaign(product);
     const unitPrice = currentPrice(product) + extra;
     const qty = product.unit ? 1 : item.quantity;
@@ -187,6 +193,7 @@ export async function loadCart(): Promise<CartView> {
       href: productHref(product),
       quantity: qty,
       upgrades,
+      care,
       upgradeOptionIds: options.filter((o) => item.upgradeOptionIds.includes(o.id)).map((o) => o.id),
       unitPrice,
       referencePrice: campaign ? campaign.referencePrice + extra : undefined,

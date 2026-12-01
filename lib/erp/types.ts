@@ -88,12 +88,21 @@ export interface UpgradeOption {
   priceDelta: number;
   /** True for the part the unit has now. */
   included: boolean;
+  /** Deed Care+ only: total months of cover with this plan, the standard warranty included. */
+  months?: number;
+  /** Deed Care+ only: one line on what the plan adds. */
+  detail?: string;
 }
 
 /** A segmented choice on a renewed unit (§14.4). Incompatible options are never sent. */
 export interface UpgradeGroup {
   id: string;
   label: string;
+  /**
+   * "part": a hardware upgrade, fitted by the workshop (ERP reconfiguration job).
+   * "care": Deed Care+, extended cover sold with the unit; nothing is fitted.
+   */
+  kind: "part" | "care";
   options: UpgradeOption[];
 }
 
@@ -158,6 +167,8 @@ export interface Product {
   rating?: Rating;
   /** Ids of compatible products ("Works with", A1.8). */
   worksWith: string[];
+  /** Ids of in-stock accessories the ERP suggests adding to this order ("Add to your order"). */
+  addOnIds: string[];
   updatedAt: string;
 }
 
