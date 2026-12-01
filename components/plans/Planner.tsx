@@ -78,7 +78,7 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
         ))}
       </div>
       <div className="planner-amount" aria-live="polite">
-        <span className="price" style={{ fontSize: 40 }}>
+        <span className="price" style={{ fontSize: 34 }}>
           KES {KES.format(monthly)}
         </span>
         <span className="t-small t-muted">{t.perMonth}</span>
