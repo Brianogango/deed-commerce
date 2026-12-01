@@ -26,7 +26,8 @@
   --navy: #20164d;
   --cyan: #00aeef;
   --cyan-text: #007db5;
-  --campaign: #0b0a14;
+  /* Offers use the company navy too (no separate campaign black). */
+  --campaign: var(--navy);
 
   /* Neutrals */
   --white: #ffffff;
@@ -994,7 +995,7 @@ main {
   margin: 14px;
   padding: 22px;
   border-radius: 18px;
-  background: radial-gradient(120% 90% at 85% 10%, rgba(0, 174, 239, 0.35), transparent 60%), var(--campaign);
+  background: var(--campaign);
   color: var(--white);
   display: flex;
   flex-direction: column;
@@ -1506,7 +1507,7 @@ main {
 }
 /* Campaign black lives only inside campaign artwork (§14.1). */
 .hero-campaign {
-  background: radial-gradient(70% 90% at 78% 45%, rgba(0, 174, 239, 0.32), transparent 65%), var(--campaign);
+  background: var(--campaign);
   color: var(--white);
 }
 .hero-campaign h1,
@@ -1561,7 +1562,7 @@ main {
   background: var(--off-white);
 }
 .hero-navy {
-  background: radial-gradient(70% 90% at 80% 40%, rgba(0, 174, 239, 0.28), transparent 65%), var(--navy);
+  background: var(--navy);
 }
 .hero-passport {
   padding: var(--s5);
@@ -1727,7 +1728,7 @@ main {
   flex-wrap: wrap;
   padding: 40px 48px;
   border-radius: var(--r-banner);
-  background: linear-gradient(120deg, var(--cyan-wash), var(--off-white) 60%);
+  background: var(--cyan-wash);
 }
 @media (max-width: 900px) {
   .banner {
@@ -1780,7 +1781,7 @@ main {
   padding: 22px 26px;
   margin-bottom: var(--s5);
   border-radius: var(--r-card);
-  background: radial-gradient(50% 140% at 85% 50%, rgba(0, 174, 239, 0.35), transparent 70%), var(--campaign);
+  background: var(--campaign);
   color: var(--white);
 }
 .campaign-strip-title {
@@ -2507,7 +2508,7 @@ main {
   display: block;
   height: 100%;
   border-radius: 8px;
-  background: linear-gradient(90deg, var(--cyan-text), var(--cyan));
+  background: var(--cyan);
 }
 .passport-checks {
   list-style: none;
@@ -3635,7 +3636,7 @@ main {
   align-items: center;
   padding: 22px;
   border-radius: var(--r-card);
-  background: linear-gradient(120deg, var(--cyan-wash), var(--white));
+  background: var(--cyan-wash);
   border: 1px solid var(--line);
 }
 .phone-art {
@@ -3942,7 +3943,7 @@ main {
 }
 .pass-top {
   padding: 22px 24px 28px;
-  background: radial-gradient(80% 120% at 90% 0%, rgba(0, 174, 239, 0.35), transparent 60%), var(--navy);
+  background: var(--navy);
   color: var(--white);
   /* Ticket notch */
   -webkit-mask: radial-gradient(circle 10px at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 10px at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
@@ -4028,7 +4029,7 @@ main {
   gap: var(--s5);
   padding: 22px 26px;
   margin-bottom: var(--s4);
-  background: linear-gradient(110deg, var(--cyan-wash), var(--white) 70%);
+  background: var(--cyan-wash);
   color: var(--ink);
   text-decoration: none !important;
   transition: box-shadow 200ms;
@@ -4501,7 +4502,7 @@ body:has(.agent-app) .nav-wrap {
 }
 .earn-card {
   padding: 24px;
-  background: linear-gradient(140deg, var(--cyan-wash), var(--white) 60%);
+  background: var(--cyan-wash);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4859,7 +4860,7 @@ body:has(.agent-app) .tabbar {
   gap: 4px;
   padding: 22px;
   border-radius: 18px;
-  background: radial-gradient(70% 120% at 90% 0%, rgba(0, 174, 239, 0.3), transparent 60%), var(--campaign);
+  background: var(--campaign);
   color: rgba(255, 255, 255, 0.8);
 }
 .offer-card strong {
@@ -5045,7 +5046,7 @@ body:has(.biz-app) .tabbar {
   gap: 6px;
 }
 .biz-stat.is-lead {
-  background: linear-gradient(140deg, var(--cyan-wash), var(--white) 70%);
+  background: var(--cyan-wash);
 }
 .req-row {
   display: grid !important;
@@ -5213,7 +5214,7 @@ body:has(.biz-app) .tabbar {
   width: 120px;
   height: 84px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--navy), #3a2d7a);
+  background: var(--navy);
   color: var(--white);
   font-size: 30px;
   flex: none;
@@ -5769,7 +5770,7 @@ body:has(.biz-app) .tabbar {
   margin: 18px 0 8px;
   padding: 20px 22px;
   border-radius: 20px;
-  background: linear-gradient(135deg, #eef9fe, #f6f7fb);
+  background: var(--cyan-wash);
   border: 1px solid var(--line);
 }
 .answer-box p:last-child {
@@ -6400,8 +6401,6 @@ html:has(.drawer:popover-open) .tab-shop {
     border-top: 1px solid var(--line);
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
-    mask-image: linear-gradient(90deg, #000 86%, transparent);
   }
   .hdr-chips::-webkit-scrollbar {
     display: none;
@@ -7227,4 +7226,16 @@ html:has(.drawer:popover-open) .tab-shop {
   .fin-bar {
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
+}
+/* The suggestions panel opens over the phone's category chips, never under them. */
+.hdr-r1 {
+  position: relative;
+  z-index: 3;
+}
+.hdr-chips {
+  position: relative;
+  z-index: 1;
+}
+.hdr-search .search-panel {
+  z-index: 40;
 }
