@@ -46,6 +46,7 @@ export const sw: Dict = {
     requestQuote: "Omba bei",
     inStockCount: (n) => `${n} zipo`,
     footer: {
+      toTop: "Rudi juu",
       blurb: "Laptop zilizopimwa na matokeo ya majaribio yake kuonyeshwa, ushauri wa kweli, na kuchukua kwenye duka lililo karibu nawe.",
       callOr: "Piga simu au WhatsApp",
       shop: "Duka",

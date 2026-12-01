@@ -351,7 +351,7 @@ main {
   cursor: pointer;
   text-decoration: none !important;
   white-space: nowrap;
-  transition: transform var(--press), background-color 160ms, box-shadow 160ms;
+  transition: transform var(--press), translate 260ms var(--spring), background-color 160ms, box-shadow 160ms;
   -webkit-tap-highlight-color: transparent;
 }
 .btn:active {
@@ -7476,5 +7476,93 @@ body:has(.nav-secure) .footer-legal {
   /* Secure pages show no tab bar; keep room only for a buy bar. */
   body:has(.nav-secure):not(:has(.buy-bar)) {
     padding-bottom: 0;
+  }
+}
+
+/* ------------------------------------------------------------ back to top */
+.to-top {
+  position: fixed;
+  right: 20px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--navy) !important;
+  box-shadow: 0 10px 30px -10px rgba(23, 18, 58, 0.45);
+  opacity: 0;
+  translate: 0 12px;
+  pointer-events: none;
+  transition: opacity var(--exit), translate var(--exit), transform var(--press);
+}
+.to-top .icon {
+  width: 16px;
+  height: 16px;
+  rotate: 180deg;
+}
+.is-scrolled .to-top {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition: opacity 200ms ease-out, translate var(--spring-ms) var(--spring), transform var(--press);
+}
+.to-top:hover {
+  background: var(--off-white);
+}
+.to-top:active {
+  transform: scale(0.9);
+}
+.to-top:focus-visible {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+@media (max-width: 900px) {
+  /* Above the floating tab bar or buy bar. */
+  .to-top {
+    right: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------ scroll reveal */
+/* Sections rise into place as they scroll into view: CSS only (scroll-driven
+   animations). Browsers without them, and reduced motion, show everything as is.
+   Anything already on screen when the page loads is shown at once. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main .section-head,
+    main .shelf,
+    main .dept-grid > li,
+    main .banner,
+    main .product-grid > *,
+    main .guide-card,
+    .footer-trust li {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 60%;
+    }
+    main .dept-grid > li:nth-child(4n + 2),
+    main .product-grid > :nth-child(4n + 2) {
+      animation-range: entry 10% entry 65%;
+    }
+    main .dept-grid > li:nth-child(4n + 3),
+    main .product-grid > :nth-child(4n + 3) {
+      animation-range: entry 15% entry 70%;
+    }
+    main .dept-grid > li:nth-child(4n),
+    main .product-grid > :nth-child(4n) {
+      animation-range: entry 20% entry 75%;
+    }
   }
 }

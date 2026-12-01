@@ -47,6 +47,7 @@ export const en = {
     requestQuote: "Request a quote",
     inStockCount: (n: number) => `${n} in stock`,
     footer: {
+      toTop: "Back to top",
       blurb: "Graded laptops with their test results shown, honest advice, and collection at a shop near you.",
       callOr: "Call or WhatsApp",
       shop: "Shop",

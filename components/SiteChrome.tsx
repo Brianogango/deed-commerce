@@ -198,6 +198,9 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
         </ul>
       </section>
       <footer className="site-footer">
+        <a href="#top" className="to-top" aria-label={t.toTop}>
+          <Icon name="chevron-down" />
+        </a>
         <div className="container">
           <div className="footer-signup">
             <div>
