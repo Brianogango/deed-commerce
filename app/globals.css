@@ -26,6 +26,8 @@
   --navy: #20164d;
   --cyan: #00aeef;
   --cyan-text: #007db5;
+  /* Rating stars only (not a status or brand colour). */
+  --star: #f5a524;
   /* Offers use the company navy too (no separate campaign black). */
   --campaign: var(--navy);
 
@@ -111,6 +113,15 @@ html {
   scroll-padding-top: calc(var(--nav-h) + var(--nav-top) + 16px);
 }
 
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+}
 body {
   margin: 0;
   background: var(--white);
@@ -381,6 +392,14 @@ main {
 }
 .btn-outline:hover {
   border-color: #cdd5e2;
+}
+/* Light: a main action on a navy or black surface when the screen's cyan action is elsewhere. */
+.btn-light {
+  background: var(--white);
+  color: var(--navy);
+}
+.btn-light:hover {
+  background: var(--cyan-wash);
 }
 .btn-danger {
   background: var(--white);
@@ -676,7 +695,7 @@ main {
   color: var(--body-2);
 }
 .product-card .rating .icon {
-  color: #f5a524;
+  color: var(--star);
   width: 12px;
   height: 12px;
 }
@@ -695,8 +714,8 @@ main {
 .product-card .quick {
   position: relative;
   z-index: 2;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -3232,9 +3251,9 @@ main {
 .btn-ring {
   border: 1px solid var(--line);
   background: var(--white);
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
 }
 .btn-ring .icon {
   width: 13px;
@@ -3583,7 +3602,7 @@ main {
   width: 12px;
 }
 .t-cyan {
-  color: var(--cyan);
+  color: var(--cyan-text);
   font-weight: 700;
 }
 .summary-rows {
@@ -3790,7 +3809,7 @@ main {
 .phone-screen p {
   font-weight: 700;
 }
-.phone-screen .pin {
+.phone-screen .pin-field {
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -3874,7 +3893,7 @@ main {
 }
 .outcome-mark.ok {
   background: var(--cyan);
-  color: var(--white);
+  color: var(--navy);
 }
 .outcome-mark.bad {
   background: var(--error-bg);
@@ -4027,7 +4046,7 @@ main {
 .route-step.is-done .route-dot {
   background: var(--cyan);
   border-color: var(--cyan);
-  color: var(--white);
+  color: var(--navy);
 }
 .route-step.is-done .route-dot .icon {
   width: 12px;
@@ -4842,16 +4861,18 @@ body:has(.agent-app) .tabbar {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 2px 14px;
   border-radius: 14px;
   background: var(--off-white);
 }
 .planner-product select {
+  min-height: 48px;
   border: 0;
   background: none;
   font-weight: 700;
   font-size: 15px;
   padding: 0;
+  cursor: pointer;
 }
 .planner-amount {
   display: flex;
@@ -4964,6 +4985,12 @@ body:has(.agent-app) .tabbar {
   background: rgba(23, 18, 58, 0.7);
   color: var(--white);
   cursor: pointer;
+}
+/* The remove dot stays small on the photo; its tap area is 44 px. */
+.photo-grid figure button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 .photo-add {
   display: grid;
@@ -5366,7 +5393,7 @@ body:has(.biz-app) .tabbar {
 .stars {
   display: inline-flex;
   gap: 2px;
-  color: #f5a623;
+  color: var(--star);
   line-height: 1;
 }
 .reviews-grid {
@@ -5442,7 +5469,7 @@ body:has(.biz-app) .tabbar {
   align-items: center;
   gap: 4px;
   font-size: 30px;
-  color: #f5a623;
+  color: var(--star);
 }
 .star-pick label {
   cursor: pointer;
@@ -5486,7 +5513,7 @@ body:has(.biz-app) .tabbar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
   font-size: 20px;
 }
@@ -5535,7 +5562,7 @@ body:has(.biz-app) .tabbar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
   font-size: 18px;
 }
@@ -5579,7 +5606,7 @@ body:has(.biz-app) .tabbar {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
 }
 .earn-cards {
@@ -5595,8 +5622,8 @@ body:has(.biz-app) .tabbar {
   background: var(--white);
 }
 .earn-box.is-due {
-  background: #0d0b1e;
-  border-color: #0d0b1e;
+  background: var(--navy);
+  border-color: var(--navy);
   color: var(--white);
 }
 .earn-box.is-due .eyebrow {
@@ -5679,7 +5706,7 @@ body:has(.biz-app) .tabbar {
   transform: scale(0.9);
 }
 .save-heart.is-saved {
-  color: #e0245e;
+  color: var(--navy);
 }
 .save-link {
   display: inline-flex;
@@ -7369,4 +7396,85 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 .hdr-search .search-panel {
   z-index: 40;
+}
+
+/* ------------------------------------------------------------ touch sizes (kept last so they win) */
+/* Tap targets are at least 44 px (§14.3). Small controls (36 px) are for desktop
+   tables and filter rows only; on touch screens and phone widths they grow to 44. */
+@media (max-width: 900px), (pointer: coarse) {
+  .btn-sm,
+  .qty-input {
+    --h: 44px;
+    min-height: 44px;
+  }
+  .segmented-links a,
+  .filter-link {
+    min-height: 44px;
+  }
+  .chip-sm,
+  .ai-chips .chip {
+    height: 42px;
+  }
+}
+
+/* Small links and icons keep their look but get a 44 px tap area on touch screens. */
+@media (pointer: coarse) {
+  .text-link,
+  .save-link,
+  .slide-tab,
+  .breadcrumbs a,
+  .site-footer li a,
+  .footer-legal a,
+  .campaign-bar a {
+    position: relative;
+  }
+  .text-link::after,
+  .save-link::after,
+  .save-heart::after,
+  .slide-tab::after,
+  .breadcrumbs a::after,
+  .site-footer li a::after,
+  .footer-legal a::after,
+  .campaign-bar a::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* One cyan action per screen (§14.1). On phones the fixed buy bar carries it,
+   so the same actions in the page turn navy (secondary) while the bar is shown. */
+@media (max-width: 900px) {
+  body:has(.buy-bar) main .btn-primary:not([disabled]) {
+    background: var(--navy);
+    color: var(--white);
+  }
+  body:has(.buy-bar) main .buy-bar .btn-primary:not([disabled]) {
+    background: var(--cyan);
+    color: var(--navy);
+  }
+}
+
+/* Checkout and payment (secure header): no sign-up or promises under the form, only the legal line. */
+body:has(.nav-secure) .footer-trust,
+body:has(.nav-secure) .footer-signup,
+body:has(.nav-secure) .footer-grid {
+  display: none;
+}
+body:has(.nav-secure) .site-footer {
+  padding-top: var(--s5);
+}
+body:has(.nav-secure) .footer-legal {
+  margin-top: 0;
+  border-top: 0;
+}
+@media (max-width: 900px) {
+  /* Secure pages show no tab bar; keep room only for a buy bar. */
+  body:has(.nav-secure):not(:has(.buy-bar)) {
+    padding-bottom: 0;
+  }
 }

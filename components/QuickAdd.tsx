@@ -4,6 +4,7 @@ import { type ReactNode, useRef, useState, useTransition } from "react";
 
 import { quickAddAction } from "@/app/[lang]/cart/actions";
 import { useLang } from "@/components/LangProvider";
+import { flyToCart } from "@/lib/fly";
 
 /**
  * Quick add on a product card (§14.4). Motion (§14.5): the picture travels in
@@ -18,29 +19,8 @@ export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: s
   const btn = useRef<HTMLButtonElement>(null);
 
   const fly = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const card = btn.current?.closest(".product-card");
-    const source = card?.querySelector(".well img, .well .ph") as HTMLElement | null;
-    const targets = [...document.querySelectorAll<HTMLElement>(".nav-cart, .tab-icon")].filter((el) => el.offsetParent !== null);
-    const target = targets[0];
-    if (!source || !target) return;
-    const a = source.getBoundingClientRect();
-    const b = target.getBoundingClientRect();
-    const clone = source.cloneNode(true) as HTMLElement;
-    Object.assign(clone.style, { position: "fixed", left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, zIndex: "80", pointerEvents: "none", margin: "0" });
-    document.body.appendChild(clone);
-    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-    clone
-      .animate(
-        [
-          { transform: "translate(0, 0) scale(1)", opacity: 1 },
-          { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 120}px) scale(0.5)`, opacity: 1, offset: 0.5 },
-          { transform: `translate(${dx}px, ${dy}px) scale(0.15)`, opacity: 0.4 },
-        ],
-        { duration: 450, easing: "cubic-bezier(0.3, 0, 0.2, 1)" },
-      )
-      .finished.finally(() => clone.remove());
+    flyToCart(card?.querySelector(".well img, .well .ph") as HTMLElement | null);
   };
 
   return (
