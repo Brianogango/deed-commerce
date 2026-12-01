@@ -26,6 +26,8 @@
   --navy: #20164d;
   --cyan: #00aeef;
   --cyan-text: #007db5;
+  /* Rating stars only (not a status or brand colour). */
+  --star: #f5a524;
   /* Offers use the company navy too (no separate campaign black). */
   --campaign: var(--navy);
 
@@ -111,6 +113,15 @@ html {
   scroll-padding-top: calc(var(--nav-h) + var(--nav-top) + 16px);
 }
 
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+}
 body {
   margin: 0;
   background: var(--white);
@@ -221,7 +232,7 @@ p {
   letter-spacing: -0.02em;
 }
 .t-small {
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .t-muted {
@@ -231,7 +242,7 @@ p {
   color: var(--body-2);
 }
 .eyebrow {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.3;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -340,7 +351,7 @@ main {
   cursor: pointer;
   text-decoration: none !important;
   white-space: nowrap;
-  transition: transform var(--press), background-color 160ms, box-shadow 160ms;
+  transition: transform var(--press), translate 260ms var(--spring), background-color 160ms, box-shadow 160ms;
   -webkit-tap-highlight-color: transparent;
 }
 .btn:active {
@@ -381,6 +392,14 @@ main {
 }
 .btn-outline:hover {
   border-color: #cdd5e2;
+}
+/* Light: a main action on a navy or black surface when the screen's cyan action is elsewhere. */
+.btn-light {
+  background: var(--white);
+  color: var(--navy);
+}
+.btn-light:hover {
+  background: var(--cyan-wash);
 }
 .btn-danger {
   background: var(--white);
@@ -448,7 +467,7 @@ main {
   height: 24px;
   padding: 0 10px;
   border-radius: var(--r-pill);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -485,7 +504,7 @@ main {
 .badge-sale {
   height: 18px;
   padding: 0 7px;
-  font-size: 10px;
+  font-size: 11px;
   text-transform: none;
 }
 
@@ -646,7 +665,7 @@ main {
   color: var(--muted);
 }
 .product-card .name {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -672,11 +691,11 @@ main {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--body-2);
 }
 .product-card .rating .icon {
-  color: #f5a524;
+  color: var(--star);
   width: 12px;
   height: 12px;
 }
@@ -695,8 +714,8 @@ main {
 .product-card .quick {
   position: relative;
   z-index: 2;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -787,7 +806,7 @@ main {
   background: var(--cyan);
   color: var(--navy);
   font-weight: 700;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   padding: 3px 8px;
@@ -802,7 +821,7 @@ main {
 .sample-bar {
   background: var(--warning-bg);
   color: var(--warning);
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: center;
   padding: 5px var(--gutter);
 }
@@ -856,7 +875,7 @@ main {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   text-decoration: none !important;
@@ -931,7 +950,7 @@ main {
   border: 0;
   border-radius: 12px;
   background: none;
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
   text-align: left;
@@ -985,11 +1004,11 @@ main {
   justify-content: space-between;
   padding: 8px 0;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .mega-cats a span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .mega-feature {
   margin: 14px;
@@ -1237,7 +1256,7 @@ main {
 }
 .footer-signup-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 1.25;
 }
@@ -1282,7 +1301,7 @@ main {
 }
 .footer-subscribe-msg {
   margin: 6px 0 0;
-  font-size: 13.5px;
+  font-size: 14px;
   color: #ffb4ab;
 }
 .footer-subscribe-msg:empty {
@@ -1445,7 +1464,7 @@ main {
 }
 .field .error {
   color: var(--error);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .form-grid {
   display: grid;
@@ -1916,7 +1935,7 @@ main {
 .campaign-strip-title {
   display: flex;
   flex-direction: column;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -1942,7 +1961,7 @@ main {
   border-radius: 14px;
   background: var(--white);
   color: var(--ink);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.3;
 }
 .mini-well {
@@ -1959,7 +1978,7 @@ main {
 .badge.mini {
   height: 18px;
   padding: 0 6px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.04em;
 }
 .campaign-strip-cta {
@@ -2000,12 +2019,12 @@ main {
   margin: var(--s2) 0 var(--s4);
 }
 .listing-title {
-  font-size: 52px;
+  font-size: 40px;
   margin-bottom: 6px;
 }
 @media (max-width: 900px) {
   .listing-title {
-    font-size: 38px;
+    font-size: 30px;
   }
 }
 .segmented-links {
@@ -2023,7 +2042,7 @@ main {
   min-height: 36px;
   padding: 0 14px;
   border-radius: var(--r-pill);
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -2167,7 +2186,7 @@ main {
 .filter-link .count {
   margin-left: auto;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .price-form {
   display: grid;
@@ -2318,7 +2337,7 @@ main {
   padding: 4px 12px;
   border-radius: var(--r-pill);
   background: var(--white);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   box-shadow: 0 4px 12px -6px rgba(23, 18, 58, 0.3);
 }
@@ -2365,7 +2384,7 @@ main {
   gap: var(--s4);
 }
 .pdp-title {
-  font-size: 44px;
+  font-size: 40px;
 }
 .pdp-price {
   display: flex;
@@ -2384,7 +2403,7 @@ main {
   padding: 10px 14px;
 }
 .summary-tiles dt {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2469,7 +2488,7 @@ main {
   font-weight: 700;
 }
 .segment-delta {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .segment:has(input:checked) {
@@ -2504,7 +2523,7 @@ main {
   border: 1px solid var(--line);
   border-radius: 14px;
   text-align: center;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--body-2);
 }
 .promise-tiles .icon {
@@ -2568,7 +2587,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--body-2);
 }
 .promises li {
@@ -2607,7 +2626,7 @@ main {
   margin-bottom: var(--s5);
 }
 .passport-title {
-  font-size: 52px;
+  font-size: 34px;
   margin-top: 8px;
 }
 .passport-body {
@@ -2656,7 +2675,7 @@ main {
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .passport-checks .icon {
   width: 13px;
@@ -2695,7 +2714,7 @@ main {
   gap: var(--s4);
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .specs-table dt {
   color: var(--muted);
@@ -2753,7 +2772,7 @@ main {
     font-size: 30px;
   }
   .passport-title {
-    font-size: 32px;
+    font-size: 26px;
   }
   .passport-body {
     grid-template-columns: 1fr;
@@ -2768,7 +2787,7 @@ main {
     padding: 8px 10px;
   }
   .summary-tiles dd {
-    font-size: 13.5px;
+    font-size: 14px;
   }
 }
 
@@ -2820,7 +2839,7 @@ main {
   padding: 10px 12px;
   border-radius: 10px;
   color: var(--ink);
-  font-size: 14.5px;
+  font-size: 15px;
   text-decoration: none;
 }
 .help-nav a:hover,
@@ -2832,7 +2851,7 @@ main {
   max-width: 720px;
 }
 .prose h2 {
-  font-size: 26px;
+  font-size: 22px;
   letter-spacing: -0.03em;
   margin: var(--s7) 0 var(--s3);
   scroll-margin-top: calc(var(--nav-h) + var(--nav-top) + 24px);
@@ -2856,7 +2875,7 @@ main {
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .table th,
 .table td {
@@ -2960,7 +2979,7 @@ main {
     border: 0;
     background: none;
     color: var(--muted);
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 700;
     text-decoration: none !important;
     cursor: pointer;
@@ -3007,7 +3026,7 @@ main {
     font-size: 19px;
   }
   .buy-bar-price span:not(.price) {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -3119,12 +3138,12 @@ main {
   margin: var(--s2) 0 var(--s5);
 }
 .page-head-title {
-  font-size: 46px;
+  font-size: 40px;
   margin: 6px 0 8px;
 }
 @media (max-width: 900px) {
   .page-head-title {
-    font-size: 32px;
+    font-size: 30px;
   }
 }
 .countdown {
@@ -3154,7 +3173,7 @@ main {
   padding: 12px 16px;
   border-radius: 14px;
   background: var(--cyan-wash);
-  font-size: 14.5px;
+  font-size: 15px;
   margin: 14px 0;
 }
 .search-note .icon {
@@ -3232,9 +3251,9 @@ main {
 .btn-ring {
   border: 1px solid var(--line);
   background: var(--white);
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
 }
 .btn-ring .icon {
   width: 13px;
@@ -3302,7 +3321,7 @@ main {
   gap: var(--s3);
 }
 .auth-card h1 {
-  font-size: 28px;
+  font-size: 30px;
 }
 .auth-alt {
   display: flex;
@@ -3391,7 +3410,7 @@ main {
   border-radius: var(--r-pill);
   background: var(--cyan);
   color: var(--navy);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   animation: count-roll 300ms var(--spring);
 }
@@ -3478,7 +3497,7 @@ main {
   margin-top: var(--s4);
 }
 .cart-title {
-  font-size: 56px;
+  font-size: 40px;
   margin-bottom: 6px;
 }
 .cart-lines {
@@ -3576,14 +3595,14 @@ main {
   border-radius: 12px;
   background: var(--campaign);
   color: var(--white);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .saved-pill .icon {
   color: var(--cyan);
   width: 12px;
 }
 .t-cyan {
-  color: var(--cyan);
+  color: var(--cyan-text);
   font-weight: 700;
 }
 .summary-rows {
@@ -3591,7 +3610,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .summary-rows div {
   display: flex;
@@ -3622,7 +3641,7 @@ main {
     grid-template-columns: 1fr;
   }
   .cart-title {
-    font-size: 36px;
+    font-size: 30px;
   }
   .cart-line {
     grid-template-columns: 76px 1fr;
@@ -3647,7 +3666,7 @@ main {
   margin-top: var(--s4);
 }
 .checkout-title {
-  font-size: 56px;
+  font-size: 40px;
   margin-bottom: var(--s5);
 }
 .checkout-steps {
@@ -3697,7 +3716,7 @@ main {
   color: var(--navy);
 }
 .step-summary {
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .step-body {
@@ -3744,7 +3763,7 @@ main {
     position: static;
   }
   .checkout-title {
-    font-size: 36px;
+    font-size: 30px;
   }
   .pay-btn {
     display: none;
@@ -3784,13 +3803,13 @@ main {
   padding: 12px;
   border-radius: 20px;
   background: var(--white);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.35;
 }
 .phone-screen p {
   font-weight: 700;
 }
-.phone-screen .pin {
+.phone-screen .pin-field {
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -3850,7 +3869,7 @@ main {
   border-radius: 14px;
   background: var(--warning-bg);
   color: var(--warning);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .dev-panel .chip {
   cursor: pointer;
@@ -3874,7 +3893,7 @@ main {
 }
 .outcome-mark.ok {
   background: var(--cyan);
-  color: var(--white);
+  color: var(--navy);
 }
 .outcome-mark.bad {
   background: var(--error-bg);
@@ -3969,7 +3988,7 @@ main {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 48px;
+  font-size: 40px;
   letter-spacing: -0.045em;
   line-height: 1.05;
   margin-bottom: 10px;
@@ -4019,7 +4038,7 @@ main {
   border-radius: 50%;
   border: 1.5px solid var(--line);
   background: var(--white);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   z-index: 1;
@@ -4027,7 +4046,7 @@ main {
 .route-step.is-done .route-dot {
   background: var(--cyan);
   border-color: var(--cyan);
-  color: var(--white);
+  color: var(--navy);
 }
 .route-step.is-done .route-dot .icon {
   width: 12px;
@@ -4129,7 +4148,7 @@ main {
     position: static;
   }
   .order-head {
-    font-size: 32px;
+    font-size: 30px;
   }
   .pass-code {
     font-size: 68px;
@@ -4440,7 +4459,7 @@ main {
 
 /* ------------------------------------------------------------ Deed Xpress (A1.17) */
 .xpress-title {
-  font-size: 72px;
+  font-size: 64px;
   margin: 8px 0 10px;
 }
 .xpress {
@@ -4559,7 +4578,7 @@ main {
 }
 @media (max-width: 900px) {
   .xpress-title {
-    font-size: 44px;
+    font-size: 40px;
   }
   .xpress {
     grid-template-columns: 1fr;
@@ -4600,7 +4619,7 @@ body:has(.agent-app) .nav-wrap {
   line-height: 1.1;
 }
 .agent-brand small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--cyan-text);
@@ -4638,7 +4657,7 @@ body:has(.agent-app) .nav-wrap {
   gap: 10px;
 }
 .earn-total {
-  font-size: 56px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -4658,7 +4677,7 @@ body:has(.agent-app) .nav-wrap {
   background: var(--white);
 }
 .earn-split span {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -4783,7 +4802,7 @@ body:has(.agent-app) .nav-wrap {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--muted);
   text-decoration: none;
@@ -4803,7 +4822,7 @@ body:has(.agent-app) .tabbar {
     grid-template-columns: 1fr;
   }
   .earn-total {
-    font-size: 44px;
+    font-size: 30px;
   }
 }
 .pin-card.below {
@@ -4826,7 +4845,7 @@ body:has(.agent-app) .tabbar {
 
 /* ------------------------------------------------------------ Lipa Pole Pole (A1.18, A3.7) */
 .lpp-title {
-  font-size: 76px;
+  font-size: 64px;
 }
 .t-cyan-text {
   color: var(--cyan-text);
@@ -4842,16 +4861,18 @@ body:has(.agent-app) .tabbar {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px;
+  padding: 2px 14px;
   border-radius: 14px;
   background: var(--off-white);
 }
 .planner-product select {
+  min-height: 48px;
   border: 0;
   background: none;
   font-weight: 700;
   font-size: 15px;
   padding: 0;
+  cursor: pointer;
 }
 .planner-amount {
   display: flex;
@@ -4885,7 +4906,7 @@ body:has(.agent-app) .tabbar {
   gap: 10px;
 }
 .plan-saved {
-  font-size: 48px;
+  font-size: 34px;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -4906,7 +4927,7 @@ body:has(.agent-app) .tabbar {
   display: flex;
   gap: 10px;
   align-items: center;
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .check-row input {
   width: 18px;
@@ -4927,7 +4948,7 @@ body:has(.agent-app) .tabbar {
 }
 @media (max-width: 900px) {
   .lpp-title {
-    font-size: 46px;
+    font-size: 40px;
   }
   .plan-layout {
     grid-template-columns: 1fr;
@@ -4965,6 +4986,12 @@ body:has(.agent-app) .tabbar {
   color: var(--white);
   cursor: pointer;
 }
+/* The remove dot stays small on the photo; its tap area is 44 px. */
+.photo-grid figure button::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
 .photo-add {
   display: grid;
   place-items: center;
@@ -4994,7 +5021,7 @@ body:has(.agent-app) .tabbar {
   color: rgba(255, 255, 255, 0.8);
 }
 .offer-card strong {
-  font-size: 44px;
+  font-size: 34px;
   letter-spacing: -0.03em;
   color: var(--cyan);
   line-height: 1.1;
@@ -5050,7 +5077,7 @@ body:has(.biz-app) .tabbar {
   font-size: 15px;
 }
 .biz-brand small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--cyan-text);
@@ -5162,7 +5189,7 @@ body:has(.biz-app) .tabbar {
   margin: 6px 0 22px;
 }
 .biz-hello h1 {
-  font-size: 54px;
+  font-size: 40px;
 }
 .biz-stats {
   display: grid;
@@ -5315,7 +5342,7 @@ body:has(.biz-app) .tabbar {
     white-space: nowrap;
   }
   .biz-hello h1 {
-    font-size: 36px;
+    font-size: 30px;
   }
   .req-builder,
   .biz-two {
@@ -5366,7 +5393,7 @@ body:has(.biz-app) .tabbar {
 .stars {
   display: inline-flex;
   gap: 2px;
-  color: #f5a623;
+  color: var(--star);
   line-height: 1;
 }
 .reviews-grid {
@@ -5381,7 +5408,7 @@ body:has(.biz-app) .tabbar {
   padding: 22px;
 }
 .reviews-avg {
-  font-size: 44px;
+  font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -5442,7 +5469,7 @@ body:has(.biz-app) .tabbar {
   align-items: center;
   gap: 4px;
   font-size: 30px;
-  color: #f5a623;
+  color: var(--star);
 }
 .star-pick label {
   cursor: pointer;
@@ -5486,7 +5513,7 @@ body:has(.biz-app) .tabbar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
   font-size: 20px;
 }
@@ -5535,7 +5562,7 @@ body:has(.biz-app) .tabbar {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
   font-size: 18px;
 }
@@ -5579,7 +5606,7 @@ body:has(.biz-app) .tabbar {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: var(--surface, #f4f5f9);
+  background: var(--off-white);
   color: var(--navy);
 }
 .earn-cards {
@@ -5595,8 +5622,8 @@ body:has(.biz-app) .tabbar {
   background: var(--white);
 }
 .earn-box.is-due {
-  background: #0d0b1e;
-  border-color: #0d0b1e;
+  background: var(--navy);
+  border-color: var(--navy);
   color: var(--white);
 }
 .earn-box.is-due .eyebrow {
@@ -5679,7 +5706,7 @@ body:has(.biz-app) .tabbar {
   transform: scale(0.9);
 }
 .save-heart.is-saved {
-  color: #e0245e;
+  color: var(--navy);
 }
 .save-link {
   display: inline-flex;
@@ -6189,7 +6216,7 @@ body:has(.biz-app) .tabbar {
 .hdr-intro p {
   margin: 4px 0 14px;
   color: var(--muted);
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .hdr-cols {
   display: grid;
@@ -6203,7 +6230,7 @@ body:has(.biz-app) .tabbar {
 }
 .hdr-grp h3 {
   margin: 0 0 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -6222,7 +6249,7 @@ body:has(.biz-app) .tabbar {
 }
 .hdr-grp a span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .hdr-grp a.hdr-grp-solo,
 .hdr-see {
@@ -6831,7 +6858,7 @@ html:has(.drawer:popover-open) .tab-shop {
 .fit-works::before {
   content: "●";
   margin-right: 6px;
-  font-size: 9px;
+  font-size: 11px;
   vertical-align: 2px;
 }
 .fit-works {
@@ -7369,4 +7396,173 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 .hdr-search .search-panel {
   z-index: 40;
+}
+
+/* ------------------------------------------------------------ touch sizes (kept last so they win) */
+/* Tap targets are at least 44 px (§14.3). Small controls (36 px) are for desktop
+   tables and filter rows only; on touch screens and phone widths they grow to 44. */
+@media (max-width: 900px), (pointer: coarse) {
+  .btn-sm,
+  .qty-input {
+    --h: 44px;
+    min-height: 44px;
+  }
+  .segmented-links a,
+  .filter-link {
+    min-height: 44px;
+  }
+  .chip-sm,
+  .ai-chips .chip {
+    height: 42px;
+  }
+}
+
+/* Small links and icons keep their look but get a 44 px tap area on touch screens. */
+@media (pointer: coarse) {
+  .text-link,
+  .save-link,
+  .slide-tab,
+  .breadcrumbs a,
+  .site-footer li a,
+  .footer-legal a,
+  .campaign-bar a {
+    position: relative;
+  }
+  .text-link::after,
+  .save-link::after,
+  .save-heart::after,
+  .slide-tab::after,
+  .breadcrumbs a::after,
+  .site-footer li a::after,
+  .footer-legal a::after,
+  .campaign-bar a::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* One cyan action per screen (§14.1). On phones the fixed buy bar carries it,
+   so the same actions in the page turn navy (secondary) while the bar is shown. */
+@media (max-width: 900px) {
+  body:has(.buy-bar) main .btn-primary:not([disabled]) {
+    background: var(--navy);
+    color: var(--white);
+  }
+  body:has(.buy-bar) main .buy-bar .btn-primary:not([disabled]) {
+    background: var(--cyan);
+    color: var(--navy);
+  }
+}
+
+/* Checkout and payment (secure header): no sign-up or promises under the form, only the legal line. */
+body:has(.nav-secure) .footer-trust,
+body:has(.nav-secure) .footer-signup,
+body:has(.nav-secure) .footer-grid {
+  display: none;
+}
+body:has(.nav-secure) .site-footer {
+  padding-top: var(--s5);
+}
+body:has(.nav-secure) .footer-legal {
+  margin-top: 0;
+  border-top: 0;
+}
+@media (max-width: 900px) {
+  /* Secure pages show no tab bar; keep room only for a buy bar. */
+  body:has(.nav-secure):not(:has(.buy-bar)) {
+    padding-bottom: 0;
+  }
+}
+
+/* ------------------------------------------------------------ back to top */
+.to-top {
+  position: fixed;
+  right: 20px;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  z-index: 50;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--navy) !important;
+  box-shadow: 0 10px 30px -10px rgba(23, 18, 58, 0.45);
+  opacity: 0;
+  translate: 0 12px;
+  pointer-events: none;
+  transition: opacity var(--exit), translate var(--exit), transform var(--press);
+}
+.to-top .icon {
+  width: 16px;
+  height: 16px;
+  rotate: 180deg;
+}
+.is-scrolled .to-top {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+  transition: opacity 200ms ease-out, translate var(--spring-ms) var(--spring), transform var(--press);
+}
+.to-top:hover {
+  background: var(--off-white);
+}
+.to-top:active {
+  transform: scale(0.9);
+}
+.to-top:focus-visible {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+@media (max-width: 900px) {
+  /* Above the floating tab bar or buy bar. */
+  .to-top {
+    right: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ------------------------------------------------------------ scroll reveal */
+/* Sections rise into place as they scroll into view: CSS only (scroll-driven
+   animations). Browsers without them, and reduced motion, show everything as is.
+   Anything already on screen when the page loads is shown at once. */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main .section-head,
+    main .shelf,
+    main .dept-grid > li,
+    main .banner,
+    main .product-grid > *,
+    main .guide-card,
+    .footer-trust li {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 60%;
+    }
+    main .dept-grid > li:nth-child(4n + 2),
+    main .product-grid > :nth-child(4n + 2) {
+      animation-range: entry 10% entry 65%;
+    }
+    main .dept-grid > li:nth-child(4n + 3),
+    main .product-grid > :nth-child(4n + 3) {
+      animation-range: entry 15% entry 70%;
+    }
+    main .dept-grid > li:nth-child(4n),
+    main .product-grid > :nth-child(4n) {
+      animation-range: entry 20% entry 75%;
+    }
+  }
 }

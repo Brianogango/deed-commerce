@@ -43,7 +43,7 @@ export function SubscribeForm({ lang, text }: Props) {
           aria-invalid={state.status === "invalid" || undefined}
           aria-describedby={message ? "footer-email-msg" : undefined}
         />
-        <button type="submit" className="btn btn-primary" disabled={pending} aria-busy={pending}>
+        <button type="submit" className="btn btn-light" disabled={pending} aria-busy={pending}>
           {text.button}
         </button>
       </div>

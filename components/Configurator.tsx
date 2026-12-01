@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useState } from "react";
 
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
+import { flyToCart, galleryPicture } from "@/lib/fly";
 
 interface Option {
   id: string;
@@ -80,7 +81,9 @@ export function Configurator(props: Props) {
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
-    if (added.status === "added") window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+    if (added.status !== "added") return;
+    flyToCart(galleryPicture());
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
   }, [added]);
   const [choice, setChoice] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.map((g) => [g.id, g.options.find((o) => o.included)!.id])),
