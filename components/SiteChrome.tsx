@@ -6,10 +6,11 @@ import { getMenu, getProducts, isMockMode } from "@/lib/erp/client";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
-import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
+import { CURRENT_PHASE, NAV_LINKS, portalLink, site, whatsappLink } from "@/lib/site";
 
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
+import { SubscribeForm } from "./SubscribeForm";
 
 const POPULAR_SEARCHES = [
   { key: "students", href: "/search?q=laptop+under+30k" },
@@ -169,109 +170,152 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
   );
 }
 
+/** A1.1 footer, option B: a trust band on white, then the navy footer with the email sign-up across the top. */
 export async function SiteFooter({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome.footer;
   const other = lang === "sw" ? "en" : "sw";
   const { menu } = await loadChrome();
-  const productDepts = menu.departments.filter((d) => d.kind === "products").slice(0, 5);
+  const productDepts = menu.departments.filter((d) => d.kind === "products");
   const year = new Date().getFullYear();
+  // Warranty check is marked ↗ in the plan: it opens the ERP customer portal when one is set.
+  const warranty = portalLink("/warranty");
+  const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
   return (
-    <footer className="site-footer">
-      <div className="container">
-        <div className="footer-grid">
-          <div className="footer-brand">
-            <BrandImage src="/brand/deed-logo-navy.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
-            <p>{t.blurb}</p>
-            <p className="footer-contact">
-              <a href={`mailto:${site.email}`}>{site.email}</a>
-              <br />
-              {t.callOr} <a href={whatsappLink("Hello Deed")}>{site.phoneDisplay}</a>
-            </p>
+    <>
+      <section className="footer-trust container" aria-label={t.whyLabel}>
+        <ul>
+          {t.trust.map(([title, text], i) => (
+            <li key={title}>
+              <span className="footer-trust-icon">
+                <Icon name={TRUST_ICONS[i] ?? "check"} />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                {text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <footer className="site-footer">
+        <div className="container">
+          <div className="footer-signup">
+            <div>
+              <p className="footer-signup-title">{t.subscribe.title}</p>
+              <p className="footer-signup-note">{t.subscribe.note}</p>
+            </div>
+            <SubscribeForm lang={lang} text={t.subscribe} />
           </div>
-          <div>
-            <h2>{t.shop}</h2>
-            <ul>
-              {productDepts.map((d) => (
-                <li key={d.slug}>
-                  <Link href={`/c/${d.slug}`}>{d.name}</Link>
+          <div className="footer-grid">
+            <div className="footer-brand">
+              <BrandImage src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
+              <p>{t.blurb}</p>
+              <div className="footer-contact">
+                <a className="footer-pill" href={whatsappLink("Hello Deed")}>
+                  <Icon name="whatsapp" /> {t.callOr} {site.phoneDisplay}
+                </a>
+                <a className="footer-pill" href={`mailto:${site.email}`}>
+                  {site.email}
+                </a>
+              </div>
+            </div>
+            <nav aria-label={t.shop}>
+              <h2>{t.shop}</h2>
+              <ul>
+                {productDepts.map((d) => (
+                  <li key={d.slug}>
+                    <Link href={`/c/${d.slug}`}>{d.name}</Link>
+                  </li>
+                ))}
+                <li>
+                  <Link href="/deals">{t.deals}</Link>
                 </li>
-              ))}
-              <li>
-                <Link href="/deals">{t.deals}</Link>
-              </li>
-            </ul>
+              </ul>
+            </nav>
+            <nav aria-label={t.help}>
+              <h2>{t.help}</h2>
+              <ul>
+                <li>
+                  <Link href="/help">{t.helpCentre}</Link>
+                </li>
+                <li>
+                  <Link href="/ai">{t.askDeed}</Link>
+                </li>
+                <li>
+                  <Link href="/help#contact">{t.contact}</Link>
+                </li>
+                <li>
+                  <Link href="/help#collection">{t.delivery}</Link>
+                </li>
+                <li>
+                  {warranty ? (
+                    <a href={warranty} rel="noopener">
+                      {t.warrantyCheck} <span aria-hidden="true">↗</span>
+                      <span className="visually-hidden"> ({t.opensPortal})</span>
+                    </a>
+                  ) : (
+                    <Link href="/help#warranty">{t.warrantyCheck}</Link>
+                  )}
+                </li>
+                <li>
+                  <Link href="/help#returns">{t.returns}</Link>
+                </li>
+                <li>
+                  <Link href="/help/grades">{t.gradeGuide}</Link>
+                </li>
+              </ul>
+            </nav>
+            <nav aria-label={t.deed}>
+              <h2>{t.deed}</h2>
+              <ul>
+                <li>
+                  <Link href="/repairs">{t.repairs}</Link>
+                </li>
+                <li>
+                  <Link href="/parts">{t.parts}</Link>
+                </li>
+                <li>
+                  <Link href="/services">{t.services}</Link>
+                </li>
+                <li>
+                  <Link href="/xpress">{t.points}</Link>
+                </li>
+                <li>
+                  <Link href="/xpress/apply">{t.agent}</Link>
+                </li>
+                <li>
+                  <Link href="/business">{t.business}</Link>
+                </li>
+                <li>
+                  <Link href="/guides">{t.guides}</Link>
+                </li>
+                <li>
+                  <Link href="/privacy">{t.privacy}</Link>
+                </li>
+              </ul>
+            </nav>
           </div>
-          <div>
-            <h2>{t.help}</h2>
-            <ul>
-              <li>
-                <Link href="/help">{t.helpCentre}</Link>
-              </li>
-              <li>
-                <Link href="/help/grades">{t.gradeGuide}</Link>
-              </li>
-              <li>
-                <Link href="/ai">{t.askDeed}</Link>
-              </li>
-              <li>
-                <Link href="/parts">{t.parts}</Link>
-              </li>
-              <li>
-                <Link href="/guides">{t.guides}</Link>
-              </li>
-              <li>
-                <Link href="/help#warranty">{t.warranty}</Link>
-              </li>
-              <li>
-                <Link href="/help#returns">{t.returns}</Link>
-              </li>
-              <li>
-                <Link href="/help#collection">{t.delivery}</Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <h2>{t.deed}</h2>
-            <ul>
-              <li>
-                <Link href="/services">{t.services}</Link>
-              </li>
-              <li>
-                <Link href="/repairs">{t.repairs}</Link>
-              </li>
-              <li>
-                <Link href="/xpress">{t.points}</Link>
-              </li>
-              <li>
-                <Link href="/xpress/apply">{t.agent}</Link>
-              </li>
-              <li>
-                <Link href="/business">{t.business}</Link>
-              </li>
-              <li>
-                <Link href="/help#contact">{t.contact}</Link>
-              </li>
-              <li>
-                <Link href="/privacy">{t.privacy}</Link>
-              </li>
-              <li>
+          <div className="footer-legal">
+            <span>
+              © {year} Deed Technologies Ltd · {t.legal}
+            </span>
+            <span className="footer-legal-links">
+              <span>
                 {t.language}:{" "}
                 <a href={`/api/lang?to=${other}`} hrefLang={other}>
                   {dict(lang).lang.switchLabel}
                 </a>
-              </li>
-            </ul>
+              </span>
+              <a href={`https://www.instagram.com/${site.social.instagram}`} rel="noopener">
+                Instagram @{site.social.instagram}
+              </a>
+              <a href={`https://www.tiktok.com/@${site.social.tiktok}`} rel="noopener">
+                TikTok @{site.social.tiktok}
+              </a>
+            </span>
           </div>
         </div>
-        <div className="footer-legal">
-          <span>
-            © {year} Deed Technologies Ltd · {t.legal}
-          </span>
-          <span>
-            Instagram @{site.social.instagram} · TikTok @{site.social.tiktok}
-          </span>
-        </div>
-      </div>
-    </footer>
+      </footer>
+    </>
   );
 }

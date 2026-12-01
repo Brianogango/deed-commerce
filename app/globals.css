@@ -1171,42 +1171,176 @@ main {
   }
 }
 
-/* ------------------------------------------------------------ footer */
-.site-footer {
+/* ------------------------------------------------------------ footer (A1.1, option B) */
+.footer-trust {
   margin-top: var(--s9);
-  background: var(--off-white);
+}
+.footer-trust ul {
+  list-style: none;
+  margin: 0;
+  padding: var(--s6) 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
   border-top: 1px solid var(--line);
-  padding: var(--s8) 0 var(--s6);
+}
+.footer-trust li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  font-size: 14px;
+  color: var(--body-2);
+}
+.footer-trust strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.footer-trust-icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  background: var(--cyan-wash);
+  color: var(--cyan-text);
+}
+.footer-trust-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+.site-footer {
+  background: var(--navy);
+  color: var(--white);
+  border-radius: var(--r-banner) var(--r-banner) 0 0;
+  padding: var(--s7) 0 var(--s6);
+}
+.site-footer .container {
+  padding-inline: max(var(--gutter), 40px);
+}
+.site-footer a {
+  color: #d6d3ec;
+}
+.site-footer a:hover {
+  color: var(--white);
+}
+.footer-signup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding-bottom: 36px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+.footer-signup-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.footer-signup-note {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #d6d3ec;
+}
+.footer-subscribe {
+  width: 460px;
+  max-width: 100%;
+}
+.footer-subscribe-row {
+  display: flex;
+  gap: 8px;
+}
+.footer-subscribe input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--r-control);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+  font-size: 16px;
+}
+.footer-subscribe input::placeholder {
+  color: #b9b5d6;
+}
+.footer-subscribe input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.35);
+}
+.footer-subscribe input[aria-invalid="true"] {
+  border-color: #ff9b8f;
+}
+.footer-subscribe .btn {
+  min-height: 48px;
+  flex: none;
+}
+.footer-subscribe-msg {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #ffb4ab;
+}
+.footer-subscribe-msg:empty {
+  display: none;
+}
+.footer-subscribe-done {
+  margin: 0;
+  max-width: 460px;
+  font-size: 15px;
+  color: var(--white);
 }
 .footer-grid {
   display: grid;
   grid-template-columns: 1.4fr repeat(3, 1fr);
   gap: var(--s6);
+  padding-top: 36px;
 }
 .footer-brand img {
   height: 48px;
   width: auto;
-  margin-bottom: var(--s4);
+  margin-bottom: 14px;
 }
 .footer-brand p {
-  color: var(--body-2);
-  max-width: 300px;
+  margin: 0;
+  max-width: 320px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d6d3ec;
 }
 .footer-contact {
-  margin-top: var(--s4);
-  font-size: 14.5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
 }
-.footer-contact a {
-  color: var(--ink);
+.site-footer .footer-pill {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--r-pill);
+  color: var(--white);
+  font-size: 14px;
   font-weight: 700;
 }
+.footer-pill .icon {
+  width: 16px;
+  height: 16px;
+}
 .site-footer h2 {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: var(--s4);
+  color: #5fd0f7;
+  margin: 0 0 var(--s4);
 }
 .site-footer ul {
   list-style: none;
@@ -1217,26 +1351,54 @@ main {
   margin-top: 10px;
 }
 .site-footer li a {
-  color: var(--body-2);
-  font-size: 14.5px;
+  font-size: 15px;
 }
 .footer-legal {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--s3);
-  margin-top: var(--s7);
-  padding-top: var(--s5);
-  border-top: 1px solid var(--line);
+  gap: var(--s3) var(--s4);
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 13px;
-  color: var(--muted);
+  color: #c4c0e0;
+}
+.footer-legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+.footer-legal-links a[hreflang] {
+  color: var(--white);
+  font-weight: 700;
 }
 @media (max-width: 900px) {
+  .footer-trust ul {
+    grid-template-columns: 1fr 1fr;
+  }
   .footer-grid {
     grid-template-columns: 1fr 1fr;
   }
   .footer-brand {
     grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .footer-trust ul {
+    grid-template-columns: 1fr;
+  }
+  .site-footer {
+    border-radius: var(--r-card) var(--r-card) 0 0;
+  }
+  .site-footer .container {
+    padding-inline: var(--gutter);
+  }
+  .footer-signup-title {
+    font-size: 20px;
+  }
+  .footer-subscribe-row {
+    flex-direction: column;
   }
 }
 
@@ -1736,39 +1898,6 @@ main {
   }
   .banner .btn {
     width: 100%;
-  }
-}
-
-.trust-row {
-  list-style: none;
-  margin: 0;
-  padding: var(--s5) 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--s5);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-.trust-row li {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  font-size: 14px;
-  color: var(--body-2);
-}
-.trust-row strong {
-  display: block;
-  color: var(--ink);
-}
-.trust-row .icon {
-  width: 20px;
-  height: 20px;
-  color: var(--cyan-text);
-  margin-top: 2px;
-}
-@media (max-width: 900px) {
-  .trust-row {
-    grid-template-columns: 1fr 1fr;
   }
 }
 
@@ -4443,6 +4572,7 @@ main {
 
 /* ------------------------------------------------------------ agent app (A5) */
 body:has(.agent-app) .site-footer,
+body:has(.agent-app) .footer-trust,
 body:has(.agent-app) .campaign-bar,
 body:has(.agent-app) .nav-wrap {
   display: none;
@@ -4893,6 +5023,7 @@ body:has(.agent-app) .tabbar {
 
 /* ------------------------------------------------------------ business portal (A4) */
 body:has(.biz-app) .site-footer,
+body:has(.biz-app) .footer-trust,
 body:has(.biz-app) .campaign-bar,
 body:has(.biz-app) .nav-wrap,
 body:has(.biz-app) .sample-bar,

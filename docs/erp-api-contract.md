@@ -261,6 +261,10 @@ The store also logs each hand-over attempt in `HandoverAttempt` and refuses unpa
 - **In-store purchases and serials:** `GET /customers/{contactId}/orders` and `/devices` so A3.2 and A3.4 can show store and online purchases together. Today they show online orders.
 - **ERP portal links (↗ items in A3):** the store asks `POST /portal-links` for a signed link on each click (see Repairs above). If that call fails, it falls back to `ERP_PORTAL_URL` + `/repair/new`, `/repair/{number}` or `/warranty/{unitId}` unsigned, and without that to WhatsApp.
 
+## Email sign-up still to agree
+
+- **`POST /subscribers`** `{ email, lang: "en"|"sw", source: "footer" }` → `2xx`, or `409` if the address is already on the list (treated as success). The ERP keeps the list, records consent and sends the emails with an unsubscribe link. Used by the footer form (A1.1).
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.
