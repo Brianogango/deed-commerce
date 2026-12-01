@@ -9,6 +9,7 @@ import { db } from "./db";
 import { loadCart } from "./cart";
 import { getLocations } from "./erp/client";
 import { createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
+import { getFinancingOffers, startFinancing } from "./erp/financing";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
@@ -32,8 +33,10 @@ export interface CheckoutInput {
   kraPin?: string;
   companyName?: string;
   email?: string;
-  /** M-Pesa prompt (default) or the card provider's hosted page (§6, Phase 3). */
-  method?: "mpesa" | "card";
+  /** M-Pesa prompt (default), the card provider's hosted page (§6, Phase 3) or a pay-later partner (A3.8, Phase 4). */
+  method?: "mpesa" | "card" | "paylater";
+  /** Pay later: the partner the customer chose, from the offers for this basket. */
+  partnerId?: string;
   mpesaPhone: string;
   /** The total the customer saw on the pay button. */
   expectedTotal: number;
@@ -42,7 +45,7 @@ export interface CheckoutInput {
 export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
 
 export type PlaceOrderResult =
-  | { ok: true; orderNumber: string; /** Card: the provider's hosted page to send the customer to. */ checkoutUrl?: string }
+  | { ok: true; orderNumber: string; /** Card or pay later: the provider's or partner's own page to send the customer to. */ checkoutUrl?: string }
   | { ok: false; errors: CheckoutErrors; newTotal?: number };
 
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/i;
@@ -63,7 +66,7 @@ export function validateCheckout(input: CheckoutInput): CheckoutErrors {
     if (!input.companyName || input.companyName.length < 2) e.companyName = "Enter the company name for the invoice.";
   }
   if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email)) e.email = "That email address doesn't look right.";
-  if (input.method !== "card" && !normaliseKenyanPhone(input.mpesaPhone)) e.mpesaPhone = "Enter the M-Pesa number that will pay, like 0712 345 678.";
+  if ((input.method ?? "mpesa") === "mpesa" && !normaliseKenyanPhone(input.mpesaPhone)) e.mpesaPhone = "Enter the M-Pesa number that will pay, like 0712 345 678.";
   return e;
 }
 
@@ -89,8 +92,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (active >= MAX_ACTIVE_HOLDS) return { ok: false, errors: { form: "You already have 3 payments waiting. Finish or let one expire first." } };
 
   const card = input.method === "card";
-  // The ERP keys holds to a phone; card payers use their verified sign-in number.
-  const mpesaPhone = card ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
+  const later = input.method === "paylater";
+  // The ERP keys holds to a phone; card and pay-later customers use their verified sign-in number.
+  const mpesaPhone = card || later ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
   if (input.fulfilment === "collect" && !location) return { ok: false, errors: { locationId: "That collection point isn't available. Choose another." } };
 
@@ -116,6 +120,13 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (total !== input.expectedTotal) {
     await releaseHold(hold.holdId).catch(() => {});
     return { ok: false, errors: { form: `The price has changed since you added this. The new total is KES ${total.toLocaleString("en-KE")}. Check it and pay again.` }, newTotal: total };
+  }
+
+  // Pay later: the partner must still accept this basket at the held prices (A3.8).
+  const partner = later ? (await getFinancingOffers({ lines: hold.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })), total }).catch(() => [])).find((o) => o.partnerId === input.partnerId) : undefined;
+  if (later && !partner) {
+    await releaseHold(hold.holdId).catch(() => {});
+    return { ok: false, errors: { form: "Pay later isn't available for this order any more. Pay by M-Pesa or card instead." } };
   }
 
   const number = await newOrderNumber();
@@ -199,6 +210,14 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       const checkoutUrl = await startCardPayment(order.id, erpOrderId, number, total);
       return { ok: true, orderNumber: number, checkoutUrl };
     }
+    if (partner) {
+      // The partner's own application page shows its terms; the hold lasts while it decides.
+      const f = await startFinancing({ erpOrderId, orderNumber: number, partnerId: partner.partnerId, customerPhone: customer.phone, total, returnUrl: absoluteUrl(`/account/financing?order=${number}`) });
+      await db.financingApplication.create({ data: { customerId, orderId: order.id, erpApplicationId: f.applicationId, partnerName: partner.partnerName } });
+      await db.order.update({ where: { id: order.id }, data: { holdExpiresAt: new Date(f.holdExpiresAt), priceValidUntil: new Date(f.holdExpiresAt) } });
+      await db.orderEvent.create({ data: { orderId: order.id, state: "AWAITING_PAYMENT", note: `Application sent to ${partner.partnerName}`, occurredAt: new Date() } });
+      return { ok: true, orderNumber: number, checkoutUrl: f.applyUrl };
+    }
     await sendPrompt(order.id, erpOrderId, number, mpesaPhone, total, false);
   } catch (err) {
     console.error("[checkout] ERP order or payment request failed", err);
@@ -225,8 +244,8 @@ async function startCardPayment(orderId: string, erpOrderId: string, number: str
 
 /** Card again after a decline, on the same hold or confirmed-price window. */
 export async function retryCard(customerId: string, number: string): Promise<{ ok: true; checkoutUrl: string } | { ok: false; message: string }> {
-  const order = await db.order.findFirst({ where: { number, customerId } });
-  if (!order || order.state !== "AWAITING_PAYMENT" || !order.erpSaleOrderId) return { ok: false, message: "This order can't be paid any more." };
+  const order = await db.order.findFirst({ where: { number, customerId }, include: { financing: { select: { id: true } } } });
+  if (!order || order.state !== "AWAITING_PAYMENT" || !order.erpSaleOrderId || order.financing) return { ok: false, message: "This order can't be paid any more." };
   const until = order.priceValidUntil ?? order.holdExpiresAt;
   if (!until || until.getTime() < Date.now()) return { ok: false, message: "The hold has ended. Start again from your cart." };
   try {
@@ -237,7 +256,7 @@ export async function retryCard(customerId: string, number: string): Promise<{ o
   }
 }
 
-async function sendPrompt(orderId: string, erpOrderId: string, number: string, phone: string, amount: number, resend: boolean) {
+export async function sendPrompt(orderId: string, erpOrderId: string, number: string, phone: string, amount: number, resend: boolean): Promise<string> {
   const r = await requestMpesaPayment({ erpOrderId, orderNumber: number, phone, amount, resend });
   await supersedeWaiting(orderId, r.paymentRef);
   const existing = await db.payment.findUnique({ where: { erpPaymentRef: r.paymentRef } });
@@ -246,13 +265,18 @@ async function sendPrompt(orderId: string, erpOrderId: string, number: string, p
   } else {
     await db.payment.create({ data: { orderId, method: "MPESA_STK", phone, amount, erpPaymentRef: r.paymentRef, status: "PENDING" } });
   }
-  await db.order.update({ where: { id: orderId }, data: { holdExpiresAt: new Date(r.holdExpiresAt) } });
+  // Pay later keeps its longer window while the partner decides; a deposit prompt doesn't shorten it.
+  const fin = await db.financingApplication.findUnique({ where: { orderId }, select: { id: true } });
+  if (!fin) await db.order.update({ where: { id: orderId }, data: { holdExpiresAt: new Date(r.holdExpiresAt) } });
+  return r.paymentRef;
 }
 
 /** "No prompt? Send it again": one resend extends the hold by 5 minutes (§5). After a failure, a fresh prompt on the same hold. */
 export async function resendPrompt(customerId: string, number: string): Promise<{ ok: boolean; message?: string }> {
-  const order = await db.order.findFirst({ where: { number, customerId }, include: { payments: { orderBy: { createdAt: "desc" }, take: 1 } } });
+  const order = await db.order.findFirst({ where: { number, customerId }, include: { payments: { orderBy: { createdAt: "desc" }, take: 1 }, financing: { select: { id: true } } } });
   if (!order || order.state !== "AWAITING_PAYMENT" || !order.erpSaleOrderId) return { ok: false, message: "This order can't be paid any more." };
+  // Pay later: only the deposit is paid by M-Pesa, from the pay-later page.
+  if (order.financing) return { ok: false, message: "This order is paid through your pay-later partner. Pay the deposit from your account's pay-later page." };
   if (!order.holdExpiresAt || order.holdExpiresAt.getTime() < Date.now()) return { ok: false, message: "The hold has ended. Start again from your cart." };
   const last = order.payments[0];
   // From a card attempt, "Pay by M-Pesa instead" sends a fresh prompt.
@@ -294,6 +318,13 @@ export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentS
   if (!pay || pay.status === PAYMENT_STATUS[status] || pay.status === "BOOKED") return;
   await db.payment.update({ where: { id: pay.id }, data: { status: PAYMENT_STATUS[status], mpesaReceipt: receipt ?? pay.mpesaReceipt, cardSummary: cardSummary?.slice(0, 40) ?? pay.cardSummary, failureReason: failureReason ?? null } });
 
+  // Pay later: the deposit is the customer's share, not the order's payment. The partner's settlement pays the order.
+  const deposit = await db.financingApplication.findUnique({ where: { depositPaymentRef: paymentRef } });
+  if (deposit) {
+    if (status === "booked") await db.orderEvent.create({ data: { orderId: pay.orderId, state: "AWAITING_PAYMENT", note: `Deposit${receipt ? ` (M-Pesa ${maskReceipt(receipt)})` : ""} received; waiting for ${deposit.partnerName} to pay Deed`, occurredAt: new Date() } });
+    return;
+  }
+
   if (status === "booked") {
     const order = pay.order;
     // A late payment after expiry is still booked by the ERP; it decides Paid or Paid · needs resolution via order events.
@@ -320,7 +351,7 @@ async function expireOrder(orderId: string) {
   await db.orderEvent.create({ data: { orderId, state: "PAYMENT_EXPIRED", note: "The hold ended without payment; items were released", occurredAt: new Date() } });
 }
 
-async function clearPurchasedFromCart(customerId: string, orderId: string) {
+export async function clearPurchasedFromCart(customerId: string, orderId: string) {
   const items = await db.orderItem.findMany({ where: { orderId }, select: { erpProductId: true } });
   const carts = await db.cart.findMany({ where: { customerId, mergedIntoId: null }, select: { id: true } });
   await db.cartItem.deleteMany({ where: { cartId: { in: carts.map((c) => c.id) }, erpProductId: { in: items.map((i) => i.erpProductId) } } });

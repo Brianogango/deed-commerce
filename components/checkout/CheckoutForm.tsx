@@ -24,6 +24,8 @@ interface Props {
   icons: { check: ReactNode; shield: ReactNode; alert: ReactNode };
   /** Lipa Pole Pole is offered when the cart is a single laptop it can save for. */
   lppHref?: string;
+  /** Pay later (A3.8): offered only when a licensed partner accepts this basket. */
+  payLater?: { partnerId: string; partnerName: string };
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
@@ -36,12 +38,13 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, payLater, t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
-  const [method, setMethod] = useState<"mpesa" | "card">("mpesa");
+  const [method, setMethod] = useState<"mpesa" | "card" | "paylater">("mpesa");
+  const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
   const total = state.newTotal ?? subtotal + fee;
@@ -191,7 +194,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
       <section className="step is-active" aria-labelledby="step-pay">
         <span className="step-num">4</span>
         <h2 id="step-pay">{t.pay}</h2>
-        <span className="step-summary">{method === "card" ? t.card : t.mpesa}</span>
+        <span className="step-summary">{method === "card" ? t.card : method === "paylater" ? t.payLater : t.mpesa}</span>
         <div className="step-body">
           <div className="segments pay-methods" role="radiogroup" aria-label={t.payHow}>
             <label className="segment">
@@ -210,7 +213,15 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
               <span className="segment-label">{t.card}</span>
               <span className="segment-delta">{t.cardHint}</span>
             </label>
+            {payLater ? (
+              <label className="segment">
+                <input type="radio" name="method" value="paylater" checked={method === "paylater"} onChange={() => setMethod("paylater")} />
+                <span className="segment-label">{t.payLater}</span>
+                <span className="segment-delta">{partner(t.payLaterHint)}</span>
+              </label>
+            ) : null}
           </div>
+          {method === "paylater" && payLater ? <input type="hidden" name="partnerId" value={payLater.partnerId} /> : null}
           {method === "mpesa" ? (
             <div className="field">
               <label htmlFor="mpesaPhone">{t.mpesaNumber}</label>
@@ -219,12 +230,12 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
             </div>
           ) : null}
           <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending} aria-busy={pending}>
-            {pending ? t.holding : method === "card" ? t.payCard.replace("{amount}", kes(total)) : t.payAmount.replace("{amount}", kes(total))}
+            {pending ? t.holding : method === "card" ? t.payCard.replace("{amount}", kes(total)) : method === "paylater" ? partner(t.payLaterBtn) : t.payAmount.replace("{amount}", kes(total))}
           </button>
           <p className="notice notice-info">
             {icons.shield}
             <span>
-              {method === "card" ? t.cardNote : t.mpesaNote}
+              {method === "card" ? t.cardNote : method === "paylater" ? partner(t.payLaterNote) : t.mpesaNote}
             </span>
           </p>
         </div>
@@ -236,7 +247,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
           <span className="price">{kes(total)}</span>
         </div>
         <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? t.holdingShort : method === "card" ? t.payByCard : t.payAmount.replace("{amount}", kes(total))}
+          {pending ? t.holdingShort : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : t.payAmount.replace("{amount}", kes(total))}
         </button>
       </div>
     </form>

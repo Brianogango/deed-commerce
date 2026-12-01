@@ -8,6 +8,7 @@ import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { getLocations } from "@/lib/erp/client";
+import { getFinancingOffers } from "@/lib/erp/financing";
 import { formatKes } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
@@ -39,6 +40,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     const i = locations.findIndex((l) => l.id === point);
     if (i > 0) locations.unshift(...locations.splice(i, 1));
   }
+  // Pay later only where a licensed partner accepts this basket (A2.4, A3.8).
+  const offer = (await getFinancingOffers({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }).catch(() => []))[0];
   const c = session.customer;
   const nationalPhone = `0${c.phone.replace(/^\+254/, "")}`;
 
@@ -57,6 +60,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           locations={locations}
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
           t={t}
+          payLater={offer ? { partnerId: offer.partnerId, partnerName: offer.partnerName } : undefined}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>

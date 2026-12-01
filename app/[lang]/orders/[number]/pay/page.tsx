@@ -75,8 +75,9 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
   const t = T[lang];
   const when = (d: Date) => d.toLocaleString(lang === "sw" ? "sw-KE" : "en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
   const { orderWhere } = await accountScope(`/orders/${number}/pay`);
-  const order = await db.order.findFirst({ where: { ...orderWhere, number }, include: { items: true, payments: { where: { status: "PENDING" } } } });
+  const order = await db.order.findFirst({ where: { ...orderWhere, number }, include: { items: true, payments: { where: { status: "PENDING" } }, financing: { select: { id: true } } } });
   if (!order) notFound();
+  if (order.financing) redirect(`/account/financing?order=${number}`);
   if (order.payments.length && order.state === "AWAITING_PAYMENT") redirect(`/checkout/status/${number}`);
   if (!["AWAITING_VENDOR_CONFIRMATION", "AWAITING_PAYMENT", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}`);
   const item = order.items[0]!;

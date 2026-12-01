@@ -7183,3 +7183,48 @@ html:has(.drawer:popover-open) .tab-shop {
   color: var(--cyan-text);
   font-weight: 700;
 }
+
+/* ------------------------------------------------------------ A3.8 pay later */
+.fin-page {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  padding-bottom: 24px;
+}
+.fin-page .t-h2 {
+  margin: 0;
+}
+.fin-card {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+}
+.fin-steps strong {
+  font-size: 15px;
+}
+.fin-ended {
+  display: grid;
+  gap: 4px;
+}
+.fin-note,
+.fin-page > p {
+  margin: 0;
+}
+.fin-bar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+}
+.fin-pay {
+  display: grid;
+  gap: 8px;
+}
+.fin-others ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+@media (max-width: 640px) {
+  .fin-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

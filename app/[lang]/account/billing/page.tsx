@@ -12,6 +12,8 @@ import { maskReceipt } from "@/lib/orders";
 const T = texts({
   en: {
     title: "Billing",
+    payLater: (n: number) => (n === 1 ? "You have a pay-later application." : `You have ${n} pay-later applications.`),
+    payLaterLink: "See its status",
     payment: (n: string) => `Payment · order ${n}`,
     card: "Card",
     invoice: (n: string) => `Tax invoice ${n} · eTIMS ✓`,
@@ -26,6 +28,8 @@ const T = texts({
   },
   sw: {
     title: "Malipo",
+    payLater: (n: number) => (n === 1 ? "Una ombi la kulipa baadaye." : `Una maombi ${n} ya kulipa baadaye.`),
+    payLaterLink: "Angalia hali yake",
     payment: (n: string) => `Malipo · oda ${n}`,
     card: "Kadi",
     invoice: (n: string) => `Ankara ya kodi ${n} · eTIMS ✓`,
@@ -53,9 +57,10 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/account
   const { lang } = await pageLang(params);
   const t = T[lang];
   const { session, orderWhere } = await accountScope("/account/billing");
-  const [payments, refunds] = await Promise.all([
+  const [payments, refunds, financing] = await Promise.all([
     db.payment.findMany({ where: { status: "BOOKED", order: orderWhere }, include: { order: true }, orderBy: { createdAt: "desc" } }),
     db.returnRequest.findMany({ where: { order: orderWhere, refundStatus: { in: ["SENT", "COMPLETED"] } }, include: { order: true }, orderBy: { updatedAt: "desc" } }),
+    db.financingApplication.count({ where: { order: orderWhere } }),
   ]);
   const rows = [
     ...payments.map((p) => ({
@@ -84,6 +89,13 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/account
       <h2 className="t-h2" style={{ marginBottom: 16 }}>
         {t.title}
       </h2>
+      {financing ? (
+        <p className="notice notice-info" style={{ marginBottom: 16 }}>
+          <span>
+            {t.payLater(financing)} <Link href="/account/financing">{t.payLaterLink}</Link>
+          </span>
+        </p>
+      ) : null}
       {rows.length ? (
         <div className="table-wrap">
           <table className="table">

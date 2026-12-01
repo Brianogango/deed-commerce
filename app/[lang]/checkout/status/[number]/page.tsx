@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { PaymentStatus } from "@/components/checkout/PaymentStatus";
 import { Icon } from "@/components/Icon";
@@ -23,6 +23,8 @@ export default async function PaymentPage({ params }: PageProps<"/[lang]/checkou
   const session = await requireSession(`/checkout/status/${number}`);
   const order = await db.order.findFirst({ where: { number, customerId: session.customerId }, include: { payments: { orderBy: { createdAt: "desc" } } } });
   if (!order) notFound();
+  // Pay later: the partner's application and the deposit have their own page (A3.8).
+  if (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } })) redirect(`/account/financing?order=${order.number}`);
   const pay = order.payments[0];
   const loc = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
   const ready = order.readyAt ? formatDate(order.readyAt, lang).split(" ")[0] : t.payment.collectToday;

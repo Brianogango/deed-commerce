@@ -55,6 +55,7 @@ model Customer {
   exchanges ExchangeRequest[]
   tickets   SupportTicket[]
   agentApplications AgentApplication[]
+  financing         FinancingApplication[]
 }
 
 /// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
@@ -274,6 +275,7 @@ model Order {
   items    OrderItem[]
   payments Payment[]
   events   OrderEvent[]
+  financing FinancingApplication?
   returns  ReturnRequest[]
   reviews  Review[]
   exchanges ExchangeRequest[]
@@ -826,6 +828,24 @@ model AgentApplication {
   /// Customer-facing number, e.g. XA-0331.
   number           String   @unique
   createdAt        DateTime @default(now())
+
+  @@index([customerId])
+}
+
+/// Pay later (A3.8): which order and customer a financing partner's application
+/// belongs to. The decision, terms and repayments are the partner's and live in
+/// the ERP; the store keeps only the link and the deposit prompt's reference.
+model FinancingApplication {
+  id                String   @id @default(cuid())
+  customerId        String
+  customer          Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  orderId           String   @unique
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  erpApplicationId  String   @unique
+  partnerName       String
+  /// The M-Pesa prompt for the deposit, so booking it doesn't mark the order paid.
+  depositPaymentRef String?  @unique
+  createdAt         DateTime @default(now())
 
   @@index([customerId])
 }

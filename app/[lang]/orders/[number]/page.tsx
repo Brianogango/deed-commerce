@@ -43,6 +43,8 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
   });
   if (!order) notFound();
   if (["AWAITING_VENDOR_CONFIRMATION", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}/pay`);
+  // Pay later: the partner's application and the deposit have their own page (A3.8).
+  if (order.state === "AWAITING_PAYMENT" && (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } }))) redirect(`/account/financing?order=${number}`);
   if (order.state === "AWAITING_PAYMENT") redirect(order.priceValidUntil && !order.payments.some((p) => p.status === "PENDING") ? `/orders/${number}/pay` : `/checkout/status/${number}`);
 
   const location = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;

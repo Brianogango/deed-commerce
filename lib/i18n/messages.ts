@@ -34,6 +34,12 @@ const SW: Record<string, string> = {
   "The card page isn't available right now. Try M-Pesa, or try again in a minute.": "Ukurasa wa kadi haupatikani kwa sasa. Jaribu M-Pesa, au jaribu tena baada ya dakika moja.",
   "The hold has ended. Start again from your cart.": "Muda wa kukuwekea umeisha. Anza tena kutoka kwenye kikapu.",
   "This order can't be paid any more.": "Oda hii haiwezi kulipwa tena.",
+  "Pay later isn't available for this order any more. Pay by M-Pesa or card instead.": "Lipa baadaye haipatikani tena kwa oda hii. Lipa kwa M-Pesa au kadi badala yake.",
+  "This order is paid through your pay-later partner. Pay the deposit from your account's pay-later page.": "Oda hii inalipwa kupitia mshirika wako wa kulipa baadaye. Lipa amana kutoka ukurasa wa Lipa baadaye kwenye akaunti yako.",
+  "We can't find that application on your account.": "Hatulipati ombi hilo kwenye akaunti yako.",
+  "This order isn't waiting for a deposit.": "Oda hii haisubiri amana.",
+  "The deposit can be paid once the partner has approved the application.": "Amana inaweza kulipwa mshirika akishaidhinisha ombi.",
+  "We can't send the M-Pesa prompt right now. Try again in a minute.": "Hatuwezi kutuma ombi la M-Pesa sasa hivi. Jaribu tena baada ya dakika moja.",
   "We've already sent it again. Use the paybill number, or wait for the prompt.": "Tumeshalituma tena. Tumia namba ya paybill, au subiri ombi lifike.",
   // cart (lib/cart)
   "Choose one option per upgrade.": "Chagua chaguo moja kwa kila nyongeza.",

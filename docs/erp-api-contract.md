@@ -232,6 +232,18 @@ The store never stores a repair; it reads them live and opens the ERP's repair p
 | `GET /agent-applications/{id}` | `{ state: submitted·documents_checked·visit_booked·training·approved·declined, visitAt?, note? }` |
 | webhook `agent_application.status_changed` | `{ application_id, state, note? }`: the store texts the applicant at each step. Approval should also make `GET /agents?phone=` return the agent. |
 
+### Pay later (A3.8, §6, optional)
+
+A licensed financing partner decides and lends; Deed never lends. The ERP holds the partner integration.
+
+- `POST /financing/offers` `{ lines: [{ productId, quantity }], total }` → `[{ partnerId, partnerName, minDepositPct? }]`: the partners that accept this basket. Empty = pay later isn't shown. The store asks again at "Pay" with the held prices.
+- `POST /financing/applications` `{ erpOrderId, orderNumber, partnerId, customerPhone, total, returnUrl }` → `{ applicationId, applyUrl, holdExpiresAt }`. `applyUrl` is the partner's own application page (https, on a host in `FINANCING_PARTNER_HOSTS`); the hold lasts while the partner decides (`holdExpiresAt`).
+- `GET /financing/applications/{id}` → `{ state, partnerName, depositAmount?, months?, history: [{ state, at }] }`. States: `submitted`, `approved`, `declined`, `deposit_paid`, `settled`, `cancelled`, `expired`. `depositAmount` and `months` are the partner's, set on approval.
+- The deposit is an ordinary M-Pesa prompt on the order (`POST /payments/mpesa` with `amount = depositAmount`). Booking it must not mark the order paid.
+- The order becomes paid only on the partner's authorised settlement (`settled`, and `order.status_changed` → `paid`). On `declined`, `cancelled` or `expired` the ERP releases the hold.
+- Event: `financing.status_changed` `{ application_id, state }`.
+- To agree: refunds on a financed order (the partner's balance and the deposit), per the partner agreement.
+
 ## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
 
 | Call | Purpose |

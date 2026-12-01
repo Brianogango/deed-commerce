@@ -18,6 +18,8 @@ import { applyExchangeState } from "@/lib/exchanges";
 import { isExchangeState } from "@/lib/erp/exchanges";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
 import { isApplicationState } from "@/lib/erp/agent-applications";
+import { isFinancingState } from "@/lib/erp/financing";
+import { applyFinancingState } from "@/lib/financing";
 import { isRepairState } from "@/lib/erp/repairs";
 import { notifyReply } from "@/lib/support";
 import { notifyApplicationStatus } from "@/lib/agent-apply";
@@ -173,6 +175,15 @@ export async function POST(request: Request) {
         const d = (event.data ?? {}) as Record<string, unknown>;
         if (typeof d.application_id !== "string" || !isApplicationState(d.state)) return false;
         return notifyApplicationStatus(d.application_id, d.state);
+      });
+    case "financing.status_changed":
+      // The pay-later partner decided, or paid Deed (A3.8): the order moves only on the partner's authorised settlement.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.application_id !== "string" || !isFinancingState(d.state)) return false;
+        const ok = await applyFinancingState(d.application_id, d.state);
+        revalidateStore("/account/financing");
+        return ok;
       });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.
