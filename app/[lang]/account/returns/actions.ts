@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { redirect } from "next/navigation";
 
 import { accountScope } from "@/lib/account";
@@ -13,7 +15,7 @@ export interface ReturnFormState {
   error?: string;
 }
 
-export async function submitReturn(_prev: ReturnFormState, form: FormData): Promise<ReturnFormState> {
+async function submitReturnInner(_prev: ReturnFormState, form: FormData): Promise<ReturnFormState> {
   const number = String(form.get("order") ?? "");
   const { session, orderWhere } = await accountScope(`/account/returns/new?order=${number}`);
   const lines = form
@@ -42,4 +44,8 @@ export async function mockAdvanceReturnAction(id: string): Promise<void> {
   if (!r?.erpReturnId) return;
   const e = mockAdvanceReturn(r.erpReturnId);
   if (e) await applyReturnEvent(e);
+}
+
+export async function submitReturn(...args: Parameters<typeof submitReturnInner>) {
+  return localize(await submitReturnInner(...args));
 }

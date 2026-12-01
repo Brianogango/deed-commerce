@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
 import { liveCampaign } from "@/lib/catalog";
@@ -23,8 +23,15 @@ const POPULAR_SEARCHES = [
 
 const NAV_KEY: Record<string, keyof ReturnType<typeof dict>["chrome"]["nav"]> = { "/deals": "deals", "/lipa-pole-pole": "lpp", "/trade-in": "tradeIn", "/services": "services", "/business": "business", "/help": "help" };
 
-export function departmentHref(slug: string, kind: "products" | "services"): string {
-  return kind === "services" ? "/services" : `/c/${slug}`;
+import { departmentHref } from "@/lib/nav";
+
+export { departmentHref };
+
+/** A static brand image as a plain <img> (next/image's client code isn't needed for it). */
+function BrandImage(p: { src: string; alt: string; width: number; height: number; sizes: string; priority?: boolean }) {
+  const { props } = getImageProps(p);
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img {...props} alt={p.alt} />;
 }
 
 /** Loads what the header needs. If the ERP can't be reached, the header still renders without the menu. */
@@ -77,7 +84,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
     badge: "badge" in l && campaign ? t.nav.sale : undefined,
   }));
   // Row 2, right: the offers. IT services is under All categories; Help is in the footer and the phone menu.
-  const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "calendar-days", "/trade-in": "arrow-right-arrow-left" };
+  const OFFER_ICONS: Record<string, string> = { "/deals": "tag", "/lipa-pole-pole": "piggy-bank", "/trade-in": "arrow-right-arrow-left" };
   const offers = links.filter((l) => l.href in OFFER_ICONS).map((l) => ({ ...l, icon: <Icon name={OFFER_ICONS[l.href] ?? "tag"} /> }));
 
   return (
@@ -100,7 +107,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       <HeaderNav
-        logo={<Image src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} priority sizes="60px" />}
+        logo={<BrandImage src="/brand/deed-logo-color.png" alt="Deed Technologies" width={559} height={391} priority sizes="64px" />}
         departments={departments}
         links={links}
         offers={offers}
@@ -130,6 +137,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         t={{
           searchStore: t.searchStore,
           searchPlaceholder: t.searchPlaceholder,
+          searchPlaceholderShort: t.searchPlaceholderShort,
           home: t.home,
           openMenu: t.openMenu,
           closeMenu: t.closeMenu,
@@ -169,15 +177,8 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
   const { menu } = await loadChrome();
   const productDepts = menu.departments.filter((d) => d.kind === "products");
   const year = new Date().getFullYear();
-  // Items marked ↗ in the plan open the ERP customer portal; without it they stay on the store.
+  // Warranty check is marked ↗ in the plan: it opens the ERP customer portal when one is set.
   const warranty = portalLink("/warranty");
-  const repairs = portalLink("/repair/new");
-  const external = (href: string, label: string) => (
-    <a href={href} rel="noopener">
-      {label} <span aria-hidden="true">↗</span>
-      <span className="visually-hidden"> ({t.opensPortal})</span>
-    </a>
-  );
   const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
   return (
     <>
@@ -207,7 +208,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
           </div>
           <div className="footer-grid">
             <div className="footer-brand">
-              <Image src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
+              <BrandImage src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
               <p>{t.blurb}</p>
               <div className="footer-contact">
                 <a className="footer-pill" href={whatsappLink("Hello Deed")}>
@@ -238,13 +239,24 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   <Link href="/help">{t.helpCentre}</Link>
                 </li>
                 <li>
+                  <Link href="/ai">{t.askDeed}</Link>
+                </li>
+                <li>
                   <Link href="/help#contact">{t.contact}</Link>
                 </li>
                 <li>
                   <Link href="/help#collection">{t.delivery}</Link>
                 </li>
-                <li>{warranty ? external(warranty, t.warrantyCheck) : <Link href="/help#warranty">{t.warrantyCheck}</Link>}</li>
-                <li>{repairs ? external(repairs, t.repairs) : <a href={whatsappLink("Hello Deed, I'd like to book a repair.")}>{t.repairs}</a>}</li>
+                <li>
+                  {warranty ? (
+                    <a href={warranty} rel="noopener">
+                      {t.warrantyCheck} <span aria-hidden="true">↗</span>
+                      <span className="visually-hidden"> ({t.opensPortal})</span>
+                    </a>
+                  ) : (
+                    <Link href="/help#warranty">{t.warrantyCheck}</Link>
+                  )}
+                </li>
                 <li>
                   <Link href="/help#returns">{t.returns}</Link>
                 </li>
@@ -257,16 +269,22 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <h2>{t.deed}</h2>
               <ul>
                 <li>
-                  <Link href="/xpress">{t.points}</Link>
+                  <Link href="/repairs">{t.repairs}</Link>
                 </li>
                 <li>
-                  <Link href="/xpress#agent">{t.agent}</Link>
-                </li>
-                <li>
-                  <Link href="/business">{t.business}</Link>
+                  <Link href="/parts">{t.parts}</Link>
                 </li>
                 <li>
                   <Link href="/services">{t.services}</Link>
+                </li>
+                <li>
+                  <Link href="/xpress">{t.points}</Link>
+                </li>
+                <li>
+                  <Link href="/xpress/apply">{t.agent}</Link>
+                </li>
+                <li>
+                  <Link href="/business">{t.business}</Link>
                 </li>
                 <li>
                   <Link href="/guides">{t.guides}</Link>
@@ -284,7 +302,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
             <span className="footer-legal-links">
               <span>
                 {t.language}:{" "}
-                <a href={`/api/lang?to=${other}&path=/`} hrefLang={other}>
+                <a href={`/api/lang?to=${other}`} hrefLang={other}>
                   {dict(lang).lang.switchLabel}
                 </a>
               </span>

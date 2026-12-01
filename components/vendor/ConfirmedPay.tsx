@@ -5,14 +5,22 @@ import { useState, useTransition } from "react";
 
 import { retryCardAction } from "@/app/[lang]/checkout/actions";
 import { cancelReservationAction, mockVendorAction, payConfirmedAction } from "@/app/[lang]/reserve/actions";
+import { useLang } from "@/components/LangProvider";
+import { texts } from "@/lib/i18n/texts";
+
+const T = texts({
+  en: { sending: "Sending the prompt…", cardFailed: "We couldn't open the card page.", opening: "Opening the card page…", card: "Pay by card (Visa · Mastercard)", cancelling: "Cancelling…", cancel: "Cancel reservation ›" },
+  sw: { sending: "Tunatuma ombi la malipo…", cardFailed: "Hatukuweza kufungua ukurasa wa kadi.", opening: "Tunafungua ukurasa wa kadi…", card: "Lipa kwa kadi (Visa · Mastercard)", cancelling: "Inasitisha…", cancel: "Sitisha uwekaji ›" },
+});
 
 export function PayConfirmedButton({ number, label }: { number: string; label: string }) {
+  const t = T[useLang()];
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <>
       <button type="button" className="btn btn-primary btn-lg btn-block" disabled={pending} onClick={() => start(async () => setMsg((await payConfirmedAction(number))?.message ?? null))}>
-        {pending ? "Sending the prompt…" : label}
+        {pending ? t.sending : label}
       </button>
       {msg ? (
         <p className="notice notice-error" role="alert">
@@ -25,6 +33,7 @@ export function PayConfirmedButton({ number, label }: { number: string; label: s
 
 /** Card through the provider's hosted page (§6); same confirmed-price window. */
 export function PayByCardButton({ number }: { number: string }) {
+  const t = T[useLang()];
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -37,11 +46,11 @@ export function PayByCardButton({ number }: { number: string }) {
           start(async () => {
             const r = await retryCardAction(number);
             if (r.ok && r.url) window.location.assign(r.url);
-            else setMsg(r.message ?? "We couldn't open the card page.");
+            else setMsg(r.message ?? t.cardFailed);
           })
         }
       >
-        {pending ? "Opening the card page…" : "Pay by card (Visa · Mastercard)"}
+        {pending ? t.opening : t.card}
       </button>
       {msg ? (
         <p className="notice notice-error" role="alert">
@@ -53,10 +62,11 @@ export function PayByCardButton({ number }: { number: string }) {
 }
 
 export function CancelReservationButton({ number }: { number: string }) {
+  const t = T[useLang()];
   const [pending, start] = useTransition();
   return (
     <button type="button" className="text-link link-plain" disabled={pending} onClick={() => start(() => cancelReservationAction(number))}>
-      {pending ? "Cancelling…" : "Cancel reservation ›"}
+      {pending ? t.cancelling : t.cancel}
     </button>
   );
 }

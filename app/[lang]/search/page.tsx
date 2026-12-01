@@ -45,7 +45,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
               <Icon name="magnifying-glass" />
               <span>
                 {t.showing(results.length, parts.join(" "))}{" "}
-                <a href={whatsappLink(t.lookingFor(q))}>
+                <a href={`/ai?q=${encodeURIComponent(q)}`}>
                   <strong>{t.refine}</strong>
                 </a>
               </span>
@@ -70,9 +70,14 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
               </div>
               <h2 className="t-h3">{t.nothingTitle}</h2>
               <p>{t.nothingText}</p>
-              <a className="btn btn-secondary" href={whatsappLink(t.lookingFor(q))}>
-                <Icon name="whatsapp" /> {t.askWhatsapp}
-              </a>
+              <div className="action-row" style={{ gap: 12, justifyContent: "center" }}>
+                <a className="btn btn-secondary" href={`/ai?q=${encodeURIComponent(q)}`}>
+                  <Icon name="comment" /> {t.askAssistant}
+                </a>
+                <a className="btn btn-outline" href={whatsappLink(t.lookingFor(q))}>
+                  <Icon name="whatsapp" /> {t.askWhatsapp}
+                </a>
+              </div>
             </div>
           )}
         </>

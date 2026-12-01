@@ -191,6 +191,8 @@ interface MockOrder {
   state: ErpOrderState;
   fulfilment: CreateOrderRequest["fulfilment"];
   events: ErpOrderEvent[];
+  /** Pay later (A3.8): the deposit doesn't pay the order; the partner's settlement does. */
+  financing?: { depositPaid: boolean };
 }
 interface MockState {
   holds: Map<string, MockHold>;
@@ -351,10 +353,44 @@ export function mockSetPaymentOutcome(paymentRef: string, outcome: "booked" | "c
     if (p.method === "card") p.cardSummary = "Visa ••4242";
     else p.receipt = `SKL4${randomBytes(3).toString("hex").toUpperCase()}`;
     const o = state.orders.get(p.erpOrderId);
+    // A pay-later deposit: the units stay held until the partner pays Deed.
+    if (o?.financing) {
+      o.financing.depositPaid = true;
+      return;
+    }
     if (o) o.state = "paid";
     h?.hold.lines.forEach((l) => l.unitId && state.soldUnits.add(l.unitId));
     if (h) h.released = true;
   }
+}
+
+/** Sample ERP, pay later (A3.8): the partner is deciding, so the hold lasts while it does. */
+export function mockStartFinancing(erpOrderId: string, holdMs: number): string | undefined {
+  assertMock();
+  const o = state.orders.get(erpOrderId);
+  const h = o?.holdId ? state.holds.get(o.holdId) : undefined;
+  if (!o || !h) return undefined;
+  o.financing = { depositPaid: false };
+  h.hold.expiresAt = new Date(Date.now() + holdMs).toISOString();
+  return h.hold.expiresAt;
+}
+
+export function mockFinancingDepositPaid(erpOrderId: string): boolean {
+  assertMock();
+  return state.orders.get(erpOrderId)?.financing?.depositPaid ?? false;
+}
+
+/** The partner paid Deed: the order is paid and the units are sold. Or the application ended: release them. */
+export function mockEndFinancing(erpOrderId: string, settled: boolean) {
+  assertMock();
+  const o = state.orders.get(erpOrderId);
+  const h = o?.holdId ? state.holds.get(o.holdId) : undefined;
+  if (!o) return;
+  if (settled) {
+    o.state = "paid";
+    h?.hold.lines.forEach((l) => l.unitId && state.soldUnits.add(l.unitId));
+  } else o.state = "cancelled";
+  if (h) h.released = true;
 }
 
 const NEXT_STATE: Partial<Record<ErpOrderState, { collect: ErpOrderState; delivery: ErpOrderState; note: (o: MockOrder) => string }>> = {

@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800">
-<radialGradient id="s" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#17123A" stop-opacity="0.2"/><stop offset="1" stop-color="#17123A" stop-opacity="0"/></radialGradient>
-<ellipse cx="500" cy="640" rx="380" ry="30" fill="url(#s)"/>
+<ellipse cx="500" cy="640" rx="380" ry="30" fill="#17123A" fill-opacity="0.1"/>
 <rect x="190" y="180" width="620" height="440" rx="26" fill="#cfd4dd"/>
 <rect x="190" y="180" width="620" height="440" rx="26" fill="none" stroke="#000" stroke-opacity="0.08" stroke-width="4"/>
 <circle cx="500" cy="400" r="26" fill="#ffffff" fill-opacity="0.25"/>

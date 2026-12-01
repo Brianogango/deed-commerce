@@ -1,5 +1,7 @@
 "use server";
 
+import { localize } from "@/lib/i18n/messages";
+
 import { revalidateStore } from "@/lib/revalidate";
 
 import { getSession } from "@/lib/auth/session";
@@ -8,7 +10,7 @@ import { isMockMode, mockSetPrice, getProduct } from "@/lib/erp/client";
 import { currentPrice } from "@/lib/catalog";
 import { checkPriceAlerts, setAlert, toggleSaved } from "@/lib/saved";
 
-export async function toggleSavedAction(productId: string): Promise<{ saved?: boolean; error?: string; signIn?: boolean }> {
+async function toggleSavedActionInner(productId: string): Promise<{ saved?: boolean; error?: string; signIn?: boolean }> {
   const session = await getSession();
   if (!session) return { signIn: true };
   const r = await toggleSaved(session.customerId, String(productId).slice(0, 100));
@@ -16,7 +18,7 @@ export async function toggleSavedAction(productId: string): Promise<{ saved?: bo
   return r;
 }
 
-export async function setAlertAction(productId: string, below: string): Promise<{ ok?: string; error?: string }> {
+async function setAlertActionInner(productId: string, below: string): Promise<{ ok?: string; error?: string }> {
   const session = await getSession();
   if (!session) return { error: "Sign in again to continue." };
   const amount = below.trim() === "" ? null : Number(below.replace(/[^\d]/g, ""));
@@ -35,4 +37,12 @@ export async function mockDropPriceAction(productId: string): Promise<void> {
   mockSetPrice(productId, Math.round((currentPrice(p) * 0.85) / 100) * 100);
   await checkPriceAlerts([productId]);
   revalidateStore("/account/saved");
+}
+
+export async function toggleSavedAction(...args: Parameters<typeof toggleSavedActionInner>) {
+  return localize(await toggleSavedActionInner(...args));
+}
+
+export async function setAlertAction(...args: Parameters<typeof setAlertActionInner>) {
+  return localize(await setAlertActionInner(...args));
 }

@@ -32,12 +32,13 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     kraPin: str(form, "kraPin", 20) || undefined,
     companyName: str(form, "companyName", 160) || undefined,
     email: str(form, "email") || undefined,
-    method: str(form, "method") === "card" ? "card" : "mpesa",
+    method: str(form, "method") === "card" ? "card" : str(form, "method") === "paylater" ? "paylater" : "mpesa",
+    partnerId: str(form, "partnerId", 60) || undefined,
     mpesaPhone: str(form, "mpesaPhone", 30),
     expectedTotal: Number(form.get("expectedTotal")),
   });
   if (!r.ok) return { errors: translateErrors(r.errors, await actionLang()), newTotal: r.newTotal };
-  // Card: on to the provider's hosted page (checked against CARD_PROVIDER_HOSTS by the ERP client).
+  // Card or pay later: on to the provider's or partner's own page (hosts checked by the ERP client).
   redirect(r.checkoutUrl ?? `/checkout/status/${r.orderNumber}`);
 }
 

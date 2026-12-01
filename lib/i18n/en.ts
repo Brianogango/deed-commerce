@@ -1,3 +1,5 @@
+import type { Widen } from "./texts";
+
 /**
  * English, the source text. Kiswahili (sw.ts) must have every key: the type
  * check fails if one is missing. Product names, specs and descriptions come
@@ -14,6 +16,7 @@ export const en = {
     nav: { deals: "Deals", sale: "Sale", lpp: "Lipa Pole Pole", tradeIn: "Trade-in", services: "IT services", business: "Business", help: "Help" },
     searchStore: "Search the store",
     searchPlaceholder: "Search laptops, printers, CCTV, software…",
+    searchPlaceholderShort: "Search laptops, printers, CCTV…",
     home: "Deed Technologies, home",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -57,6 +60,9 @@ export const en = {
       returns: "Returns and refunds",
       delivery: "Delivery and collection",
       services: "IT services",
+      repairs: "Repairs",
+      askDeed: "Ask Deed (shopping assistant)",
+      parts: "Parts finder",
       points: "Deed Xpress points",
       agent: "Become an agent",
       business: "For business",
@@ -64,7 +70,6 @@ export const en = {
       privacy: "Privacy",
       legal: "Nairobi · All prices in KES and include VAT · Tax invoices issued through KRA eTIMS",
       warrantyCheck: "Warranty check",
-      repairs: "Repairs",
       opensPortal: "opens the Deed customer portal",
       whyLabel: "Why buy from Deed",
       trust: [
@@ -170,12 +175,13 @@ export const en = {
     matching: (q: string) => `matching “${q}”`,
     under: (p: string) => `under ${p}`,
     showing: (n: number, rest: string) => `Showing ${n} ${n === 1 ? "product" : "products"} ${rest}.`,
-    refine: "Ask us on WhatsApp to refine.",
+    refine: "Ask the assistant to refine.",
+    askAssistant: "Ask the assistant",
     understoodLabel: "What we searched for",
     understood: "Understood as:",
     remove: (label: string) => `Remove ${label}`,
     nothingTitle: "Nothing in stock matches that",
-    nothingText: "Try fewer words, or tell us what you need on WhatsApp and we'll find it.",
+    nothingText: "Try fewer words, ask our shopping assistant, or tell us what you need on WhatsApp.",
     askWhatsapp: "Ask on WhatsApp",
     searchDeed: "Search Deed",
     searchHint: "Search by model, brand or what you need it for, like “laptop for school under 35k”.",
@@ -399,6 +405,10 @@ export const en = {
     payAmount: "Pay {amount}",
     payCard: "Pay {amount} by card",
     payByCard: "Pay by card",
+    payLater: "Pay later",
+    payLaterHint: "With {partner}",
+    payLaterNote: "{partner}, a licensed financing partner, decides and lends; Deed doesn't. You'll see {partner}'s terms on their page before you accept. We hold your items while they decide, and release them once {partner} has paid Deed.",
+    payLaterBtn: "Continue to {partner}",
     cardNote: "You'll enter your card on our payment provider's secure page; Deed never sees your card number. Nothing is charged if you cancel there.",
     mpesaNote: "If the payment fails or you cancel, the hold ends and nothing is charged. We confirm every payment with Safaricom before marking it paid.",
     total: "Total",
@@ -544,5 +554,4 @@ export const en = {
   },
 };
 
-type Widen<T> = T extends string ? string : T extends (...a: infer A) => string ? (...a: A) => string : { [K in keyof T]: Widen<T[K]> };
 export type Dict = Widen<typeof en>;

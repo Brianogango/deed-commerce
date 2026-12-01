@@ -17,11 +17,24 @@ export const TOPICS = [
   { id: "orders", label: "Orders and payments", locked: true, defaults: ["sms", "whatsapp", "email"] },
   { id: "collection", label: "Collection codes", locked: true, defaults: ["sms"], only: ["sms"] },
   { id: "repairs", label: "Repairs and warranty", defaults: ["sms", "whatsapp", "email"] },
+  { id: "support", label: "Replies to your support requests", defaults: ["sms", "whatsapp", "email"] },
   { id: "savings", label: "Savings reminders", defaults: ["sms", "whatsapp"] },
   { id: "price_alerts", label: "Price alerts you set", defaults: ["sms"] },
   { id: "reviews", label: "Review requests", defaults: ["sms"] },
   { id: "offers", label: "Offers", defaults: [], consent: true },
 ] as const satisfies readonly { id: string; label: string; locked?: boolean; defaults: readonly Channel[]; only?: readonly Channel[]; consent?: boolean }[];
+
+/** Topic names in Kiswahili. */
+export const TOPIC_LABEL_SW: Record<Topic, string> = {
+  orders: "Oda na malipo",
+  collection: "Namba za kuchukua",
+  repairs: "Matengenezo na dhamana",
+  support: "Majibu ya maombi yako ya msaada",
+  savings: "Vikumbusho vya akiba",
+  price_alerts: "Arifa za bei ulizoweka",
+  reviews: "Maombi ya maoni",
+  offers: "Ofa",
+};
 
 export type Topic = (typeof TOPICS)[number]["id"];
 export type Prefs = Record<Topic, Channel[]>;

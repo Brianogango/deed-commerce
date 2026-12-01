@@ -1,4 +1,5 @@
-import Image from "next/image";
+import { getImageProps } from "@/lib/image";
+import { preload } from "react-dom";
 
 import type { Product } from "@/lib/erp/types";
 
@@ -38,16 +39,18 @@ export function ProductImage({
       </div>
     );
   }
-  return (
-    <Image
-      src={img.url}
-      alt={img.alt || product.name}
-      width={img.width}
-      height={img.height}
-      sizes={sizes}
-      priority={priority}
-      unoptimized={img.url.endsWith(".svg")}
-      style={{ width: "100%", height: "100%", objectFit: "contain" }}
-    />
-  );
+  // getImageProps gives the same optimised AVIF/WebP srcset as <Image>, without shipping its client code (§17).
+  const { props } = getImageProps({
+    src: img.url,
+    alt: img.alt || product.name,
+    width: img.width,
+    height: img.height,
+    sizes,
+    priority,
+    unoptimized: img.url.endsWith(".svg"),
+    style: { width: "100%", height: "100%", objectFit: "contain" },
+  });
+  if (priority && props.srcSet) preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: "high" });
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img {...props} alt={props.alt} />;
 }

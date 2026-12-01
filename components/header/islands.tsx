@@ -1,0 +1,198 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+
+/**
+ * The header's only client code (§17 speed budget). The header itself is
+ * server-rendered: the phone menu is a native popover, department panels are
+ * <details> elements, and search suggestions open on focus. What needs the
+ * browser lives here: who is signed in and the cart count, the active tab,
+ * closing menus after navigating, Esc / click-outside for the panels, and "/".
+ */
+
+/** The page's address without the language prefix, whichever form the router reports. */
+export function plainPath(p: string): string {
+  const m = p.match(/^\/(en|sw)(\/.*)?$/);
+  return m ? m[2] || "/" : p;
+}
+
+// ---- Who is signed in, and the cart count (fetched, so pages stay static) ----
+type Me = { signedIn: boolean; firstName: string | null; cartCount: number; bump: number };
+let me: Me = { signedIn: false, firstName: null, cartCount: 0, bump: 0 };
+const subs = new Set<() => void>();
+const set = (next: Partial<Me>) => {
+  me = { ...me, ...next };
+  subs.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  subs.add(f);
+  return () => subs.delete(f);
+};
+const initial = me;
+function useMe(): Me {
+  return useSyncExternalStore(subscribe, () => me, () => initial);
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("deed:cart", (e) => {
+    const count = (e as CustomEvent<{ count?: number }>).detail?.count;
+    if (typeof count === "number") set({ cartCount: count, bump: me.bump + 1 });
+  });
+}
+
+const closeDetails = () => document.querySelectorAll<HTMLDetailsElement>(".hdr details[open]").forEach((d) => (d.open = false));
+
+/** Effects only: refresh the session, close menus on navigation, Esc, click outside and "/". */
+export function HeaderEffects({ commerce }: { commerce: boolean }) {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (commerce)
+      fetch("/api/session", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => d && set(d))
+        .catch(() => {});
+    closeDetails();
+    document.querySelectorAll<HTMLElement>(".drawer").forEach((d) => {
+      try {
+        d.hidePopover();
+      } catch {
+        d.classList.remove("is-open");
+      }
+    });
+    const a = document.activeElement as HTMLElement | null;
+    if (a?.closest(".hdr-search")) a.blur();
+  }, [pathname, commerce]);
+
+  useEffect(() => {
+    // Phones get the shorter search placeholder so it isn't cut off.
+    if (window.matchMedia("(max-width: 900px)").matches)
+      document.querySelectorAll<HTMLInputElement>("input[data-short]").forEach((i) => (i.placeholder = i.dataset.short ?? i.placeholder));
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        const open = document.querySelector<HTMLDetailsElement>(".hdr details[open]");
+        if (open) {
+          open.open = false;
+          open.querySelector("summary")?.focus();
+        }
+        return;
+      }
+      const t = e.target as HTMLElement | null;
+      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable);
+      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        document.getElementById("site-search")?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest?.(".hdr details[open]")) closeDetails();
+    };
+    // Browsers without popovers (before 2023): the menu button toggles a class instead.
+    const noPopover = !("popover" in HTMLElement.prototype);
+    const onClick = (e: MouseEvent) => {
+      const b = (e.target as Element | null)?.closest?.("[popovertarget]");
+      const el = b && document.getElementById(b.getAttribute("popovertarget")!);
+      if (el) el.classList.toggle("is-open", b.getAttribute("popovertargetaction") !== "hide");
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    if (noPopover) document.addEventListener("click", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+  return null;
+}
+
+/** Account, saved and cart in the top row. */
+export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string } }) {
+  const m = useMe();
+  return (
+    <>
+      <Link className="hdr-act nav-account" href={m.signedIn ? "/account" : "/sign-in"} aria-label={m.signedIn ? `${t.yourAccount}${m.firstName ? `, ${m.firstName}` : ""}` : t.signIn}>
+        {icons.user}
+        <span className="hdr-act-label">{m.signedIn ? m.firstName ?? t.account : t.signIn}</span>
+      </Link>
+      <Link className="hdr-act nav-saved" href={m.signedIn ? "/account/saved" : "/sign-in?next=/account/saved"} aria-label={t.saved}>
+        {icons.heart}
+        <span className="hdr-act-label">{t.savedShort}</span>
+      </Link>
+      <Link className="hdr-act hdr-cart nav-cart" href="/cart" aria-label={m.cartCount === 1 ? t.cartOne : t.cartMany.replace("{n}", String(m.cartCount))}>
+        {icons.cart}
+        <span className="hdr-act-label">{t.cart}</span>
+        {m.cartCount ? (
+          <span key={m.bump} className="cart-count" aria-hidden="true">
+            {m.cartCount}
+          </span>
+        ) : null}
+      </Link>
+    </>
+  );
+}
+
+/** The phone tab bar (§14.3). Hidden where the buy bar, checkout or the assistant's composer takes its place. */
+export function TabBar({ commerce, icons, t }: { commerce: boolean; icons: { home: ReactNode; grid: ReactNode; search: ReactNode; cart: ReactNode; user: ReactNode; tag: ReactNode; help: ReactNode }; t: { label: string; home: string; shop: string; search: string; cart: string; account: string; deals: string; help: string } }) {
+  const path = plainPath(usePathname());
+  const m = useMe();
+  if (path.startsWith("/renewed/") || path.startsWith("/p/") || path.startsWith("/checkout") || path === "/ai") return null;
+  const cur = (on: boolean) => (on ? ("page" as const) : undefined);
+  return (
+    <nav className="tabbar" aria-label={t.label}>
+      <Link href="/" className="tab" aria-current={cur(path === "/")}>
+        {icons.home}
+        <span>{t.home}</span>
+      </Link>
+      <button type="button" className="tab tab-shop" popoverTarget="site-drawer" data-active={path.startsWith("/c/") ? "" : undefined}>
+        {icons.grid}
+        <span>{t.shop}</span>
+      </button>
+      <label htmlFor="site-search" className="tab" data-active={path === "/search" ? "" : undefined}>
+        {icons.search}
+        <span>{t.search}</span>
+      </label>
+      {commerce ? (
+        <>
+          <Link href="/cart" className="tab" aria-current={cur(path === "/cart")}>
+            <span className="tab-icon">
+              {icons.cart}
+              {m.cartCount ? <span className="cart-count">{m.cartCount}</span> : null}
+            </span>
+            <span>{t.cart}</span>
+          </Link>
+          <Link href={m.signedIn ? "/account" : "/sign-in"} className="tab" aria-current={cur(path.startsWith("/account"))}>
+            {icons.user}
+            <span>{t.account}</span>
+          </Link>
+        </>
+      ) : (
+        <>
+          <Link href="/deals" className="tab" aria-current={cur(path === "/deals")}>
+            {icons.tag}
+            <span>{t.deals}</span>
+          </Link>
+          <Link href="/help" className="tab" aria-current={cur(path.startsWith("/help"))}>
+            {icons.help}
+            <span>{t.help}</span>
+          </Link>
+        </>
+      )}
+    </nav>
+  );
+}
+
+/** A header link that knows when it is the current page. */
+export function NavLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  const path = plainPath(usePathname());
+  return (
+    <Link href={href} className={className} aria-current={path === href ? "page" : undefined}>
+      {children}
+    </Link>
+  );
+}
+
+/** Checkout keeps its own quiet header (A2.4): nothing to wander off to mid-payment. */
+export function CheckoutGate({ checkout, children }: { checkout: ReactNode; children: ReactNode }) {
+  return plainPath(usePathname()).startsWith("/checkout") ? checkout : children;
+}

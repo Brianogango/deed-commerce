@@ -13,7 +13,7 @@ export const RESEND_AFTER_MS = 45_000;
 
 export type RequestCodeResult = { ok: true; resendAt: number } | { ok: false; reason: "rate_limited"; retryAt: number };
 
-export async function requestCode(phone: string, ip: string | null, purpose: "SIGN_IN" | "RECYCLED_NUMBER_CHECK" = "SIGN_IN"): Promise<RequestCodeResult> {
+export async function requestCode(phone: string, ip: string | null, purpose: "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER" = "SIGN_IN"): Promise<RequestCodeResult> {
   const now = Date.now();
   const [byPhone, byIp] = await Promise.all([
     db.otpCode.findMany({ where: { phone, createdAt: { gte: new Date(now - PHONE_LIMIT.windowMs) } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
@@ -30,14 +30,19 @@ export async function requestCode(phone: string, ip: string | null, purpose: "SI
   await db.otpCode.create({
     data: { phone, codeHash: hashCode(phone, code), purpose, expiresAt: new Date(now + CODE_TTL_MS), ip, maxAttempts: MAX_ATTEMPTS },
   });
-  await sendSms(phone, `${code} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`, { code });
+  const text =
+    purpose === "PAYOUT_NUMBER"
+      ? `${code} confirms this number for Deed Xpress agent payouts. It expires in 10 minutes. Deed staff will never ask for it.`
+      : `${code} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`;
+  await sendSms(phone, text, { code });
   return { ok: true, resendAt: now + RESEND_AFTER_MS };
 }
 
 export type VerifyResult = { ok: true } | { ok: false; reason: "wrong" | "expired" | "locked"; triesLeft?: number };
 
-export async function verifyCode(phone: string, code: string): Promise<VerifyResult> {
-  const row = await db.otpCode.findFirst({ where: { phone, consumedAt: null }, orderBy: { createdAt: "desc" } });
+/** Checks the latest code sent to this number; with a purpose, only a code sent for that purpose counts (by default, any sign-in code, never a payout check). */
+export async function verifyCode(phone: string, code: string, purpose?: "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER"): Promise<VerifyResult> {
+  const row = await db.otpCode.findFirst({ where: { phone, consumedAt: null, purpose: purpose ?? { not: "PAYOUT_NUMBER" } }, orderBy: { createdAt: "desc" } });
   if (!row || row.expiresAt.getTime() < Date.now()) return { ok: false, reason: "expired" };
   if (row.attempts >= row.maxAttempts) return { ok: false, reason: "locked" };
 

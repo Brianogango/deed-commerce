@@ -8,37 +8,80 @@ import { WarrantyChip } from "@/components/WarrantyChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { getProduct } from "@/lib/erp/client";
 import { exchangeableDevices } from "@/lib/exchanges";
+import { findModel, listModels } from "@/lib/erp/parts";
 import { formatLongDate } from "@/lib/format";
-import { portalLink, whatsappLink } from "@/lib/site";
+import { translateMessage } from "@/lib/i18n/messages";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "My devices", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "My devices",
+    empty: "Devices you buy from Deed appear here with their serial and warranty.",
+    shop: "Shop laptops",
+    warrantyDays: (n: number) => `warranty ${n} days`,
+    preparing: "Preparing",
+    onItsWay: "On its way",
+    bought: (d: string, n: string) => `Bought ${d} · online, order ${n}`,
+    serial: "Serial",
+    warranty: "Warranty",
+    repair: "Book a repair ↗",
+    upgrade: "Upgrade memory ›",
+    exchange: "Exchange it ›",
+    return: "Return it ›",
+  },
+  sw: {
+    title: "Vifaa vyangu",
+    empty: "Vifaa unavyonunua kutoka Deed vinaonekana hapa pamoja na namba ya siri na dhamana yake.",
+    shop: "Nunua laptop",
+    warrantyDays: (n: number) => `dhamana siku ${n}`,
+    preparing: "Inaandaliwa",
+    onItsWay: "Iko njiani",
+    bought: (d: string, n: string) => `Ilinunuliwa ${d} · mtandaoni, oda ${n}`,
+    serial: "Namba ya siri",
+    warranty: "Dhamana",
+    repair: "Weka miadi ya matengenezo ↗",
+    upgrade: "Ongeza memory ›",
+    exchange: "Ibadilishe ›",
+    return: "Irudishe ›",
+  },
+});
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/devices">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
 
 /**
  * Devices (A3.4): every device the customer owns from Deed, and what they can
  * do with it. Actions pre-fill the repair and warranty pages.
  */
-export default async function DevicesPage({ searchParams }: PageProps<"/[lang]/account/devices">) {
+export default async function DevicesPage({ params, searchParams }: PageProps<"/[lang]/account/devices">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
   const { session, orderWhere } = await accountScope("/account/devices");
   const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
   const raw = (await searchParams).id;
   const selected = owned.find((o) => o.item.id === raw) ?? owned[0];
   const exchangeable = selected ? Boolean((await exchangeableDevices(orderWhere)).find((d) => d.item.id === selected.item.id)?.eligibility.eligible) : false;
   const product = selected ? await getProduct(selected.item.erpProductId).catch(() => null) : null;
+  // The parts finder, already set to this laptop's model when the parts rules know it (A1.13).
+  const partsModel = selected ? findModel(await listModels().catch(() => []), selected.item.name.split(" · ")[0] ?? "")?.slug : undefined;
 
   return (
     <div className="container">
       <AccountHeader name={session.customer.firstName} since={session.customer.createdAt} current="/account/devices" />
       <h2 className="t-h2" style={{ marginBottom: 16 }}>
-        My devices
+        {t.title}
       </h2>
       {!owned.length ? (
         <div className="state">
           <div className="state-mark">
             <Icon name="laptop" />
           </div>
-          <p>Devices you buy from Deed appear here with their serial and warranty.</p>
+          <p>{t.empty}</p>
           <Link href="/c/laptops" className="btn btn-secondary">
-            Shop laptops
+            {t.shop}
           </Link>
         </div>
       ) : (
@@ -50,7 +93,7 @@ export default async function DevicesPage({ searchParams }: PageProps<"/[lang]/a
                   <strong>{o.item.name.split(" · ")[0]}</strong>
                   <span className="t-small t-muted">
                     {o.item.serialMasked ? `S/N ${o.item.serialMasked} · ` : ""}
-                    {o.warranty.status === "active" ? `warranty ${o.warranty.daysLeft} days` : o.warranty.status === "pending" ? (o.order.state === "PREPARING" ? "Preparing" : "On its way") : o.warranty.cover}
+                    {o.warranty.status === "active" ? t.warrantyDays(o.warranty.daysLeft ?? 0) : o.warranty.status === "pending" ? (o.order.state === "PREPARING" ? t.preparing : t.onItsWay) : translateMessage(o.warranty.cover, lang)}
                   </span>
                 </Link>
               </li>
@@ -63,8 +106,8 @@ export default async function DevicesPage({ searchParams }: PageProps<"/[lang]/a
                 <div>
                   <h3 className="t-h3">{selected.item.name.split(" · ")[0]}</h3>
                   <p className="t-small t-muted">
-                    Bought {formatLongDate(selected.order.paidAt!)} · online, order {selected.order.number}
-                    {selected.item.name.includes("Grade") ? ` · ${selected.item.name.split(" · ")[1]}` : ""}
+                    {t.bought(formatLongDate(selected.order.paidAt!, lang), selected.order.number)}
+                    {selected.item.name.includes("Grade") ? ` · ${translateMessage(selected.item.name.split(" · ")[1], lang)}` : ""}
                   </p>
                 </div>
               </div>
@@ -77,33 +120,33 @@ export default async function DevicesPage({ searchParams }: PageProps<"/[lang]/a
                 ))}
                 {selected.item.serialMasked ? (
                   <div>
-                    <dt>Serial</dt>
+                    <dt>{t.serial}</dt>
                     <dd>{selected.item.serialMasked}</dd>
                   </div>
                 ) : null}
                 <div>
-                  <dt>Warranty</dt>
+                  <dt>{t.warranty}</dt>
                   <dd>
                     <WarrantyChip w={selected.warranty} />
                   </dd>
                 </div>
               </dl>
               <div className="action-row">
-                <a className="btn btn-secondary" href={portalLink(`/repair/new?serial=${encodeURIComponent(selected.item.erpUnitId ?? selected.item.erpProductId)}`) ?? whatsappLink(`Hello Deed, I'd like to book a repair for my ${selected.item.name} (order ${selected.order.number}${selected.item.serialMasked ? `, serial ending ${selected.item.serialMasked.replace(/•/g, "")}` : ""}).`)} rel="noopener">
-                  Book a repair ↗
+                <a className="btn btn-secondary" href={`/api/portal?to=repair_new&serial=${encodeURIComponent(selected.item.erpUnitId ?? selected.item.erpProductId)}&back=/account/devices`}>
+                  {t.repair}
                 </a>
                 {selected.item.sellingMode === "DEED_RENEWED" ? (
-                  <Link href="/c/parts-accessories?category=ram-and-ssds" className="text-link">
-                    Upgrade memory ›
+                  <Link href={`/parts?${new URLSearchParams(partsModel ? { model: partsModel, type: "memory" } : { type: "memory" })}`} className="text-link">
+                    {t.upgrade}
                   </Link>
                 ) : null}
                 {exchangeable ? (
                   <Link href={`/account/exchange?item=${selected.item.id}`} className="text-link">
-                    Exchange it ›
+                    {t.exchange}
                   </Link>
                 ) : null}
                 <Link href={`/account/returns/new?order=${selected.order.number}`} className="text-link">
-                  Return it ›
+                  {t.return}
                 </Link>
               </div>
             </div>

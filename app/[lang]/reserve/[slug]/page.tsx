@@ -9,11 +9,35 @@ import { productHref } from "@/lib/catalog";
 import { getLocations, getProductBySlug } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
 
-export const metadata: Metadata = { title: "Reserve", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Reserve",
+    back: (name: string) => `‹ Back to ${name}`,
+    confirm: "Confirm availability",
+    partner: (min: number, max: number) => ` · from our partner · ready in ${min}–${max} working days after payment`,
+    unavailable: "This item is unavailable to order right now. We'll show it again when our partner's price is approved.",
+  },
+  sw: {
+    title: "Weka",
+    back: (name: string) => `‹ Rudi kwa ${name}`,
+    confirm: "Inathibitishwa kama ipo",
+    partner: (min: number, max: number) => ` · kutoka kwa mshirika wetu · tayari baada ya siku ${min}–${max} za kazi tangu ulipe`,
+    unavailable: "Bidhaa hii haiwezi kuagizwa kwa sasa. Tutaionyesha tena bei ya mshirika wetu ikiidhinishwa.",
+  },
+});
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/reserve/[slug]">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
 
 export default async function ReservePage({ params, searchParams }: PageProps<"/[lang]/reserve/[slug]">) {
   const { slug } = await params;
+  const { lang } = await pageLang(params);
+  const t = T[lang];
   const session = await requireSession(`/reserve/${slug}`);
   const product = await getProductBySlug(slug);
   if (!product?.vendorOption) notFound();
@@ -26,12 +50,12 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
   return (
     <div className="container" style={{ maxWidth: 640 }}>
       <Link href={productHref(product)} className="back-link">
-        ‹ Back to {product.name.split(" — ")[0]}
+        {t.back(product.name.split(" — ")[0] ?? "")}
       </Link>
       <h1 className="t-h1" style={{ margin: "6px 0 14px" }}>
-        Reserve
+        {t.title}
       </h1>
-      <span className="status-chip tone-warning">Confirm availability</span>
+      <span className="status-chip tone-warning">{t.confirm}</span>
       <div className="card reserve-item">
         <span className="mini-well">
           <ProductImage product={product} sizes="56px" />
@@ -40,7 +64,8 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
           <strong>{product.name}</strong>
           <span className="t-small t-muted">
             {formatKes(v.price)}
-            {quantity > 1 ? ` × ${quantity}` : ""} · from our partner · ready in {v.leadTimeDaysMin}–{v.leadTimeDaysMax} working days after payment
+            {quantity > 1 ? ` × ${quantity}` : ""}
+            {t.partner(v.leadTimeDaysMin, v.leadTimeDaysMax)}
           </span>
         </span>
       </div>
@@ -54,7 +79,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
           locations={locations}
         />
       ) : (
-        <p className="notice notice-warning">This item is unavailable to order right now. We&apos;ll show it again when our partner&apos;s price is approved.</p>
+        <p className="notice notice-warning">{t.unavailable}</p>
       )}
     </div>
   );

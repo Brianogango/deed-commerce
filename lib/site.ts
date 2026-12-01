@@ -49,3 +49,8 @@ export function portalLink(path: string): string | null {
   const base = process.env.ERP_PORTAL_URL?.replace(/\/+$/, "");
   return base ? `${base}${path}` : null;
 }
+
+/** A path on this site to return to (never "//host" or a full URL); otherwise the fallback. */
+export function safeReturnPath(raw: unknown, fallback: string): string {
+  return typeof raw === "string" && /^\/(?!\/)[^\s\\]*$/.test(raw) && raw.length <= 200 ? raw : fallback;
+}

@@ -17,6 +17,12 @@ export const REASONS: Record<ReturnReason, { label: string; hint: string; condit
   unwanted: { label: "Unwanted", hint: "Unused, sealed", condition: "good" },
 };
 
+export const REASONS_SW: Record<ReturnReason, { label: string; hint: string }> = {
+  damaged: { label: "Imeharibika", hint: "Ilifika imevunjika" },
+  defective: { label: "Ina hitilafu", hint: "Haifanyi kazi" },
+  unwanted: { label: "Siihitaji", hint: "Haijatumika, imefungwa" },
+};
+
 export interface ReturnableItem {
   sellingMode: string;
   isSoftware: boolean;

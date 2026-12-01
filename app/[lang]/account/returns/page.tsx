@@ -5,12 +5,40 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
 import { formatKes } from "@/lib/format";
+import { pageLang } from "@/lib/i18n/request";
+import { texts } from "@/lib/i18n/texts";
+import { RETURN_LABEL } from "@/lib/return-labels";
 
-export const metadata: Metadata = { title: "Returns", robots: { index: false } };
+const T = texts({
+  en: {
+    title: "Returns",
+    yours: "Your returns",
+    order: (n: string) => `Order ${n}`,
+    none: "No returns yet.",
+    start: "Start a return",
+    return: "Return",
+    startEmpty: "Items you've collected in the last month appear here. Renewed laptops and sealed new items can be returned within 7 days.",
+  },
+  sw: {
+    title: "Kurudisha",
+    yours: "Bidhaa ulizorudisha",
+    order: (n: string) => `Oda ${n}`,
+    none: "Bado hujarudisha chochote.",
+    start: "Anza kurudisha",
+    return: "Rudisha",
+    startEmpty: "Bidhaa ulizochukua mwezi uliopita zinaonekana hapa. Laptop zilizopimwa upya na bidhaa mpya ambazo hazijafunguliwa zinaweza kurudishwa ndani ya siku 7.",
+  },
+});
 
-const LABEL = { REQUESTED: "Requested", APPROVED: "Approved", RECEIVED: "Received", REFUNDED: "Refunded", REPLACED: "Replaced", PARTLY_REFUNDED: "Partly refunded", DECLINED: "Declined", CLOSED: "Closed" } as const;
+export async function generateMetadata({ params }: PageProps<"/[lang]/account/returns">): Promise<Metadata> {
+  const { lang } = await pageLang(params);
+  return { title: T[lang].title, robots: { index: false } };
+}
 
-export default async function ReturnsPage() {
+export default async function ReturnsPage({ params }: PageProps<"/[lang]/account/returns">) {
+  const { lang } = await pageLang(params);
+  const t = T[lang];
+  const LABEL = RETURN_LABEL[lang];
   const { session, orderWhere } = await accountScope("/account/returns");
   const [returns, recent] = await Promise.all([
     db.returnRequest.findMany({ where: { order: orderWhere }, include: { order: true, lines: { include: { orderItem: true } } }, orderBy: { createdAt: "desc" } }),
@@ -27,7 +55,7 @@ export default async function ReturnsPage() {
       <div className="account-lists">
         <section className="card account-list">
           <h2 className="t-h3" style={{ marginBottom: 8 }}>
-            Your returns
+            {t.yours}
           </h2>
           {returns.length ? (
             <ul>
@@ -39,7 +67,7 @@ export default async function ReturnsPage() {
                       {r.lines.length > 1 ? ` +${r.lines.length - 1}` : ""}
                     </strong>
                     <span className="t-small t-muted">
-                      Order {r.order.number}
+                      {t.order(r.order.number)}
                       {r.refundAmount ? ` · ${formatKes(r.refundAmount)}` : ""}
                     </span>
                   </Link>
@@ -48,12 +76,12 @@ export default async function ReturnsPage() {
               ))}
             </ul>
           ) : (
-            <p className="t-body2">No returns yet.</p>
+            <p className="t-body2">{t.none}</p>
           )}
         </section>
         <section className="card account-list">
           <h2 className="t-h3" style={{ marginBottom: 8 }}>
-            Start a return
+            {t.start}
           </h2>
           {recent.length ? (
             <ul>
@@ -64,13 +92,13 @@ export default async function ReturnsPage() {
                     <span className="t-small t-muted">{o.number}</span>
                   </span>
                   <Link href={`/account/returns/new?order=${o.number}`} className="btn btn-outline btn-sm">
-                    Return
+                    {t.return}
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="t-body2">Items you&apos;ve collected in the last month appear here. Renewed laptops and sealed new items can be returned within 7 days.</p>
+            <p className="t-body2">{t.startEmpty}</p>
           )}
         </section>
       </div>

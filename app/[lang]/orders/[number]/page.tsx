@@ -16,6 +16,7 @@ import { maskReceipt } from "@/lib/orders";
 import { warrantyFor } from "@/lib/warranty";
 import { whatsappLink } from "@/lib/site";
 import { pageMeta } from "@/lib/i18n";
+import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/orders/[number]">): Promise<Metadata> {
@@ -42,6 +43,8 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
   });
   if (!order) notFound();
   if (["AWAITING_VENDOR_CONFIRMATION", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}/pay`);
+  // Pay later: the partner's application and the deposit have their own page (A3.8).
+  if (order.state === "AWAITING_PAYMENT" && (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } }))) redirect(`/account/financing?order=${number}`);
   if (order.state === "AWAITING_PAYMENT") redirect(order.priceValidUntil && !order.payments.some((p) => p.status === "PENDING") ? `/orders/${number}/pay` : `/checkout/status/${number}`);
 
   const location = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
@@ -143,7 +146,7 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
                 <span className="route-dot">{status === "done" ? <Icon name="check" /> : i + 1}</span>
                 <div>
                   <strong>{s.title}</strong>
-                  <span className="t-small t-muted">{ev?.note ?? s.hint}</span>
+                  <span className="t-small t-muted">{translateMessage(ev?.note ?? undefined, lang) ?? s.hint}</span>
                 </div>
                 <span className="t-small t-muted">{ev ? time(ev.occurredAt) : status === "now" ? t.now : ""}</span>
               </li>
