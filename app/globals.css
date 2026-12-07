@@ -745,7 +745,8 @@ main {
 .shelf {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(240px, 1fr);
+  /* At most a fifth of the row each, so one or two cards don't stretch across the page. */
+  grid-auto-columns: minmax(240px, calc((100% - 4 * var(--s4)) / 5));
   gap: var(--s4);
   overflow-x: auto;
   scroll-snap-type: x mandatory;

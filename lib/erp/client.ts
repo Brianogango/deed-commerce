@@ -1,5 +1,6 @@
 import "server-only";
 
+import { ERP_LOCATIONS, type ErpCommerceItem, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
@@ -77,14 +78,15 @@ async function erpGet(path: string, tags: string[], query?: Record<string, strin
   return res.json();
 }
 
-/** Accepts either a bare list or `{ data: [...], next_cursor }`. */
-function unwrapPage(body: unknown): { items: unknown[]; next?: string } {
+/** Accepts a bare list, `{ data: [...], next_cursor }`, or the ERP's `{ items, pagination: { totalPages } }`. */
+function unwrapPage(body: unknown): { items: unknown[]; next?: string; totalPages?: number } {
   if (Array.isArray(body)) return { items: body };
   if (body && typeof body === "object") {
     const o = body as Record<string, unknown>;
-    const items = Array.isArray(o.data) ? o.data : Array.isArray(o.results) ? o.results : [];
+    const items = Array.isArray(o.items) ? o.items : Array.isArray(o.data) ? o.data : Array.isArray(o.results) ? o.results : [];
     const next = typeof o.next_cursor === "string" && o.next_cursor ? o.next_cursor : undefined;
-    return { items, next };
+    const pages = Number((o.pagination as { totalPages?: unknown } | undefined)?.totalPages);
+    return { items, next, totalPages: Number.isFinite(pages) && pages > 0 ? pages : undefined };
   }
   return { items: [] };
 }
@@ -111,6 +113,59 @@ export function mockSetPrice(productId: string, price: number) {
   mockPrices.set(productId, Math.max(1, Math.round(price)));
 }
 
+// The Deed ERP's commerce catalogue: { items, pagination: { page, totalPages } }, items in the
+// ERP's own shape (lib/commerce/catalog.server.ts there), turned into listings by ./from-erp.
+
+const isErpItem = (x: unknown): x is ErpCommerceItem => Boolean(x && typeof x === "object" && "productType" in x && "serialTracked" in x);
+
+async function erpContext() {
+  const menu = await getMenu().catch(() => ({ departments: [] }) as Menu);
+  const byCategory = new Map<string, string>();
+  for (const d of menu.departments) {
+    for (const c of d.categories) byCategory.set(c.name.toLowerCase(), d.slug);
+    for (const g of d.groups) {
+      byCategory.set(g.name.toLowerCase(), byCategory.get(g.name.toLowerCase()) ?? d.slug);
+      for (const c of g.categories) byCategory.set(c.name.toLowerCase(), d.slug);
+    }
+  }
+  return { erpBase: process.env.ERP_BASE_URL!.replace(/\/+$/, ""), departmentOf: (category: string) => byCategory.get(category.toLowerCase()) ?? "other" };
+}
+
+/** A refurbished product's tested units come with its own record (GET /products/{id}). */
+async function withUnits(item: ErpCommerceItem): Promise<ErpCommerceItem> {
+  if (!needsUnits(item)) return item;
+  const body = (await erpGet(`/products/${encodeURIComponent(item.id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(item.id)])) as { item?: unknown } | null;
+  return isErpItem(body?.item) ? body.item : { ...item, units: [] };
+}
+
+async function mapLimited<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]!);
+      }
+    }),
+  );
+  return out;
+}
+
+/** ERP items → store listings; two listings never share a slug. */
+async function toListings(items: unknown[]): Promise<unknown[]> {
+  const ctx = await erpContext();
+  const erpItems = items.filter(isErpItem);
+  const full = await mapLimited(erpItems, 4, (i) => withUnits(i).catch((err) => (console.error(`[erp] units for ${i.id} unavailable`, err), { ...i, units: [] })));
+  const raw = [...items.filter((x) => !isErpItem(x)), ...full.flatMap((i) => listingsFor(i, ctx))];
+  const seen = new Set<string>();
+  for (const r of raw as { slug?: string; id?: string }[]) {
+    if (r.slug && seen.has(r.slug)) r.slug = `${r.slug}-${slugOf(String(r.id)).slice(-6)}`;
+    if (r.slug) seen.add(r.slug);
+  }
+  return raw;
+}
+
 /** GET /products: every product shown on the online store. */
 export async function getProducts(): Promise<Product[]> {
   assertNotMockInProduction();
@@ -119,23 +174,28 @@ export async function getProducts(): Promise<Product[]> {
 
   const all: unknown[] = [];
   let cursor: string | undefined;
-  // Follow pages; stop after 100 as a guard against a cursor loop.
-  for (let page = 0; page < 100; page++) {
-    const body = await erpGet("/products", [CACHE_TAGS.catalog], { cursor, limit: "200" });
-    const { items, next } = unwrapPage(body);
+  // Follow pages (the ERP's page / totalPages, or a cursor); stop after 100 as a guard against a loop.
+  for (let page = 1; page <= 100; page++) {
+    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200" });
+    const { items, next, totalPages } = unwrapPage(body);
     all.push(...items);
-    if (!next) break;
+    if (totalPages !== undefined ? page >= totalPages : !next) break;
     cursor = next;
   }
-  return withStoreRatings(parseProductList(all));
+  return withStoreRatings(parseProductList(await toListings(all)));
 }
 
-/** GET /products/{id}: one product plus every sellable unit's passport. */
+/** GET /products/{id}: one product plus every sellable unit's passport. A renewed listing's id names its unit. */
 export async function getProduct(id: string): Promise<Product | null> {
   assertNotMockInProduction();
   const found = isMockMode() ? (mockList().find((p) => p.id === id) ?? null) : await (async () => {
-    const body = await erpGet(`/products/${encodeURIComponent(id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(id)]);
-    return body === null ? null : parseProduct(unwrapOne(body));
+    const { productId } = splitListingId(id);
+    const body = await erpGet(`/products/${encodeURIComponent(productId)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(productId)]);
+    if (body === null) return null;
+    const item = (body as { item?: unknown }).item ?? unwrapOne(body);
+    if (!isErpItem(item)) return parseProduct(item);
+    const listing = (await toListings([item])).find((l) => (l as { id?: string }).id === id);
+    return listing ? parseProduct(listing) : null;
   })();
   return found ? (await withStoreRatings([found]))[0]! : null;
 }
@@ -202,7 +262,23 @@ export async function getLocations(): Promise<Location[]> {
   assertNotMockInProduction();
   if (isMockMode()) return parseLocationList(mockLocations);
   const body = await erpGet("/locations", [CACHE_TAGS.locations]);
-  return parseLocationList(unwrapPage(body).items);
+  if (body !== null) return parseLocationList(unwrapPage(body).items);
+  // The ERP doesn't serve /locations yet: its collection points, with details from STORE_LOCATIONS.
+  return fallbackLocations();
+}
+
+/**
+ * STORE_LOCATIONS (JSON): { "shop": { "address": "…", "town": "Nairobi", "lat": -1.28, "lng": 36.82, "hours": [{ "days": "Mon–Sat", "hours": "8:30–18:30" }] }, "warehouse": { … } }.
+ * A point without an entry is listed by name only until it's set.
+ */
+function fallbackLocations(): Location[] {
+  let extra: Record<string, Partial<Location>> = {};
+  try {
+    extra = JSON.parse(process.env.STORE_LOCATIONS || "{}");
+  } catch {
+    console.error("[erp] STORE_LOCATIONS is not valid JSON");
+  }
+  return Object.entries(ERP_LOCATIONS).map(([id, name]) => ({ id, name, kind: "shop" as const, address: extra[id]?.address ?? "Nairobi", town: extra[id]?.town ?? "Nairobi", lat: Number(extra[id]?.lat) || 0, lng: Number(extra[id]?.lng) || 0, hours: Array.isArray(extra[id]?.hours) ? extra[id]!.hours! : [] }));
 }
 
 // ---------------------------------------------------------------- leads

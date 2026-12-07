@@ -111,7 +111,7 @@ On the sample catalogue, sign-in codes are shown on the code screen because no S
 
 With no `ERP_BASE_URL` the store runs on a **sample catalogue** (`lib/erp/mock-data.ts`) and shows a "Sample catalogue" strip on every page. The sample is refused when `SITE_ENV=production`.
 
-To use the real ERP, set `ERP_BASE_URL`, `ERP_API_KEY` (ERP → Settings → Partner API, with Online store ticked) and `ERP_WEBHOOK_SECRET`.
+To use the real ERP, set `ERP_BASE_URL`, `ERP_API_KEY` (ERP → Settings → Partner API, with Online store ticked) and `ERP_WEBHOOK_SECRET`. Start with the test ERP: [docs/linking-the-erp.md](docs/linking-the-erp.md) says what the link covers today and the steps.
 
 The shopping assistant (`/ai`) answers with Claude when `ANTHROPIC_API_KEY` is set (model `claude-opus-5-5` unless `AI_MODEL` says otherwise, low effort for quick replies, server-side fallback on a declined request). Without a key, test sites use a sample stand-in that runs the same catalogue search, and the live site offers search and a person instead.
 
