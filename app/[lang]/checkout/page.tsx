@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">
 
 /** Checkout (A2.4, A2.5). Requires a verified phone; every step that touches money waits for the ERP. */
 export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/checkout">) {
-  const { t: d } = await pageLang(params);
+  const { lang, t: d } = await pageLang(params);
   const t = d.checkout;
   const session = await requireSession("/checkout");
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
@@ -84,7 +84,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           {lines.map((l) => (
             <div key={l.itemId}>
               <dt>{l.product.unit ? t.laptop : l.product.name.split(" ")[0] + (l.quantity > 1 ? ` × ${l.quantity}` : "")}</dt>
-              <dd>{formatKes(l.lineTotal - l.upgrades.reduce((n, u) => n + u.priceDelta, 0) * l.quantity)}</dd>
+              <dd>{formatKes(l.lineTotal - (l.upgrades.reduce((n, u) => n + u.priceDelta, 0) + (l.care?.priceDelta ?? 0)) * l.quantity)}</dd>
             </div>
           ))}
           {lines.flatMap((l) =>
@@ -96,6 +96,16 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
                 <dd>{u.priceDelta >= 0 ? `+ ${formatKes(u.priceDelta)}` : `− ${formatKes(-u.priceDelta)}`}</dd>
               </div>
             )),
+          )}
+          {lines.flatMap((l) =>
+            l.care && l.care.priceDelta ? (
+              <div key={`${l.itemId}-care`}>
+                <dt>
+                  Deed Care+ {l.care.label} · {l.care.months} {lang === "sw" ? "miezi" : "months"}
+                </dt>
+                <dd>+ {formatKes(l.care.priceDelta)}</dd>
+              </div>
+            ) : [],
           )}
           {cart.savings.map((s) => (
             <div key={s.campaignName}>

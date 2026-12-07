@@ -13,9 +13,10 @@ import { QuickAdd } from "./QuickAdd";
 import { SaveButton } from "./SaveButton";
 
 /**
- * Product card (§14.4): photo well (deal badge or "New · sealed" top-left,
- * grade bottom-left) · brand and condition · name · key specs · rating ·
- * price (struck price on a deal) · stock line. No monthly prices.
+ * Product card (§14.4): white photo well (deal % top-left, condition top-right,
+ * save heart) · brand and rating · name (two lines) · key specs · price with the
+ * struck price on a deal · quick add · "VAT included" and the stock line.
+ * The grade is on the product page, not the card. No monthly prices.
  *
  * Quick add (Phase 2) puts the item in the cart with its standard build;
  * upgrades are chosen on the product page.
@@ -25,57 +26,49 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
   const sw = lang === "sw";
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
-  const grade = product.unit?.passport.grade;
+
+  // Condition tag: "Refurbished" (Deed-tested renewed), "Vendor-refurbished" or "New", with its icon.
+  const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
+  const tagIcon = refurb ? "recycle" : "box-open";
+  const tagLabel = product.mode === "deed_renewed" ? (sw ? "Imerekebishwa" : "Refurbished") : conditionLabel(product, lang);
 
   return (
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
       <div className="well">
         <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority} />
-        {deal ? <span className="badge badge-deal badge-top">−{discountPct(deal)}%</span> : null}
-        {/* Condition mark (top right): refurbished or new, at a glance. */}
-        {(() => {
-          const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
-          const label = product.mode === "vendor_refurbished" ? (sw ? "Imerekebishwa na muuzaji" : "Vendor-refurbished") : refurb ? (sw ? "Imerekebishwa" : "Refurbished") : sw ? "Mpya" : "New";
-          return (
-            <span className="cond-mark" title={label}>
-              <Icon name={refurb ? "recycle" : "box-open"} />
-              <span className="cond-text">{label}</span>
-            </span>
-          );
-        })()}
+        {deal ? <span className="deal-pill card-deal">−{discountPct(deal)}%</span> : null}
+        <span className={`card-tag${product.mode === "vendor_refurbished" ? " is-outline" : ""}`} title={tagLabel}>
+          <Icon name={tagIcon} />
+          <span className="card-tag-text">{tagLabel}</span>
+        </span>
         {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
-        {grade ? <span className={`badge badge-grade badge-bottom${grade === "A" ? " badge-grade-a" : ""}`}>{sw ? "Daraja" : "Grade"} {grade}</span> : null}
       </div>
       <div className="body">
-        <span className="brand">
-          {product.brand} · {conditionLabel(product, lang)}
-        </span>
+        <div className="card-top">
+          <span className="brand">{product.brand}</span>
+          {product.rating ? (
+            <span className="rating">
+              <Icon name="star" />
+              {product.rating.average.toFixed(1)}
+              <span className="visually-hidden">
+                {sw ? ` kutoka maoni ${product.rating.count} ya wanunuzi waliothibitishwa` : ` from ${product.rating.count} verified reviews`}
+              </span>
+            </span>
+          ) : null}
+        </div>
         <h3 className="name">
           <Link href={productHref(product)}>{product.name}</Link>
         </h3>
-        {product.keySpecs.length ? (
-          <div className="specs">
-            {product.keySpecs.slice(0, 2).map((s) => (
-              <span key={s} className="badge badge-soft">
-                {s}
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {product.rating ? (
-          <span className="rating">
-            <Icon name="star" />
-            <strong>{product.rating.average.toFixed(1)}</strong>
-            <span className="t-muted">({product.rating.count})</span>
-            <span className="visually-hidden">{sw ? " maoni ya wanunuzi waliothibitishwa" : " verified reviews"}</span>
-          </span>
-        ) : null}
-        <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
+        {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
         <div className="foot">
           <Price product={product} now={now} />
           {CURRENT_PHASE >= 2 && avail.orderable && (product.mode === "deed_renewed" || product.mode === "new_stocked") ? (
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
           ) : null}
+        </div>
+        <div className="card-meta">
+          <span>{sw ? "Pamoja na VAT" : "VAT included"}</span>
+          <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
         </div>
       </div>
     </article>

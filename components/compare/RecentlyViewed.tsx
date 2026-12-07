@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { useText } from "@/components/LangProvider";
 
-import { MAX_RECENT, readIds, RECENT_KEY, writeIds } from "./compare-store";
+import { readIds, RECENT_KEY } from "./compare-store";
 
 interface Summary {
   id: string;
@@ -18,14 +18,6 @@ interface Summary {
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
-
-/** Remembers a product view in this browser (no tracking on the server). */
-export function RecordView({ productId }: { productId: string }) {
-  useEffect(() => {
-    writeIds(RECENT_KEY, [productId, ...readIds(RECENT_KEY).filter((x) => x !== productId)].slice(0, MAX_RECENT));
-  }, [productId]);
-  return null;
-}
 
 /** "Recently viewed" (Phase 4), shown on the empty cart and the home page. Current prices from the catalogue. */
 export function RecentlyViewed({ title, exclude, limit = 6 }: { title?: string; exclude?: string; limit?: number }) {

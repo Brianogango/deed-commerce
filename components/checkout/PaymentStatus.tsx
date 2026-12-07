@@ -218,7 +218,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
             <p>
               Do you want to pay Ksh {KES.format(total)}.00 to DEED TECHNOLOGIES? Account {account}.
             </p>
-            <span className="pin">Enter M-PESA PIN · ••••</span>
+            <span className="pin-field">Enter M-PESA PIN · ••••</span>
             <span className="prompt-actions">
               <b>CANCEL</b>
               <b>SEND</b>

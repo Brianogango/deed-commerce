@@ -76,9 +76,10 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   </Link>
                   <span className="t-small t-muted">{specs}</span>
                   {l.upgrades.length ? <span className="t-small">{t.upgrades} {l.upgrades.map((u) => `${u.group} ${u.label}`).join(", ")}</span> : null}
+                  {l.care && l.care.priceDelta ? <span className="t-small">Deed Care+ {l.care.label}</span> : null}
                   <span className="cart-tags">
                     {l.available ? <span className="badge badge-soft">{l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
-                    {l.product.warranty.months ? <span className="badge badge-soft">{t.warranty(l.product.warranty.months)}</span> : null}
+                    {(l.care?.months ?? l.product.warranty.months) ? <span className="badge badge-soft">{t.warranty(l.care?.months ?? l.product.warranty.months)}</span> : null}
                     {l.campaignName ? <span className="badge badge-soft">{l.campaignName}</span> : null}
                   </span>
                   {l.available && l.priceSeen !== l.unitPrice ? (

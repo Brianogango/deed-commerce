@@ -301,18 +301,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <Shelf eyebrow={t.newEyebrow} title={t.newTitle} href="/search?q=new" linkLabel={t.searchNew} products={newInStock} now={now} />
 
-      <section className="section container" aria-label={t.whyLabel}>
-        <ul className="trust-row">
-          {t.trust.map(([title, text], i) => (
-            <li key={title}>
-              <Icon name={["screwdriver-wrench", "shield-halved", "store", "rotate-left"][i]!} />
-              <span>
-                <strong>{title}</strong> {text}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </>
   );
 }

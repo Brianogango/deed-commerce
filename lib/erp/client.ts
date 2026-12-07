@@ -281,6 +281,32 @@ function fallbackLocations(): Location[] {
   return Object.entries(ERP_LOCATIONS).map(([id, name]) => ({ id, name, kind: "shop" as const, address: extra[id]?.address ?? "Nairobi", town: extra[id]?.town ?? "Nairobi", lat: Number(extra[id]?.lat) || 0, lng: Number(extra[id]?.lng) || 0, hours: Array.isArray(extra[id]?.hours) ? extra[id]!.hours! : [] }));
 }
 
+// ---------------------------------------------------------------- email sign-up
+
+/** POST /subscribers (to agree): the footer's email sign-up (A1.1). The ERP keeps the list and the consent. */
+export async function subscribeEmail(req: { email: string; lang: "en" | "sw"; source: string }): Promise<void> {
+  assertNotMockInProduction();
+  if (isMockMode()) {
+    console.info("[erp:mock] email sign-up received", { lang: req.lang, source: req.source });
+    return;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(erpUrl("/subscribers"), {
+      method: "POST",
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    throw new ErpUnavailableError("ERP request failed: POST /subscribers", { cause: err });
+  }
+  // 409: already on the list, which is fine.
+  if (!res.ok && res.status !== 409) throw new ErpUnavailableError(`ERP returned ${res.status} for POST /subscribers`);
+}
+
 // ---------------------------------------------------------------- leads
 
 /** POST /leads: IT-service and business quote requests go to the ERP CRM. */

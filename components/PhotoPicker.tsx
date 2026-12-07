@@ -84,7 +84,7 @@ export function PhotoPicker({ name, purpose, min = 2, max = 4, hint, onCount, ac
         {t.count(photos.length, min, max)}{hint ? ` · ${hint}` : ""}
       </p>
       {error ? (
-        <p className="error" role="alert" style={{ color: "var(--error)", fontSize: 13.5 }}>
+        <p className="error" role="alert" style={{ color: "var(--error)", fontSize: 14 }}>
           {error}
         </p>
       ) : null}

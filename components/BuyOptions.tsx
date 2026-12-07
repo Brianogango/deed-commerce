@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useEffect, useId, useState } from "react";
 
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
+import { flyToCart, galleryPicture } from "@/lib/fly";
 
 export interface BuyOption {
   id: "stocked" | "vendor";
@@ -66,7 +67,9 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
-    if (added.status === "added") window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+    if (added.status !== "added") return;
+    flyToCart(galleryPicture());
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
   }, [added]);
 
   const chosen = options.find((o) => o.id === selected);

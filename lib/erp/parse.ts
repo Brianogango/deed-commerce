@@ -188,6 +188,8 @@ function parseUpgradeOption(v: unknown, path: string): UpgradeOption {
     label: str(o, "label", path),
     priceDelta: Math.round(num(o, "priceDelta", path)),
     included: bool(o, "included", false),
+    months: optNum(o, "months"),
+    detail: optStr(o, "detail"),
   };
 }
 
@@ -197,7 +199,7 @@ function parseUpgradeGroup(v: unknown, path: string): UpgradeGroup {
   if (options.filter((x) => x.included).length !== 1) {
     throw new ErpDataError(`${path}.options`, "exactly one option must be the fitted part");
   }
-  return { id: str(o, "id", path), label: str(o, "label", path), options };
+  return { id: str(o, "id", path), label: str(o, "label", path), kind: o.kind === "care" ? "care" : "part", options };
 }
 
 function parseUnit(v: unknown, path: string): RenewedUnit {
@@ -278,6 +280,7 @@ export function parseProduct(v: unknown, path = "product"): Product {
     images: arr(o.images, `${path}.images`).map((s, i) => parseImage(s, `${path}.images[${i}]`)),
     rating: parseRating(o.rating, `${path}.rating`),
     worksWith: arr(o.worksWith, `${path}.worksWith`).filter((s): s is string => typeof s === "string"),
+    addOnIds: Array.isArray(o.addOnIds) ? o.addOnIds.filter((s): s is string => typeof s === "string") : [],
     updatedAt: str(o, "updatedAt", path),
   };
 }

@@ -122,7 +122,7 @@ export function InviteUser({ titles }: { titles: string[] }) {
           <legend style={{ fontSize: 14, fontWeight: 700 }}>Roles</legend>
           <div className="chips">
             {ROLES.map((r) => (
-              <label key={r} className="check-row" style={{ fontSize: 13.5 }}>
+              <label key={r} className="check-row" style={{ fontSize: 14 }}>
                 <input type="checkbox" name="roles" value={r} defaultChecked={r === "requester"} />
                 {ROLE_LABEL[r]}
               </label>

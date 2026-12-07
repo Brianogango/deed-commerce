@@ -3,17 +3,27 @@
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useState } from "react";
 
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
+import { flyToCart, galleryPicture } from "@/lib/fly";
 
 interface Option {
   id: string;
   label: string;
   priceDelta: number;
   included: boolean;
+  months?: number;
+  detail?: string;
 }
 interface Group {
   id: string;
   label: string;
+  kind: "part" | "care";
   options: Option[];
+}
+export interface AddOn {
+  id: string;
+  name: string;
+  price: number;
+  icon: ReactNode;
 }
 
 interface Props {
@@ -21,15 +31,22 @@ interface Props {
   basePrice: number;
   /** Normal price when a campaign is running, for the struck price. */
   referencePrice?: number;
+  /** Campaign discount, for the pill beside the price. */
+  discountPct?: number;
   groups: Group[];
+  addOns: AddOn[];
   available: boolean;
   readyDays: number;
+  locationName: string;
   productName: string;
   serialMasked: string;
   pageUrl: string;
   whatsappNumber: string;
-  icons: { whatsapp: ReactNode; location: ReactNode; truck: ReactNode; shield: ReactNode; cart: ReactNode };
-  warrantyLabel: string;
+  icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode };
+  /** "Or save for it with Lipa Pole Pole…", rendered by the page. */
+  saveForIt?: ReactNode;
+  /** The save heart, rendered by the page. */
+  saveButton?: ReactNode;
   /** Phase 2: add to cart and pay by M-Pesa. Phase 1: order on WhatsApp. */
   commerce: boolean;
   productId: string;
@@ -62,56 +79,67 @@ export interface ConfigText {
   buyMpesa: string;
   sold: string;
   delivery: string;
+  careTitle: string;
+  whatsCovered: string;
+  monthsN: string;
+  addToOrder: string;
+  addToCartTotal: string;
+  exactUnit: string;
+  collectAt: string;
+  readyAt: string;
+  vatIncluded: string;
+  quantity: string;
 }
 
 /**
- * Upgrades on a renewed unit (§3, §14.4): segmented choices, each showing its
- * price change; the total and the availability line update in place.
- * Choosing an upgrade means an ERP reconfiguration job, so the page says
- * "Ready tomorrow · after the upgrade" instead of "Collect today".
- *
- * Phase 2: "Add to cart" or "Buy with M-Pesa" (the phone buy bar) with this
- * build; buying creates the ERP reconfiguration job. Phase 1 sends the exact
- * unit and build to WhatsApp instead.
+ * The buy box on a renewed unit (§3, §14.4, A1.9).
+ * - Hardware upgrades are segmented choices with their price change; choosing
+ *   one means an ERP reconfiguration job, so collection moves to "Ready tomorrow".
+ * - Deed Care+ extends the Deed warranty; it is sold with the unit and needs no
+ *   workshop job.
+ * - "Add to your order" puts suggested accessories in the cart as their own lines.
+ * The button shows the running total; the cart and checkout re-check every price.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, groups, available, readyDays, productName, serialMasked, pageUrl, whatsappNumber, icons, warrantyLabel, commerce, productId, t } = props;
+  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, saveButton, commerce, productId, t } = props;
   const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
-    if (added.status === "added") window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+    if (added.status !== "added") return;
+    flyToCart(galleryPicture());
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
   }, [added]);
   const [choice, setChoice] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.map((g) => [g.id, g.options.find((o) => o.included)!.id])),
   );
+  const [extras, setExtras] = useState<string[]>([]);
 
   const chosen = useMemo(() => groups.map((g) => ({ group: g, option: g.options.find((o) => o.id === choice[g.id])! })), [groups, choice]);
-  const extra = chosen.reduce((n, c) => n + c.option.priceDelta, 0);
-  const total = basePrice + extra;
-  const upgraded = chosen.some((c) => !c.option.included);
+  const parts = chosen.filter((c) => c.group.kind !== "care");
+  const care = chosen.find((c) => c.group.kind === "care");
+  const careGroup = groups.find((g) => g.kind === "care");
+  const partsExtra = parts.reduce((n, c) => n + c.option.priceDelta, 0);
+  const price = basePrice + partsExtra;
+  const addOnTotal = addOns.filter((a) => extras.includes(a.id)).reduce((n, a) => n + a.price, 0);
+  const total = price + (care?.option.priceDelta ?? 0) + addOnTotal;
+  const upgraded = parts.some((c) => !c.option.included);
   const readyLine = upgraded ? (readyDays <= 1 ? t.readyTomorrow : t.readyIn.replace("{n}", String(readyDays))) : t.inStock;
+  const whereLine = upgraded ? t.readyAt.replace("{r}", readyLine).replace("{l}", locationName) : t.collectAt.replace("{l}", locationName);
 
   const message = [
     t.msgIntro,
     `${productName}`,
     t.msgSerial.replace("{s}", serialMasked.replace(/•/g, "")),
     ...chosen.filter((c) => !c.option.included).map((c) => `${c.group.label}: ${c.option.label} (${delta(c.option.priceDelta)})`),
+    ...addOns.filter((a) => extras.includes(a.id)).map((a) => `+ ${a.name} (${kes(a.price)})`),
     t.msgPrice.replace("{p}", kes(total)),
     pageUrl,
   ].join("\n");
 
   return (
     <div className="configurator">
-      <div className="config-price" aria-live="polite">
-        <span className="price" style={{ fontSize: 30 }}>
-          {kes(total)}
-        </span>
-        {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
-        {extra !== 0 ? <span className="config-delta">{delta(extra)} {t.forUpgrades}</span> : null}
-      </div>
-
-      {groups.map((g, i) => (
+      {parts.map(({ group: g }, i) => (
         <fieldset key={g.id} className="segmented">
           <legend className="eyebrow segmented-legend">
             {g.label}
@@ -120,14 +148,7 @@ export function Configurator(props: Props) {
           <div className="segments" style={{ gridTemplateColumns: `repeat(${g.options.length}, minmax(0, 1fr))` }}>
             {g.options.map((o) => (
               <label key={o.id} className="segment">
-                <input
-                  type="radio"
-                  name={g.id}
-                  value={o.id}
-                  checked={choice[g.id] === o.id}
-                  onChange={() => setChoice((c) => ({ ...c, [g.id]: o.id }))}
-                  disabled={!available}
-                />
+                <input type="radio" name={g.id} value={o.id} checked={choice[g.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [g.id]: o.id }))} disabled={!available} />
                 <span className="segment-label">{o.label}</span>
                 <span className="segment-delta">{delta(o.priceDelta)}</span>
               </label>
@@ -136,28 +157,96 @@ export function Configurator(props: Props) {
         </fieldset>
       ))}
 
+      <div className="config-price" aria-live="polite">
+        <span className="price">{kes(price)}</span>
+        <span className="config-vat">{t.vatIncluded}</span>
+        {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
+        {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
+      </div>
+      {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
+      {saveForIt ? <p className="config-save">{saveForIt}</p> : null}
+
+      {careGroup && available ? (
+        <fieldset className="segmented">
+          <legend className="eyebrow segmented-legend">
+            {t.careTitle}
+            <a href="/help#warranty">{t.whatsCovered}</a>
+          </legend>
+          <div className="care-tiles">
+            {careGroup.options.map((o) => (
+              <label key={o.id} className="care-tile">
+                <input type="radio" name={careGroup.id} value={o.id} checked={choice[careGroup.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [careGroup.id]: o.id }))} />
+                <strong>{o.label}</strong>
+                {o.months ? <span>{t.monthsN.replace("{n}", String(o.months))}</span> : null}
+                <span className="care-delta">{o.included ? t.included : `+${kes(o.priceDelta)}`}</span>
+              </label>
+            ))}
+          </div>
+          {care?.option.detail ? (
+            <p className="care-detail">
+              {icons.shield} {care.option.detail}
+            </p>
+          ) : null}
+        </fieldset>
+      ) : null}
+
+      {addOns.length && available && commerce ? (
+        <fieldset className="segmented">
+          <legend className="eyebrow segmented-legend">{t.addToOrder}</legend>
+          <div className="addon-tiles">
+            {addOns.map((a) => (
+              <label key={a.id} className="addon-tile">
+                <input type="checkbox" value={a.id} checked={extras.includes(a.id)} onChange={(e) => setExtras((x) => (e.target.checked ? [...x, a.id] : x.filter((y) => y !== a.id)))} />
+                <span className="addon-icon">{a.icon}</span>
+                <span className="addon-text">
+                  <strong>{a.name}</strong>
+                  <span>{kes(a.price)}</span>
+                </span>
+                <span className="addon-check" aria-hidden="true">
+                  {icons.check}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
       {available && commerce ? (
         <form id={formId} action={addAction} className="stack-3">
           <input type="hidden" name="productId" value={productId} />
           {chosen.filter((c) => !c.option.included).map((c) => (
             <input key={c.option.id} type="hidden" name="upgrade" value={c.option.id} />
           ))}
-          <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg btn-block" disabled={adding} aria-busy={adding}>
-            {icons.cart} {adding ? t.adding : t.addToCart}
-          </button>
-          <p className="t-small t-muted" role="status" style={{ textAlign: "center" }}>
-            {added.status === "added" ? (
-              <>
-                {t.added} <a href="/cart">{t.viewCart}</a>
-              </>
-            ) : added.status === "error" ? (
-              <span style={{ color: "var(--error)" }}>{added.message}</span>
-            ) : (
-              <>
-                {t.held} <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`}>{t.questions}</a>
-              </>
-            )}
-          </p>
+          {extras.map((id) => (
+            <input key={id} type="hidden" name="addon" value={id} />
+          ))}
+          <div className="buy-row">
+            <div className="stepper" aria-label={t.quantity}>
+              <button type="button" disabled aria-label="−">
+                −
+              </button>
+              <input value={1} readOnly aria-label={t.quantity} />
+              <button type="button" disabled aria-label="+">
+                +
+              </button>
+            </div>
+            <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg buy-main" disabled={adding} aria-busy={adding}>
+              {icons.cart} {adding ? t.adding : t.addToCartTotal.replace("{p}", kes(total))}
+            </button>
+            {saveButton}
+          </div>
+          <p className="t-small t-muted">{t.exactUnit.replace("{s}", serialMasked)}</p>
+          {added.status !== "idle" ? (
+            <p className="t-small" role="status">
+              {added.status === "added" ? (
+                <>
+                  {t.added} <a href="/cart">{t.viewCart}</a>
+                </>
+              ) : (
+                <span style={{ color: "var(--error)" }}>{added.message}</span>
+              )}
+            </p>
+          ) : null}
         </form>
       ) : available ? (
         <>
@@ -169,6 +258,14 @@ export function Configurator(props: Props) {
           </p>
         </>
       ) : null}
+
+      {available ? (
+        <p className={`config-where${upgraded ? "" : " is-today"}`}>
+          {icons.store} {whereLine}
+        </p>
+      ) : (
+        <p className="config-where">{t.sold}</p>
+      )}
 
       {available ? (
         <div className="buy-bar" role="region" aria-label={t.buyThis}>
@@ -187,21 +284,6 @@ export function Configurator(props: Props) {
           )}
         </div>
       ) : null}
-
-      <ul className="promise-tiles">
-        <li>
-          {icons.location}
-          <span className={upgraded ? "" : "t-success"}>{available ? readyLine : t.sold}</span>
-        </li>
-        <li>
-          {icons.truck}
-          <span>{t.delivery}</span>
-        </li>
-        <li>
-          {icons.shield}
-          <span>{warrantyLabel}</span>
-        </li>
-      </ul>
     </div>
   );
 }

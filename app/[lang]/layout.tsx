@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ChromeMotion } from "@/components/ChromeMotion";
 import { CompareBar } from "@/components/compare/CompareBar";
 import { JsonLd } from "@/components/JsonLd";
 import { LangProvider } from "@/components/LangProvider";
@@ -46,6 +47,7 @@ export default async function LangLayout({
         <main id="main">{children}</main>
         <CompareBar />
         <SiteFooter lang={lang} />
+        <ChromeMotion />
         {lang === "sw" ? <RememberLang /> : null}
         <JsonLd data={[organizationLd(), websiteLd()]} />
       </div>
