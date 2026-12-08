@@ -184,10 +184,10 @@ The store allows an exchange within 14 days of hand-over, for an in-stock Deed i
 
 | Call | Purpose |
 | --- | --- |
-| `POST /orders` with `agentId` | The sale came from an agent's payment link; the ERP books 1.5% commission in the commission ledger, held until the return window closes. |
+| `POST /orders` with `agentId` | The sale came from an agent's payment link; the ERP puts the agent on the sale order at 1.5% of the goods (delivery excluded). Built: the commission becomes due when the invoice is paid in full, as for any ERP agent sale; waiting for the return window to close is still to decide. A sale paid by the agent's own number is held for Finance. |
 | `POST /leads` with `kind: "agent_referral"` | `{ serviceType: repair·business·trade_in·other, contactName, phone, details, source, agentId }` → `{ reference }`. The customer agreed to be called. |
 | webhook `lead.status_changed` | `{ reference, status: new·with_sales·booked·won·lost }`. |
-| `GET /agents/{id}/earnings` (to agree) | The commission ledger: lines `{ ref, kind: sale·handover·referral, orderNumber?, kes, status: pending·due·paid·held·cancelled }` and payouts `{ at, gross, net }`. Until it exists, the agent app works the figures out from the store's own orders on the sample catalogue. Payouts are weekly to the agent's verified M-Pesa number, less 5% withholding tax. |
+| `GET /agents/{id}/earnings` (built) | The ERP commission ledger (Finance → Agent commissions): lines `{ ref, kind: sale·handover·referral·other, orderNumber?, kes, status: pending·due·paid·held·cancelled, at, note? }`, payouts `{ ref, at, gross, net }` and `totals { pending, due, held, paid }`. The agent app shows these as they are (lib/erp/agents.ts); on the sample catalogue it works them out from the store's own orders. Payouts are to the agent's verified M-Pesa number, less 5% withholding tax. |
 
 Payment links are sent by the store's SMS provider; the customer opens them, signs in with their phone and pays Deed through the normal checkout. Agents can't send a link to their own number (§9 self-dealing); a paid sale whose customer or paying number matches the agent is shown as held.
 
@@ -244,17 +244,17 @@ A licensed financing partner decides and lends; Deed never lends. The ERP holds 
 - Event: `financing.status_changed` `{ application_id, state }`.
 - To agree: refunds on a financed order (the partner's balance and the deposit), per the partner agreement.
 
-## Phase 2: Deed Xpress agents (to agree; not in the §11 list except hand-over)
+## Phase 2: Deed Xpress agents (built in the ERP; the store calls them through lib/erp/agents.ts)
 
 | Call | Purpose |
 | --- | --- |
-| `GET /agents?phone=` | → `{ agentId, name, pointId, approved }` for a signed-in agent number, or 404. Until this exists the agent app only works on the sample catalogue (agent number 0700 000 901). |
+| `GET /agents?phone=` | → `{ agentId, name, firstName, pointId, pointName, pointAddress, approved, joinedAt }` for a signed-in agent number, or 404. `pointId` is null until staff give the agent a point, and `approved` is true only once the point is complete and switched on (ERP: E-commerce → Xpress agents). On the sample catalogue the agent number is 0700 000 901. |
 | `GET /agents/{id}/parcels` | Parcels expected at or held by the point: `{ orderId, orderNumber, customerShortName, items, serialMasked?, stage: expected·ready, paid, collectBy? }`. Never the collection code. |
-| `POST /parcels/scan` | `{ agentId, orderNumber }`: custody moves to the agent; the ERP issues the collection code and texts the customer. |
-| `POST /orders/{id}/handover` | `{ agentId, code }` → `{ ok }` or `{ wrong, triesLeft }` or `{ locked, until }`. The ERP checks the code, enforces 5 tries then a 15-minute lock, and logs every attempt (§9). Listed in §11. |
-| `POST /orders/{id}/collection-code` | Sends the customer a new code by SMS and cancels the old one. |
+| `POST /parcels/scan` | `{ agentId, orderNumber }` → `{ ok, orderId, orderNumber, customerShortName, alreadyIn }`, or 409/422 `{ error }` to show the agent. Custody moves to the agent; the ERP issues the collection code, texts the customer and sends `order.status_changed` (ready_to_collect, with the code). |
+| `POST /orders/{id}/handover` | `{ agentId, code }` → `{ ok, orderNumber }` or `{ wrong, triesLeft }` or `{ locked, until }`, or 404/409 `{ error }`. The ERP checks the code, enforces 5 tries then a 15-minute lock, logs every attempt (§9) and books the KES 100 hand-over fee once per order. Listed in §11. |
+| `POST /orders/{id}/collection-code` | `{ agentId? }` → `{ sent: true }`. The ERP texts the customer a new code, cancels the old one and sends it to the store by `order.status_changed`. |
 
-The store also logs each hand-over attempt in `HandoverAttempt` and refuses unpaid orders and orders for another point.
+On a live site the store never texts a collection code itself and keeps no hand-over log; both are the ERP's. On the sample catalogue the store logs attempts in `HandoverAttempt` and texts the code through its own SMS provider.
 
 ## Account data still to agree
 

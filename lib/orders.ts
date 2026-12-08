@@ -416,7 +416,8 @@ export async function applyOrderEvent(erpOrderId: string, e: ErpOrderEvent) {
       where: { id: order.id },
       data: {
         state,
-        ...(e.collectionCode ? { collectionCode: e.collectionCode } : {}),
+        // A collected order's code is spent; on a live site the ERP's webhook is what says so.
+        ...(state === "COLLECTED" ? { collectionCode: null } : e.collectionCode ? { collectionCode: e.collectionCode } : {}),
         ...(e.collectBy ? { collectBy: new Date(e.collectBy) } : {}),
         ...(e.invoiceNumber ? { invoiceNumber: e.invoiceNumber } : {}),
         ...(e.priceValidUntil ? { priceValidUntil: new Date(e.priceValidUntil), holdExpiresAt: new Date(e.priceValidUntil) } : {}),

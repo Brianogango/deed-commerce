@@ -39,7 +39,7 @@ export default async function AgentHome() {
           </p>
           <p className="earn-total">{formatKes(earnings.totalKes)}</p>
           <p className="t-small t-body2">
-            {e.dueNet > 0 ? `KES ${e.dueNet.toLocaleString("en-KE")} is paid to your M-Pesa on ${payDay}, after withholding tax.` : "Paid weekly to your verified M-Pesa number once the return window closes."}
+            {e.dueNet > 0 ? `KES ${e.dueNet.toLocaleString("en-KE")} is paid to your M-Pesa on ${payDay}, after withholding tax.` : "Paid weekly to your verified M-Pesa number once it falls due."}
           </p>
           <div className="earn-split">
             <div>

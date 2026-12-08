@@ -7,6 +7,7 @@ import { hashToken, maskPhone, newToken } from "./auth/tokens";
 import { addToCart, loadCart } from "./cart";
 import { availability, currentPrice, totalStock } from "./catalog";
 import { db } from "./db";
+import { erpEarnings } from "./erp/agents";
 import { createLead, getProduct, getProducts, isMockMode } from "./erp/client";
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
@@ -61,6 +62,8 @@ export type LinkResult = { ok: true; id: string; total: number; commission: numb
 export async function sendPaymentLink(agent: Agent, agentPhone: string, customerPhoneInput: string, lines: { productId: string; quantity: number }[]): Promise<LinkResult> {
   const phone = normaliseKenyanPhone(customerPhoneInput);
   if (!phone) return { ok: false, error: "Enter the customer's Kenyan mobile number." };
+  // The customer collects at the agent's point, so it must be one customers can choose.
+  if (!agent.approved || !agent.pointId) return { ok: false, error: "Your point isn't switched on yet. Deed will tell you when you can sell." };
   // Self-dealing (§9): commission can't come from the agent's own purchases.
   if (phone === agentPhone) return { ok: false, error: "That's your own number. Buy at a Deed shop or online as a customer; agents don't earn on their own purchases." };
   const since = new Date(Date.now() - 86_400_000);
@@ -129,12 +132,14 @@ export function nextPayoutDate(now = new Date()): Date {
 }
 
 /**
- * Earnings from the store's own records on the sample catalogue; on a live
- * site this is the ERP commission ledger (GET /agents/{id}/earnings, to agree).
+ * Earnings. On a live site they are the ERP commission ledger
+ * (GET /agents/{id}/earnings): what Finance sees under Agent commissions and pays.
+ * On the sample catalogue they come from the store's own records:
  * Sales: 1.5% of the agent-linked lines, pending until handed over and the
  * return window has closed; a return cancels it. Collections: KES 100 per hand-over.
  */
 export async function agentEarnings(agent: Agent, agentPhone: string, now = new Date()) {
+  if (!isMockMode()) return erpAgentEarnings(agent, agentPhone, now);
   const paidOut = mockPayouts().get(agent.agentId) ?? { paidKeys: new Set<string>(), payouts: [] };
   const lines: EarningLine[] = [];
   const sales = await db.order.findMany({
@@ -184,6 +189,40 @@ export async function agentEarnings(agent: Agent, agentPhone: string, now = new 
     nextPayout: nextPayoutDate(now),
     month: { total: collections * COLLECTION_FEE + salesKes, collections, salesKes },
     payoutTo: maskPhone(agentPhone),
+    pendingWhy: "until collection and returns close",
+  };
+}
+
+const short = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
+
+/** The ERP ledger in the agent app's words. Totals are the ERP's; nothing is recalculated here. */
+async function erpAgentEarnings(agent: Agent, agentPhone: string, now: Date) {
+  const e = await erpEarnings(agent.agentId);
+  const lines: EarningLine[] = e.lines.map((l) => ({
+    key: l.ref ? `${l.kind}:${l.ref}` : `${l.kind}:${l.orderNumber ?? l.at}`,
+    label: l.kind === "sale" ? `Sale ${l.orderNumber ?? ""}`.trim() : l.kind === "handover" ? `Hand-over ${l.orderNumber ?? ""}`.trim() : l.kind === "referral" ? "Referral" : "Adjustment",
+    kes: l.kes,
+    status: l.status,
+    why: l.note,
+    at: new Date(l.at),
+  }));
+  for (const p of e.payouts) lines.push({ key: `payout:${p.ref || p.at}`, label: `Payout ${short(p.at)}`, kes: p.net, status: "paid", at: new Date(p.at) });
+  lines.sort((a, b) => b.at.getTime() - a.at.getTime());
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const month = e.lines.filter((l) => l.status !== "cancelled" && new Date(l.at) >= monthStart);
+  const collections = month.filter((l) => l.kind === "handover").length;
+  const salesKes = month.filter((l) => l.kind === "sale" && l.status !== "held").reduce((n, l) => n + l.kes, 0);
+  const otherKes = month.filter((l) => l.kind !== "sale" && l.kind !== "handover").reduce((n, l) => n + l.kes, 0);
+  return {
+    lines,
+    pending: e.totals.pending,
+    held: e.totals.held,
+    due: e.totals.due,
+    dueNet: Math.round(e.totals.due * (1 - WITHHOLDING)),
+    nextPayout: nextPayoutDate(now),
+    month: { total: month.filter((l) => l.kind === "handover").reduce((n, l) => n + l.kes, 0) + salesKes + otherKes, collections, salesKes },
+    payoutTo: maskPhone(agentPhone),
+    pendingWhy: "until the customer has paid in full",
   };
 }
 

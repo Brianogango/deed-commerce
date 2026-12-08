@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { db } from "./db";
+import { erpAgentByPhone, erpHandOver, erpNewCollectionCode, erpParcels, erpScanParcel } from "./erp/agents";
 import { getLocations, isMockMode } from "./erp/client";
 import { mockAdvanceOrder } from "./erp/commerce";
 import { applyOrderEvent } from "./orders";
@@ -13,12 +14,14 @@ import { sendSms } from "./sms";
  * sees the customer's collection code: the code is checked on the server (by
  * the ERP in production), and the agent only learns whether it matched.
  *
- * ERP endpoints (to confirm, see docs/erp-api-contract.md):
+ * On a live site every step is the ERP's (lib/erp/agents.ts):
  *   GET  /agents?phone=           → the agent and their point
  *   GET  /agents/{id}/parcels     → parcels expected at or held by the point
- *   POST /parcels/scan            → custody moves to the agent; customer gets the code by SMS
- *   POST /orders/{id}/handover    → { code } checked by the ERP (listed in §11)
- *   POST /orders/{id}/collection-code → a new code by SMS, cancelling the old one
+ *   POST /parcels/scan            → custody moves to the agent; the ERP texts the customer the code
+ *   POST /orders/{id}/handover    → { code } checked by the ERP, which logs every try and pays the fee
+ *   POST /orders/{id}/collection-code → a new code by SMS from the ERP, cancelling the old one
+ * The store then hears the new order state by the order.status_changed webhook.
+ * It never texts a collection code itself on a live site.
  *
  * On the sample catalogue these run against the store's own orders.
  */
@@ -62,8 +65,10 @@ function shortName(name: string): string {
 
 export async function getAgentByPhone(phone: string): Promise<Agent | null> {
   if (!isMockMode()) {
-    // TODO(erp): GET /agents?phone= once the ERP exposes it.
-    return null;
+    const a = await erpAgentByPhone(phone);
+    if (!a) return null;
+    // No point yet: the agent signs in but can't receive parcels or sell until staff set one up.
+    return { agentId: a.agentId, name: a.name, firstName: a.firstName, pointId: a.pointId ?? "", pointName: a.pointName ?? "Your point", pointAddress: a.pointAddress ?? "", approved: a.approved && Boolean(a.pointId), joinedAt: new Date(a.joinedAt) };
   }
   if (phone !== MOCK_AGENT_PHONE) return null;
   const point = (await getLocations()).find((l) => l.kind === "xpress");
@@ -73,6 +78,18 @@ export async function getAgentByPhone(phone: string): Promise<Agent | null> {
 }
 
 export async function listParcels(agent: Agent): Promise<Parcel[]> {
+  if (!isMockMode()) {
+    return (await erpParcels(agent.agentId)).map((p) => ({
+      orderNumber: p.orderNumber,
+      erpOrderId: p.orderId,
+      customer: p.customerShortName,
+      items: p.items,
+      serial: p.serialMasked,
+      stage: p.stage,
+      paid: p.paid,
+      collectBy: p.collectBy ? new Date(p.collectBy) : undefined,
+    }));
+  }
   const orders = await db.order.findMany({
     where: { collectionPointId: agent.pointId, fulfilment: "COLLECT", state: { in: ["PAID", "PREPARING", "READY_TO_COLLECT", "UNCOLLECTED", "PAID_NEEDS_RESOLUTION"] }, erpSaleOrderId: { not: null } },
     include: { items: true },
@@ -101,6 +118,10 @@ export type ScanResult = { ok: true; orderNumber: string; customer: string } | {
 export async function scanParcel(agent: Agent, raw: string): Promise<ScanResult> {
   const number = parseParcelCode(raw);
   if (!number) return { ok: false, message: "That isn't a Deed parcel label. Try again, or type the order number." };
+  if (!isMockMode()) {
+    const r = await erpScanParcel(agent.agentId, number);
+    return r.ok ? { ok: true, orderNumber: r.orderNumber, customer: r.customerShortName } : { ok: false, message: r.error };
+  }
   const order = await db.order.findUnique({ where: { number } });
   if (!order || order.collectionPointId !== agent.pointId || order.fulfilment !== "COLLECT") return { ok: false, message: `${number} isn't addressed to your point. Don't accept it; the rider takes it back.` };
   if (order.state === "READY_TO_COLLECT") return { ok: true, orderNumber: number, customer: shortName(order.contactName) };
@@ -143,6 +164,17 @@ export async function lockState(orderId: string): Promise<{ locked: boolean; unt
 
 /** §9: 5 tries, then a 15-minute lock; every attempt is logged. Paid orders only. */
 export async function handOver(agent: Agent, agentPhone: string, number: string, code: string): Promise<HandoverResult> {
+  if (!isMockMode()) {
+    // The ERP knows the order by its id; the agent's own parcel list maps the number to it.
+    const parcel = (await listParcels(agent)).find((p) => p.orderNumber === number);
+    if (!parcel) return { ok: false, reason: "not_here", message: "This order isn't at your point." };
+    if (parcel.stage !== "ready") return { ok: false, reason: "not_ready", message: "Scan the parcel in before handing it over." };
+    const r = await erpHandOver(parcel.erpOrderId, agent.agentId, code);
+    if (r.ok) return { ok: true, orderNumber: r.orderNumber || number };
+    if ("locked" in r) return { ok: false, reason: "locked", until: r.until };
+    if ("wrong" in r) return { ok: false, reason: "wrong", triesLeft: r.triesLeft };
+    return { ok: false, reason: "not_here", message: r.error };
+  }
   const order = await db.order.findUnique({ where: { number } });
   if (!order || order.collectionPointId !== agent.pointId) return { ok: false, reason: "not_here", message: "This order isn't at your point." };
   if (!order.paidAt || order.state === "PAID_NEEDS_RESOLUTION") return { ok: false, reason: "not_paid", message: "This order isn't paid. It cannot be released." };
@@ -167,6 +199,8 @@ export async function handOver(agent: Agent, agentPhone: string, number: string,
 export async function reissueCollectionCode(orderId: string): Promise<boolean> {
   const order = await db.order.findUnique({ where: { id: orderId } });
   if (!order || order.state !== "READY_TO_COLLECT") return false;
+  // Live site: the ERP issues and texts the code, then sends the new one by webhook.
+  if (!isMockMode()) return order.erpSaleOrderId ? erpNewCollectionCode(order.erpSaleOrderId) : false;
   const code = String(1000 + (randomBytes(2).readUInt16BE(0) % 9000));
   await db.order.update({ where: { id: order.id }, data: { collectionCode: code } });
   await sendSms(order.contactPhone, `Your new Deed collection code for ${order.number} is ${code}. The old code no longer works.`);

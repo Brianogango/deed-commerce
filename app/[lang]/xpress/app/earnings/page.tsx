@@ -21,7 +21,7 @@ export default async function EarningsPage() {
         <div className="earn-box">
           <p className="eyebrow">Pending</p>
           <strong>{KES.format(e.pending)}</strong>
-          <span className="t-small t-muted">until collection and returns close</span>
+          <span className="t-small t-muted">{e.pendingWhy}</span>
         </div>
         <div className="earn-box is-due">
           <p className="eyebrow">Due · pays {payDay}</p>
