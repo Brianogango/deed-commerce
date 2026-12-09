@@ -4,9 +4,11 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
+import { PosterRow } from "@/components/PosterRow";
 import { ProductGrid } from "@/components/ProductCard";
 import { activeCampaign, liveCampaign, sortProducts } from "@/lib/catalog";
-import { getProducts } from "@/lib/erp/client";
+import { productPosterCards } from "@/lib/campaign-posters";
+import { getCampaigns, getProducts } from "@/lib/erp/client";
 import { itemListLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
 import { type Lang, pageMeta } from "@/lib/i18n";
@@ -32,7 +34,7 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
   const { lang, t: d } = await pageLang(params);
   const t = d.pages;
   const now = Date.now();
-  const products = await getProducts();
+  const [products, campaigns] = await Promise.all([getProducts(), getCampaigns()]);
   const campaign = liveCampaign(products, now);
   const deals = sortProducts(
     products.filter((p) => activeCampaign(p, now)),
@@ -71,6 +73,7 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
         </div>
         <Countdown endsAt={campaign.endsAt} initialNow={now} label={t.endsIn} aria={t.endsInLabel} />
       </header>
+      <PosterRow contained id="deals" eyebrow={campaign.name} title={d.home.postersTitle} cards={productPosterCards(campaigns, products, now)} />
       <ProductGrid products={deals} now={now} />
       <JsonLd data={itemListLd(deals)} />
     </div>

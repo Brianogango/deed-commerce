@@ -836,6 +836,46 @@ main {
   padding: 4px 2px 20px;
   margin: -4px -2px -20px;
 }
+/* Product posters from the ERP: whole pictures, never cropped (the price is on them). */
+.poster-row-inline {
+  margin-bottom: var(--s6);
+}
+.poster-shelf {
+  list-style: none;
+  grid-auto-columns: minmax(220px, calc((100% - 3 * var(--s4)) / 4));
+}
+.poster-card {
+  display: block;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  transition: box-shadow 240ms var(--spring), transform 240ms var(--spring);
+}
+.poster-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (hover: hover) {
+  .poster-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+    border-color: transparent;
+  }
+}
+.poster-card:focus-visible {
+  outline-offset: 3px;
+  border-radius: var(--r-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-card {
+    transition: none;
+  }
+  .poster-card:hover {
+    transform: none;
+  }
+}
 .shelf::-webkit-scrollbar {
   display: none;
 }
@@ -845,6 +885,9 @@ main {
 @media (max-width: 900px) {
   .shelf {
     grid-auto-columns: 72%;
+  }
+  .poster-shelf {
+    grid-auto-columns: 78%;
   }
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1796,6 +1839,29 @@ main {
   /* Whole poster, never cropped: its words sit anywhere on it. Spare room takes the campaign colour. */
   object-fit: contain;
 }
+/* A product poster fills its slide: the whole poster at full height over a blur of itself. */
+.hero.hero-product-poster {
+  position: relative;
+  isolation: isolate;
+  min-height: 440px;
+}
+.hero-product-poster img.poster-backdrop,
+.hero-product-poster img.poster-main {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-product-poster img.poster-backdrop {
+  z-index: -1;
+  object-fit: cover;
+  filter: blur(36px) saturate(1.1);
+  transform: scale(1.15);
+  opacity: 0.85;
+}
+.hero-product-poster img.poster-main {
+  object-fit: contain;
+}
 /* Campaign black lives only inside campaign artwork (§14.1). */
 .hero-campaign {
   background: var(--campaign);
@@ -1920,6 +1986,11 @@ main {
   }
   .hero.hero-poster {
     padding: 0;
+  }
+  /* On phones a poster slide is about the poster's own shape (they are made upright). */
+  .hero.hero-product-poster {
+    width: 100%;
+    min-height: min(calc((100vw - 40px) * 1.25), 75vh);
   }
   .hero-sub {
     font-size: 15px;

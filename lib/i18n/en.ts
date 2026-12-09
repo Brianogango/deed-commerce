@@ -128,6 +128,7 @@ export const en = {
     deptTitle: "Everything for home and office IT.",
     dealsEyebrow: (name: string, left: string) => `${name} · ends in ${left}`,
     dealsTitle: "Today's best deals",
+    postersTitle: "Tap a poster to see the offer",
     allDeals: (n: number) => `All ${n} deals`,
     renewedEyebrow: "Deed-tested renewed",
     renewedTitle: "Fresh off the bench",

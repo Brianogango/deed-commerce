@@ -7,6 +7,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { Slideshow } from "@/components/Slideshow";
+import { productPosterCards, type ProductPosterCard } from "@/lib/campaign-posters";
 import { activeCampaign, availability, discountPct, liveCampaign, productHref, sortProducts } from "@/lib/catalog";
 import { getCampaigns, getMenu, getProducts, type StoreCampaign } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
@@ -79,6 +80,24 @@ function PosterSlide({ campaign, href }: { campaign: StoreCampaign; href: string
   );
 }
 
+/**
+ * One product's poster (made in the ERP like the shop's Facebook posts) as a
+ * whole hero slide: the poster at full height, never cropped since the price
+ * is on it, over a soft blur of itself so the slide is filled edge to edge.
+ * Tapping it opens the product's offer.
+ */
+function ProductPosterSlide({ card, heading }: { card: ProductPosterCard; heading?: string }) {
+  return (
+    <Link href={card.href} className="hero hero-poster hero-product-poster">
+      {heading ? <h1 key="title" className="visually-hidden">{heading}</h1> : null}
+      {/* eslint-disable-next-line @next/next/no-img-element -- decorative blur of the same picture */}
+      <img key="backdrop" className="poster-backdrop" src={card.url} alt="" aria-hidden="true" width={card.width} height={card.height} decoding="async" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- the ERP serves posters sized and cached */}
+      <img key="poster" className="poster-main" src={card.url} alt={card.alt} width={card.width} height={card.height} decoding="async" />
+    </Link>
+  );
+}
+
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
@@ -88,6 +107,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // The live campaign's own poster first, else any live home-banner campaign that has one.
   const withPoster = campaigns.filter((c) => c.live && Date.parse(c.endsAt) > now && c.placements.includes("home_banner") && (c.posters.wide || c.posters.phone));
   const poster = withPoster.find((c) => c.campaignId === campaign?.id) ?? withPoster[0];
+  const posterCards = productPosterCards(campaigns, products, now);
   const sellable = products.filter((p) => availability(p).orderable);
 
   const deals = sortProducts(sellable.filter((p) => activeCampaign(p, now)), "best", now).slice(0, 8);
@@ -100,6 +120,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const freshUnit = renewed[0];
 
   const slides: { label: string; node: React.ReactNode }[] = [];
+
+  // Each product poster from a live campaign is a slide of its own, first in the hero.
+  const textHeroHasH1 = Boolean(poster || (campaign && heroDeal));
+  posterCards.forEach((card, i) => {
+    slides.push({
+      label: card.label,
+      node: <ProductPosterSlide key={card.key} card={card} heading={i === 0 && !textHeroHasH1 ? card.campaignName : undefined} />,
+    });
+  });
 
   if (poster) {
     slides.push({ label: poster.name, node: <PosterSlide key="poster" campaign={poster} href={poster.posters.link ?? "/deals"} /> });
@@ -253,7 +282,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <div className="container">
         <Slideshow
           slides={slides.map((s) => s.node)}
-          labels={slides.map((s) => s.label)}
+          labels={slides.map((s, i) => (slides.findIndex((x) => x.label === s.label) === i ? s.label : `${s.label} (${i + 1})`))}
           prevIcon={<Icon name="chevron-left" />}
           nextIcon={<Icon name="chevron-right" />}
         />

@@ -293,8 +293,15 @@ export interface StoreCampaign {
   live: boolean;
   placements: string[];
   productIds: string[];
-  /** Made in the ERP (E-commerce → Promotions → Posters). No poster: show the text banner. */
-  posters: { alt: string; link: string | null; wide: CampaignPoster | null; phone: CampaignPoster | null };
+  /** Made in the ERP (E-commerce → Promotions → Posters). No banner poster: show the text banner. */
+  posters: {
+    alt: string;
+    link: string | null;
+    wide: CampaignPoster | null;
+    phone: CampaignPoster | null;
+    /** One poster per product on offer, like the shop's social posts; each opens that product's offer. */
+    products: (CampaignPoster & { productId: string })[];
+  };
 }
 
 function posterOf(v: unknown): CampaignPoster | null {
@@ -333,7 +340,17 @@ export async function getCampaigns(): Promise<StoreCampaign[]> {
       live: o.live === true,
       placements: Array.isArray(o.placements) ? o.placements.filter((x): x is string => typeof x === "string") : [],
       productIds: Array.isArray(o.productIds) ? o.productIds.filter((x): x is string => typeof x === "string") : [],
-      posters: { alt: typeof p.alt === "string" && p.alt.trim() ? p.alt.trim().slice(0, 200) : o.name.slice(0, 120), link: safeLink(p.link), wide: posterOf(p.wide), phone: posterOf(p.phone) },
+      posters: {
+        alt: typeof p.alt === "string" && p.alt.trim() ? p.alt.trim().slice(0, 200) : o.name.slice(0, 120),
+        link: safeLink(p.link),
+        wide: posterOf(p.wide),
+        phone: posterOf(p.phone),
+        products: (Array.isArray(p.products) ? p.products : []).slice(0, 40).flatMap((x) => {
+          const productId = (x as { productId?: unknown })?.productId;
+          const img = posterOf(x);
+          return typeof productId === "string" && img ? [{ ...img, productId }] : [];
+        }),
+      },
     }];
   });
 }

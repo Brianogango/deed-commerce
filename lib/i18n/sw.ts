@@ -127,6 +127,7 @@ export const sw: Dict = {
     deptTitle: "Kila kitu cha IT ya nyumbani na ofisini.",
     dealsEyebrow: (name, left) => `${name} · inaisha baada ya ${left}`,
     dealsTitle: "Ofa bora za leo",
+    postersTitle: "Gusa bango uone ofa",
     allDeals: (n) => `Ofa zote ${n}`,
     renewedEyebrow: "Zilizopimwa na Deed",
     renewedTitle: "Zimetoka benchi karibuni",
