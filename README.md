@@ -15,7 +15,7 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 | --- | --- | --- |
 | Design system: colour, Deed Sans, spacing, buttons, chips, badges, cards, floating nav, motion, reduced-motion/transparency/contrast | `app/globals.css` | §14 |
 | Two-row header (logo, search, For business, account, saved, cart; then All categories, the bar departments from the ERP with group panels, and offers), phone menu with departments → groups, `/` search shortcut, footer | `components/SiteChrome.tsx`, `components/HeaderNav.tsx` | A1.1, H1–H4 |
-| Homepage: banner slideshow, quick picks, departments, deal / renewed / new shelves, trust row | `app/[lang]/page.tsx` | A1.2, A1.3 |
+| Homepage: welcome with live deal or in-stock picks, quick picks, category tiles, deal / new / renewed shelves, ways to buy, unit passport | `app/[lang]/page.tsx` | A1.2, A1.3 |
 | Department and brand listings with URL filters built from product attributes; no JS needed | `app/[lang]/c/[department]`, `app/[lang]/brands/[brand]`, `components/Listing.tsx` | A1.4, A1.5, A1.11 |
 | Renewed unit page: the exact unit, unit passport, upgrades with ready date | `app/[lang]/renewed/[slug]`, `components/Configurator.tsx`, `components/UnitPassport.tsx` | §3, A1.9 |
 | New product page: in stock at Deed first, partner option second | `app/[lang]/p/[slug]`, `components/BuyOptions.tsx` | §3, A1.8, A1.8b |
