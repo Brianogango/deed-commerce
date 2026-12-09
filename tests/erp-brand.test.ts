@@ -39,3 +39,25 @@ describe("a product with no brand in the ERP", () => {
     expect(brandOf("2.5-inch SATA 128GB SSD")).toBe("Generic");
   });
 });
+
+describe("specifications from the ERP", () => {
+  const specsOf = (specs: Record<string, unknown>) => {
+    const l = listingsFor({ ...item("Dell Latitude 7490"), specs } as ErpCommerceItem, ctx)[0] as { specs: { label: string; value: string }[]; keySpecs: string[] };
+    return l;
+  };
+
+  it("reads the device facts and leaves out the ERP's bookkeeping", () => {
+    const l = specsOf({ unit: "pcs", taxRatePct: 0, productKind: "storable", pricingCategoryId: "refurb_laptops", deviceConfig: { processor: "Intel Core i5", processorGeneration: "6th Gen", totalRamGb: 16, storageType: "SSD", primaryStorageGb: 256 } });
+    expect(l.specs).toEqual([
+      { label: "Processor", value: "Intel Core i5, 6th Gen" },
+      { label: "Memory", value: "16 GB" },
+      { label: "Storage", value: "256 GB SSD" },
+    ]);
+    expect(l.keySpecs).toEqual(["Intel Core i5, 6th Gen", "16 GB", "256 GB SSD"]);
+  });
+
+  it("shows 1024 GB as 1 TB, and no key facts rather than bookkeeping", () => {
+    expect(specsOf({ deviceConfig: { primaryStorageGb: 1024, storageType: "SSD" } }).specs).toEqual([{ label: "Storage", value: "1 TB SSD" }]);
+    expect(specsOf({ unit: "pcs", taxRatePct: 0 }).keySpecs).toEqual([]);
+  });
+});

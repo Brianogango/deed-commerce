@@ -95,14 +95,32 @@ function human(key: string): string {
 }
 
 // The store shows the brand on its own line, so it isn't repeated among the specifications.
-const NOT_SPECS = new Set(["brand", "make", "manufacturer"]);
+// The rest are the ERP's own bookkeeping (stock unit, tax, pricing group), not facts about the product.
+const NOT_SPECS = new Set(["brand", "make", "manufacturer", "unit", "taxratepct", "productkind", "pricingcategoryid", "seedsource", "warrantymonths", "deviceconfig"]);
+
+/** The ERP's structured device facts (specs.deviceConfig) as specifications: processor, memory, storage. */
+function deviceSpecs(config: unknown): { label: string; value: string }[] {
+  if (!config || typeof config !== "object") return [];
+  const c = config as { processor?: unknown; processorGeneration?: unknown; totalRamGb?: unknown; storageType?: unknown; primaryStorageGb?: unknown };
+  const out: { label: string; value: string }[] = [];
+  const cpu = typeof c.processor === "string" ? c.processor.trim() : "";
+  const gen = typeof c.processorGeneration === "string" ? c.processorGeneration.trim() : "";
+  if (cpu) out.push({ label: "Processor", value: gen && !cpu.includes(gen) ? `${cpu}, ${gen}` : cpu });
+  const ram = Number(c.totalRamGb);
+  if (ram > 0) out.push({ label: "Memory", value: `${ram} GB` });
+  const gb = Number(c.primaryStorageGb);
+  const kind = typeof c.storageType === "string" ? c.storageType.trim() : "";
+  if (gb > 0) out.push({ label: "Storage", value: `${gb >= 1000 && gb % 1024 === 0 ? `${gb / 1024} TB` : `${gb} GB`}${kind ? ` ${kind}` : ""}` });
+  return out;
+}
 
 function specList(specs: Record<string, unknown> | undefined) {
-  return Object.entries(specs ?? {})
+  const own = Object.entries(specs ?? {})
     .filter(([k]) => !NOT_SPECS.has(k.trim().toLowerCase()))
     .filter(([, v]) => (typeof v === "string" && v.trim()) || typeof v === "number" || typeof v === "boolean")
-    .map(([k, v]) => ({ label: human(k), value: typeof v === "boolean" ? (v ? "Yes" : "No") : String(v).trim().slice(0, 200) }))
-    .slice(0, 30);
+    .map(([k, v]) => ({ label: human(k), value: typeof v === "boolean" ? (v ? "Yes" : "No") : String(v).trim().slice(0, 200) }));
+  const device = deviceSpecs(specs?.deviceConfig).filter((d) => !own.some((o) => o.label === d.label));
+  return [...device, ...own].slice(0, 30);
 }
 
 function brandOf(item: ErpCommerceItem): string {
