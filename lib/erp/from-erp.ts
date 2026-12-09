@@ -7,6 +7,10 @@
  *   (§3: unit listing, "this exact laptop, its passport"). A unit without a
  *   finished bench test (no grade, battery or storage health) isn't listed: the
  *   store only sells Deed-tested renewed laptops with their evidence.
+ * - A product with a vendor offer (`vendorOffer`, docs/vendor-offers.md) and no
+ *   Deed stock is sold from the vendor: "new_vendor" for a new product,
+ *   "vendor_refurbished" for a refurbished one. A new product Deed has in stock
+ *   keeps its offer as the fallback for when the stock runs out.
  * - Prices, stock and test results are the ERP's; nothing is invented. Where
  *   the ERP has no value the store needs (a slug, a brand), it's derived from
  *   the ERP's own fields.
@@ -45,6 +49,22 @@ export interface ErpCommerceItem {
   images?: { url: string; role?: string }[];
   updatedAt: string;
   units?: ErpCommerceUnit[];
+  /** The best offer among the ERP's vendors for this product, if any (docs/vendor-offers.md). */
+  vendorOffer?: ErpVendorOffer | null;
+}
+
+export interface ErpVendorOffer {
+  /** KES, VAT included: what the customer pays (the ERP adds Deed's margin to the vendor's cost). */
+  price: number;
+  leadTimeDaysMin: number;
+  leadTimeDaysMax: number;
+  warrantyMonths: number;
+  warrantyProvider: "manufacturer" | "vendor";
+  warrantyTerms?: string | null;
+  /** Vendor-refurbished items: the vendor's own description of the item's condition. */
+  conditionNotes?: string | null;
+  /** false while the ERP re-checks the offer: shown, never orderable, never priced (§4). */
+  orderable: boolean;
 }
 
 export const slugOf = (s: string) =>
@@ -130,44 +150,54 @@ export function isListableUnit(u: ErpCommerceUnit): boolean {
  * Store listings for one ERP item. `units` (from /products/{id}) is needed for
  * refurbished serial-tracked items; without it they produce no listing.
  */
+/** An offer the store can show: priced, with a lead time. Anything else is ignored, not guessed. */
+function usableOffer(o: ErpVendorOffer | null | undefined): ErpVendorOffer | undefined {
+  if (!o || typeof o !== "object") return undefined;
+  const min = Number(o.leadTimeDaysMin);
+  const max = Number(o.leadTimeDaysMax);
+  if (!(Number(o.price) > 0) || !Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) return undefined;
+  return o;
+}
+
+function vendorOptionOf(o: ErpVendorOffer, brand: string) {
+  const warranty =
+    o.warrantyProvider === "vendor"
+      ? { months: Number(o.warrantyMonths) || 0, provider: "vendor", providerName: "Partner", terms: o.warrantyTerms?.trim() || "The partner's own warranty, handled through Deed." }
+      : { months: Number(o.warrantyMonths) || 0, provider: "manufacturer", providerName: brand };
+  return { price: Number(o.price), leadTimeDaysMin: Number(o.leadTimeDaysMin), leadTimeDaysMax: Number(o.leadTimeDaysMax), warranty, orderable: o.orderable === true };
+}
+
+/** A listing sold from a vendor: no Deed stock, the vendor confirms before the customer pays (A2.8). */
+function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, offer: ErpVendorOffer, mode: "new_vendor" | "vendor_refurbished") {
+  const vendorOption = vendorOptionOf(offer, common.brand);
+  const notes = offer.conditionNotes?.trim();
+  return {
+    ...common,
+    id: item.id,
+    slug: `${slugOf(item.name)}-${item.id.slice(0, 6).toLowerCase()}`,
+    mode,
+    name: item.name.trim(),
+    price: vendorOption.price,
+    stock: [],
+    attributes: { condition: mode === "vendor_refurbished" ? "Vendor-refurbished" : "New · from a partner", ...common.attributes },
+    specs: mode === "vendor_refurbished" && notes ? [...common.specs, { label: "Vendor's description", value: notes.slice(0, 200) }] : common.specs,
+    vendorOption,
+    warranty: vendorOption.warranty,
+  };
+}
+
 export function listingsFor(item: ErpCommerceItem, ctx: { erpBase: string; departmentOf: (category: string) => string }): unknown[] {
   const common = base(item, ctx);
+  const offer = usableOffer(item.vendorOffer);
   if (item.productType === "refurbished") {
-    // Refurbished stock the store can't show unit by unit (no serial, no test) isn't listed.
-    if (!item.serialTracked) return [];
-    return (item.units ?? []).filter(isListableUnit).map((u) => {
-      const tail = u.serial.replace(/[^0-9a-z]/gi, "").toLowerCase();
-      return {
-        ...common,
-        id: unitListingId(item.id, u.unitId),
-        slug: `${slugOf(item.name)}-${tail || u.unitId.slice(0, 6).toLowerCase()}`,
-        mode: "deed_renewed",
-        name: u.specs?.trim() ? `${item.name} — ${u.specs.trim()}` : item.name,
-        price: u.price,
-        stock: [],
-        unit: {
-          unitId: u.unitId,
-          passport: {
-            serialMasked: u.serial,
-            grade: u.grade,
-            testedAt: u.testedAt ?? item.updatedAt,
-            technician: "Deed workshop",
-            batteryHealthPct: Number(u.batteryHealth),
-            storageHealthPct: Number(u.storageHealth),
-            cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
-            checks: (u.checks ?? []).filter((c) => c.result === "pass" || c.result === "fail").map((c) => ({ name: c.label, passed: c.result === "pass" })),
-          },
-          locationId: u.location,
-          locationName: ERP_LOCATIONS[u.location] ?? u.location,
-          available: true,
-          upgrades: [],
-          upgradeReadyDays: 1,
-        },
-        // Deed's own warranty on renewed units (§3); the ERP's figure when it has one.
-        warranty: { months: item.warrantyMonths ?? 6, provider: "deed" },
-      };
-    });
+    // Refurbished stock the store can't show unit by unit (no serial, no test) isn't listed,
+    // unless a vendor offers it: then it's sold as vendor-refurbished, with the vendor's description.
+    const renewed = item.serialTracked ? (item.units ?? []).filter(isListableUnit).map((u) => renewedListing(item, common, u)) : [];
+    if (!renewed.length && offer) return [vendorListing(item, common, offer, "vendor_refurbished")];
+    return renewed;
   }
+  const deedStock = Number(item.stock?.total) || 0;
+  if (deedStock <= 0 && offer) return [vendorListing(item, common, offer, "new_vendor")];
   return [
     {
       ...common,
@@ -178,8 +208,44 @@ export function listingsFor(item: ErpCommerceItem, ctx: { erpBase: string; depar
       price: item.price,
       stock: Object.entries(ERP_LOCATIONS).map(([locationId, locationName]) => ({ locationId, locationName, quantity: Math.max(0, Number(item.stock?.[locationId as "shop" | "warehouse"]) || 0) })),
       warranty: { months: item.warrantyMonths ?? 0, provider: "manufacturer" },
+      // Deed's stock first; the vendor's offer is the second choice on the product page.
+      ...(offer ? { vendorOption: vendorOptionOf(offer, common.brand) } : {}),
     },
   ];
+}
+
+/** One Deed-tested renewed unit: "this exact laptop, its passport" (§3). */
+function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, u: ErpCommerceUnit) {
+  const tail = u.serial.replace(/[^0-9a-z]/gi, "").toLowerCase();
+  return {
+    ...common,
+    id: unitListingId(item.id, u.unitId),
+    slug: `${slugOf(item.name)}-${tail || u.unitId.slice(0, 6).toLowerCase()}`,
+    mode: "deed_renewed",
+    name: u.specs?.trim() ? `${item.name} — ${u.specs.trim()}` : item.name,
+    price: u.price,
+    stock: [],
+    unit: {
+      unitId: u.unitId,
+      passport: {
+        serialMasked: u.serial,
+        grade: u.grade,
+        testedAt: u.testedAt ?? item.updatedAt,
+        technician: "Deed workshop",
+        batteryHealthPct: Number(u.batteryHealth),
+        storageHealthPct: Number(u.storageHealth),
+        cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
+        checks: (u.checks ?? []).filter((c) => c.result === "pass" || c.result === "fail").map((c) => ({ name: c.label, passed: c.result === "pass" })),
+      },
+      locationId: u.location,
+      locationName: ERP_LOCATIONS[u.location] ?? u.location,
+      available: true,
+      upgrades: [],
+      upgradeReadyDays: 1,
+    },
+    // Deed's own warranty on renewed units (§3); the ERP's figure when it has one.
+    warranty: { months: item.warrantyMonths ?? 6, provider: "deed" },
+  };
 }
 
 /** Refurbished, serial-tracked items in stock: their units come from /products/{id}. */

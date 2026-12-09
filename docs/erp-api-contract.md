@@ -24,7 +24,7 @@ Each product (fields the store doesn't list are ignored):
 | `campaign` | `{ campaignId, campaignName, dealPrice, referencePrice, startsAt, endsAt }` | Optional |
 | `stock` | `{ locationId, locationName, quantity }[]` | New, stocked items |
 | `unit` | see below | Required for `deed_renewed`, forbidden otherwise |
-| `vendorOption` | `{ price, leadTimeDaysMin, leadTimeDaysMax, warranty, orderable }` | `orderable: false` while the offer is held |
+| `vendorOption` | `{ price, leadTimeDaysMin, leadTimeDaysMax, warranty, orderable }` | `orderable: false` while the offer is held. The Deed ERP sends `vendorOffer` instead: see [vendor-offers.md](vendor-offers.md) |
 | `warranty` | `{ months, provider: deed·manufacturer·vendor, providerName?, terms? }` | |
 | `images` | `{ url, alt, width, height }[]` | Add the image host to `ERP_IMAGE_BASE_URL` if it isn't the ERP host |
 | `rating` | `{ average, count }` | Verified reviews only; hidden when `count` is 0 |

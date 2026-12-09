@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+
+import { availability } from "@/lib/catalog";
+import { type ErpCommerceItem, type ErpVendorOffer, listingsFor } from "@/lib/erp/from-erp";
+import { parseProduct } from "@/lib/erp/parse";
+
+const ctx = { erpBase: "https://test-erp.example", departmentOf: () => "laptops" };
+const ID = "66666666-6666-4666-8666-666666666666";
+
+const offer = (o: Partial<ErpVendorOffer> = {}): ErpVendorOffer => ({
+  price: 46800,
+  leadTimeDaysMin: 3,
+  leadTimeDaysMax: 5,
+  warrantyMonths: 12,
+  warrantyProvider: "manufacturer",
+  orderable: true,
+  ...o,
+});
+
+const item = (o: Partial<ErpCommerceItem>): ErpCommerceItem => ({
+  id: ID,
+  sku: "X",
+  name: "HP LaserJet Pro M404dw",
+  description: "",
+  category: "Printers",
+  productType: "new",
+  specs: {},
+  price: 45000,
+  dealPrice: null,
+  warrantyMonths: 12,
+  serialTracked: false,
+  stock: { shop: 0, warehouse: 0, total: 0 },
+  images: [],
+  updatedAt: "2026-12-09T09:00:00.000Z",
+  ...o,
+});
+
+/** The listings, each through the same checks as every ERP reply. */
+const listings = (i: ErpCommerceItem) => listingsFor(i, ctx).map((l, n) => parseProduct(l, `listing[${n}]`));
+
+describe("vendor offers from the ERP", () => {
+  it("a new product Deed doesn't stock is sold from the vendor, at the offer's price", () => {
+    const [p, ...rest] = listings(item({ vendorOffer: offer() }));
+    expect(rest).toHaveLength(0);
+    expect(p).toMatchObject({ id: ID, mode: "new_vendor", price: 46800, stock: [] });
+    expect(p!.vendorOption).toEqual({ price: 46800, leadTimeDaysMin: 3, leadTimeDaysMax: 5, orderable: true, warranty: { months: 12, provider: "manufacturer", providerName: "HP" } });
+    expect(availability(p!).orderable).toBe(true);
+    expect(availability(p!).collectToday).toBe(false);
+  });
+
+  it("a new product Deed has in stock stays Deed's, with the vendor as the second choice", () => {
+    const [p] = listings(item({ stock: { shop: 1, warehouse: 0, total: 1 }, vendorOffer: offer() }));
+    expect(p).toMatchObject({ mode: "new_stocked", price: 45000 });
+    expect(p!.vendorOption?.price).toBe(46800);
+    expect(availability(p!).collectToday).toBe(true);
+  });
+
+  it("a held offer is shown but can't be ordered", () => {
+    const [p] = listings(item({ vendorOffer: offer({ orderable: false }) }));
+    expect(p!.vendorOption?.orderable).toBe(false);
+    expect(availability(p!).orderable).toBe(false);
+  });
+
+  it("a refurbished product with no tested Deed unit is vendor-refurbished, with the vendor's description and warranty", () => {
+    const [p] = listings(
+      item({
+        name: "Dell OptiPlex 7070 SFF",
+        category: "Desktops",
+        productType: "refurbished",
+        vendorOffer: offer({ price: 24000, warrantyMonths: 3, warrantyProvider: "vendor", conditionNotes: "Light cosmetic wear" }),
+      }),
+    );
+    expect(p).toMatchObject({ mode: "vendor_refurbished", price: 24000, warranty: { months: 3, provider: "vendor", providerName: "Partner" } });
+    expect(p!.specs).toContainEqual({ label: "Vendor's description", value: "Light cosmetic wear" });
+    expect(p!.unit).toBeUndefined();
+  });
+
+  it("Deed's tested units come first: no vendor listing while Deed has one", () => {
+    const unit = { unitId: "u1", serial: "••7F2", location: "shop", price: 30000, grade: "A" as const, batteryHealth: 90, storageHealth: 97, testedAt: "2026-12-01T09:00:00.000Z", checks: [], cosmeticNotes: [] };
+    const out = listings(item({ productType: "refurbished", serialTracked: true, stock: { shop: 1, total: 1 }, units: [unit], vendorOffer: offer() }));
+    expect(out.map((p) => p.mode)).toEqual(["deed_renewed"]);
+  });
+
+  it("an offer without a price or a sensible lead time is ignored, not guessed", () => {
+    expect(listings(item({ vendorOffer: offer({ price: 0 }) }))[0]!.mode).toBe("new_stocked");
+    expect(listings(item({ vendorOffer: offer({ leadTimeDaysMin: 5, leadTimeDaysMax: 2 }) }))[0]!.vendorOption).toBeUndefined();
+    expect(listings(item({ productType: "refurbished", vendorOffer: null }))).toEqual([]);
+  });
+});

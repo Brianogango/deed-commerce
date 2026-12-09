@@ -22,6 +22,14 @@ Finish the unit's test in the ERP (Inventory → unit tests) and it appears.
 Refurbished products that aren't serial-tracked are not listed either (there is no
 unit to show).
 
+On 9 December 2026 the test ERP sent 387 in-stock refurbished units, every one
+with `grade`, `batteryHealth`, `storageHealth`, `checks` and `testedAt` empty,
+so no renewed laptop is listed yet. If a unit has a finished test in the ERP
+but comes through empty, the ERP's `GET /products/{id}` isn't reading the test.
+
+Vendor offers (partner items, vendor-refurbished) are set up in
+[vendor-offers.md](vendor-offers.md).
+
 ## 1. On the server: finish the test ERP (once)
 
 From the ERP's `docs/TEST_ERP.md`: step 8 (web address and site password) and
