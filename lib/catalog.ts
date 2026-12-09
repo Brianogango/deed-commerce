@@ -149,6 +149,25 @@ export function liveCampaign(products: Product[], now?: number): CampaignSummary
   return [...byId.values()].sort((a, b) => b.count - a.count)[0];
 }
 
+/** Where the ERP lets a campaign show: home_banner · top_bar · deals_row · category_strip. */
+export type CampaignSpot = "home_banner" | "top_bar" | "deals_row" | "category_strip";
+
+/**
+ * True when a product's live deal may show in one spot. The ERP sets each campaign's spots;
+ * a campaign it doesn't list (the sample catalogue) shows everywhere.
+ */
+export function dealShowsIn(p: Product, campaigns: { id: string; placements: string[] }[], spot: CampaignSpot, now?: number): boolean {
+  const c = activeCampaign(p, now);
+  if (!c) return false;
+  const placements = campaigns.find((x) => x.id === c.campaignId)?.placements;
+  return !placements || placements.includes(spot);
+}
+
+/** The live campaign for one spot, from the products whose deals may show there. */
+export function campaignIn(products: Product[], campaigns: { id: string; placements: string[] }[], spot: CampaignSpot, now?: number) {
+  return liveCampaign(products.filter((p) => dealShowsIn(p, campaigns, spot, now)), now);
+}
+
 // ---------------------------------------------------------------- listing filters
 
 export const SORTS = {

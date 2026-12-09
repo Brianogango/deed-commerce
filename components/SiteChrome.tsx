@@ -1,8 +1,8 @@
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
-import { liveCampaign } from "@/lib/catalog";
-import { getMenu, getProducts, isMockMode } from "@/lib/erp/client";
+import { campaignIn } from "@/lib/catalog";
+import { getLiveCampaigns, getMenu, getProducts, isMockMode, type StoreCampaign } from "@/lib/erp/client";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
@@ -35,20 +35,20 @@ function BrandImage(p: { src: string; alt: string; width: number; height: number
 }
 
 /** Loads what the header needs. If the ERP can't be reached, the header still renders without the menu. */
-async function loadChrome(): Promise<{ menu: Menu; products: Product[] }> {
+async function loadChrome(): Promise<{ menu: Menu; products: Product[]; campaigns: StoreCampaign[] }> {
   try {
-    const [menu, products] = await Promise.all([getMenu(), getProducts()]);
-    return { menu, products };
+    const [menu, products, campaigns] = await Promise.all([getMenu(), getProducts(), getLiveCampaigns()]);
+    return { menu, products, campaigns };
   } catch (err) {
     console.error("[chrome] could not load menu", err);
-    return { menu: { departments: [] }, products: [] };
+    return { menu: { departments: [] }, products: [], campaigns: [] };
   }
 }
 
 export async function SiteHeader({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome;
-  const { menu, products } = await loadChrome();
-  const campaign = liveCampaign(products);
+  const { menu, products, campaigns } = await loadChrome();
+  const campaign = campaignIn(products, campaigns, "top_bar");
 
   const departments: NavDepartment[] = menu.departments.map((d) => ({
     slug: d.slug,

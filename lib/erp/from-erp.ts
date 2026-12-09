@@ -31,6 +31,13 @@ export interface ErpCommerceUnit {
   cosmeticNotes?: string[];
   testedAt: string | null;
   specs?: string | null;
+  /** untested · in_progress · passed · failed: only a tested unit has a passport to show. */
+  testStatus?: string | null;
+  technician?: string | null;
+  /** This unit's campaign price, when it differs from the product's. */
+  dealPrice?: number | null;
+  /** Deed Care+ plans sold with this unit. */
+  care?: { id: string; name: string; price: number; extraMonths?: number; totalMonths: number; perks?: string[] }[];
 }
 
 export interface ErpCommerceItem {
@@ -43,6 +50,8 @@ export interface ErpCommerceItem {
   specs?: Record<string, unknown>;
   price: number;
   dealPrice?: number | null;
+  /** The campaign the deal price belongs to, while it runs. */
+  campaign?: { campaignId?: string; id?: string; name?: string; campaignName?: string; startsAt?: string; endsAt?: string } | null;
   warrantyMonths?: number | null;
   serialTracked: boolean;
   stock: { warehouse?: number; shop?: number; total?: number };
@@ -65,6 +74,49 @@ export interface ErpVendorOffer {
   conditionNotes?: string | null;
   /** false while the ERP re-checks the offer: shown, never orderable, never priced (§4). */
   orderable: boolean;
+}
+
+/** GET /campaigns: one campaign set up in the ERP, with where it shows and its posters. */
+export interface ErpCampaign {
+  campaignId: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  live: boolean;
+  /** home_banner · top_bar · deals_row · category_strip */
+  placements: string[];
+  productIds: string[];
+  posters?: {
+    products?: { productId: string; url: string; width?: number; height?: number }[];
+    alt?: string | null;
+    link?: string | null;
+    wide?: { url: string; width?: number; height?: number } | null;
+    phone?: { url: string; width?: number; height?: number } | null;
+  } | null;
+}
+
+export interface ErpContext {
+  erpBase: string;
+  departmentOf: (category: string) => string;
+  /** The campaign a product is in, from GET /campaigns (fills in what the product's own record leaves out). */
+  campaignOf?: (productId: string) => ErpCampaign | undefined;
+}
+
+/**
+ * The deal price a listing shows: the ERP's dealPrice, below the listing's normal price,
+ * with its campaign's name and dates. Without them it isn't shown (§4).
+ */
+export function campaignPrice(item: ErpCommerceItem, price: number, ctx: ErpContext, dealPrice: number | null | undefined = item.dealPrice) {
+  const deal = Number(dealPrice);
+  if (!(deal > 0) || !(deal < price)) return undefined;
+  const own = item.campaign && typeof item.campaign === "object" ? item.campaign : {};
+  const meta = ctx.campaignOf?.(item.id);
+  const campaignId = own.campaignId ?? own.id ?? meta?.campaignId;
+  const campaignName = (own.name ?? own.campaignName ?? meta?.name)?.trim();
+  const startsAt = own.startsAt ?? meta?.startsAt;
+  const endsAt = own.endsAt ?? meta?.endsAt;
+  if (!campaignId || !campaignName || !startsAt || !endsAt) return undefined;
+  return { campaignId, campaignName, dealPrice: deal, referencePrice: price, startsAt, endsAt };
 }
 
 export const slugOf = (s: string) =>
@@ -133,7 +185,7 @@ function brandOf(item: ErpCommerceItem): string {
   return /[a-z]/i.test(first) && !/^\d/.test(first) ? first : "Generic";
 }
 
-function base(item: ErpCommerceItem, ctx: { erpBase: string; departmentOf: (category: string) => string }) {
+function base(item: ErpCommerceItem, ctx: ErpContext) {
   const specs = specList(item.specs);
   const attributes: Record<string, string> = {};
   for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
@@ -204,18 +256,26 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
   };
 }
 
-export function listingsFor(item: ErpCommerceItem, ctx: { erpBase: string; departmentOf: (category: string) => string }): unknown[] {
+export function listingsFor(item: ErpCommerceItem, ctx: ErpContext): unknown[] {
   const common = base(item, ctx);
   const offer = usableOffer(item.vendorOffer);
   if (item.productType === "refurbished") {
     // Refurbished stock the store can't show unit by unit (no serial, no test) isn't listed,
     // unless a vendor offers it: then it's sold as vendor-refurbished, with the vendor's description.
-    const renewed = item.serialTracked ? (item.units ?? []).filter(isListableUnit).map((u) => renewedListing(item, common, u)) : [];
+    // A unit's own deal price first; the product's applies to a unit priced at the product's price.
+    const renewed = item.serialTracked
+      ? (item.units ?? []).filter(isListableUnit).map((u) => {
+          const campaign =
+            u.dealPrice != null ? campaignPrice(item, u.price, ctx, u.dealPrice) : Number(u.price) === Number(item.price) ? campaignPrice(item, u.price, ctx) : undefined;
+          return { ...renewedListing(item, common, u), ...(campaign ? { campaign } : {}) };
+        })
+      : [];
     if (!renewed.length && offer) return [vendorListing(item, common, offer, "vendor_refurbished")];
     return renewed;
   }
   const deedStock = Number(item.stock?.total) || 0;
   if (deedStock <= 0 && offer) return [vendorListing(item, common, offer, "new_vendor")];
+  const campaign = campaignPrice(item, item.price, ctx);
   return [
     {
       ...common,
@@ -226,6 +286,7 @@ export function listingsFor(item: ErpCommerceItem, ctx: { erpBase: string; depar
       price: item.price,
       stock: Object.entries(ERP_LOCATIONS).map(([locationId, locationName]) => ({ locationId, locationName, quantity: Math.max(0, Number(item.stock?.[locationId as "shop" | "warehouse"]) || 0) })),
       warranty: { months: item.warrantyMonths ?? 0, provider: "manufacturer" },
+      ...(campaign ? { campaign } : {}),
       // Deed's stock first; the vendor's offer is the second choice on the product page.
       ...(offer ? { vendorOption: vendorOptionOf(offer, common.brand) } : {}),
     },
@@ -249,7 +310,7 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
         serialMasked: u.serial,
         grade: u.grade,
         testedAt: u.testedAt ?? item.updatedAt,
-        technician: "Deed workshop",
+        technician: u.technician?.trim() || "Deed workshop",
         batteryHealthPct: Number(u.batteryHealth),
         storageHealthPct: Number(u.storageHealth),
         cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
@@ -258,12 +319,29 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
       locationId: u.location,
       locationName: ERP_LOCATIONS[u.location] ?? u.location,
       available: true,
-      upgrades: [],
+      upgrades: careGroup(u, item.warrantyMonths ?? 6),
       upgradeReadyDays: 1,
     },
     // Deed's own warranty on renewed units (§3); the ERP's figure when it has one.
     warranty: { months: item.warrantyMonths ?? 6, provider: "deed" },
   };
+}
+
+/** Deed Care+ on a renewed unit: the standard warranty, then each plan the ERP offers with it. */
+function careGroup(u: ErpCommerceUnit, standardMonths: number) {
+  const plans = (u.care ?? []).filter((c) => c && typeof c.id === "string" && Number(c.price) > 0 && Number(c.totalMonths) > standardMonths);
+  if (!plans.length) return [];
+  return [
+    {
+      id: "care",
+      label: "Deed Care+",
+      kind: "care",
+      options: [
+        { id: "care-standard", label: "Standard warranty", priceDelta: 0, included: true, months: standardMonths },
+        ...plans.map((c) => ({ id: c.id, label: c.name.replace(/^Deed Care\+\s*/i, "").trim() || c.name, priceDelta: Math.round(Number(c.price)), included: false, months: Number(c.totalMonths), detail: (c.perks ?? []).join(" · ") || undefined })),
+      ],
+    },
+  ];
 }
 
 /** Refurbished, serial-tracked items in stock: their units come from /products/{id}. */

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ERP_LOCATIONS, type ErpCommerceItem, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
+import { ERP_LOCATIONS, type ErpCampaign, type ErpCommerceItem, type ErpContext, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
@@ -24,6 +24,7 @@ export const CACHE_TAGS = {
   catalog: "catalog",
   menu: "menu",
   locations: "locations",
+  campaigns: "campaigns",
   product: (id: string) => `product:${id}`,
 } as const;
 
@@ -118,8 +119,10 @@ export function mockSetPrice(productId: string, price: number) {
 
 const isErpItem = (x: unknown): x is ErpCommerceItem => Boolean(x && typeof x === "object" && "productType" in x && "serialTracked" in x);
 
-async function erpContext() {
-  const menu = await getMenu().catch(() => ({ departments: [] }) as Menu);
+async function erpContext(): Promise<ErpContext> {
+  const [menu, campaigns] = await Promise.all([getMenu().catch(() => ({ departments: [] }) as Menu), getCampaigns().catch(() => [])]);
+  const campaignByProduct = new Map<string, ErpCampaign>();
+  for (const c of campaigns) for (const id of c.productIds) campaignByProduct.set(id, c);
   const byCategory = new Map<string, string>();
   for (const d of menu.departments) {
     for (const c of d.categories) byCategory.set(c.name.toLowerCase(), d.slug);
@@ -128,7 +131,72 @@ async function erpContext() {
       for (const c of g.categories) byCategory.set(c.name.toLowerCase(), d.slug);
     }
   }
-  return { erpBase: process.env.ERP_BASE_URL!.replace(/\/+$/, ""), departmentOf: (category: string) => byCategory.get(category.toLowerCase()) ?? "other" };
+  return {
+    erpBase: erpBase(),
+    departmentOf: (category: string) => byCategory.get(category.toLowerCase()) ?? "other",
+    campaignOf: (productId: string) => campaignByProduct.get(productId),
+  };
+}
+
+const erpBase = () => process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+const absolute = (url: string) => (/^https?:\/\//.test(url) ? url : `${erpBase()}${url.startsWith("/") ? "" : "/"}${url}`);
+
+// ---------------------------------------------------------------- campaigns
+
+/** A poster image the ERP made for a campaign, at a full address. */
+export interface CampaignPoster {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** A campaign as the store uses it: where it shows and its posters. Prices come with the products. */
+export interface StoreCampaign {
+  id: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  placements: string[];
+  productIds: string[];
+  posters: { byProduct: Record<string, CampaignPoster>; wide?: CampaignPoster; phone?: CampaignPoster; alt: string; link?: string };
+}
+
+function poster(v: unknown): CampaignPoster | undefined {
+  const o = v as { url?: unknown; width?: unknown; height?: unknown } | null | undefined;
+  if (!o || typeof o.url !== "string" || !o.url) return undefined;
+  return { url: absolute(o.url), width: Number(o.width) || 1200, height: Number(o.height) || 630 };
+}
+
+function toCampaign(raw: ErpCampaign): StoreCampaign | undefined {
+  if (!raw || typeof raw.campaignId !== "string" || typeof raw.name !== "string" || !raw.startsAt || !raw.endsAt) return undefined;
+  const p = raw.posters ?? {};
+  const byProduct: Record<string, CampaignPoster> = {};
+  for (const x of p.products ?? []) {
+    const img = poster(x);
+    if (img && typeof x.productId === "string") byProduct[x.productId] = img;
+  }
+  return {
+    id: raw.campaignId,
+    name: raw.name.trim(),
+    startsAt: raw.startsAt,
+    endsAt: raw.endsAt,
+    placements: Array.isArray(raw.placements) ? raw.placements.filter((s) => typeof s === "string") : [],
+    productIds: Array.isArray(raw.productIds) ? raw.productIds.filter((s) => typeof s === "string") : [],
+    posters: { byProduct, wide: poster(p.wide), phone: poster(p.phone), alt: p.alt?.trim() || raw.name.trim(), link: typeof p.link === "string" && p.link ? p.link : undefined },
+  };
+}
+
+async function getCampaigns(): Promise<ErpCampaign[]> {
+  if (isMockMode()) return [];
+  const body = await erpGet("/campaigns", [CACHE_TAGS.catalog, CACHE_TAGS.campaigns]);
+  return unwrapPage(body).items as ErpCampaign[];
+}
+
+/** GET /campaigns: campaigns set up in the ERP that are running now, with their placements and posters. */
+export async function getLiveCampaigns(now: number = Date.now()): Promise<StoreCampaign[]> {
+  assertNotMockInProduction();
+  const all = (await getCampaigns().catch((err) => (console.error("[erp] campaigns unavailable", err), []))).map(toCampaign);
+  return all.filter((c): c is StoreCampaign => Boolean(c) && Date.parse(c!.startsAt) <= now && now < Date.parse(c!.endsAt));
 }
 
 /** A refurbished product's tested units come with its own record (GET /products/{id}). */
