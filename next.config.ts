@@ -7,6 +7,8 @@ const imageHosts = [process.env.ERP_BASE_URL, process.env.ERP_IMAGE_BASE_URL]
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Development only: lets a phone on the same Wi-Fi use `next dev` at http://<computer's address>:3000.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: imageHosts.map((u) => ({
