@@ -27,10 +27,11 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
 
-  // Condition tag: "Refurbished" (Deed-tested renewed), "Vendor-refurbished" or "New", with its icon.
+  // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
+  // same words as the product page, the filters and the grade guide.
   const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
   const tagIcon = refurb ? "recycle" : "box-open";
-  const tagLabel = product.mode === "deed_renewed" ? (sw ? "Imerekebishwa" : "Refurbished") : conditionLabel(product, lang);
+  const tagLabel = conditionLabel(product, lang);
 
   return (
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>

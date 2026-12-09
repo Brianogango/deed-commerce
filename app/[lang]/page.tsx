@@ -100,12 +100,24 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const heroPoster = heroDeal && posterOf(heroDeal);
   const deal = heroDeal && activeCampaign(heroDeal, now);
 
-  const deals = sortProducts(sellable.filter((p) => dealShowsIn(p, campaigns, "deals_row", now)), "best", now).slice(0, 8);
+  const allDeals = sortProducts(sellable.filter((p) => dealShowsIn(p, campaigns, "deals_row", now)), "best", now);
   const renewed = sellable
     .filter((p) => p.mode === "deed_renewed")
     .sort((a, b) => (b.unit?.passport.testedAt ?? "").localeCompare(a.unit?.passport.testedAt ?? ""));
   const newInStock = sortProducts(sellable.filter((p) => p.mode === "new_stocked"), "best", now).sort(byPhoto).slice(0, 8);
   const spotlight = [...renewed.slice(0, 2), ...newInStock].sort(byPhoto).slice(0, 3);
+
+  // Each product once on the home page: the hero deal stays out of the shelves, and each shelf
+  // skips what an earlier one showed. A shelf with fewer than three left is dropped.
+  const shown = new Set<string>(heroDeal && deal && campaign ? [heroDeal.id] : spotlight.map((p) => p.id));
+  const take = (list: Product[], n = 8) => {
+    const out = list.filter((p) => !shown.has(p.id)).slice(0, n);
+    out.forEach((p) => shown.add(p.id));
+    return out.length >= 3 ? out : [];
+  };
+  const deals = take(allDeals);
+  const newShelf = take(newInStock);
+  const renewedShelf = take(renewed);
   const freshUnit = renewed[0];
 
   // One photo per department for its tile: the best-selling stocked product with a real photo.
@@ -131,8 +143,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <Link href="/c/laptops" className="btn btn-primary btn-lg">
               {t.heroShop}
             </Link>
-            <Link href={deals.length ? "/deals" : "#departments"} className="btn btn-secondary btn-lg">
-              {deals.length ? t.heroDeals : t.heroBrowse}
+            <Link href={allDeals.length ? "/deals" : "#departments"} className="text-link">
+              {allDeals.length ? t.heroDeals : t.heroBrowse} <Icon name="arrow-right" />
             </Link>
           </div>
           <ul className="home-assure">
@@ -239,15 +251,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           eyebrow={campaign ? t.dealsEyebrow(campaign.name, formatTimeLeft(campaign.endsAt, now, lang)) : t.dealsEyebrowPlain}
           title={t.dealsTitle}
           href="/deals"
-          linkLabel={t.allDeals(deals.length)}
+          linkLabel={t.allDeals(allDeals.length)}
           products={deals}
           now={now}
         />
       ) : null}
 
-      <Shelf eyebrow={t.newEyebrow} title={t.newTitle} href="/search?q=new" linkLabel={t.searchNew} products={newInStock} now={now} />
+      {newShelf.length ? <Shelf eyebrow={t.newEyebrow} title={t.newTitle} href="/search?q=new" linkLabel={t.searchNew} products={newShelf} now={now} /> : null}
 
-      <Shelf eyebrow={t.renewedEyebrow} title={t.renewedTitle} href="/renewed" linkLabel={t.allRenewed} products={renewed.slice(0, 8)} now={now} />
+      {renewedShelf.length ? <Shelf eyebrow={t.renewedEyebrow} title={t.renewedTitle} href="/renewed" linkLabel={t.allRenewed} products={renewedShelf} now={now} /> : null}
 
       <div className="container">
         <RecentlyViewed title={t.pickUp} limit={4} />

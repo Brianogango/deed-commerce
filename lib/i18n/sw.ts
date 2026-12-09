@@ -165,7 +165,7 @@ export const sw: Dict = {
     sheet: { title: "Vichujio", clearAll: "Futa vyote", close: "Funga vichujio", clear: "Futa ›", none: "Hakuna matokeo", show: "Onyesha matokeo {n}", showOne: "Onyesha tokeo 1" },
     deptTitle: (name) => `${name} jijini Nairobi`,
     deptDescription: (name, blurb, n) => `${name}: ${blurb}. ${n} zipo kwa Deed. Bei kwa KES pamoja na VAT, chukua leo Nairobi au uletewe.`,
-    deptSubtitle: (n, blurb) => `${n} zipo · ${blurb}`,
+    deptSubtitle: (total: number, ready: number, blurb: string) => `${total} zimeorodheshwa · ${ready} tayari leo · ${blurb}`,
   },
   pages: {
     searchTitle: "Tafuta",

@@ -166,7 +166,7 @@ export const en = {
     sheet: { title: "Filters", clearAll: "Clear all", close: "Close filters", clear: "Clear ›", none: "No results match", show: "Show {n} results", showOne: "Show 1 result" },
     deptTitle: (name: string) => `${name} in Nairobi`,
     deptDescription: (name: string, blurb: string, n: number) => `${name}: ${blurb}. ${n} in stock at Deed. Prices in KES with VAT, collect today in Nairobi or get delivery.`,
-    deptSubtitle: (n: number, blurb: string) => `${n} in stock · ${blurb}`,
+    deptSubtitle: (total: number, ready: number, blurb: string) => `${total} listed · ${ready} ready today · ${blurb}`,
   },
   pages: {
     searchTitle: "Search",
