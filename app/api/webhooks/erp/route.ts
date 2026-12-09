@@ -32,7 +32,7 @@ import { revalidateStore } from "@/lib/revalidate";
  *
  * Body: { "id": "evt_…", "type": "catalog.changed", "data": { "product_ids": ["…"] } }
  *
- * catalog.changed and menu.changed expire cached pages. Payment and order
+ * catalog.changed, menu.changed and home.changed expire cached pages. Payment and order
  * events update the customer's view of their orders and are applied exactly
  * once, recorded in WebhookLog (§12).
  */
@@ -82,6 +82,11 @@ export async function POST(request: Request) {
       revalidateTag(CACHE_TAGS.menu, EXPIRE_NOW);
       console.info(`[webhook] ${id} menu.changed`);
       return Response.json({ ok: true, applied: "menu.changed" });
+    case "home.changed":
+      // Home slides edited in the ERP (Settings → Online store → Home slides).
+      revalidateTag(CACHE_TAGS.home, EXPIRE_NOW);
+      console.info(`[webhook] ${id} home.changed`);
+      return Response.json({ ok: true, applied: "home.changed" });
     case "payment.booked":
     case "payment.failed":
     case "order.status_changed":

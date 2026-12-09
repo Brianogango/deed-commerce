@@ -182,6 +182,13 @@ export async function publishedReviews(product: Product, take = 6) {
   return { key, pooled: key.startsWith("model:"), count, average, byStars, reviews: rows };
 }
 
+/** The newest published verified reviews of 4 or 5 stars, for the home page. Empty if the database can't be reached. */
+export async function latestPublishedReviews(take = 3) {
+  return db.review
+    .findMany({ where: { status: "PUBLISHED", rating: { gte: 4 } }, orderBy: { createdAt: "desc" }, take, select: { id: true, displayName: true, rating: true, title: true, body: true, productName: true } })
+    .catch(() => []);
+}
+
 // ---------------------------------------------------------------- review requests (Phase 4)
 
 export const REVIEW_REQUEST_AFTER_DAYS = 3;

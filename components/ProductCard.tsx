@@ -21,7 +21,13 @@ import { SaveButton } from "./SaveButton";
  * Quick add (Phase 2) puts the item in the cart with its standard build;
  * upgrades are chosen on the product page.
  */
-export function ProductCard({ product, priority, now }: { product: Product; priority?: boolean; now?: number }) {
+/** Why a card is on a shelf ("Bought 9 times this week", "Only 2 left"): always from real data. */
+export interface CardNote {
+  text: string;
+  tone: "info" | "warning";
+}
+
+export function ProductCard({ product, priority, now, note }: { product: Product; priority?: boolean; now?: number; note?: CardNote }) {
   const lang = getRequestLang();
   const sw = lang === "sw";
   const deal = activeCampaign(product, now);
@@ -61,6 +67,7 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
           <Link href={productHref(product)}>{product.name}</Link>
         </h3>
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
+        {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
         <div className="foot">
           <Price product={product} now={now} />
           {CURRENT_PHASE >= 2 && avail.orderable && (product.mode === "deed_renewed" || product.mode === "new_stocked") ? (

@@ -165,6 +165,8 @@ export interface Product {
   warranty: Warranty;
   images: ProductImage[];
   rating?: Rating;
+  /** Units sold in the last 7 days, when the ERP sends it ("Selling fast"; never estimated). */
+  soldLast7Days?: number;
   /** Ids of compatible products ("Works with", A1.8). */
   worksWith: string[];
   /** Ids of in-stock accessories the ERP suggests adding to this order ("Add to your order"). */

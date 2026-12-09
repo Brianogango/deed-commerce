@@ -1,19 +1,21 @@
 import Link from "next/link";
 
 import { CampaignPoster } from "@/components/CampaignPoster";
+import { HeroCarousel } from "@/components/HeroCarousel";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { Icon } from "@/components/Icon";
-import { ProductCard } from "@/components/ProductCard";
+import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
-import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts } from "@/lib/catalog";
-import { getLiveCampaigns, getMenu, getProducts } from "@/lib/erp/client";
+import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
+import { latestPublishedReviews } from "@/lib/reviews";
 import { CURRENT_PHASE } from "@/lib/site";
 import { isStandin } from "@/lib/standin";
 
@@ -29,12 +31,6 @@ const QUICK_PICKS = [
   { key: "today", icon: "store", href: "/c/laptops?today=1" },
 ] as const;
 
-const WAYS = [
-  { key: "lipa", icon: "piggy-bank", href: "/lipa-pole-pole", phase: 3 },
-  { key: "trade", icon: "recycle", href: "/trade-in", phase: 3 },
-  { key: "business", icon: "building", href: "/business", phase: 1 },
-  { key: "services", icon: "headset", href: "/services", phase: 1 },
-] as const;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">) {
   const { lang } = await pageLang(params);
@@ -68,7 +64,7 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
   );
 }
 
-function Shelf({ eyebrow, title, href, linkLabel, products, now }: { eyebrow: string; title: string; href: string; linkLabel: string; products: Product[]; now: number }) {
+function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyebrow: string; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote> }) {
   if (!products.length) return null;
   const id = href.replace(/[^a-z0-9]+/gi, "-");
   return (
@@ -76,20 +72,46 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now }: { eyebrow: st
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
       <div className="shelf" id={`shelf-list-${id}`}>
         {products.map((p) => (
-          <ProductCard key={p.id} product={p} now={now} />
+          <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} />
         ))}
       </div>
     </section>
   );
 }
 
+/** A small product row for the compact lists (accessories, just tested). */
+function MiniRow({ product, line, now }: { product: Product; line: React.ReactNode; now: number }) {
+  return (
+    <li>
+      <Link href={productHref(product)} className="home-mini">
+        <span className="home-mini-img">
+          <ProductImage product={product} sizes="64px" />
+        </span>
+        <span className="home-mini-text">
+          <span className="home-mini-name">{product.name}</span>
+          <span className="home-mini-line">
+            <strong>{formatKes(currentPrice(product, now))}</strong> {line}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+const SETUPS = [
+  { key: "student", icon: "graduation-cap", href: "/guides/best-laptop-for-students-kenya" },
+  { key: "office", icon: "desktop", href: "/c/desktops-monitors" },
+  { key: "cctv", icon: "video", href: "/c/cctv-security" },
+  { key: "network", icon: "network-wired", href: "/c/networking" },
+] as const;
+
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now)]);
+  const [products, menu, campaigns, erpSlides, reviews] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now), latestPublishedReviews(3)]);
   const sellable = products.filter((p) => availability(p).orderable);
-  const inStock = menu.departments.filter((d) => d.kind !== "services").reduce((n, d) => n + d.count, 0);
+  const byId = new Map(products.map((p) => [p.id, p]));
 
   // The live campaign the ERP placed on the home page, and its best deal (one with a poster first).
   const campaign = campaignIn(products, campaigns, "home_banner", now);
@@ -97,28 +119,121 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const posterOf = (p: Product) => posters?.byProduct[splitListingId(p.id).productId];
   const bannerDeals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign?.id), "best", now);
   const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals[0];
-  const heroPoster = heroDeal && posterOf(heroDeal);
-  const deal = heroDeal && activeCampaign(heroDeal, now);
 
-  const allDeals = sortProducts(sellable.filter((p) => dealShowsIn(p, campaigns, "deals_row", now)), "best", now);
   const renewed = sellable
     .filter((p) => p.mode === "deed_renewed")
     .sort((a, b) => (b.unit?.passport.testedAt ?? "").localeCompare(a.unit?.passport.testedAt ?? ""));
-  const newInStock = sortProducts(sellable.filter((p) => p.mode === "new_stocked"), "best", now).sort(byPhoto).slice(0, 8);
-  const spotlight = [...renewed.slice(0, 2), ...newInStock].sort(byPhoto).slice(0, 3);
-
-  // Each product once on the home page: the hero deal stays out of the shelves, and each shelf
-  // skips what an earlier one showed. A shelf with fewer than three left is dropped.
-  const shown = new Set<string>(heroDeal && deal && campaign ? [heroDeal.id] : spotlight.map((p) => p.id));
-  const take = (list: Product[], n = 8) => {
-    const out = list.filter((p) => !shown.has(p.id)).slice(0, n);
-    out.forEach((p) => shown.add(p.id));
-    return out.length >= 3 ? out : [];
-  };
-  const deals = take(allDeals);
-  const newShelf = take(newInStock);
-  const renewedShelf = take(renewed);
   const freshUnit = renewed[0];
+  const testedThisWeek = renewed.filter((p) => now - Date.parse(p.unit!.passport.testedAt) < 7 * 86_400_000).length;
+
+  // ------------------------------------------------ carousel: the ERP's slides, or four built from live data
+  const defaults: HomeSlide[] = [];
+  if (campaign && heroDeal) {
+    defaults.push({
+      id: "sale",
+      label: campaign.name,
+      eyebrow: `${campaign.name} · ${dict.chrome.endsIn.toLowerCase()} ${formatTimeLeft(campaign.endsAt, now, lang)}`,
+      title: t.slideSale.title(campaign.maxPct),
+      text: t.slideSale.text(formatDate(campaign.endsAt, lang)),
+      button: t.slideSale.button,
+      link: posters?.link ?? "/deals",
+      tone: "campaign",
+      productId: heroDeal.id,
+      image: posterOf(heroDeal),
+      imageAlt: posters?.alt,
+    });
+  }
+  if (freshUnit) {
+    defaults.push({ id: "new", label: t.slideNew.label, eyebrow: t.slideNew.eyebrow(Math.max(1, testedThisWeek)), title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
+  }
+  if (CURRENT_PHASE >= 3) {
+    const saving = renewed.find((p) => p.id !== freshUnit?.id && p.id !== heroDeal?.id) ?? renewed[0];
+    defaults.push({ id: "lipa", label: t.slideLipa.label, eyebrow: t.slideLipa.eyebrow, title: t.slideLipa.title, text: t.slideLipa.text, button: t.slideLipa.button, link: saving ? `/lipa-pole-pole?product=${saving.id}` : "/lipa-pole-pole", tone: "light", productId: saving?.id });
+    defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
+  }
+  const slides = erpSlides.length ? erpSlides : defaults;
+  const chipFor = (s: HomeSlide, p?: Product) =>
+    s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? t.passChip(p.unit.passport.grade, p.unit.passport.checks.filter((c) => c.passed).length, p.unit.passport.checks.length) : undefined;
+  const slideNodes = slides.map((s, i) => {
+    const p = s.productId ? byId.get(s.productId) : undefined;
+    const deal = p ? activeCampaign(p, now) : undefined;
+    const chip = chipFor(s, p);
+    const visualProduct = p ?? (s.id === "trade" ? renewed[renewed.length - 1] : undefined);
+    return (
+      <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}`}>
+        <div className="hc-copy">
+          {s.eyebrow ? <p className="eyebrow hc-eyebrow">{s.eyebrow}</p> : null}
+          <h2 className="hc-title">{s.title}</h2>
+          {s.text ? <p className="hc-text">{s.text}</p> : null}
+          <Link href={s.link} className="btn btn-primary btn-lg hc-go" prefetch={false}>
+            {s.button} <Icon name="arrow-right" />
+          </Link>
+        </div>
+        <div className="hc-visual" aria-hidden="true">
+          {s.image ? (
+            <CampaignPoster image={s.image} alt="" sizes="(max-width: 900px) 90vw, 560px" className="hc-poster" priority={i === 0} />
+          ) : visualProduct ? (
+            <span className="hc-product">
+              <ProductImage product={visualProduct} sizes="(max-width: 900px) 80vw, 520px" priority={i === 0} />
+            </span>
+          ) : null}
+          {p ? (
+            <span className="hc-price">
+              <span className="hc-price-name">{p.name.split(" — ")[0]}</span>
+              <span className="hc-price-row">
+                <strong>{formatKes(currentPrice(p, now))}</strong>
+                {deal ? <span className="price-was">{formatKes(deal.referencePrice)}</span> : null}
+                {deal ? <span className="deal-pill">−{discountPct(deal)}%</span> : null}
+              </span>
+            </span>
+          ) : null}
+          {chip ? (
+            <span className="hc-chip">
+              <span className="live-dot" />
+              {chip}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  });
+
+  // ------------------------------------------------ each product once across the shelves
+  // (the carousel rotates, so its products still appear below: the deals shelf always shows the deals)
+  const shown = new Set<string>();
+  const take = (list: Product[], n: number, min = 3) => {
+    const out = list.filter((p) => !shown.has(p.id)).slice(0, n);
+    if (out.length < min) return [];
+    out.forEach((p) => shown.add(p.id));
+    return out;
+  };
+
+  const allDeals = sortProducts(sellable.filter((p) => dealShowsIn(p, campaigns, "deals_row", now)), "best", now);
+  const deals = take(allDeals, 8);
+
+  // Laptops by need: a real "from" price for each, from what's in stock.
+  const laptops = sellable.filter((p) => p.departmentSlug === "laptops");
+  const cheapest = (list: Product[]) => [...list].sort((a, b) => currentPrice(a, now) - currentPrice(b, now))[0];
+  const needs = [
+    { key: "students" as const, href: "/c/laptops?max=30000", pick: cheapest(laptops.filter((p) => currentPrice(p, now) <= 30000)) },
+    { key: "business" as const, href: "/guides/laptops-for-business-kenya", pick: cheapest(laptops.filter((p) => /thinkpad|elitebook|latitude|probook/i.test(p.name))) },
+    { key: "performance" as const, href: "/search?q=core+i7", pick: cheapest(laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))) },
+  ].filter((n): n is typeof n & { pick: Product } => Boolean(n.pick));
+
+  // Selling fast: this week's sales from the ERP first, then the most-reviewed. Every card says why.
+  const ranked = [...sellable].sort((a, b) => (b.soldLast7Days ?? 0) - (a.soldLast7Days ?? 0) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0));
+  const fast = take(ranked.filter((p) => (p.soldLast7Days ?? 0) >= 3 || (p.rating?.count ?? 0) >= 10), 8);
+  const notes = new Map<string, CardNote>();
+  for (const p of fast) {
+    const left = p.mode === "new_stocked" ? totalStock(p) : 0;
+    if ((p.soldLast7Days ?? 0) >= 3) notes.set(p.id, { text: t.reasonSold(p.soldLast7Days!), tone: "info" });
+    else if (left > 0 && left <= 3) notes.set(p.id, { text: t.reasonLeft(left), tone: "warning" });
+    else if (p.rating) notes.set(p.id, { text: t.reasonRated(p.rating.average.toFixed(1), p.rating.count), tone: "info" });
+  }
+
+  const accessories = take(sortProducts(sellable.filter((p) => p.departmentSlug === "parts-accessories"), "best", now), 4, 1);
+  // A compact list may repeat a laptop from a shelf above: it's the newest tested, in order.
+  const justTested = renewed.slice(0, 4);
 
   // One photo per department for its tile: the best-selling stocked product with a real photo.
   const tilePhoto = new Map<string, Product>();
@@ -126,80 +241,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      {/* ------------------------------------------------ welcome: what Deed is, and the way in */}
-      <section className="home-hero container" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          {inStock > 0 ? (
-            <p className="home-kicker">
-              <span className="live-dot" aria-hidden="true" />
-              {t.heroKicker(inStock.toLocaleString("en-KE"))}
-            </p>
-          ) : null}
-          <h1 className="home-title" id="home-title">
-            {t.heroTitle}
-          </h1>
-          <p className="home-lead">{t.heroLead}</p>
-          <div className="action-row">
-            <Link href="/c/laptops" className="btn btn-primary btn-lg">
-              {t.heroShop}
-            </Link>
-            <Link href={allDeals.length ? "/deals" : "#departments"} className="text-link">
-              {allDeals.length ? t.heroDeals : t.heroBrowse} <Icon name="arrow-right" />
-            </Link>
-          </div>
-          <ul className="home-assure">
-            {t.assure.map((a, i) => (
-              <li key={a}>
-                <Icon name={["shield-halved", "mobile-screen-button", "store"][i] ?? "check"} />
-                {a}
-              </li>
-            ))}
-          </ul>
-        </div>
+      <h1 className="visually-hidden">{t.h1}</h1>
 
-        <div className="home-hero-visual">
-          {heroDeal && deal && campaign ? (
-            <Link href={productHref(heroDeal)} className="home-deal" aria-label={`${heroDeal.name}, ${formatKes(deal.dealPrice)}`}>
-              <span className="home-deal-top">
-                <span className="tag">{campaign.name}</span>
-                <span>
-                  {dict.chrome.endsIn} {formatTimeLeft(campaign.endsAt, now, lang)}
-                </span>
-              </span>
-              <span className="home-deal-img">
-                {heroPoster ? (
-                  <CampaignPoster image={heroPoster} alt={posters?.alt ?? heroDeal.name} sizes="(max-width: 900px) 90vw, 520px" className="hero-poster" priority />
-                ) : (
-                  <ProductImage product={heroDeal} sizes="(max-width: 900px) 90vw, 520px" priority />
-                )}
-              </span>
-              <span className="home-deal-foot">
-                <span className="home-deal-name">{heroDeal.name}</span>
-                <span className="home-deal-price">
-                  <strong>{formatKes(deal.dealPrice)}</strong>
-                  <span className="price-was">{formatKes(deal.referencePrice)}</span>
-                  <span className="badge badge-grade-a">−{discountPct(deal)}%</span>
-                </span>
-              </span>
-            </Link>
-          ) : spotlight.length ? (
-            <div className="home-spot">
-              <p className="home-spot-label">{t.spotlight}</p>
-              {spotlight.map((p, i) => (
-                <Link key={p.id} href={productHref(p)} className={i === 0 ? "home-spot-main" : "home-spot-mini"}>
-                  <span className="home-spot-img">
-                    <ProductImage product={p} sizes={i === 0 ? "(max-width: 900px) 90vw, 480px" : "120px"} priority={i === 0} />
-                  </span>
-                  <span className="home-spot-text">
-                    <span className="home-spot-name">{p.name}</span>
-                    <strong className="home-spot-price">{formatKes(currentPrice(p, now))}</strong>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      </section>
+      {/* ------------------------------------------------ carousel (A1.2): offers, set in the ERP */}
+      <div className="container home-carousel">
+        <HeroCarousel slides={slideNodes} labels={slides.map((s) => s.label)} t={{ region: t.carousel, prev: t.prevSlide, next: t.nextSlide, slideOf: t.slideOf }} />
+      </div>
 
       <nav className="container home-picks" aria-label={t.popular}>
         <div className="chips chips-scroll">
@@ -212,33 +259,20 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </nav>
 
-      {campaign && heroDeal && posters?.wide ? (
-        <div className="container">
-          <Link href={posters.link ?? "/deals"} className="home-poster" aria-label={`${posters.alt}: ${t.seeDeals(campaign.count)}`}>
-            <CampaignPoster image={posters.wide} phone={posters.phone} alt={posters.alt} sizes="(max-width: 1280px) 100vw, 1240px" />
-          </Link>
-        </div>
-      ) : null}
-
-      {/* ------------------------------------------------ categories */}
+      {/* ------------------------------------------------ categories: one compact row */}
       <section className="section container" aria-labelledby="departments">
         <SectionHead id="departments" eyebrow={t.deptEyebrow} title={t.deptTitle} />
-        <ul className="home-cats">
+        <ul className="home-cat-row">
           {menu.departments.map((d) => {
             const photo = tilePhoto.get(d.slug);
             return (
               <li key={d.slug}>
-                <Link href={departmentHref(d.slug, d.kind)} className="home-cat">
-                  <span className="home-cat-text">
-                    <strong>{d.name}</strong>
-                    <span className="t-small t-muted">{d.kind === "services" ? dict.chrome.requestQuote : dict.chrome.inStockCount(d.count)}</span>
+                <Link href={departmentHref(d.slug, d.kind)} className="home-cat-tile">
+                  <span className="home-cat-tile-art" aria-hidden="true">
+                    {photo ? <ProductImage product={photo} sizes="72px" /> : <Icon name={d.icon} />}
                   </span>
-                  <span className="home-cat-art" aria-hidden="true">
-                    {photo ? <ProductImage product={photo} sizes="160px" /> : <Icon name={d.icon} />}
-                  </span>
-                  <span className="home-cat-go" aria-hidden="true">
-                    <Icon name="arrow-right" />
-                  </span>
+                  <strong>{d.name}</strong>
+                  <span className="t-small t-muted">{d.kind === "services" ? dict.chrome.requestQuote : dict.chrome.inStockCount(d.count)}</span>
                 </Link>
               </li>
             );
@@ -246,44 +280,76 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </ul>
       </section>
 
-      {deals.length ? (
-        <Shelf
-          eyebrow={campaign ? t.dealsEyebrow(campaign.name, formatTimeLeft(campaign.endsAt, now, lang)) : t.dealsEyebrowPlain}
-          title={t.dealsTitle}
-          href="/deals"
-          linkLabel={t.allDeals(allDeals.length)}
-          products={deals}
-          now={now}
-        />
+      {/* ------------------------------------------------ offers first */}
+      <Shelf
+        eyebrow={campaign ? t.dealsEyebrow(campaign.name, formatTimeLeft(campaign.endsAt, now, lang)) : t.dealsEyebrowPlain}
+        title={t.dealsTitle}
+        href="/deals"
+        linkLabel={t.allDeals(allDeals.length)}
+        products={deals}
+        now={now}
+      />
+
+      {/* ------------------------------------------------ laptops by need */}
+      {needs.length ? (
+        <section className="section container" aria-labelledby="needs">
+          <SectionHead id="needs" eyebrow={t.needEyebrow} title={t.needTitle} href="/c/laptops" linkLabel={t.allLaptops} />
+          <ul className="home-needs">
+            {needs.map((n) => (
+              <li key={n.key}>
+                <Link href={n.href} className="home-need">
+                  <span className="home-need-img">
+                    <ProductImage product={n.pick} sizes="(max-width: 900px) 70vw, 380px" />
+                  </span>
+                  <span className="home-need-text">
+                    <strong>{t.needs[n.key].title}</strong>
+                    <span>{t.needs[n.key].line}</span>
+                    <span className="home-need-from">
+                      {t.fromPrice} <strong>{formatKes(currentPrice(n.pick, now))}</strong>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
-      {newShelf.length ? <Shelf eyebrow={t.newEyebrow} title={t.newTitle} href="/search?q=new" linkLabel={t.searchNew} products={newShelf} now={now} /> : null}
-
-      {renewedShelf.length ? <Shelf eyebrow={t.renewedEyebrow} title={t.renewedTitle} href="/renewed" linkLabel={t.allRenewed} products={renewedShelf} now={now} /> : null}
+      {/* ------------------------------------------------ what's selling, and why */}
+      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
 
       <div className="container">
         <RecentlyViewed title={t.pickUp} limit={4} />
       </div>
 
-      {/* ------------------------------------------------ easier ways to buy */}
-      <section className="section container" aria-labelledby="ways">
-        <SectionHead id="ways" eyebrow={t.waysEyebrow} title={t.waysTitle} />
-        <ul className="home-ways">
-          {WAYS.filter((w) => CURRENT_PHASE >= w.phase).map((w) => (
-            <li key={w.key}>
-              <Link href={w.href} className={`home-way home-way-${w.key}`}>
-                <span className="home-way-icon" aria-hidden="true">
-                  <Icon name={w.icon} />
-                </span>
-                <strong>{t.ways[w.key].title}</strong>
-                <span className="home-way-text">{t.ways[w.key].text}</span>
-                <span className="text-link">
-                  {t.ways[w.key].cta} <Icon name="arrow-right" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      {/* ------------------------------------------------ accessories · just tested · business */}
+      <section className="section container home-trio">
+        {accessories.length ? (
+          <div>
+            <SectionHead id="setup" eyebrow={t.accessoriesEyebrow} title={t.setupTitle} href="/c/parts-accessories" linkLabel={t.seeAll} />
+            <ul className="home-mini-list">
+              {accessories.map((p) => (
+                <MiniRow key={p.id} product={p} line={null} now={now} />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        {justTested.length ? (
+          <div className="home-trio-mid">
+            <SectionHead id="tested" eyebrow={t.renewedEyebrow} title={t.testedTitle} href="/renewed" linkLabel={t.seeAll} />
+            <ul className="home-mini-list">
+              {justTested.map((p) => (
+                <MiniRow key={p.id} product={p} now={now} line={<span className="t-muted">{t.testedLine(p.unit!.passport.grade, formatDate(p.unit!.passport.testedAt, lang))}</span>} />
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <Link href="/business" className="home-biz">
+          <span className="eyebrow">{t.bizEyebrow}</span>
+          <strong className="home-biz-title">{t.bizTitle}</strong>
+          <span className="home-biz-text">{t.bizText}</span>
+          <span className="btn btn-light home-biz-go">{t.bizCta}</span>
+        </Link>
       </section>
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
@@ -328,6 +394,60 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </dl>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {/* ------------------------------------------------ setups */}
+      <section className="section container" aria-labelledby="setups">
+        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
+        <ul className="home-setups">
+          {SETUPS.map((x) => (
+            <li key={x.key}>
+              <Link href={x.href} className="home-setup">
+                <span className="home-setup-art" aria-hidden="true">
+                  <Icon name={x.icon} />
+                </span>
+                <span className="home-setup-text">
+                  <strong>{t.setups[x.key].title}</strong>
+                  <span>{t.setups[x.key].line}</span>
+                </span>
+                <span className="home-setup-go" aria-hidden="true">
+                  <Icon name="arrow-right" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* ------------------------------------------------ verified reviews only */}
+      {reviews.length ? (
+        <section className="section container" aria-labelledby="reviews">
+          <div className="section-head">
+            <div>
+              <h2 className="t-h2" id="reviews">
+                {t.reviewsTitle}
+              </h2>
+            </div>
+            <span className="t-small t-muted">{t.reviewsNote}</span>
+          </div>
+          <ul className="home-reviews">
+            {reviews.map((r) => (
+              <li key={r.id}>
+                <figure className="home-review">
+                  <span className="stars" role="img" aria-label={`${r.rating} / 5`}>
+                    {"★".repeat(r.rating)}
+                  </span>
+                  <blockquote>
+                    <strong>{r.title}</strong> {r.body}
+                  </blockquote>
+                  <figcaption>
+                    {r.displayName} · {t.bought(r.productName)}
+                  </figcaption>
+                </figure>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
     </>

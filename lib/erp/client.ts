@@ -25,6 +25,7 @@ export const CACHE_TAGS = {
   menu: "menu",
   locations: "locations",
   campaigns: "campaigns",
+  home: "home",
   product: (id: string) => `product:${id}`,
 } as const;
 
@@ -197,6 +198,89 @@ export async function getLiveCampaigns(now: number = Date.now()): Promise<StoreC
   assertNotMockInProduction();
   const all = (await getCampaigns().catch((err) => (console.error("[erp] campaigns unavailable", err), []))).map(toCampaign);
   return all.filter((c): c is StoreCampaign => Boolean(c) && Date.parse(c!.startsAt) <= now && now < Date.parse(c!.endsAt));
+}
+
+// ---------------------------------------------------------------- home slides
+
+/** One slide in the home page carousel, set up in the ERP (Settings → Online store → Home slides). */
+export interface HomeSlide {
+  id: string;
+  /** The tab under the carousel, e.g. "Black November". */
+  label: string;
+  eyebrow?: string;
+  title: string;
+  text?: string;
+  button: string;
+  /** Where the slide and its button go: a store path such as "/deals" or "/lipa-pole-pole". */
+  link: string;
+  /** "campaign" draws the slide in campaign black; "light" (default) on off-white. */
+  tone: "campaign" | "light";
+  /** A product to show on the slide with its live price; its photo is used when there is no image. */
+  productId?: string;
+  image?: CampaignPoster;
+  imageAlt?: string;
+}
+
+/**
+ * Only links into this store: a path ("/deals") or a full address on the store's own
+ * host. Anything else is dropped, so a typo in the ERP can't send shoppers elsewhere.
+ */
+export function storeLink(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const v = raw.trim();
+  if (v.startsWith("/") && !v.startsWith("//")) return v;
+  try {
+    const u = new URL(v);
+    const site = new URL(process.env.SITE_URL ?? "http://localhost:3000");
+    if (u.protocol === "https:" || u.protocol === "http:") if (u.host === site.host) return `${u.pathname}${u.search}${u.hash}` || "/";
+  } catch {}
+  return undefined;
+}
+
+function toSlide(raw: Record<string, unknown>, now: number): (HomeSlide & { order: number }) | undefined {
+  const str = (k: string) => (typeof raw[k] === "string" && (raw[k] as string).trim() ? (raw[k] as string).trim() : undefined);
+  const id = str("id") ?? str("slideId");
+  const title = str("title");
+  const link = storeLink(raw.link);
+  if (!id || !title || !link || raw.active === false) return undefined;
+  const starts = str("startsAt"), ends = str("endsAt");
+  if ((starts && Date.parse(starts) > now) || (ends && Date.parse(ends) <= now)) return undefined;
+  return {
+    id,
+    label: str("label") ?? title,
+    eyebrow: str("eyebrow"),
+    title,
+    text: str("text"),
+    button: str("button") ?? str("buttonText") ?? "Shop now",
+    link,
+    tone: raw.tone === "campaign" ? "campaign" : "light",
+    productId: str("productId"),
+    image: poster(raw.image),
+    imageAlt: str("imageAlt"),
+    order: Number(raw.order) || 0,
+  };
+}
+
+/**
+ * GET /home-slides: the carousel slides, in order, that are live now (at most 6).
+ * Empty when the ERP has none (or doesn't serve them yet); the home page then builds
+ * its own from the live campaign, the newest tested unit, Lipa Pole Pole and trade-in.
+ */
+export async function getHomeSlides(now: number = Date.now()): Promise<HomeSlide[]> {
+  if (isMockMode()) return [];
+  const body = await erpGet("/home-slides", [CACHE_TAGS.home]).catch((err) => (console.error("[erp] home slides unavailable", err), null));
+  return body ? parseHomeSlides(body, now) : [];
+}
+
+/** The slides that are live at `now`, in order, at most six; ones without a title or a store link are dropped. */
+export function parseHomeSlides(body: unknown, now: number): HomeSlide[] {
+  return unwrapPage(body)
+    .items.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
+    .map((x) => toSlide(x, now))
+    .filter((x): x is HomeSlide & { order: number } => Boolean(x))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 6)
+    .map(({ order: _order, ...s }) => s);
 }
 
 /** A refurbished product's tested units come with its own record (GET /products/{id}). */

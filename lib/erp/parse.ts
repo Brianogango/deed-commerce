@@ -279,6 +279,7 @@ export function parseProduct(v: unknown, path = "product"): Product {
     warranty: parseWarranty(o.warranty, `${path}.warranty`),
     images: arr(o.images, `${path}.images`).map((s, i) => parseImage(s, `${path}.images[${i}]`)),
     rating: parseRating(o.rating, `${path}.rating`),
+    soldLast7Days: optNum(o, "soldLast7Days"),
     worksWith: arr(o.worksWith, `${path}.worksWith`).filter((s): s is string => typeof s === "string"),
     addOnIds: Array.isArray(o.addOnIds) ? o.addOnIds.filter((s): s is string => typeof s === "string") : [],
     updatedAt: str(o, "updatedAt", path),
