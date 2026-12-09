@@ -4,15 +4,17 @@ import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
+import { defaultAddress } from "@/lib/account-data";
 import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { getLocations } from "@/lib/erp/client";
 import { getFinancingOffers } from "@/lib/erp/financing";
-import { formatKes } from "@/lib/format";
+import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
+import { nationalPhone } from "@/lib/phone";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
@@ -43,7 +45,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Pay later only where a licensed partner accepts this basket (A2.4, A3.8).
   const offer = (await getFinancingOffers({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }).catch(() => []))[0];
   const c = session.customer;
-  const nationalPhone = `0${c.phone.replace(/^\+254/, "")}`;
+  // Saved addresses only past the recycled-number check (§9).
+  const saved = session.fullAccess ? await defaultAddress(c.id) : null;
 
   return (
     <div className="container checkout-page">
@@ -51,8 +54,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
         <h1 className="t-display checkout-title">{t.title}</h1>
         <CheckoutForm
           phoneMasked={maskPhone(c.phone)}
-          defaultMpesaPhone={nationalPhone}
-          defaultName={session.fullAccess ? [c.firstName, c.lastName].filter(Boolean).join(" ") : ""}
+          defaultMpesaPhone={nationalPhone(c.phone)}
+          defaultName={session.fullAccess ? fullName(c) : ""}
+          savedAddress={saved ?? undefined}
           email={session.fullAccess ? (c.email ?? undefined) : undefined}
           subtotal={cart.total}
           deliveryFee={DELIVERY_FEE}

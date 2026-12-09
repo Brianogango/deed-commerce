@@ -7,7 +7,7 @@ import { ReserveForm } from "@/components/vendor/ReserveForm";
 import { requireSession } from "@/lib/auth/session";
 import { productHref } from "@/lib/catalog";
 import { getLocations, getProductBySlug } from "@/lib/erp/client";
-import { formatKes } from "@/lib/format";
+import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -73,7 +73,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
         <ReserveForm
           productId={product.id}
           quantity={quantity}
-          defaultName={[c.firstName, c.lastName].filter(Boolean).join(" ")}
+          defaultName={fullName(c)}
           defaultPhone={`0${c.phone.replace(/^\+254/, "")}`}
           deliveryFee={DELIVERY_FEE}
           locations={locations}

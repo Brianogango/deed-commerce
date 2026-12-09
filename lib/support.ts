@@ -6,6 +6,7 @@ import { createTicket, getTicket, isTopic, listTickets, replyToTicket, type Tick
 import { wants } from "./messages";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
+import { fullName } from "./format";
 
 /**
  * Support tickets (A3.10). The helpdesk is the ERP's; this file checks that a
@@ -42,7 +43,7 @@ export async function raiseTicket(customer: { id: string; phone: string; firstNa
   // Only the customer's own order numbers are passed on.
   const order = input.orderNumber ? await db.order.findFirst({ where: { number: input.orderNumber, customerId: customer.id }, select: { number: true } }) : null;
   try {
-    const t = await createTicket({ customerPhone: customer.phone, customerName: [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "Customer", topic: input.topic as Topic, subject, body, orderNumber: order?.number });
+    const t = await createTicket({ customerPhone: customer.phone, customerName: fullName(customer) || "Customer", topic: input.topic as Topic, subject, body, orderNumber: order?.number });
     await db.supportTicket.create({ data: { customerId: customer.id, erpTicketId: t.ticketId, number: t.number } });
     return { ok: true, ticketId: t.ticketId };
   } catch (err) {

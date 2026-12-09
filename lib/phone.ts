@@ -12,3 +12,8 @@ export function normaliseKenyanPhone(input: string): string | null {
   if (!national || !/^[17]\d{8}$/.test(national)) return null;
   return `+254${national}`;
 }
+
+/** An E.164 Kenyan number as people write it locally: +254712345678 → 0712345678. */
+export function nationalPhone(e164: string): string {
+  return `0${e164.replace(/^\+254/, "")}`;
+}

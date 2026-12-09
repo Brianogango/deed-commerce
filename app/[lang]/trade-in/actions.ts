@@ -9,6 +9,7 @@ import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { signedUploadUrl } from "@/lib/uploads";
 import { type Answers, bookTradeIn, type Device, lookupSerial, mockAdvanceTradeIn, quote, respondToOffer, type TradeInCondition } from "@/lib/erp/tradeins";
+import { fullName } from "@/lib/format";
 
 export async function lookupSerialAction(serial: string): Promise<Device | null> {
   return lookupSerial(serial.slice(0, 40));
@@ -52,7 +53,7 @@ async function bookTradeInActionInner(_prev: BookState, form: FormData): Promise
   if (owned < 2 || owned !== photoIds.length) return { error: "Add 2 to 4 photos: the screen, the lid and the keyboard." };
   const settlement = form.get("settlement") === "mpesa" ? "mpesa" : "store_credit";
   const q = await quote(device, answers);
-  const name = [session.customer.firstName, session.customer.lastName].filter(Boolean).join(" ") || "Deed customer";
+  const name = fullName(session.customer) || "Deed customer";
   const photoUrls = photoIds.map((id) => signedUploadUrl(id));
   const booked = await bookTradeIn({ customerPhone: session.customer.phone, customerName: name, device, answers, photoUrls, settlement, indicative: q.indicative }).catch(() => null);
   if (!booked) return { error: "We can't reach our after-sales system right now. Try again shortly." };

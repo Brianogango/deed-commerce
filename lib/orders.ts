@@ -13,6 +13,7 @@ import { getFinancingOffers, startFinancing } from "./erp/financing";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
+import { fullName } from "./format";
 
 /**
  * Orders (§5, §6, §7). The store creates its order record, asks the ERP to
@@ -134,7 +135,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   // A5.3: the cart came from an agent's payment link, so the sale is the agent's.
   const cartRow = cart.cartId ? await db.cart.findUnique({ where: { id: cart.cartId }, select: { agentLinkId: true } }) : null;
   const agentLink = cartRow?.agentLinkId ? await db.agentPaymentLink.findUnique({ where: { id: cartRow.agentLinkId } }) : null;
-  const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "Deed customer";
+  const name = fullName(customer) || "Deed customer";
   const upgraded = lines.some((l) => l.upgrades.length);
 
   const order = await db.order.create({

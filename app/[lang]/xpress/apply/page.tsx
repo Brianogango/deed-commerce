@@ -13,6 +13,7 @@ import { formatDate, formatWeekdayTime } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
+import { nationalPhone } from "@/lib/phone";
 
 import { mockAdvanceApplicationAction } from "./actions";
 
@@ -83,7 +84,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
   const status = application?.status;
   const mock = isMockMode() && process.env.SITE_ENV !== "production";
   const at = status ? ORDER.indexOf(status.state) : 0;
-  const national = session ? `0${session.customer.phone.replace(/^\+254/, "")}` : "";
+  const national = session ? nationalPhone(session.customer.phone) : "";
   const display = national ? `${national.slice(0, 4)} ${national.slice(4, 7)} ${national.slice(7)}` : "";
 
   const steps = [

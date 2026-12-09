@@ -27,6 +27,9 @@ const SW: Record<string, string> = {
     "Hatuwezi kufikia mfumo wetu wa oda kwa sasa, kwa hiyo hatuwezi kupokea malipo kwa usalama. Kikapu chako kimehifadhiwa na hujatozwa chochote.",
   "You already have 3 payments waiting. Finish or let one expire first.": "Tayari una malipo 3 yanayosubiri. Maliza moja au acha moja liishe muda kwanza.",
   "Your cart is empty.": "Kikapu chako kiko tupu.",
+  // profile (A3.11)
+  "You can keep up to 5 addresses. Remove one to add another.": "Unaweza kuweka anwani hadi 5. Ondoa moja ili kuongeza nyingine.",
+  "Tick the box to confirm you want to delete your account.": "Weka alama kwenye kisanduku kuthibitisha unataka kufuta akaunti yako.",
   "That item has just sold or is no longer available.": "Bidhaa hiyo imeuzwa sasa hivi au haipatikani tena.",
   "Something in your cart has just sold or is no longer available.": "Kuna bidhaa kwenye kikapu chako ambayo imeuzwa sasa hivi au haipatikani tena.",
   // payments

@@ -1,5 +1,7 @@
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 
+import { nationalPhone } from "../phone";
+
 export function newToken(): string {
   return randomBytes(32).toString("base64url");
 }
@@ -33,6 +35,6 @@ export function codesMatch(a: string, b: string): boolean {
 
 /** "07•• ••• 214" for showing a number back to its owner. */
 export function maskPhone(e164: string): string {
-  const national = `0${e164.replace(/^\+254/, "")}`;
+  const national = nationalPhone(e164);
   return `${national.slice(0, 2)}•• ••• ${national.slice(-3)}`;
 }

@@ -77,3 +77,8 @@ export function formatDateTime(isoOrDate: string | Date, lang: Lang = "en"): str
   const d = typeof isoOrDate === "string" ? new Date(isoOrDate) : isoOrDate;
   return d.toLocaleString(LOC[lang], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ });
 }
+
+/** "Jane Wanjiku" from a customer's first and last name; empty when neither is set. */
+export function fullName(p: { firstName?: string | null; lastName?: string | null }): string {
+  return [p.firstName, p.lastName].filter(Boolean).join(" ");
+}

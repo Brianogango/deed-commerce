@@ -10,6 +10,7 @@ import { getLocations, getProduct } from "./erp/client";
 import { createErpOrder, ErpCommerceError, requestMpesaPayment } from "./erp/commerce";
 import { type CheckoutErrors, DELIVERY_FEE, validateCheckout } from "./orders";
 import { normaliseKenyanPhone } from "./phone";
+import { fullName } from "./format";
 
 /**
  * Confirm-then-pay for partner items (§3, A2.8). Nothing is charged until Deed
@@ -55,7 +56,7 @@ export async function reserveVendorItem(customerId: string, input: ReserveInput)
   const subtotal = v.price * quantity;
   const number = await orderNumber();
   const idempotencyKey = randomUUID();
-  const name = [customer.firstName, customer.lastName].filter(Boolean).join(" ") || "Deed customer";
+  const name = fullName(customer) || "Deed customer";
 
   const order = await db.order.create({
     data: {

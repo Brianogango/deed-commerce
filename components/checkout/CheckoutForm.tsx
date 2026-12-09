@@ -3,6 +3,7 @@
 import { type ReactNode, useActionState, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
+import { nationalPhone } from "@/lib/phone";
 
 interface LocationOption {
   id: string;
@@ -16,6 +17,8 @@ interface Props {
   phoneMasked: string;
   defaultMpesaPhone: string;
   defaultName: string;
+  /** The customer's default saved address (A3.11), to start the delivery form with. */
+  savedAddress?: { recipient: string; phone: string; town: string; street: string; landmark: string | null };
   email?: string;
   subtotal: number;
   deliveryFee: number;
@@ -38,7 +41,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, payLater, t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, payLater, t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
@@ -119,12 +122,12 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="recipient">{t.rider}</label>
-                <input id="recipient" name="recipient" defaultValue={defaultName} autoComplete="name" {...inv("recipient")} />
+                <input id="recipient" name="recipient" defaultValue={savedAddress?.recipient ?? defaultName} autoComplete="name" {...inv("recipient")} />
                 {err("recipient")}
               </div>
               <div className="field">
                 <label htmlFor="addressPhone">{t.theirPhone}</label>
-                <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
+                <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={savedAddress ? nationalPhone(savedAddress.phone) : defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
                 {err("phone")}
               </div>
               <div className="field">
@@ -136,17 +139,17 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, emai
               </div>
               <div className="field">
                 <label htmlFor="town">{t.town}</label>
-                <input id="town" name="town" placeholder={t.townHint} {...inv("town")} />
+                <input id="town" name="town" defaultValue={savedAddress?.town} placeholder={t.townHint} {...inv("town")} />
                 {err("town")}
               </div>
               <div className="field full">
                 <label htmlFor="street">{t.street}</label>
-                <input id="street" name="street" autoComplete="street-address" {...inv("street")} />
+                <input id="street" name="street" defaultValue={savedAddress?.street} autoComplete="street-address" {...inv("street")} />
                 {err("street")}
               </div>
               <div className="field full">
                 <label htmlFor="landmark">{t.landmark}</label>
-                <input id="landmark" name="landmark" placeholder={t.landmarkHint} />
+                <input id="landmark" name="landmark" defaultValue={savedAddress?.landmark ?? undefined} placeholder={t.landmarkHint} />
               </div>
             </div>
           ) : null}
