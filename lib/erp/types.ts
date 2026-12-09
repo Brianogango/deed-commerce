@@ -75,6 +75,8 @@ export interface UnitPassport {
   testedAt: string;
   technician: string;
   batteryHealthPct: number;
+  /** Charge cycles the battery has done, when the bench test read them. */
+  batteryCycles?: number;
   batteryRuntimeMinutes?: number;
   storageHealthPct: number;
   cosmeticNotes: string;

@@ -1781,6 +1781,21 @@ main {
 .hero .action-row {
   margin-top: var(--s2);
 }
+/* A poster made in the ERP fills the banner; its own artwork carries the words. */
+.hero.hero-poster {
+  display: block;
+  padding: 0;
+  min-height: 0;
+  background: var(--campaign);
+}
+.hero-poster picture,
+.hero-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Whole poster, never cropped: its words sit anywhere on it. Spare room takes the campaign colour. */
+  object-fit: contain;
+}
 /* Campaign black lives only inside campaign artwork (§14.1). */
 .hero-campaign {
   background: var(--campaign);
@@ -1902,6 +1917,9 @@ main {
     padding: 28px 22px 84px;
     min-height: 0;
     gap: var(--s5);
+  }
+  .hero.hero-poster {
+    padding: 0;
   }
   .hero-sub {
     font-size: 15px;

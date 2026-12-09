@@ -16,6 +16,8 @@ export interface HoldRequest {
   customerRef: string;
   method: "mpesa" | "card";
   lines: HoldLineRequest[];
+  /** A promo code the cart applied (A2.2); the ERP checks and uses it with the hold. */
+  promoCode?: string;
 }
 
 export interface HoldLine {
@@ -34,6 +36,9 @@ export interface Hold {
   expiresAt: string;
   lines: HoldLine[];
   total: number;
+  /** The promo code the ERP took, and what it took off the total. */
+  promoCode?: string;
+  discount?: number;
 }
 
 export type HoldRefusalReason = "unavailable" | "price_changed" | "hold_limit" | "rate_limited";

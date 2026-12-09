@@ -33,7 +33,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
           <p className="t-body2">
             {t.record(passport.serialMasked, formatLongDate(passport.testedAt, lang), passport.technician, passport.grade)}
           </p>
-          <Meter label={t.battery} value={passport.batteryHealthPct} detail={passport.batteryRuntimeMinutes ? `${passport.batteryHealthPct}% · ${formatRuntime(passport.batteryRuntimeMinutes, lang)}` : `${passport.batteryHealthPct}%`} />
+          <Meter label={t.battery} value={passport.batteryHealthPct} detail={[`${passport.batteryHealthPct}%`, passport.batteryRuntimeMinutes ? formatRuntime(passport.batteryRuntimeMinutes, lang) : null, passport.batteryCycles !== undefined ? `${passport.batteryCycles} ${lang === "sw" ? "mizunguko" : "cycles"}` : null].filter(Boolean).join(" · ")} />
           <Meter label={t.ssd} value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} />
           {passport.cosmeticNotes ? (
             <div className="meter">

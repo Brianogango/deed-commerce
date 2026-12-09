@@ -68,9 +68,9 @@ All POSTs return the object directly or wrapped in `{ "data": … }`. Implemente
 
 ### POST /holds
 
-Body: `{ customerPhone, customerRef, method: "mpesa", lines: [{ productId, unitId?, quantity, upgradeOptionIds }] }`
+Body: `{ customerPhone, customerRef, method: "mpesa", promoCode?, lines: [{ productId, unitId?, quantity, careId? }] }`. The store keeps Deed Care+ as the upgrade option `care:<planId>`; `lib/erp/hold-adapter.ts` sends it as `careId`.
 
-- 200/201 → `{ holdId, expiresAt, total, lines: [{ productId, unitId?, quantity, unitPrice, referencePrice?, campaignId? }] }`. `unitPrice` is authoritative (campaign and upgrades included); the store charges this, never its own number.
+- 200/201 → `{ holdId, expiresAt, total, promoCode?, discount?, lines: [{ productId, unitId?, quantity, unitPrice, listPrice?, campaignId?, care? }] }`. `listPrice` is the "was" price (campaign or code); the store reads it as `referencePrice`. Deed Care+ comes back as its own line `<productId>#care`; the store adds it to the laptop's line. `unitPrice` is authoritative (campaign and upgrades included); the store charges this, never its own number.
 - 409/422/429 → `{ reason: unavailable·price_changed·hold_limit·rate_limited, message, productIds }`.
 - The ERP enforces §5: M-Pesa holds last 10 minutes; at most 3 active holds per customer and per phone; one renewed unit is held for one customer.
 
@@ -80,7 +80,7 @@ Releases a hold. Releasing one that already ended is fine.
 
 ### POST /orders (header `Idempotency-Key`)
 
-Body: `{ idempotencyKey, holdId, storeOrderNumber, customer: { phone, name, email?, kraPin?, company? }, fulfilment: { type: "collect", locationId } | { type: "delivery", address: { recipient, phone, county, town, street, landmark? }, fee }, lines, total }` → `{ erpOrderId }`. The same key always returns the same sale order. This is where the ERP creates or matches the customer contact by phone (§9).
+Body: `{ idempotencyKey, holdId, storeOrderNumber, customer: { phone, name, email?, kraPin?, company? }, fulfilment: { type: "collect", locationId } | { type: "delivery", address: "<one line>", fee }, lines, total }` → `{ erpOrderId }`. The same key always returns the same sale order. This is where the ERP creates or matches the customer contact by phone (§9).
 
 ### POST /orders/{id}/cancel
 
@@ -274,6 +274,17 @@ The renewed product page sells extended cover and suggested accessories with the
 
 Sample data prices the plans at 6%, 10% and 9% of the laptop's price; the ERP sets the real prices.
 
+## Campaigns, promo codes, Deed Care+ after the sale (built in the ERP)
+
+- **`GET /campaigns`** → `[{ campaignId, name, startsAt, endsAt, live, placements: top_bar·home_banner·deals_row·category_strip, productIds, posters: { alt, link, wide, phone } }]`. `wide` (1600×600) and `phone` (800×1000) are `{ url, width, height }` or `null`; `url` is an ERP path (`/api/public/v1/commerce/campaigns/{id}/posters/{slot}?v=…`), public with no key while the campaign runs, cached for a year (the `v` changes on each upload). `link` is a store path or an https address. Deal prices stay on each product. Staff add posters in E-commerce → Promotions → Posters; a change sends `menu.changed`.
+- **`POST /promo-codes/check`** `{ code, customerPhone, customerRef, lines }` → `{ valid: true, code, description, discount, total, lines }` or `{ valid: false, code, reason, message }`. Nothing is used until `POST /holds` carries `promoCode`.
+- **Product `units[].care`**: `[{ id, name, price, extraMonths, totalMonths, perks }]`, priced on that unit. The store shows them as the `care` upgrade group.
+- **`GET /warranties?phone=`** → the customer's e-warranties with the plans each can still take. **`POST /warranties/{id}/extensions`** `{ phone, planId, storeOrderNumber, idempotencyKey }` → `{ erpOrderId, total, payBy, newEndDate }`; paid like any order, and the months go on when the ERP books the payment.
+
+## Supplier offers (built in the ERP)
+
+A product Deed doesn't stock but a supplier offers comes with `sourcing: "vendor"` and `vendorOption: { price, leadTimeDaysMin, leadTimeDaysMax, warranty, orderable, mode: new_vendor·vendor_refurbished }`. The ERP sets the price from the supplier's cost and Deed's margin. Stocked products can carry a `vendorOption` too (shown second). Orders use confirm-then-pay above.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.
@@ -283,7 +294,7 @@ Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a
 | type | data |
 | --- | --- |
 | `catalog.changed` | `{ product_ids: [] }` |
-| `menu.changed` | `{}` |
+| `menu.changed` | `{}`: the menu, collection points or a campaign banner/poster changed; the store refreshes all three |
 | `payment.booked` | `{ payment_ref, order_id, mpesa_receipt?, card_summary? }` |
 | `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
 | `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number?, price_valid_until? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |

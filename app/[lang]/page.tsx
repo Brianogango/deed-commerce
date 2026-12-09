@@ -8,7 +8,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { Slideshow } from "@/components/Slideshow";
 import { activeCampaign, availability, discountPct, liveCampaign, productHref, sortProducts } from "@/lib/catalog";
-import { getMenu, getProducts } from "@/lib/erp/client";
+import { getCampaigns, getMenu, getProducts, type StoreCampaign } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
@@ -60,12 +60,34 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now }: { eyebrow: st
   );
 }
 
+/**
+ * A campaign's poster from the ERP (E-commerce → Promotions → Posters): the
+ * phone picture on narrow screens, the wide one elsewhere. The text banner
+ * stays the fallback when a campaign has no poster.
+ */
+function PosterSlide({ campaign, href }: { campaign: StoreCampaign; href: string }) {
+  const { wide, phone, alt } = campaign.posters;
+  const main = wide ?? phone!;
+  return (
+    <Link href={href} className="hero hero-poster">
+      <h1 className="visually-hidden">{campaign.name}</h1>
+      <picture>
+        {wide && phone ? <source media="(max-width: 700px)" srcSet={phone.url} width={phone.width} height={phone.height} /> : null}
+        <img src={main.url} alt={alt} width={main.width} height={main.height} fetchPriority="high" decoding="async" />
+      </picture>
+    </Link>
+  );
+}
+
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
-  const [products, menu] = await Promise.all([getProducts(), getMenu()]);
+  const [products, menu, campaigns] = await Promise.all([getProducts(), getMenu(), getCampaigns()]);
   const now = Date.now();
   const campaign = liveCampaign(products, now);
+  // The live campaign's own poster first, else any live home-banner campaign that has one.
+  const withPoster = campaigns.filter((c) => c.live && Date.parse(c.endsAt) > now && c.placements.includes("home_banner") && (c.posters.wide || c.posters.phone));
+  const poster = withPoster.find((c) => c.campaignId === campaign?.id) ?? withPoster[0];
   const sellable = products.filter((p) => availability(p).orderable);
 
   const deals = sortProducts(sellable.filter((p) => activeCampaign(p, now)), "best", now).slice(0, 8);
@@ -79,7 +101,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   const slides: { label: string; node: React.ReactNode }[] = [];
 
-  if (campaign && heroDeal) {
+  if (poster) {
+    slides.push({ label: poster.name, node: <PosterSlide key="poster" campaign={poster} href={poster.posters.link ?? "/deals"} /> });
+  } else if (campaign && heroDeal) {
     const c = activeCampaign(heroDeal, now)!;
     slides.push({
       label: campaign.name,

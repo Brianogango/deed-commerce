@@ -24,6 +24,7 @@ export const CACHE_TAGS = {
   catalog: "catalog",
   menu: "menu",
   locations: "locations",
+  campaigns: "campaigns",
   product: (id: string) => `product:${id}`,
 } as const;
 
@@ -279,6 +280,62 @@ function fallbackLocations(): Location[] {
     console.error("[erp] STORE_LOCATIONS is not valid JSON");
   }
   return Object.entries(ERP_LOCATIONS).map(([id, name]) => ({ id, name, kind: "shop" as const, address: extra[id]?.address ?? "Nairobi", town: extra[id]?.town ?? "Nairobi", lat: Number(extra[id]?.lat) || 0, lng: Number(extra[id]?.lng) || 0, hours: Array.isArray(extra[id]?.hours) ? extra[id]!.hours! : [] }));
+}
+
+// ---------------------------------------------------------------- campaigns (posters)
+
+export interface CampaignPoster { url: string; width: number; height: number }
+export interface StoreCampaign {
+  campaignId: string;
+  name: string;
+  startsAt: string;
+  endsAt: string;
+  live: boolean;
+  placements: string[];
+  productIds: string[];
+  /** Made in the ERP (E-commerce → Promotions → Posters). No poster: show the text banner. */
+  posters: { alt: string; link: string | null; wide: CampaignPoster | null; phone: CampaignPoster | null };
+}
+
+function posterOf(v: unknown): CampaignPoster | null {
+  const o = v as Record<string, unknown> | null;
+  if (!o || typeof o.url !== "string" || !o.url.startsWith("/api/public/")) return null;
+  const width = Number(o.width), height = Number(o.height);
+  if (!(width > 0 && height > 0)) return null;
+  // The ERP sends its own path; the picture is public, so the browser fetches it from the ERP.
+  return { url: `${process.env.ERP_BASE_URL!.replace(/\/+$/, "")}${o.url}`, width, height };
+}
+
+/** Only a store path or an https link may come from the ERP. */
+function safeLink(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  return /^\/(?!\/)[\w\-/?=&.%#]*$/.test(v) || /^https:\/\/[^\s"'<>]+$/.test(v) ? v : null;
+}
+
+/** GET /campaigns: live and coming campaigns, with their posters. Empty in mock mode or when the ERP is older. */
+export async function getCampaigns(): Promise<StoreCampaign[]> {
+  assertNotMockInProduction();
+  if (isMockMode()) return [];
+  const body = await erpGet("/campaigns", [CACHE_TAGS.campaigns, CACHE_TAGS.menu]).catch((err) => {
+    console.error("[erp] campaigns", err);
+    return null;
+  });
+  if (body === null) return [];
+  return unwrapPage(body).items.flatMap((raw) => {
+    const o = raw as Record<string, unknown>;
+    if (typeof o.campaignId !== "string" || typeof o.name !== "string") return [];
+    const p = (o.posters ?? {}) as Record<string, unknown>;
+    return [{
+      campaignId: o.campaignId,
+      name: o.name.slice(0, 120),
+      startsAt: String(o.startsAt ?? ""),
+      endsAt: String(o.endsAt ?? ""),
+      live: o.live === true,
+      placements: Array.isArray(o.placements) ? o.placements.filter((x): x is string => typeof x === "string") : [],
+      productIds: Array.isArray(o.productIds) ? o.productIds.filter((x): x is string => typeof x === "string") : [],
+      posters: { alt: typeof p.alt === "string" && p.alt.trim() ? p.alt.trim().slice(0, 200) : o.name.slice(0, 120), link: safeLink(p.link), wide: posterOf(p.wide), phone: posterOf(p.phone) },
+    }];
+  });
 }
 
 // ---------------------------------------------------------------- email sign-up

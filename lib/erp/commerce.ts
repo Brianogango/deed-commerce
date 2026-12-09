@@ -21,6 +21,7 @@ import type {
   PaymentRequestResult,
   PaymentStatusResult,
 } from "./commerce-types";
+import { fromErpHold, toErpOrderBody, toErpHoldBody, type ErpHold } from "./hold-adapter";
 
 /**
  * ERP commerce calls (§5, §6, §11). Money is booked in the ERP before goods
@@ -78,8 +79,8 @@ async function call<T>(method: "GET" | "POST" | "DELETE", path: string, body?: u
 /** POST /holds. Returns the hold with authoritative prices, or why it was refused. */
 export async function createHold(req: HoldRequest): Promise<{ hold: Hold } | { refusal: HoldRefusal }> {
   if (isMockMode()) return mock.createHold(req);
-  const { status, data } = await call<Hold | HoldRefusal>("POST", "/holds", req);
-  if (status === 200 || status === 201) return { hold: data as Hold };
+  const { status, data } = await call<ErpHold | HoldRefusal>("POST", "/holds", toErpHoldBody(req));
+  if (status === 200 || status === 201) return { hold: fromErpHold(data as ErpHold) };
   if (status === 409 || status === 422 || status === 429) return { refusal: data as HoldRefusal };
   throw new ErpCommerceError(`Unexpected ${status} from POST /holds`, status);
 }
@@ -95,7 +96,7 @@ export async function releaseHold(holdId: string): Promise<void> {
 /** POST /orders with an idempotency key: a retry never creates a second sale order. */
 export async function createErpOrder(req: CreateOrderRequest): Promise<ErpOrderRef> {
   if (isMockMode()) return mock.createOrder(req);
-  const { status, data } = await call<ErpOrderRef>("POST", "/orders", req, req.idempotencyKey);
+  const { status, data } = await call<ErpOrderRef>("POST", "/orders", toErpOrderBody(req), req.idempotencyKey);
   if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /orders`, status);
   return data;
 }

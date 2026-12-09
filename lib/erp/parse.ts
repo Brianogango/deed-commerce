@@ -174,6 +174,7 @@ function parsePassport(v: unknown, path: string): UnitPassport {
     testedAt: str(o, "testedAt", path),
     technician: str(o, "technician", path),
     batteryHealthPct: num(o, "batteryHealthPct", path),
+    batteryCycles: optNum(o, "batteryCycles"),
     batteryRuntimeMinutes: optNum(o, "batteryRuntimeMinutes"),
     storageHealthPct: num(o, "storageHealthPct", path),
     cosmeticNotes: optStr(o, "cosmeticNotes") ?? "",

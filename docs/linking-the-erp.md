@@ -10,11 +10,17 @@ online works end to end on test.
 | | ERP today | Store |
 |---|---|---|
 | Shop menu (departments, groups, header bar) | `GET /menu` | Reads it |
-| Products and product pages | `GET /products` (paged), `GET /products/{id}` with each tested unit | Reads them: one listing per **tested** refurbished unit (grade, battery and storage health, checks, cosmetic notes); new products with stock at the shop and the warehouse |
-| Collection points | not served yet | Uses the ERP's two points (shop, warehouse); address, map pin and hours from `STORE_LOCATIONS` |
-| Holds, orders, M-Pesa, payment status | not served yet | Keep `STORE_PHASE=1`: customers order on WhatsApp, as in Phase 1 |
-| Webhooks (price, stock, order changes) | not sent yet | Pages refresh from the ERP at most hourly; a page refresh on a local store fetches the latest |
-| Returns, trade-ins, Lipa Pole Pole, repairs, support, business portal, pay later | not served yet | Pages that need them say the service isn't available |
+| Products and product pages | `GET /products` (paged), `GET /products/{id}` with each tested unit | One listing per **tested** refurbished unit (grade, battery and storage health, battery cycles, checks, cosmetic notes, the technician's first name); new products with stock per collection point |
+| Campaign deal prices | Each product's `dealPrice` and `campaign`; each unit's own `dealPrice` | Shows the deal against the normal price; holds charge the deal |
+| Campaign posters | `GET /campaigns` (posters made in E-commerce → Promotions → Posters) | Home banner shows the poster (phone picture on narrow screens); text banner when there is none |
+| Promo codes | `POST /promo-codes/check`; `promoCode` on `POST /holds` | Client in `lib/erp/promotions.ts`; the hold sends the code. Cart "Apply" box still to build |
+| Deed Care+ | Plans per unit on `GET /products/{id}`; `careId` on hold lines; `GET /warranties`, `POST /warranties/{id}/extensions` after the sale | Plans show as the "Deed Care+" choice on the unit; the hold sends `careId` and folds the ERP's Care+ line into the laptop's line. Buying an extension later: client ready, account page still to build |
+| Supplier (vendor) offers | `sourcing: "vendor"` and `vendorOption` on a product; confirm-then-pay `POST /orders` | Listed as ordered from a supplier; the customer pays once Deed confirms |
+| Collection points | `GET /locations` | Reads them; `STORE_LOCATIONS` is only a fallback for an older ERP |
+| Holds, orders, M-Pesa, payment status | `POST/DELETE /holds`, `POST /orders`, `POST /payments/mpesa`, `GET /payments/{ref}` | Set `STORE_PHASE=2` once the test ERP's M-Pesa works (`3` also turns on supplier items, Lipa Pole Pole and trade-in) |
+| Webhooks | Signed events to `{SITE_URL}/api/webhooks/erp`: `catalog.changed`, `menu.changed` (menu, collection points, campaign banners), payments, orders, returns, exchanges, repairs, tickets, agent applications | Expire cached pages within seconds and apply order and payment changes |
+| Returns, exchanges, trade-ins, Lipa Pole Pole, repairs, support, Deed Xpress agents | Served | Use them |
+| Business portal, pay later, parts finder, `review.moderated` | not served yet | Pages that need them say the service isn't available |
 
 Refurbished units **without a finished bench test** (no grade, battery or storage
 health) are not listed: the store only sells renewed laptops with their evidence.
@@ -51,9 +57,10 @@ In `.env.local` (on your computer) or the host's environment settings:
 SITE_ENV=staging
 ERP_BASE_URL=https://test-erp.deed.co.ke
 ERP_API_KEY=PASTE-KEY
-# Catalogue only until the ERP serves holds, orders and payments: customers order on WhatsApp.
+# 1: catalogue only, customers order on WhatsApp. 2: online ordering and M-Pesa through the ERP.
+# 3: also supplier items, Lipa Pole Pole and trade-in.
 STORE_PHASE=1
-# Optional: the collection points' details until the ERP serves /locations.
+# Optional: only for an ERP too old to serve /locations.
 STORE_LOCATIONS={"shop":{"address":"…","town":"Nairobi","lat":-1.28,"lng":36.82,"hours":[{"days":"Mon–Sat","hours":"8:30–18:30"}]}}
 ```
 

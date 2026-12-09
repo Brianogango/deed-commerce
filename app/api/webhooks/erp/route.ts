@@ -79,7 +79,10 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, applied: "catalog.changed" });
     }
     case "menu.changed":
+      // The ERP sends this for the menu, collection points and campaign banners/posters.
       revalidateTag(CACHE_TAGS.menu, EXPIRE_NOW);
+      revalidateTag(CACHE_TAGS.locations, EXPIRE_NOW);
+      revalidateTag(CACHE_TAGS.campaigns, EXPIRE_NOW);
       console.info(`[webhook] ${id} menu.changed`);
       return Response.json({ ok: true, applied: "menu.changed" });
     case "payment.booked":
