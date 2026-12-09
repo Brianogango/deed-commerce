@@ -2,6 +2,7 @@ import { getImageProps } from "@/lib/image";
 import { preload } from "react-dom";
 
 import type { Product } from "@/lib/erp/types";
+import { displayImages } from "@/lib/standin";
 
 import { Icon } from "./Icon";
 
@@ -17,8 +18,9 @@ const DEPARTMENT_ICON: Record<string, string> = {
 
 /**
  * Product photo on an off-white well, 5:4, served as AVIF/WebP at the size
- * each screen needs (§14.3). Until the ERP has a photo, an icon stands in:
- * the store never borrows a photo from another listing.
+ * each screen needs (§14.3). Until the ERP has enough photos, labelled
+ * illustrations fill in (lib/standin.ts): the store never borrows a photo
+ * from another listing.
  */
 export function ProductImage({
   product,
@@ -31,7 +33,7 @@ export function ProductImage({
   sizes: string;
   priority?: boolean;
 }) {
-  const img = product.images[index];
+  const img = displayImages(product)[index];
   if (!img) {
     return (
       <div className="ph" role="img" aria-label={`${product.name}: photo coming soon`}>

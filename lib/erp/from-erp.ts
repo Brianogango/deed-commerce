@@ -88,7 +88,11 @@ function specList(specs: Record<string, unknown> | undefined) {
 function brandOf(item: ErpCommerceItem): string {
   const s = item.specs ?? {};
   const b = [s.brand, s.Brand, s.make, s.manufacturer].find((x) => typeof x === "string" && x.trim()) as string | undefined;
-  return (b ?? item.name.split(/\s+/)[0] ?? "Deed").trim();
+  if (b) return b.trim();
+  // No brand field: the name's first word, when it reads like one (names can start
+  // with spaces, or with a size such as 16.0", which is not a brand).
+  const first = item.name.trim().split(/[\s/]+/)[0] ?? "";
+  return /[a-z]/i.test(first) && !/^\d/.test(first) ? first : "Generic";
 }
 
 function base(item: ErpCommerceItem, ctx: { erpBase: string; departmentOf: (category: string) => string }) {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
+import { displayImages } from "@/lib/standin";
 import { dict } from "@/lib/i18n";
 import { getRequestLang } from "@/lib/i18n/request";
 
@@ -11,8 +12,8 @@ import { Icon } from "./Icon";
 import { ProductImage } from "./ProductImage";
 
 export function Gallery({ product, badge, caption }: { product: Product; badge?: React.ReactNode; caption?: string }) {
-  const count = Math.max(1, product.images.length);
-  const indexes = Array.from({ length: count }, (_, i) => i);
+  const images = displayImages(product);
+  const indexes = images.map((_, i) => i);
   return (
     <div className="gallery">
       <GalleryViewer
@@ -22,7 +23,7 @@ export function Gallery({ product, badge, caption }: { product: Product; badge?:
         thumbs={indexes.map((i) => (
           <ProductImage key={i} product={product} index={i} sizes="120px" />
         ))}
-        labels={indexes.map((i) => product.images[i]?.alt || dict(getRequestLang()).product.photo.replace("{n}", String(i + 1)))}
+        labels={indexes.map((i) => images[i]?.alt || dict(getRequestLang()).product.photo.replace("{n}", String(i + 1)))}
         badge={badge}
         prevIcon={<Icon name="chevron-left" />}
         nextIcon={<Icon name="chevron-right" />}
