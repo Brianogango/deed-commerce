@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { SavedRow } from "@/components/saved/SavedRow";
 import { requireSession } from "@/lib/auth/session";
@@ -67,9 +68,7 @@ export default async function SavedPage({ params }: PageProps<"/[lang]/account/s
             ))}
           </ul>
         ) : (
-          <p className="t-body2" style={{ marginTop: 8 }}>
-            {t.empty}
-          </p>
+          <EmptyState icon="heart">{t.empty}</EmptyState>
         )}
         <p className="t-small t-muted" style={{ marginTop: 14 }}>
           {t.alerts} <Link href="/account/messages">{t.prefs}</Link>

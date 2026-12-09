@@ -247,6 +247,7 @@ export const sw: Dict = {
     brand: "Chapa",
     worksWith: "Inafanya kazi na",
     photo: "Picha {n}",
+    illustrations: "Michoro: picha za bidhaa hii zinakuja hivi karibuni.",
   },
   buy: {
     orderMessage: "Habari Deed, ningependa kuagiza:",

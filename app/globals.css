@@ -4,7 +4,8 @@
 /* ------------------------------------------------------------ 14.2 Deed Sans */
 @font-face {
   font-family: "Deed Sans";
-  src: local("Trebuchet MS"), local("TrebuchetMS"), url(/fonts/source-sans-3-latin.woff2) format("woff2");
+  /* Source Sans 3 on every device, so the store looks the same on a Windows PC as on a phone. */
+  src: url(/fonts/source-sans-3-latin.woff2) format("woff2");
   font-weight: 200 900;
   font-style: normal;
   font-display: swap;
@@ -25,7 +26,8 @@
   /* Brand */
   --navy: #20164d;
   --cyan: #00aeef;
-  --cyan-text: #007db5;
+  /* Cyan as text: darkened from #007db5 so links pass 4.5:1 on every surface (white, off-white, cyan wash, line). */
+  --cyan-text: #006d9d;
   /* Rating stars only (not a status or brand colour). */
   --star: #f5a524;
   /* Offers use the company navy too (no separate campaign black). */
@@ -35,7 +37,8 @@
   --white: #ffffff;
   --off-white: #f5f7fb;
   --line: #e3e8f0;
-  --muted: #7c7a9c;
+  /* Secondary text: darkened from #7c7a9c (4.1:1 on white) to pass 4.5:1 on every surface. */
+  --muted: #666480;
   --body-2: #4f4c72;
   --ink: #17123a;
 
@@ -1500,7 +1503,7 @@ main {
 }
 @media (max-width: 640px) {
   .footer-trust ul {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .site-footer {
     border-radius: var(--r-card) var(--r-card) 0 0;
@@ -1571,7 +1574,7 @@ main {
 }
 @media (max-width: 700px) {
   .form-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1635,9 +1638,24 @@ main {
 }
 .state p {
   color: var(--body-2);
+  text-wrap: pretty;
 }
 .state .btn {
   margin-top: var(--s3);
+}
+/* Inside a card, beside other content: less air, smaller mark. */
+.state-compact {
+  margin: var(--s5) auto var(--s4);
+  gap: var(--s2);
+}
+.state-compact .state-mark {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+  margin-bottom: var(--s1);
+}
+.state-compact .btn {
+  margin-top: var(--s2);
 }
 
 /* ------------------------------------------------------------ accessibility and device settings (§14.6) */
@@ -1898,7 +1916,7 @@ main {
 
 @media (max-width: 900px) {
   .hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     padding: 28px 22px 84px;
     min-height: 0;
     gap: var(--s5);
@@ -2088,7 +2106,7 @@ main {
 }
 @media (max-width: 1100px) {
   .campaign-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   /* The deals row runs to the strip's edges, so a card peeks in from the edge
      instead of being cut off at the inner padding. */
@@ -2331,7 +2349,7 @@ main {
 }
 @media (max-width: 900px) {
   .listing-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .filters-desktop {
     display: none;
@@ -2361,6 +2379,12 @@ main {
 }
 .search-page-form .search-field {
   flex: 1;
+  /* Lets the field shrink on narrow phones instead of pushing the button off-screen. */
+  min-width: 0;
+}
+.search-page-form .search-field input {
+  min-width: 0;
+  width: 100%;
 }
 
 /* ------------------------------------------------------------ product pages (A1.8, A1.8b, A1.9) */
@@ -2872,7 +2896,7 @@ main {
 
 @media (max-width: 900px) {
   .pdp {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s5);
   }
   .gallery {
@@ -2885,13 +2909,13 @@ main {
     font-size: 26px;
   }
   .passport-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .passport-checks {
     grid-template-columns: 1fr 1fr;
   }
   .specs-table {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .summary-tiles div {
     padding: 8px 10px;
@@ -3013,20 +3037,30 @@ main {
 }
 @media (max-width: 900px) {
   .service-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .quote-section,
   .help-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s5);
   }
   .help-nav {
     position: static;
     display: flex;
+    max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
     gap: 4px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .help-nav::-webkit-scrollbar {
+    display: none;
   }
   .help-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     white-space: nowrap;
   }
 }
@@ -3338,7 +3372,7 @@ main {
 }
 @media (max-width: 900px) {
   .split-hero {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--s5);
   }
   .form-card {
@@ -3346,7 +3380,7 @@ main {
   }
   .form-card .form-grid,
   .feature-cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .section-actions {
@@ -3748,7 +3782,7 @@ main {
 }
 @media (max-width: 900px) {
   .cart-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cart-title {
     font-size: 30px;
@@ -3867,7 +3901,7 @@ main {
 }
 @media (max-width: 900px) {
   .checkout-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .checkout-summary {
     position: static;
@@ -4055,7 +4089,7 @@ main {
 }
 @media (max-width: 600px) {
   .pay-prompt {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 }
@@ -4250,7 +4284,7 @@ main {
 }
 @media (max-width: 900px) {
   .order-page {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   /* On a phone the pass comes first (A2.7). */
   .order-pass-col {
@@ -4266,19 +4300,157 @@ main {
 }
 
 /* ------------------------------------------------------------ account (A3.1, A3.2) */
+/* Phones and tablets: greeting, then one swipeable row of pills (the current one is scrolled into view).
+   From 1024px: a grouped sidebar beside the page, as on Apple's account pages. The header renders
+   the greeting and the nav as siblings, so every account page gets this without its own markup. */
 .account-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s4);
-  flex-wrap: wrap;
-  margin: var(--s4) 0 var(--s5);
-  padding-bottom: var(--s5);
-  border-bottom: 1px solid var(--line);
+  margin: var(--s5) 0 var(--s4);
 }
 .account-hi {
-  font-size: 64px;
-  margin-top: 6px;
+  font-size: clamp(38px, 3.2vw + 24px, 60px);
+  margin-top: 8px;
+  text-wrap: balance;
+}
+.account-nav {
+  display: flex;
+  gap: var(--s2);
+  margin: 0 calc(-1 * var(--gutter)) var(--s5);
+  padding: var(--s1) var(--gutter) var(--s4);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line);
+  /* The fade on the right says "there's more this way". */
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+.account-nav::-webkit-scrollbar {
+  display: none;
+}
+.account-nav-group,
+.account-nav-signout {
+  display: contents;
+}
+.account-nav-label {
+  display: none;
+}
+.account-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition:
+    background-color var(--press),
+    border-color var(--press),
+    color var(--press),
+    transform var(--press);
+}
+.account-nav-link .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: color var(--press);
+}
+.account-nav-link:hover {
+  background: var(--off-white);
+}
+.account-nav-link:active {
+  transform: scale(0.97);
+}
+.account-nav-link[aria-current="page"] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+.account-nav-link[aria-current="page"] .icon {
+  color: var(--cyan);
+}
+.account-nav-signout .account-nav-link {
+  color: var(--muted);
+}
+
+@media (min-width: 1024px) {
+  .container:has(> .account-nav) {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    column-gap: clamp(40px, 4vw, 72px);
+    align-items: start;
+  }
+  .container:has(> .account-nav) > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .container:has(> .account-nav) > .account-nav {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: calc(var(--nav-h) + var(--nav-top) + var(--s5));
+    flex-direction: column;
+    gap: 2px;
+    margin: var(--s5) 0 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    mask-image: none;
+  }
+  .account-head {
+    margin-top: var(--s6);
+    margin-bottom: var(--s6);
+  }
+  .account-nav-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .account-nav-label {
+    display: block;
+    margin: var(--s5) 12px var(--s2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .account-nav-link {
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--r-control);
+    font-weight: 500;
+  }
+  .account-nav-link:active {
+    transform: scale(0.985);
+  }
+  .account-nav-link[aria-current="page"] {
+    background: var(--cyan-wash);
+    color: var(--navy);
+    font-weight: 700;
+  }
+  .account-nav-link[aria-current="page"] .icon {
+    color: var(--cyan-text);
+  }
+  .account-nav-signout {
+    display: block;
+    margin-top: var(--s5);
+    padding-top: var(--s3);
+    border-top: 1px solid var(--line);
+  }
 }
 .happening {
   display: grid;
@@ -4419,9 +4591,6 @@ main {
   color: var(--ink);
 }
 @media (max-width: 900px) {
-  .account-hi {
-    font-size: 40px;
-  }
   .happening {
     grid-template-columns: auto 1fr;
   }
@@ -4433,20 +4602,11 @@ main {
   }
   .account-cards,
   .account-lists {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 /* ------------------------------------------------------------ devices (A3.4) */
-.account-tabs {
-  max-width: 100%;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  scrollbar-width: none;
-}
-.account-tabs a {
-  white-space: nowrap;
-}
 .devices {
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
@@ -4494,7 +4654,7 @@ main {
 }
 @media (max-width: 900px) {
   .devices {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -4691,7 +4851,7 @@ main {
     font-size: 40px;
   }
   .xpress {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .xpress-map {
     min-height: 320px;
@@ -4929,7 +5089,7 @@ body:has(.agent-app) .tabbar {
 }
 @media (max-width: 900px) {
   .agent-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .earn-total {
     font-size: 30px;
@@ -5061,7 +5221,7 @@ body:has(.agent-app) .tabbar {
     font-size: 40px;
   }
   .plan-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -5223,7 +5383,7 @@ body:has(.biz-app) .tabbar {
 }
 @media (max-width: 600px) {
   .totp-setup {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 }
@@ -5438,7 +5598,7 @@ body:has(.biz-app) .tabbar {
 }
 @media (max-width: 900px) {
   .biz-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .biz-nav {
     position: static;
@@ -5456,7 +5616,7 @@ body:has(.biz-app) .tabbar {
   }
   .req-builder,
   .biz-two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .biz-user .t-small {
     display: none;
@@ -5600,7 +5760,7 @@ body:has(.biz-app) .tabbar {
 }
 @media (max-width: 760px) {
   .reviews-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -6854,7 +7014,7 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 @media (max-width: 900px) {
   .support {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .support.has-selected .support-thread {
     order: -1;
@@ -6928,7 +7088,7 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 @media (max-width: 900px) {
   .apply-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 18px;
   }
 }
@@ -6983,7 +7143,7 @@ html:has(.drawer:popover-open) .tab-shop {
 }
 @media (max-width: 900px) {
   .parts-search {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .parts-table thead {
     display: none;
@@ -7521,9 +7681,21 @@ html:has(.drawer:popover-open) .tab-shop {
   .filter-link {
     min-height: 44px;
   }
+  .chip,
   .chip-sm,
-  .ai-chips .chip {
-    height: 42px;
+  .ai-chips .chip,
+  .hdr-chip {
+    height: 44px;
+  }
+  .hdr-act {
+    height: 44px;
+    min-width: 44px;
+  }
+  /* The logo keeps its size; its link is a full 44 px target. */
+  .nav-logo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
   }
 }
 
@@ -7587,6 +7759,14 @@ body:has(.nav-secure) .footer-legal {
   body:has(.nav-secure):not(:has(.buy-bar)) {
     padding-bottom: 0;
   }
+  /* The room kept for the floating tab bar is the footer's own, so the navy runs to the bottom
+     of the screen instead of ending above a white strip. A buy bar keeps the body's room. */
+  body:has(.tabbar):has(.site-footer):not(:has(.buy-bar)) {
+    padding-bottom: 0;
+  }
+  body:has(.tabbar):not(:has(.buy-bar)) .site-footer {
+    padding-bottom: calc(var(--s6) + 88px + env(safe-area-inset-bottom));
+  }
 }
 
 /* ------------------------------------------------------------ back to top */
@@ -7636,44 +7816,6 @@ body:has(.nav-secure) .footer-legal {
   .to-top {
     right: 16px;
     bottom: calc(92px + env(safe-area-inset-bottom));
-  }
-}
-
-/* ------------------------------------------------------------ scroll reveal */
-/* Sections rise into place as they scroll into view: CSS only (scroll-driven
-   animations). Browsers without them, and reduced motion, show everything as is.
-   Anything already on screen when the page loads is shown at once. */
-@keyframes reveal-up {
-  from {
-    opacity: 0;
-    translate: 0 28px;
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    main .section-head,
-    main .shelf,
-    main .dept-grid > li,
-    main .banner,
-    main .product-grid > *,
-    main .guide-card,
-    .footer-trust li {
-      animation: reveal-up linear both;
-      animation-timeline: view();
-      animation-range: entry 5% entry 60%;
-    }
-    main .dept-grid > li:nth-child(4n + 2),
-    main .product-grid > :nth-child(4n + 2) {
-      animation-range: entry 10% entry 65%;
-    }
-    main .dept-grid > li:nth-child(4n + 3),
-    main .product-grid > :nth-child(4n + 3) {
-      animation-range: entry 15% entry 70%;
-    }
-    main .dept-grid > li:nth-child(4n),
-    main .product-grid > :nth-child(4n) {
-      animation-range: entry 20% entry 75%;
-    }
   }
 }
 
@@ -7957,7 +8099,7 @@ body:has(.nav-secure) .footer-legal {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .addon-tiles {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .buy-row .stepper {
     display: none;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
 import { formatKes } from "@/lib/format";
@@ -76,7 +77,7 @@ export default async function ReturnsPage({ params }: PageProps<"/[lang]/account
               ))}
             </ul>
           ) : (
-            <p className="t-body2">{t.none}</p>
+            <EmptyState icon="rotate-left" compact>{t.none}</EmptyState>
           )}
         </section>
         <section className="card account-list">

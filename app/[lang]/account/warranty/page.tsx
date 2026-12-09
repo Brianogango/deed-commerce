@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { WarrantyChip } from "@/components/WarrantyChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { formatLongDate } from "@/lib/format";
@@ -93,7 +94,7 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
           </table>
         </div>
       ) : (
-        <p className="t-body2">{t.empty}</p>
+        <EmptyState icon="shield-halved">{t.empty}</EmptyState>
       )}
       <div className="account-lists" style={{ marginTop: 16 }}>
         <div className="card account-list">

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { requireSession } from "@/lib/auth/session";
 import { listRepairs, needsAttention, isOpen, type Repair, type RepairState } from "@/lib/erp/repairs";
 import { formatShortDate, KES_NUMBER } from "@/lib/format";
@@ -110,7 +111,7 @@ export default async function RepairsAccountPage({ params }: PageProps<"/[lang]/
           ))}
         </ul>
       ) : null}
-      {repairs && !repairs.length ? <p className="t-body2">{t.none}</p> : null}
+      {repairs && !repairs.length ? <EmptyState icon="screwdriver-wrench">{t.none}</EmptyState> : null}
       <div className="account-lists" style={{ marginTop: 16 }}>
         {progress.length ? (
           <section className="card account-list">

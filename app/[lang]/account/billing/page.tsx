@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
 import { formatLongDate, KES_NUMBER } from "@/lib/format";
@@ -126,7 +127,7 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/account
           </table>
         </div>
       ) : (
-        <p className="t-body2">{t.empty}</p>
+        <EmptyState icon="credit-card">{t.empty}</EmptyState>
       )}
       <p className="t-small t-muted" style={{ marginTop: 12 }}>
         {t.note}

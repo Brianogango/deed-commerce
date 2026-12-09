@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { MockSupport, ReplyForm } from "@/components/support/SupportForms";
 import { requireSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
@@ -88,7 +89,7 @@ export default async function SupportPage({ params, searchParams }: PageProps<"/
         </p>
       ) : null}
       {tickets === null ? <p className="notice notice-warning">{t.unavailable}</p> : null}
-      {tickets && !tickets.length && session.fullAccess ? <p className="t-body2">{t.none}</p> : null}
+      {tickets && !tickets.length && session.fullAccess ? <EmptyState icon="headset">{t.none}</EmptyState> : null}
       {tickets?.length ? (
         <div className={`support${typeof sp.t === "string" ? " has-selected" : ""}`}>
           <ul className="card support-list">

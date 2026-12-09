@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { DepositButton } from "@/components/financing/DepositButton";
 import { Icon } from "@/components/Icon";
 import { requireSession } from "@/lib/auth/session";
@@ -115,7 +116,7 @@ export default async function FinancingPage({ params, searchParams }: PageProps<
           {t.title}
         </h2>
         {!app ? (
-          <p className="t-body2">{t.none}</p>
+          <EmptyState icon="wallet" compact>{t.none}</EmptyState>
         ) : (
           <>
             <div className="card fin-card">

@@ -248,6 +248,7 @@ export const en = {
     brand: "Brand",
     worksWith: "Works with",
     photo: "Photo {n}",
+    illustrations: "Illustrations: photos of this product are coming soon.",
   },
   buy: {
     orderMessage: "Hello Deed, I'd like to order:",

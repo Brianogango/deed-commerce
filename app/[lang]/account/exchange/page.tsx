@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { ExchangeBuilder } from "@/components/exchange/ExchangeBuilder";
 import { Icon } from "@/components/Icon";
 import { accountScope } from "@/lib/account";
@@ -123,7 +124,7 @@ export default async function ExchangePage({ params, searchParams }: PageProps<"
                 ))}
               </ul>
             ) : (
-              <p className="t-body2">{t.none}</p>
+              <EmptyState icon="arrow-right-arrow-left" compact>{t.none}</EmptyState>
             )}
           </section>
         </div>

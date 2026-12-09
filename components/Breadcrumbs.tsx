@@ -13,7 +13,10 @@ export interface Crumb {
 
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
   const lang = getRequestLang();
-  const all = [{ name: lang === "sw" ? "Mwanzo" : "Home", href: "/" }, ...items];
+  // A category named like its department ("Laptops · Laptops") is said once: the more specific link stays.
+  const all = [{ name: lang === "sw" ? "Mwanzo" : "Home", href: "/" }, ...items].filter(
+    (c, i, list) => i === list.length - 1 || c.name.trim().toLowerCase() !== list[i + 1]!.name.trim().toLowerCase(),
+  );
   return (
     <>
       <nav aria-label={lang === "sw" ? "Njia" : "Breadcrumb"}>

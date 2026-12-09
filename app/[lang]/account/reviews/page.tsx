@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { MockModerate } from "@/components/reviews/MockModerate";
 import { Stars } from "@/components/reviews/Stars";
 import { accountScope } from "@/lib/account";
@@ -79,7 +80,7 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
               ))}
             </ul>
           ) : (
-            <p className="t-body2">{t.waitingEmpty}</p>
+            <EmptyState icon="box-open" compact>{t.waitingEmpty}</EmptyState>
           )}
         </section>
         <section className="card account-list">
@@ -102,7 +103,7 @@ export default async function ReviewsPage({ params, searchParams }: PageProps<"/
               ))}
             </ul>
           ) : (
-            <p className="t-body2">{t.none}</p>
+            <EmptyState icon="star" compact>{t.none}</EmptyState>
           )}
         </section>
       </div>

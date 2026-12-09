@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { StatusChip } from "@/components/StatusChip";
 import { accountScope, ownedItems } from "@/lib/account";
@@ -234,9 +235,9 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
               ))}
             </ul>
           ) : (
-            <p className="t-body2">
-              {t.noOrders} <Link href="/c/laptops">{t.findLaptop}</Link>
-            </p>
+            <EmptyState icon="box-open" compact action={{ href: "/c/laptops", label: t.findLaptop.replace(/\s*›$/, "") }}>
+              {t.noOrders}
+            </EmptyState>
           )}
         </section>
         <section className="card account-list">
@@ -261,7 +262,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
               ))}
             </ul>
           ) : (
-            <p className="t-body2">{t.devicesEmpty}</p>
+            <EmptyState icon="laptop" compact>{t.devicesEmpty}</EmptyState>
           )}
         </section>
       </div>

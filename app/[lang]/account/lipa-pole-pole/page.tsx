@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
+import { EmptyState } from "@/components/EmptyState";
 import { requireSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getPlan } from "@/lib/erp/plans";
@@ -70,7 +71,7 @@ export default async function PlansPage({ params }: PageProps<"/[lang]/account/l
               ))}
             </ul>
           ) : (
-            <p className="t-body2">{t.none}</p>
+            <EmptyState icon="piggy-bank" compact>{t.none}</EmptyState>
           )}
         </section>
         <section className="card account-list">

@@ -33,6 +33,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-KE">
       {/* Store pages add their header, footer and language in app/[lang]/layout.tsx; the business portal has its own. */}
+      <head>
+        {/* The one text font, fetched with the page rather than after the stylesheet asks for it. */}
+        <link rel="preload" href="/fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      </head>
       <body>{children}</body>
     </html>
   );

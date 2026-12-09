@@ -3,7 +3,7 @@ import Link from "next/link";
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
-import { displayImages } from "@/lib/standin";
+import { displayImages, isStandin } from "@/lib/standin";
 import { dict } from "@/lib/i18n";
 import { getRequestLang } from "@/lib/i18n/request";
 
@@ -30,6 +30,8 @@ export function Gallery({ product, badge, caption }: { product: Product; badge?:
       />
       {/* The "photos of this exact laptop" caption only applies to real photos, not the sample illustrations. */}
       {caption && product.images.some((i) => !i.url.startsWith("/sample/")) ? <p className="t-small t-muted">{caption}</p> : null}
+      {/* Said once, under the gallery, rather than printed on each image where it would collide with badges. */}
+      {images.some(isStandin) ? <p className="t-small t-muted">{dict(getRequestLang()).product.illustrations}</p> : null}
     </div>
   );
 }
