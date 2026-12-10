@@ -76,3 +76,17 @@ export const BUSINESS_PHOTOS = {
   assets: photo("cat-laptops"),
   talk: photo("need-students"),
 } as const;
+
+/** The trade-in page (/trade-in): a laptop for the hero, the check, the wipe, the offer. */
+export const TRADEIN_PHOTOS = {
+  hero: photo("deals", 1200, 1500, "50% 55%"),
+  inspect: photo("cat-it-services"),
+  wipe: photo("need-performance"),
+  offer: photo("cat-laptops"),
+} as const;
+
+/** The Lipa Pole Pole page (/lipa-pole-pole): friends with laptops for the hero, a desk for the planner. */
+export const PLAN_PHOTOS = {
+  hero: photo("need-students", 1200, 800, "60% 40%"),
+  planner: photo("idea-student"),
+} as const;

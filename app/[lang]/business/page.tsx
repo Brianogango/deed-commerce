@@ -112,25 +112,25 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
     <div className="container">
       <Breadcrumbs items={[{ name: t.crumb, href: "/business" }]} />
 
-      <section className="bl-hero" aria-labelledby="bl-title">
-        <HomePhoto photo={BUSINESS_PHOTOS.hero} sizes="(max-width: 1240px) 100vw, 1240px" className="bl-hero-photo" priority />
-        <div className="bl-hero-copy">
+      <section className="lp-hero" aria-labelledby="lp-title">
+        <HomePhoto photo={BUSINESS_PHOTOS.hero} sizes="(max-width: 1240px) 100vw, 1240px" className="lp-hero-photo" priority />
+        <div className="lp-hero-copy">
           <p className="eyebrow">{t.eyebrow}</p>
-          <h1 className="bl-hero-title" id="bl-title">
+          <h1 className="lp-hero-title" id="lp-title">
             {t.h1}
           </h1>
-          <p className="bl-hero-sub">{t.sub}</p>
-          <div className="bl-hero-actions">
+          <p className="lp-hero-sub">{t.sub}</p>
+          <div className="lp-hero-actions">
             <a href="/b/register" className="btn btn-light btn-lg">
               {t.register} <Icon name="arrow-right" />
             </a>
-            <a href="/b/sign-in" className="bl-hero-link">
+            <a href="/b/sign-in" className="lp-hero-link">
               {t.signIn}
             </a>
           </div>
-          {lang === "sw" ? <p className="bl-hero-note">{t.portalNote}</p> : null}
+          {lang === "sw" ? <p className="lp-hero-note">{t.portalNote}</p> : null}
         </div>
-        <ul className="bl-proof">
+        <ul className="lp-proof">
           {t.proof.map((p, i) => (
             <li key={p}>
               <Icon name={PROOF_ICONS[i] ?? "check"} />
@@ -140,25 +140,25 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
         </ul>
       </section>
 
-      <section className="section" aria-labelledby="bl-features">
-        <div className="bl-head">
+      <section className="section" aria-labelledby="lp-features">
+        <div className="lp-head">
           <p className="eyebrow">{t.featuresEyebrow}</p>
-          <h2 className="t-h2" id="bl-features">
+          <h2 className="t-h2" id="lp-features">
             {t.featuresTitle}
           </h2>
         </div>
-        <ul className="bl-features">
+        <ul className="lp-features">
           {t.features.map(([title, text], i) => {
             const art = FEATURE_ART[i] ?? FEATURE_ART[0];
             return (
-              <li key={title} className="bl-feature">
-                <span className="bl-feature-art" aria-hidden="true">
+              <li key={title} className="lp-feature">
+                <span className="lp-feature-art" aria-hidden="true">
                   <HomePhoto photo={art.photo} sizes="(max-width: 900px) 90vw, 300px" />
-                  <span className="bl-feature-icon">
+                  <span className="lp-feature-icon">
                     <Icon name={art.icon} />
                   </span>
                 </span>
-                <span className="bl-feature-text">
+                <span className="lp-feature-text">
                   <strong>{title}</strong>
                   <span>{text}</span>
                 </span>
@@ -168,17 +168,17 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
         </ul>
       </section>
 
-      <section className="section" aria-labelledby="bl-steps">
-        <div className="bl-head">
+      <section className="section" aria-labelledby="lp-steps">
+        <div className="lp-head">
           <p className="eyebrow">{t.stepsEyebrow}</p>
-          <h2 className="t-h2" id="bl-steps">
+          <h2 className="t-h2" id="lp-steps">
             {t.stepsTitle}
           </h2>
         </div>
-        <ol className="bl-steps">
+        <ol className="lp-steps">
           {t.steps.map(([title, text], i) => (
             <li key={title}>
-              <span className="bl-step-n" aria-hidden="true">
+              <span className="lp-step-n" aria-hidden="true">
                 {i + 1}
               </span>
               <strong>{title}</strong>
@@ -188,11 +188,11 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
         </ol>
       </section>
 
-      <section className="section bl-quote" aria-labelledby="bl-talk" id="quote">
-        <div className="bl-quote-side">
-          <HomePhoto photo={BUSINESS_PHOTOS.talk} sizes="(max-width: 900px) 100vw, 560px" className="bl-quote-photo" />
-          <div className="bl-quote-copy">
-            <h2 className="bl-quote-title" id="bl-talk">
+      <section className="section lp-quote" aria-labelledby="lp-talk" id="quote">
+        <div className="lp-quote-side">
+          <HomePhoto photo={BUSINESS_PHOTOS.talk} sizes="(max-width: 900px) 100vw, 560px" className="lp-quote-photo" />
+          <div className="lp-quote-copy">
+            <h2 className="lp-quote-title" id="lp-talk">
               {t.talk}
             </h2>
             <p>{t.talkSub}</p>
@@ -206,7 +206,7 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
             </ul>
           </div>
         </div>
-        <div className="card form-card bl-quote-form">
+        <div className="card form-card lp-quote-form">
           <p className="t-small t-muted" style={{ margin: "0 0 18px" }}>
             {t.upfront}
           </p>

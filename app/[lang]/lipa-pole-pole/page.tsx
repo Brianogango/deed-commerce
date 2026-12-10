@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { Icon } from "@/components/Icon";
+import { HomePhoto } from "@/components/HomePhoto";
+import { Icon, type IconName } from "@/components/Icon";
 import { Planner } from "@/components/plans/Planner";
 import { availability, currentPrice } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
+import { PLAN_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -20,6 +22,10 @@ const T = texts({
     sub: "Pick the laptop, lock its spec and top up by M-Pesa whenever you can. Collect the day it's paid. No interest, no credit check.",
     start: "Start a plan",
     how: "How it works ›",
+    proof: ["No interest", "No credit check", "Top up from KES 500 by M-Pesa", "Collect the day it's paid"],
+    planEyebrow: "Plan it",
+    planTitle: "See what you'd save each month.",
+    planText: "Pick a laptop and how long you want to take. You can pay any amount, any day: the plan only shows the pace.",
     howEyebrow: "How it works",
     howTitle: "Save, then collect.",
     lock: "Lock a specification",
@@ -39,6 +45,10 @@ const T = texts({
     sub: "Chagua laptop, funga vipimo vyake na uongeze kwa M-Pesa wakati wowote unapoweza. Ichukue siku utakapomaliza kulipa. Hakuna riba, hakuna ukaguzi wa mkopo.",
     start: "Anza mpango",
     how: "Jinsi inavyofanya kazi ›",
+    proof: ["Hakuna riba", "Hakuna ukaguzi wa mkopo", "Ongeza kuanzia KES 500 kwa M-Pesa", "Ichukue siku utakapomaliza kulipa"],
+    planEyebrow: "Panga",
+    planTitle: "Ona kiasi cha kuweka kila mwezi.",
+    planText: "Chagua laptop na muda unaotaka kuchukua. Unaweza kulipa kiasi chochote, siku yoyote: mpango unaonyesha kasi tu.",
     howEyebrow: "Jinsi inavyofanya kazi",
     howTitle: "Weka akiba, kisha chukua.",
     lock: "Funga vipimo",
@@ -50,6 +60,8 @@ const T = texts({
     notLoan: "Lipa Pole Pole ni akiba, si mkopo: Deed haikopeshi kamwe. Kulipa baadaye kupitia mshirika wa fedha mwenye leseni kunaweza kutolewa kando, na masharti ya mshirika yakionyeshwa kabla hujakubali.",
   },
 });
+
+const PROOF_ICONS: IconName[] = ["piggy-bank", "check", "mobile-screen-button", "calendar-days"];
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/lipa-pole-pole">): Promise<Metadata> {
   const { lang } = await pageLang(params);
@@ -69,60 +81,82 @@ export default async function LipaPolePolePage({ params, searchParams }: PagePro
     label: p.unit ? `${p.name.split(" — ")[0]} · ${t.grade} ${p.unit.passport.grade} · ${p.name.split(" — ")[1]}` : p.name,
     price: currentPrice(p),
   }));
-  const initial = (await searchParams).product;
+  const raw = (await searchParams).product;
+  // Only a product on the list carries on into the plan link.
+  const initial = typeof raw === "string" && options.some((o) => o.id === raw) ? raw : undefined;
+  const startHref = `/account/lipa-pole-pole/new${initial ? `?product=${encodeURIComponent(initial)}` : ""}`;
 
   return (
     <div className="container">
       <Breadcrumbs items={[{ name: "Lipa Pole Pole", href: "/lipa-pole-pole" }]} />
-      <section className="split-hero">
-        <div className="split-copy">
+
+      <section className="lp-hero" aria-labelledby="lpp-title">
+        <HomePhoto photo={PLAN_PHOTOS.hero} sizes="(max-width: 1240px) 100vw, 1240px" className="lp-hero-photo" priority />
+        <div className="lp-hero-copy">
           <p className="eyebrow">Lipa Pole Pole</p>
-          <h1 className="t-display lpp-title">
+          <h1 className="lp-hero-title" id="lpp-title">
             {t.h1a}
             <br />
-            <span className="t-cyan-text">{t.h1b}</span>
+            <span className="lp-hero-accent">{t.h1b}</span>
           </h1>
-          <p className="hero-sub">{t.sub}</p>
-          <div className="action-row">
-            <Link href={`/account/lipa-pole-pole/new${typeof initial === "string" ? `?product=${initial}` : ""}`} className="btn btn-secondary btn-lg">
-              {t.start}
+          <p className="lp-hero-sub">{t.sub}</p>
+          <div className="lp-hero-actions">
+            <Link href={startHref} className="btn btn-light btn-lg">
+              {t.start} <Icon name="arrow-right" />
             </Link>
-            <a href="#how" className="text-link">
+            <a href="#how" className="lp-hero-link">
               {t.how}
             </a>
           </div>
         </div>
-        <Planner options={options} initialId={typeof initial === "string" ? initial : undefined} />
+        <ul className="lp-proof">
+          {t.proof.map((p, i) => (
+            <li key={p}>
+              <Icon name={PROOF_ICONS[i] ?? "check"} />
+              {p}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="section lp-quote" aria-labelledby="lpp-plan">
+        <div className="lp-quote-side">
+          <HomePhoto photo={PLAN_PHOTOS.planner} sizes="(max-width: 900px) 100vw, 560px" className="lp-quote-photo" />
+          <div className="lp-quote-copy">
+            <p className="eyebrow">{t.planEyebrow}</p>
+            <h2 className="lp-quote-title" id="lpp-plan">
+              {t.planTitle}
+            </h2>
+            <p>{t.planText}</p>
+          </div>
+        </div>
+        <Planner options={options} initialId={initial} />
       </section>
 
       <section className="section" id="how" aria-labelledby="how-title">
-        <p className="eyebrow">{t.howEyebrow}</p>
-        <h2 className="t-h2" id="how-title" style={{ margin: "8px 0 20px" }}>
-          {t.howTitle}
-        </h2>
-        <ul className="service-grid">
-          <li className="card">
-            <span className="dept-circle">
-              <Icon name="laptop" />
-            </span>
-            <h3 className="t-h3">{t.lock}</h3>
-            <p className="t-body2">{t.lockText}</p>
-          </li>
-          <li className="card">
-            <span className="dept-circle">
-              <Icon name="mobile-screen-button" />
-            </span>
-            <h3 className="t-h3">{t.topUp}</h3>
-            <p className="t-body2">{t.topUpText}</p>
-          </li>
-          <li className="card">
-            <span className="dept-circle">
-              <Icon name="tag" />
-            </span>
-            <h3 className="t-h3">{t.prices}</h3>
-            <p className="t-body2">{t.pricesText}</p>
-          </li>
-        </ul>
+        <div className="lp-head">
+          <p className="eyebrow">{t.howEyebrow}</p>
+          <h2 className="t-h2" id="how-title">
+            {t.howTitle}
+          </h2>
+        </div>
+        <ol className="lp-steps">
+          {(
+            [
+              [t.lock, t.lockText, "laptop"],
+              [t.topUp, t.topUpText, "mobile-screen-button"],
+              [t.prices, t.pricesText, "tag"],
+            ] as const
+          ).map(([title, text, icon]) => (
+            <li key={title}>
+              <span className="lp-step-n" aria-hidden="true">
+                <Icon name={icon} />
+              </span>
+              <strong>{title}</strong>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ol>
         <p className="notice notice-info" style={{ marginTop: 20 }}>
           <Icon name="shield-halved" />
           <span>{t.notLoan}</span>

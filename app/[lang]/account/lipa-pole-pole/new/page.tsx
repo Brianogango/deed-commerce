@@ -24,7 +24,7 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
   const t = T[lang];
   const sp = await searchParams;
   const productId = typeof sp.product === "string" ? sp.product : "";
-  const session = await requireSession(`/account/lipa-pole-pole/new?product=${productId}`);
+  const session = await requireSession(`/account/lipa-pole-pole/new?product=${encodeURIComponent(productId)}`);
   const s = productId ? await specFor(productId) : null;
   return (
     <div className="container">
