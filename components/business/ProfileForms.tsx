@@ -1,0 +1,184 @@
+"use client";
+
+import { useActionState } from "react";
+
+import { type ActionState, addAddressAction, applyCreditAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
+
+function Msg({ s }: { s: ActionState }) {
+  if (s.error)
+    return (
+      <p className="notice notice-error" role="alert">
+        {s.error}
+      </p>
+    );
+  if (s.ok)
+    return (
+      <p className="notice notice-success" role="status">
+        {s.ok}
+      </p>
+    );
+  return null;
+}
+
+/** My profile: name and phone. The phone is where password reset codes go. */
+export function ProfileForm({ name, phone }: { name: string; phone: string }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(updateProfileAction, {});
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h2 className="t-h3">Your details</h2>
+      <Msg s={s} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="name">Name</label>
+          <input id="name" name="name" defaultValue={name} autoComplete="name" />
+        </div>
+        <div className="field">
+          <label htmlFor="phone">Mobile number</label>
+          <input id="phone" name="phone" type="tel" defaultValue={phone} autoComplete="tel" placeholder="0712 345 678" />
+          <span className="hint">Password reset codes go here</span>
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="pw-confirm">Current password (only to change your phone)</label>
+        <input id="pw-confirm" name="password" type="password" autoComplete="current-password" />
+      </div>
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [s, action, pending] = useActionState<ActionState, FormData>(changePasswordAction, {});
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h2 className="t-h3">Password</h2>
+      <Msg s={s} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="current">Current password</label>
+          <input id="current" name="current" type="password" autoComplete="current-password" />
+        </div>
+        <div className="field">
+          <label htmlFor="next">New password</label>
+          <input id="next" name="next" type="password" autoComplete="new-password" />
+          <span className="hint">10+ characters; a short phrase works well</span>
+        </div>
+      </div>
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Saving…" : "Change password"}
+      </button>
+    </form>
+  );
+}
+
+export function CompanyAddressForm({ address }: { address: string }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(updateCompanyAction, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Msg s={s} />
+      <div className="field">
+        <label htmlFor="address">Registered office</label>
+        <input id="address" name="address" defaultValue={address} placeholder="Building, street, town" />
+        <span className="hint">Printed on your quotations and tax invoices</span>
+      </div>
+      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
+        {pending ? "Saving…" : "Save address"}
+      </button>
+    </form>
+  );
+}
+
+export function AddAddressForm() {
+  const [s, action, pending] = useActionState<ActionState, FormData>(addAddressAction, {});
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h3 className="t-h3">Add a delivery address</h3>
+      <Msg s={s} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="label">Name</label>
+          <input id="label" name="label" placeholder="e.g. Head office" />
+        </div>
+        <div className="field">
+          <label htmlFor="del-address">Address</label>
+          <input id="del-address" name="address" placeholder="Building, floor, street, town" />
+        </div>
+      </div>
+      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
+        {pending ? "Adding…" : "Add address"}
+      </button>
+    </form>
+  );
+}
+
+/** After a decline: correct the company details and send them again. */
+export function ResubmitOrg({ name, kraPin, registrationNumber }: { name: string; kraPin: string; registrationNumber: string }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(resubmitOrgAction, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Msg s={s} />
+      <div className="field">
+        <label htmlFor="rs-name">Legal name</label>
+        <input id="rs-name" name="name" defaultValue={name} />
+      </div>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="rs-kra">Company KRA PIN</label>
+          <input id="rs-kra" name="kraPin" defaultValue={kraPin} autoCapitalize="characters" />
+        </div>
+        <div className="field">
+          <label htmlFor="rs-reg">Registration number</label>
+          <input id="rs-reg" name="registrationNumber" defaultValue={registrationNumber} />
+        </div>
+      </div>
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Sending…" : "Send for review again"}
+      </button>
+    </form>
+  );
+}
+
+export function CreditForm({ contactName, contactPhone }: { contactName: string; contactPhone: string }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(applyCreditAction, {});
+  if (s.ok) return <Msg s={s} />;
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h2 className="t-h3">Apply for company credit</h2>
+      <Msg s={s} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="limit">Credit limit you need (KES)</label>
+          <input id="limit" name="limit" inputMode="numeric" placeholder="e.g. 500,000" />
+        </div>
+        <div className="field">
+          <label htmlFor="terms">Pay within</label>
+          <select id="terms" name="terms" defaultValue="30">
+            <option value="30">30 days of invoice</option>
+            <option value="60">60 days of invoice</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="contactName">Finance contact</label>
+          <input id="contactName" name="contactName" defaultValue={contactName} />
+        </div>
+        <div className="field">
+          <label htmlFor="contactPhone">Their mobile number</label>
+          <input id="contactPhone" name="contactPhone" type="tel" defaultValue={contactPhone} />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="note">Anything Deed should know (optional)</label>
+        <textarea id="note" name="note" rows={3} placeholder="e.g. we buy laptops for new staff each quarter" />
+      </div>
+      <label className="check-row">
+        <input type="checkbox" name="agree" />
+        I can agree credit terms for the organisation. Deed may ask for recent bank statements or audited accounts.
+      </label>
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Sending…" : "Send application"}
+      </button>
+    </form>
+  );
+}

@@ -32,10 +32,18 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
           {t.terms} <Link href="/privacy">{t.privacy}</Link>.
         </p>
         {checkout ? null : (
-          <Link href="/business" className="card auth-alt">
+          <div className="card auth-alt">
             <strong>{t.businessQ}</strong>
             <span className="t-small t-muted">{t.businessText}</span>
-          </Link>
+            <span className="action-row">
+              <a href="/b/register" className="text-link">
+                {t.businessRegister} ›
+              </a>
+              <a href="/b/sign-in" className="text-link">
+                {t.businessSignIn} ›
+              </a>
+            </span>
+          </div>
         )}
       </div>
     </div>

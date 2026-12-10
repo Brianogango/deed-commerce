@@ -1,15 +1,16 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { hashToken } from "@/lib/auth/tokens";
-import { safeNext } from "@/lib/auth/request";
+import { requestMeta, safeNext } from "@/lib/auth/request";
 import { decryptSecret, encryptSecret, hashPassword, passwordProblem, verifyPassword, verifyTotp } from "@/lib/business/crypto";
-import { DEFAULT_RULES } from "@/lib/business/routing";
+import { requestPasswordReset, resetWithCode, resetWithLink } from "@/lib/business/passwords";
 import { needsSecondFactor } from "@/lib/business/roles";
 import { endBizSession, getBizSession, startBizSession } from "@/lib/business/session";
+import { finishSignup, resendSignupCode, startSignup } from "@/lib/business/signup";
 import { db } from "@/lib/db";
-import { registerCompany } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
 export interface FormState {
@@ -19,55 +20,83 @@ export interface FormState {
 
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60_000;
-const KRA = /^[AP]\d{9}[A-Z]$/i;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FREE_MAIL = /@(gmail|yahoo|hotmail|outlook|live|icloud|aol)\./i;
 
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
 const afterSignIn = (roles: string[], next: string) => (needsSecondFactor(roles) ? `/b/security/verify?next=${encodeURIComponent(next)}` : next);
 
-/** Register an organisation (A1.14): creates or links the ERP client company and makes the applicant Organisation Admin. */
+const SIGNUP_COOKIE = "deed_biz_signup";
+const RESET_COOKIE = "deed_biz_reset";
+const cookieOpts = (minutes: number) => ({ httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/b", maxAge: minutes * 60 });
+
+/** Register an organisation, step 1 (A1.14): check the details and text a code to the applicant's phone. */
 export async function registerOrganisation(_prev: FormState, form: FormData): Promise<FormState> {
   const v = {
     name: str(form, "name", 160),
     kraPin: str(form, "kraPin", 20).toUpperCase(),
     registrationNumber: str(form, "registrationNumber", 40),
+    address: str(form, "address", 200),
     person: str(form, "person", 120),
     title: str(form, "title", 60) || "Managing Director",
     email: str(form, "email").toLowerCase(),
     phone: str(form, "phone", 30),
   };
-  const password = String(form.get("password") ?? "");
-  if (v.name.length < 2) return { error: "Enter the organisation's legal name.", values: v };
-  if (!KRA.test(v.kraPin)) return { error: "A company KRA PIN looks like P051234567X.", values: v };
-  if (v.person.length < 2) return { error: "Enter your name.", values: v };
-  if (!EMAIL.test(v.email)) return { error: "Enter your work email.", values: v };
-  if (FREE_MAIL.test(v.email)) return { error: "Use your work email, not a personal one.", values: v };
-  const phone = normaliseKenyanPhone(v.phone);
-  if (!phone) return { error: "Enter a Kenyan mobile number.", values: v };
-  const pw = passwordProblem(password);
-  if (pw) return { error: pw, values: v };
-  if (await db.businessUser.findUnique({ where: { email: v.email } })) return { error: "That email already has a business account. Sign in instead.", values: v };
+  const r = await startSignup(v, String(form.get("password") ?? ""), (await requestMeta()).ip);
+  if (!r.ok) return { error: r.error, values: v };
+  (await cookies()).set(SIGNUP_COOKIE, r.token, cookieOpts(30));
+  redirect("/b/register/verify");
+}
 
-  let companyId: string | undefined;
-  try {
-    companyId = (await registerCompany({ name: v.name, kraPin: v.kraPin, registrationNumber: v.registrationNumber || undefined, contactEmail: v.email, contactPhone: phone })).companyId;
-  } catch {
-    return { error: "We can't reach our system right now. Try again shortly.", values: v };
+/** Step 2: the code matched, so the organisation is created and its administrator signed in. */
+export async function confirmRegistration(_prev: FormState, form: FormData): Promise<FormState> {
+  const jar = await cookies();
+  const r = await finishSignup(jar.get(SIGNUP_COOKIE)?.value, str(form, "code", 10));
+  if (!r.ok) {
+    if (r.restart) jar.delete({ name: SIGNUP_COOKIE, path: "/b" });
+    return { error: r.error, values: r.restart ? { restart: "1" } : undefined };
   }
-  const org = await db.organisation.create({
-    data: {
-      name: v.name,
-      kraPin: v.kraPin,
-      registrationNumber: v.registrationNumber || null,
-      erpCompanyId: companyId,
-      rules: { create: DEFAULT_RULES.map((r) => ({ ...r })) },
-      users: { create: { email: v.email, name: v.person, phone, title: v.title, roles: ["admin", "approver", "finance", "requester"], passwordHash: hashPassword(password) } },
-    },
-    include: { users: true },
-  });
-  await startBizSession(org.users[0]!.id);
+  jar.delete({ name: SIGNUP_COOKIE, path: "/b" });
+  await startBizSession(r.userId);
   redirect("/b/security/setup?next=/b");
+}
+
+export async function resendRegistrationCode(): Promise<void> {
+  const ok = await resendSignupCode((await cookies()).get(SIGNUP_COOKIE)?.value, (await requestMeta()).ip);
+  redirect(ok ? "/b/register/verify?resent=1" : "/b/register/verify?limited=1");
+}
+
+/** Forgot password, step 1: text a code if the account has a phone. The answer is the same either way. */
+export async function forgotPassword(_prev: FormState, form: FormData): Promise<FormState> {
+  const email = str(form, "email").toLowerCase();
+  if (!EMAIL.test(email)) return { error: "Enter your work email.", values: { email } };
+  await requestPasswordReset(email, (await requestMeta()).ip);
+  (await cookies()).set(RESET_COOKIE, email, cookieOpts(15));
+  redirect("/b/forgot/code");
+}
+
+/** Step 2: the code and a new password. Signs in; approvers still enter their authenticator code. */
+export async function resetPasswordWithCode(_prev: FormState, form: FormData): Promise<FormState> {
+  const jar = await cookies();
+  const email = jar.get(RESET_COOKIE)?.value;
+  if (!email) redirect("/b/forgot");
+  const r = await resetWithCode(email, str(form, "code", 10), String(form.get("password") ?? ""));
+  if (!r.ok) return { error: r.error };
+  jar.delete({ name: RESET_COOKIE, path: "/b" });
+  return signInAfterReset(r.userId);
+}
+
+/** A reset link from the administrator. */
+export async function resetPasswordWithLink(_prev: FormState, form: FormData): Promise<FormState> {
+  const r = await resetWithLink(str(form, "token", 100), String(form.get("password") ?? ""));
+  if (!r.ok) return { error: r.error };
+  return signInAfterReset(r.userId);
+}
+
+async function signInAfterReset(userId: string): Promise<never> {
+  const user = await db.businessUser.update({ where: { id: userId }, data: { lastLoginAt: new Date() } });
+  await startBizSession(user.id);
+  if (!needsSecondFactor(user.roles)) redirect("/b?reset=1");
+  redirect(user.totpEnabledAt ? afterSignIn(user.roles, "/b?reset=1") : "/b/security/setup?next=/b");
 }
 
 export async function signInBusiness(_prev: FormState, form: FormData): Promise<FormState> {
@@ -121,15 +150,17 @@ export async function verifySecondFactor(_prev: FormState, form: FormData): Prom
 export async function acceptInvite(_prev: FormState, form: FormData): Promise<FormState> {
   const token = str(form, "token", 100);
   const name = str(form, "name", 120);
+  const phone = normaliseKenyanPhone(str(form, "phone", 30));
   const password = String(form.get("password") ?? "");
   const invite = await db.businessInvite.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!invite || invite.acceptedAt || invite.expiresAt.getTime() < Date.now()) return { error: "This invite has expired. Ask your administrator for a new one." };
   if (name.length < 2) return { error: "Enter your name." };
+  if (!phone) return { error: "Enter your Kenyan mobile number. It's how you reset a forgotten password." };
   const pw = passwordProblem(password);
   if (pw) return { error: pw };
   if (await db.businessUser.findUnique({ where: { email: invite.email } })) return { error: "That email already has an account. Sign in instead." };
   const user = await db.businessUser.create({
-    data: { organisationId: invite.organisationId, email: invite.email, name, roles: invite.roles, title: invite.title, department: invite.department, passwordHash: hashPassword(password) },
+    data: { organisationId: invite.organisationId, email: invite.email, name, phone, roles: invite.roles, title: invite.title, department: invite.department, passwordHash: hashPassword(password) },
   });
   await db.businessInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } });
   await startBizSession(user.id);

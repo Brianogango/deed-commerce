@@ -2,13 +2,13 @@
 
 import { useActionState, useState, useTransition } from "react";
 
-import { type ActionState, addRuleAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetMfaAction, toggleRuleAction } from "@/app/b/portal-actions";
+import { type ActionState, addRuleAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, toggleRuleAction } from "@/app/b/portal-actions";
 import { ROLE_LABEL, ROLES } from "@/lib/business/roles";
 
 function Msg({ s }: { s: ActionState | null }) {
   if (!s) return null;
   if (s.error) return <p className="t-small" style={{ color: "var(--error)" }}>{s.error}</p>;
-  if (s.ok) return <p className="t-small t-success">{s.ok}</p>;
+  if (s.ok) return <p className="t-small t-success" style={{ overflowWrap: "anywhere" }}>{s.ok}</p>;
   return null;
 }
 
@@ -176,6 +176,9 @@ export function UserActions({ userId, others, hasMfa }: { userId: string; others
               Reset authenticator
             </button>
           ) : null}
+          <button type="button" className="link-btn" disabled={busy} onClick={() => start(async () => setMsg(await resetLinkAction(userId)))}>
+            Password reset link
+          </button>
         </>
       )}
       <Msg s={msg} />

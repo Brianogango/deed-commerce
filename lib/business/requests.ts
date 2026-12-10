@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
-import { createCreditOrder, getBudgets, getCatalogue, getCompany } from "../erp/business";
+import { createBusinessOrder, getBudgets, getCatalogue, getCompany, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -12,6 +12,8 @@ import { type BizSession, secondFactorDone } from "./session";
  * Purchase requests (A4.2) and approvals (A4.3). Contract prices come from the
  * ERP catalogue; credit is checked when the request is created and shown to
  * the approver, and the ERP re-confirms it when it receives the order.
+ * Until Deed grants a credit line the organisation pays upfront: the final
+ * approval places the order and the ERP issues a proforma to pay.
  */
 
 export interface RequestLine {
@@ -39,9 +41,11 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
   ]);
   const budget = budgets.find((b) => b.costCentre === costCentre);
   const overBudget = Boolean(budget && budget.spent + total > budget.budget);
+  const upfront = paysUpfront(company);
   const available = company.creditLimit - company.creditUsed;
   const route = buildRoute(rules, people, { total, offCatalogue: false, overBudget, requesterId: s.user.id });
-  return { route, creditWithin: total <= available, available, shortfall: Math.max(0, total - available), overBudget };
+  // Upfront orders don't draw on credit, so there is nothing to be over.
+  return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available), overBudget };
 }
 
 export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string } | { ok: false; error: string }> {
@@ -83,6 +87,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
           lines: lines as unknown as Prisma.InputJsonValue,
           total,
           route: preview.route as unknown as Prisma.InputJsonValue,
+          paymentMethod: preview.upfront ? "upfront" : "company_credit",
           creditWithin: preview.creditWithin,
           creditShortfall: preview.shortfall,
         },
@@ -122,14 +127,19 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
   let state = req.state;
   let orderNumber: string | undefined;
   let erpOrderId: string | undefined;
+  let paymentMethod = req.paymentMethod;
   if (decision === "decline") state = "declined";
   if (decision === "approve" && currentStep(route) === -1) {
     const lines = req.lines as unknown as RequestLine[];
-    const o = await createCreditOrder(s.user.organisation.erpCompanyId!, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+    // Payment is decided now, not when the request was raised: a credit line granted meanwhile applies.
+    const company = await getCompany(s.user.organisation.erpCompanyId!);
+    const method = paysUpfront(company) ? "upfront" : "company_credit";
+    const o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+    paymentMethod = method;
     state = "ordered";
     orderNumber = o.orderNumber;
     erpOrderId = o.erpOrderId;
   }
-  await db.purchaseRequest.update({ where: { id: req.id }, data: { route: route as unknown as Prisma.InputJsonValue, state, ...(orderNumber ? { orderNumber, erpOrderId } : {}) } });
+  await db.purchaseRequest.update({ where: { id: req.id }, data: { route: route as unknown as Prisma.InputJsonValue, state, ...(orderNumber ? { orderNumber, erpOrderId, paymentMethod } : {}) } });
   return { ok: true, ordered: orderNumber };
 }

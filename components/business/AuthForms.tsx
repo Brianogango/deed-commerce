@@ -2,7 +2,9 @@
 
 import { type ReactNode, useActionState } from "react";
 
-import { acceptInvite, confirmTotpSetup, type FormState, registerOrganisation, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
+import Link from "next/link";
+
+import { acceptInvite, confirmRegistration, confirmTotpSetup, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
 
 function Err({ s }: { s: FormState }) {
   return s.error ? (
@@ -33,6 +35,11 @@ export function RegisterForm() {
           <input id="registrationNumber" name="registrationNumber" defaultValue={v.registrationNumber} placeholder="PVT-2016/12345" />
         </div>
       </div>
+      <div className="field">
+        <label htmlFor="address">Registered office</label>
+        <input id="address" name="address" defaultValue={v.address} autoComplete="street-address" placeholder="Building, street, town" />
+        <span className="hint">Printed on your quotations and tax invoices</span>
+      </div>
       <div className="form-grid">
         <div className="field">
           <label htmlFor="person">Your name</label>
@@ -53,8 +60,9 @@ export function RegisterForm() {
       </div>
       <div className="form-grid">
         <div className="field">
-          <label htmlFor="phone">Phone</label>
-          <input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="tel" />
+          <label htmlFor="phone">Your mobile number</label>
+          <input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="tel" placeholder="0712 345 678" />
+          <span className="hint">We text a code to confirm it</span>
         </div>
         <div className="field">
           <label htmlFor="password">Password</label>
@@ -63,10 +71,10 @@ export function RegisterForm() {
         </div>
       </div>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Creating…" : "Create business account"}
+        {pending ? "Checking…" : "Continue"}
       </button>
       <p className="t-small t-muted" style={{ textAlign: "center" }}>
-        Reviewed by Deed within one working day. You&apos;ll set up an authenticator app next.
+        Next: confirm your phone, then set up an authenticator app. Deed reviews new organisations within one working day.
       </p>
     </form>
   );
@@ -85,6 +93,9 @@ export function SignInForm({ next }: { next: string }) {
       <div className="field">
         <label htmlFor="password">Password</label>
         <input id="password" name="password" type="password" autoComplete="current-password" />
+        <Link href="/b/forgot" className="hint text-link">
+          Forgot your password?
+        </Link>
       </div>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
@@ -124,12 +135,100 @@ export function InviteForm({ token, email }: { token: string; email: string }) {
         <input id="name" name="name" autoComplete="name" />
       </div>
       <div className="field">
-        <label htmlFor="password">Choose a password</label>
-        <input id="password" name="password" type="password" autoComplete="new-password" />
-        <span className="hint">10+ characters; a short phrase works well</span>
+        <label htmlFor="phone">Your mobile number</label>
+        <input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="0712 345 678" />
+        <span className="hint">If you forget your password, we text a code here</span>
       </div>
+      <NewPassword />
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Joining…" : "Join"}
+      </button>
+    </form>
+  );
+}
+
+function NewPassword({ label = "Choose a password" }: { label?: string }) {
+  return (
+    <div className="field">
+      <label htmlFor="password">{label}</label>
+      <input id="password" name="password" type="password" autoComplete="new-password" />
+      <span className="hint">10+ characters; a short phrase works well</span>
+    </div>
+  );
+}
+
+function SmsCode() {
+  return (
+    <div className="field">
+      <label htmlFor="code">6-digit code from the SMS</label>
+      <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="code-input" autoFocus />
+    </div>
+  );
+}
+
+/** Register, step 2: the SMS code (or, after an outage, just finish). */
+export function RegistrationCodeForm({ confirmed }: { confirmed: boolean }) {
+  const [s, action, pending] = useActionState<FormState, FormData>(confirmRegistration, {});
+  if (s.values?.restart) {
+    return (
+      <div className="stack-3">
+        <Err s={s} />
+        <Link href="/b/register" className="btn btn-secondary btn-lg btn-block">
+          Back to registration
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Err s={s} />
+      {confirmed ? <p className="notice notice-success">Your phone is confirmed.</p> : <SmsCode />}
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        {pending ? "Creating your account…" : "Create business account"}
+      </button>
+    </form>
+  );
+}
+
+export function ForgotForm() {
+  const [s, action, pending] = useActionState<FormState, FormData>(forgotPassword, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Err s={s} />
+      <div className="field">
+        <label htmlFor="email">Work email</label>
+        <input id="email" name="email" type="email" defaultValue={s.values?.email} autoComplete="username" autoFocus />
+      </div>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        {pending ? "Sending…" : "Text me a code"}
+      </button>
+    </form>
+  );
+}
+
+export function ResetCodeForm() {
+  const [s, action, pending] = useActionState<FormState, FormData>(resetPasswordWithCode, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Err s={s} />
+      <SmsCode />
+      <NewPassword label="New password" />
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        {pending ? "Saving…" : "Save and sign in"}
+      </button>
+    </form>
+  );
+}
+
+export function ResetLinkForm({ token }: { token: string }) {
+  const [s, action, pending] = useActionState<FormState, FormData>(resetPasswordWithLink, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <input type="hidden" name="token" value={token} />
+      <Err s={s} />
+      <NewPassword label="New password" />
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        {pending ? "Saving…" : "Save and sign in"}
       </button>
     </form>
   );

@@ -6,6 +6,7 @@ import { cache } from "react";
 
 import { hashToken, newToken } from "../auth/tokens";
 import { db } from "../db";
+import { refreshOrgStatus } from "./organisation";
 import { needsSecondFactor } from "./roles";
 
 export const BIZ_COOKIE = "deed_biz";
@@ -16,6 +17,8 @@ export const getBizSession = cache(async () => {
   if (!token) return null;
   const s = await db.businessSession.findUnique({ where: { tokenHash: hashToken(token) }, include: { user: { include: { organisation: true } } } });
   if (!s || s.revokedAt || s.expiresAt.getTime() < Date.now() || !s.user.active) return null;
+  // While Deed's review is open, pick up the outcome even if the webhook was missed.
+  s.user.organisation = await refreshOrgStatus(s.user.organisation);
   return s;
 });
 

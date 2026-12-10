@@ -9,7 +9,11 @@ import { can, ROLES } from "@/lib/business/roles";
 import { routeSummary, type RouteStep } from "@/lib/business/routing";
 import { getBizSession, secondFactorDone } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { attachLpo, bookBulkRepair, createRfq, mockApproveCompany } from "@/lib/erp/business";
+import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
+import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
+import { createResetLink } from "@/lib/business/passwords";
+import { applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { normaliseKenyanPhone } from "@/lib/phone";
 import { absoluteUrl } from "@/lib/site";
 import type { Prisma } from "@prisma/client";
 
@@ -35,7 +39,7 @@ export async function previewRoute(total: number, costCentre: string) {
   const s = await session();
   if (!s.user.organisation.erpCompanyId || total <= 0) return null;
   const p = await routePreview(s, total, costCentre);
-  return { summary: routeSummary(p.route), creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, overBudget: p.overBudget, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
+  return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, overBudget: p.overBudget, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
 }
 
 export async function createRequestAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -171,10 +175,127 @@ export async function resetMfaAction(userId: string): Promise<ActionState> {
   return { ok: `${u.name} will set up a new authenticator at their next sign-in.` };
 }
 
-/** Test sites only: Deed reviews and approves the organisation. */
-export async function mockApproveOrgAction(): Promise<void> {
+/** An administrator makes a one-time password reset link for a colleague (no email provider yet). */
+export async function resetLinkAction(userId: string): Promise<ActionState> {
+  const s = await adminSession();
+  const r = await createResetLink(s.user.id, s.user.organisationId, userId);
+  if (!r.ok) return { error: r.error };
+  return { ok: `Reset link for ${r.name} (valid 24 hours, works once; share it with them directly): ${r.url}` };
+}
+
+// ------------------------------------------------------------------ my profile
+
+export async function updateProfileAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const s = await session();
-  if (s.user.organisation.erpCompanyId) mockApproveCompany(s.user.organisation.erpCompanyId);
-  await db.organisation.update({ where: { id: s.user.organisationId }, data: { status: "active" } });
+  const name = String(form.get("name") ?? "").trim().slice(0, 120);
+  const phone = normaliseKenyanPhone(String(form.get("phone") ?? ""));
+  if (name.length < 2) return { error: "Enter your name." };
+  if (!phone) return { error: "Enter a Kenyan mobile number." };
+  // The phone is where reset codes go, so changing it needs the password.
+  if (phone !== s.user.phone && !verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "Enter your current password to change your phone." };
+  await db.businessUser.update({ where: { id: s.user.id }, data: { name, phone } });
+  revalidatePath("/b", "layout");
+  return { ok: "Saved." };
+}
+
+export async function changePasswordAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await session();
+  const next = String(form.get("next") ?? "");
+  if (!verifyPassword(String(form.get("current") ?? ""), s.user.passwordHash)) return { error: "Your current password didn't match." };
+  const pw = passwordProblem(next);
+  if (pw) return { error: pw };
+  await db.businessUser.update({ where: { id: s.user.id }, data: { passwordHash: hashPassword(next) } });
+  // Other devices signed in with the old password are signed out; this one stays.
+  await db.businessSession.updateMany({ where: { userId: s.user.id, id: { not: s.id }, revokedAt: null }, data: { revokedAt: new Date() } });
+  return { ok: "Password changed. Other devices were signed out." };
+}
+
+// ------------------------------------------------------------------ company
+
+export async function updateCompanyAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await adminSession();
+  const address = String(form.get("address") ?? "").trim().slice(0, 200);
+  if (address.length < 5) return { error: "Enter the registered office address." };
+  await db.organisation.update({ where: { id: s.user.organisationId }, data: { address } });
+  revalidatePath("/b/company");
+  return { ok: "Saved." };
+}
+
+export async function addAddressAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await adminSession();
+  const label = String(form.get("label") ?? "").trim().slice(0, 40);
+  const address = String(form.get("address") ?? "").trim().slice(0, 200);
+  if (label.length < 2) return { error: "Name the address, e.g. Head office." };
+  if (address.length < 5) return { error: "Enter the delivery address." };
+  if (await db.businessAddress.findFirst({ where: { organisationId: s.user.organisationId, address } })) return { error: "That address is already on the list." };
+  await db.businessAddress.create({ data: { organisationId: s.user.organisationId, label, address } });
+  revalidatePath("/b/company");
+  return { ok: `${label} added.` };
+}
+
+export async function removeAddressAction(form: FormData): Promise<void> {
+  const s = await adminSession();
+  await db.businessAddress.deleteMany({ where: { id: String(form.get("id") ?? ""), organisationId: s.user.organisationId } });
+  revalidatePath("/b/company");
+}
+
+/** After Deed declined the registration, an administrator corrects the details and sends them again. */
+export async function resubmitOrgAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await adminSession();
+  const r = await resubmitOrganisation(s.user.organisationId, { name: String(form.get("name") ?? ""), kraPin: String(form.get("kraPin") ?? ""), registrationNumber: String(form.get("registrationNumber") ?? "") });
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/b", "layout");
+  return { ok: "Sent back to Deed for review." };
+}
+
+// ------------------------------------------------------------------ credit
+
+/** Apply for a credit line once the organisation has paid enough orders upfront. Finance or an administrator, past the second factor. */
+export async function applyCreditAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await session();
+  if (!(can(s.user.roles, "pay") || can(s.user.roles, "admin")) || !secondFactorDone(s)) return { error: "Only finance or an administrator can apply for credit." };
+  const id = s.user.organisation.erpCompanyId;
+  if (!id || s.user.organisation.status !== "active") return { error: "Deed is still reviewing your organisation." };
+  const company = await getCompany(id);
+  if (!paysUpfront(company)) return { error: "Your organisation already has a credit line." };
+  if (company.paidOrders < PAID_ORDERS_FOR_CREDIT) return { error: `Credit opens after ${PAID_ORDERS_FOR_CREDIT} paid orders. You have ${company.paidOrders}.` };
+  if (company.creditApplication?.status === "under_review") return { error: "Your application is already with Deed." };
+  const requestedLimit = Math.round(Number(String(form.get("limit") ?? "").replace(/[^\d]/g, "")));
+  const termsDays = form.get("terms") === "60" ? 60 : 30;
+  const contactName = String(form.get("contactName") ?? "").trim().slice(0, 120);
+  const contactPhone = normaliseKenyanPhone(String(form.get("contactPhone") ?? ""));
+  if (!(requestedLimit >= 50_000 && requestedLimit <= 50_000_000)) return { error: "Enter a limit between KES 50,000 and 50,000,000." };
+  if (contactName.length < 2 || !contactPhone) return { error: "Name who Deed should call in finance, with a Kenyan mobile number." };
+  if (form.get("agree") !== "on") return { error: "Confirm you can agree credit terms for the organisation." };
+  const a = await applyForCredit(id, { requestedLimit, termsDays, contactName, contactPhone, note: String(form.get("note") ?? "").trim().slice(0, 500) || undefined });
+  revalidatePath("/b/credit");
   revalidatePath("/b");
+  return { ok: `Sent to Deed as ${a.reference}. Deed's finance team will call ${contactName} and reply here.` };
+}
+
+// ------------------------------------------------------------------ test sites only
+
+/** Test sites only: Deed reviews the organisation (the live site hears from the ERP). */
+export async function mockReviewOrgAction(decision: "active" | "declined"): Promise<void> {
+  const s = await session();
+  const id = s.user.organisation.erpCompanyId;
+  if (!id) return;
+  const reason = decision === "declined" ? "We couldn't match the KRA PIN to the company name. Check both and send them again." : undefined;
+  mockReviewCompany(id, decision, reason);
+  await applyCompanyStatus(id, decision, reason);
+  revalidatePath("/b", "layout");
+}
+
+/** Test sites only: an upfront payment reaches Deed. */
+export async function mockMarkPaidAction(orderNumber: string): Promise<void> {
+  const s = await session();
+  if (s.user.organisation.erpCompanyId) mockMarkPaid(s.user.organisation.erpCompanyId, orderNumber);
+  revalidatePath("/b", "layout");
+}
+
+/** Test sites only: Deed decides the credit application. */
+export async function mockDecideCreditAction(approve: boolean): Promise<void> {
+  const s = await session();
+  if (s.user.organisation.erpCompanyId) mockDecideCredit(s.user.organisation.erpCompanyId, approve);
+  revalidatePath("/b", "layout");
 }

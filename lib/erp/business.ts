@@ -23,18 +23,54 @@ import { ErpCommerceError } from "./commerce";
  *   GET  /companies/{id}/invoices           statement
  *   GET  /companies/{id}/devices            serials sold to the organisation
  *   POST /companies/{id}/repairs            one repair request for several serials
- *   POST /orders (paymentMethod: company_credit) — the ERP re-confirms credit
+ *   POST /companies/{id}/resubmit           corrected details after Deed declined a registration
+ *   POST /companies/{id}/credit-applications  apply for a credit line (after the third paid order)
+ *   POST /orders (paymentMethod: company_credit | upfront) — the ERP re-confirms credit,
+ *        or for upfront returns the proforma and where to pay it
+ *   webhook company.status_changed          Deed approved or declined a registration
  */
+
+export type CompanyStatus = "pending_review" | "active" | "declined";
+export const isCompanyStatus = (v: unknown): v is CompanyStatus => v === "pending_review" || v === "active" || v === "declined";
+
+/** Paid orders before a company may apply for credit (the promise on /business). */
+export const PAID_ORDERS_FOR_CREDIT = 3;
+
+export interface CreditApplication {
+  reference: string;
+  status: "under_review" | "approved" | "declined";
+  requestedLimit: number;
+  submittedAt: string;
+  note?: string;
+}
 
 export interface Company {
   companyId: string;
-  status: "pending_review" | "active";
+  status: CompanyStatus;
+  /** Set when status is declined: Deed's reason, shown to the organisation. */
+  declineReason?: string;
   creditTermsDays: number;
+  /** 0 until Deed grants a credit line; until then orders are paid upfront. */
   creditLimit: number;
   creditUsed: number;
   overdue: number;
   paidOrders: number;
+  creditApplication?: CreditApplication | null;
 }
+
+/** Where to pay an upfront order's proforma invoice. */
+export interface PayInstructions {
+  proforma: string;
+  amount: number;
+  paybill: string;
+  account: string;
+  bankName?: string;
+  bankAccount?: string;
+  payBy: string;
+}
+
+/** A company with no credit line pays each order upfront. */
+export const paysUpfront = (c: Pick<Company, "creditLimit">) => c.creditLimit <= 0;
 export interface CatalogueItem {
   productId: string;
   name: string;
@@ -63,7 +99,9 @@ export interface BizOrder {
   items: string;
   total: number;
   delivery: string;
-  status: "awaiting_credit_approval" | "preparing" | "delivered" | "partly_delivered";
+  status: "awaiting_payment" | "awaiting_credit_approval" | "preparing" | "delivered" | "partly_delivered";
+  /** Upfront orders waiting for payment: the proforma and where to pay it. */
+  payment?: PayInstructions;
   evidence?: { note: string; signedBy: string; at: string; serials: string[] };
   invoice?: string;
 }
@@ -108,6 +146,8 @@ interface MockBiz {
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
+// Test-site pay details: obviously not real.
+const MOCK_PAYBILL = "000000";
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 const CATALOGUE: CatalogueItem[] = [
@@ -142,8 +182,18 @@ function sampleOrders(): BizOrder[] {
 export async function registerCompany(input: { name: string; kraPin: string; registrationNumber?: string; contactEmail: string; contactPhone: string }): Promise<{ companyId: string }> {
   if (!isMockMode()) return call("POST", "/companies", input);
   const companyId = `co_${randomBytes(5).toString("hex")}`;
-  mock.companies.set(companyId, { ...companyFor(companyId), status: "pending_review" });
+  // A new organisation starts with no credit line and no order history: it pays upfront (/business).
+  mock.companies.set(companyId, { companyId, status: "pending_review", creditTermsDays: 30, creditLimit: 0, creditUsed: 0, overdue: 0, paidOrders: 0, creditApplication: null });
+  mock.orders.set(companyId, []);
   return { companyId };
+}
+
+/** After a decline, the organisation corrects its details and asks Deed to review again. */
+export async function resubmitCompany(id: string, input: { name: string; kraPin: string; registrationNumber?: string }): Promise<void> {
+  if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/resubmit`, input);
+  const c = companyFor(id);
+  c.status = "pending_review";
+  c.declineReason = undefined;
 }
 
 export async function getCompany(id: string): Promise<Company> {
@@ -171,6 +221,7 @@ export async function getBudgets(id: string): Promise<Budget[]> {
 
 export async function getQuotations(id: string): Promise<Quotation[]> {
   if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/quotations`);
+  if (isFreshMockCompany(id)) return mock.rfqs.get(id) ?? [];
   return [
     { number: "Q-1182", forText: "12 × ThinkPad T14 + docks", validTo: iso(6), total: 568800, status: "ready", portalPath: "/quotes/Q-1182" },
     { number: "Q-1177", forText: "Office printer fleet (6)", validTo: iso(3), total: 284000, status: "revised", portalPath: "/quotes/Q-1177" },
@@ -187,23 +238,51 @@ export async function createRfq(id: string, text: string): Promise<Quotation> {
 
 export async function getOrders(id: string): Promise<BizOrder[]> {
   if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/orders`);
-  return [...(mock.orders.get(id) ?? []), ...sampleOrders()];
+  // Registered on this test site: only its own orders. The seeded demo company also shows samples.
+  const own = mock.orders.get(id) ?? [];
+  return isFreshMockCompany(id) ? own : [...own, ...sampleOrders()];
 }
 
-/** POST /orders on company credit. The ERP re-confirms credit when it receives the order. */
-export async function createCreditOrder(id: string, input: { requestNumber: string; costCentre: string; lines: { productId: string; name: string; quantity: number; unitPrice: number }[]; total: number; deliverTo: string; lpo?: string }): Promise<{ erpOrderId: string; orderNumber: string }> {
-  if (!isMockMode()) return call("POST", "/orders", { paymentMethod: "company_credit", companyId: id, ...input });
+export interface OrderInput {
+  requestNumber: string;
+  costCentre: string;
+  lines: { productId: string; name: string; quantity: number; unitPrice: number }[];
+  total: number;
+  deliverTo: string;
+  lpo?: string;
+}
+
+/**
+ * POST /orders for an approved purchase request. On company credit the ERP re-confirms
+ * credit; upfront, it issues a proforma and says where to pay it, and prepares the
+ * order once the money arrives.
+ */
+export async function createBusinessOrder(id: string, paymentMethod: "company_credit" | "upfront", input: OrderInput): Promise<{ erpOrderId: string; orderNumber: string; payment?: PayInstructions }> {
+  if (!isMockMode()) return call("POST", "/orders", { paymentMethod, companyId: id, ...input });
   const orderNumber = `DC-B-${String(400 + (mock.orders.get(id)?.length ?? 0) + Math.floor(Math.random() * 90)).padStart(4, "0")}`;
+  const payment: PayInstructions | undefined =
+    paymentMethod === "upfront"
+      ? { proforma: `PF-${orderNumber.slice(5)}`, amount: input.total, paybill: MOCK_PAYBILL, account: orderNumber, bankName: "Test Bank", bankAccount: "0000000000", payBy: iso(7) }
+      : undefined;
   const order: BizOrder = {
     orderNumber,
     lpo: input.lpo ?? null,
     items: `${input.lines.map((l) => `${l.quantity} × ${l.name.split(" · ")[0]}`).join(" + ")} [${input.costCentre}]`,
     total: input.total,
     delivery: input.deliverTo,
-    status: "preparing",
+    status: payment ? "awaiting_payment" : "preparing",
+    ...(payment ? { payment } : {}),
   };
   mock.orders.set(id, [order, ...(mock.orders.get(id) ?? [])]);
-  return { erpOrderId: `so_${randomBytes(5).toString("hex")}`, orderNumber };
+  return { erpOrderId: `so_${randomBytes(5).toString("hex")}`, orderNumber, payment };
+}
+
+/** POST /companies/{id}/credit-applications: the company asks Deed for a credit line. */
+export async function applyForCredit(id: string, input: { requestedLimit: number; termsDays: 30 | 60; contactName: string; contactPhone: string; note?: string }): Promise<CreditApplication> {
+  if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/credit-applications`, input);
+  const c = companyFor(id);
+  c.creditApplication = { reference: `CA-${String(100 + Math.floor(Math.random() * 900))}`, status: "under_review", requestedLimit: input.requestedLimit, submittedAt: new Date().toISOString() };
+  return c.creditApplication;
 }
 
 export async function attachLpo(id: string, orderNumber: string, lpo: string): Promise<void> {
@@ -214,6 +293,7 @@ export async function attachLpo(id: string, orderNumber: string, lpo: string): P
 
 export async function getInvoices(id: string): Promise<Invoice[]> {
   if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/invoices`);
+  if (isFreshMockCompany(id)) return [];
   return [
     { number: "INV-2026-0901", date: iso(-11), due: iso(19), total: 284000, status: "open" },
     { number: "INV-2026-0874", date: iso(-25), due: iso(5), total: 376000, status: "open" },
@@ -223,6 +303,7 @@ export async function getInvoices(id: string): Promise<Invoice[]> {
 
 export async function getDevices(id: string): Promise<Device[]> {
   if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/devices`);
+  if (isFreshMockCompany(id)) return [];
   return [
     { serialMasked: "5CG•••7F2", serialRef: "dev-1", model: "EliteBook 840 G8", user: "J. Kamau", warranty: { status: "active", daysLeft: 124 }, status: "In use" },
     { serialMasked: "PF2•••A91", serialRef: "dev-2", model: "ThinkPad T14", user: "M. Wairimu", warranty: { status: "active", daysLeft: 160 }, status: "Screen flicker" },
@@ -236,9 +317,37 @@ export async function bookBulkRepair(id: string, serialRefs: string[], note: str
   return { repairRef: `REP-${new Date().getFullYear()}-${String(100 + Math.floor(Math.random() * 900)).padStart(5, "0")}` };
 }
 
-/** Test sites only: Deed reviews and approves a registration. */
-export function mockApproveCompany(id: string) {
+function isFreshMockCompany(id: string) {
+  return mock.companies.get(id)?.creditApplication !== undefined;
+}
+
+function mockOnly() {
   if (!isMockMode() || process.env.SITE_ENV === "production") throw new Error("Mock only");
+}
+
+/** Test sites only: Deed reviews a registration. */
+export function mockReviewCompany(id: string, decision: "active" | "declined", reason?: string) {
+  mockOnly();
   const c = companyFor(id);
-  c.status = "active";
+  c.status = decision;
+  c.declineReason = decision === "declined" ? reason : undefined;
+}
+
+/** Test sites only: the upfront payment for an order reaches Deed. */
+export function mockMarkPaid(id: string, orderNumber: string) {
+  mockOnly();
+  const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber);
+  if (!o || o.status !== "awaiting_payment") return;
+  o.status = "preparing";
+  delete o.payment;
+  companyFor(id).paidOrders += 1;
+}
+
+/** Test sites only: Deed decides a credit application. */
+export function mockDecideCredit(id: string, approve: boolean) {
+  mockOnly();
+  const c = companyFor(id);
+  if (!c.creditApplication) return;
+  c.creditApplication = { ...c.creditApplication, status: approve ? "approved" : "declined", note: approve ? undefined : "Not this time. We'll look again after three more paid orders." };
+  if (approve) c.creditLimit = c.creditApplication.requestedLimit;
 }
