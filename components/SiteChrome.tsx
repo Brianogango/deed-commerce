@@ -100,9 +100,13 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
             <span className="tag">{campaign.name}</span>
             <span>{t.campaignOff(campaign.maxPct, campaign.brands.slice(0, 2).join(" & "))}</span>
             <span className="ends">
-              {t.endsIn} {formatTimeLeft(campaign.endsAt, undefined, lang)}
+              {t.endsIn} <span data-ends-at={campaign.endsAt} data-lang={lang}>
+                {formatTimeLeft(campaign.endsAt, undefined, lang)}
+              </span>
             </span>
-            <Link href="/deals">{t.shopSale}</Link>
+            <Link href="/deals" prefetch={false}>
+              {t.shopSale}
+            </Link>
           </div>
         </div>
       ) : null}
