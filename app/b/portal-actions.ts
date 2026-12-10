@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
-import { applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { NotServedError, applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { absoluteUrl } from "@/lib/site";
 import type { Prisma } from "@prisma/client";
@@ -28,6 +28,17 @@ async function adminSession() {
   const s = await session();
   if (!can(s.user.roles, "admin") || !secondFactorDone(s)) throw new Error("Administrator with a verified second factor required.");
   return s;
+}
+
+const NOT_YET = "This isn't available yet: Deed is still connecting it. Call us and we'll do it for you.";
+/** An ERP call the ERP doesn't serve yet becomes a plain message instead of an error page. */
+async function orNotYet<T>(run: () => Promise<T>): Promise<T | { error: string }> {
+  try {
+    return await run();
+  } catch (e) {
+    if (e instanceof NotServedError) return { error: NOT_YET };
+    throw e;
+  }
 }
 
 export interface ActionState {
@@ -80,7 +91,8 @@ export async function rfqAction(_prev: ActionState, form: FormData): Promise<Act
   const text = String(form.get("text") ?? "").trim();
   if (text.length < 5) return { error: "Describe what you need." };
   if (!s.user.organisation.erpCompanyId) return { error: "Your organisation isn't linked yet." };
-  const q = await createRfq(s.user.organisation.erpCompanyId, text);
+  const q = await orNotYet(() => createRfq(s.user.organisation.erpCompanyId!, text));
+  if ("error" in q) return { error: q.error };
   revalidatePath("/b/quotations");
   return { ok: `Sent to Deed sales as ${q.number}. The quotation will appear under Quotations.` };
 }
@@ -89,7 +101,8 @@ export async function attachLpoAction(orderNumber: string, lpo: string): Promise
   const s = await session();
   const clean = lpo.trim().toUpperCase().slice(0, 40);
   if (clean.length < 3) return { error: "Enter the LPO number." };
-  await attachLpo(s.user.organisation.erpCompanyId!, orderNumber, clean);
+  const done = await orNotYet(() => attachLpo(s.user.organisation.erpCompanyId!, orderNumber, clean));
+  if (done && typeof done === "object" && "error" in done) return { error: done.error };
   await db.purchaseRequest.updateMany({ where: { organisationId: s.user.organisationId, orderNumber }, data: { lpoNumber: clean } });
   revalidatePath("/b/orders");
   return { ok: `${clean} attached to ${orderNumber}.` };
@@ -98,7 +111,8 @@ export async function attachLpoAction(orderNumber: string, lpo: string): Promise
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {
   const s = await session();
   if (!serialRefs.length) return { error: "Select the devices to repair." };
-  const r = await bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500));
+  const r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500)));
+  if ("error" in r) return { error: r.error };
   return { ok: `Repair request ${r.repairRef} opened for ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}. We'll call to arrange one collection.` };
 }
 

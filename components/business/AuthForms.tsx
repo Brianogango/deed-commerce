@@ -4,6 +4,8 @@ import { type ReactNode, useActionState, useState, useTransition } from "react";
 
 import Link from "next/link";
 
+import { OtpBoxes } from "@/components/auth/OtpBoxes";
+
 import { acceptInvite, confirmRegistration, type LookupResult, lookupCompanyAction, confirmTotpSetup, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
 
 function Err({ s }: { s: FormState }) {
@@ -236,8 +238,8 @@ export function CodeEntry({ kind, next, secret, children }: { kind: "setup" | "v
       {children}
       <Err s={s} />
       <div className="field">
-        <label htmlFor="code">6-digit code from your authenticator app</label>
-        <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="code-input" autoFocus />
+        <span className="label">6-digit code from your authenticator app</span>
+        <OtpBoxes legend="6-digit code from your authenticator app" pending={pending} result={s} error={s.error} />
       </div>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Checking…" : kind === "setup" ? "Turn on and continue" : "Continue"}
@@ -270,24 +272,27 @@ export function InviteForm({ token, email }: { token: string; email: string }) {
   );
 }
 
-function NewPassword({ label = "Choose a password" }: { label?: string }) {
+function NewPassword({ label = "Choose a password", autoFocus }: { label?: string; autoFocus?: boolean }) {
   return (
     <div className="field">
       <label htmlFor="password">{label}</label>
-      <input id="password" name="password" type="password" autoComplete="new-password" />
+      <input id="password" name="password" type="password" autoComplete="new-password" autoFocus={autoFocus} />
       <span className="hint">10+ characters; a short phrase works well</span>
     </div>
   );
 }
 
-function SmsCode() {
+function SmsCode({ s, pending, autoFocus, ready }: { s: FormState; pending: boolean; autoFocus?: boolean; ready?: (f: HTMLFormElement) => boolean }) {
   return (
     <div className="field">
-      <label htmlFor="code">6-digit code from the SMS</label>
-      <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="code-input" autoFocus />
+      <span className="label">6-digit code from the SMS</span>
+      <OtpBoxes legend="6-digit code from the SMS" pending={pending} result={s} error={s.error} autoFocus={autoFocus} ready={ready} />
     </div>
   );
 }
+
+/** Reset: only submit on the sixth digit once a long enough password is in. */
+const passwordReady = (f: HTMLFormElement) => ((f.elements.namedItem("password") as HTMLInputElement | null)?.value.length ?? 0) >= 10;
 
 /** Register, step 2: the SMS code (or, after an outage, just finish). */
 export function RegistrationCodeForm({ confirmed }: { confirmed: boolean }) {
@@ -305,7 +310,7 @@ export function RegistrationCodeForm({ confirmed }: { confirmed: boolean }) {
   return (
     <form action={action} className="stack-3" noValidate>
       <Err s={s} />
-      {confirmed ? <p className="notice notice-success">Your phone is confirmed.</p> : <SmsCode />}
+      {confirmed ? <p className="notice notice-success">Your phone is confirmed.</p> : <SmsCode s={s} pending={pending} />}
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Creating your account…" : "Create business account"}
       </button>
@@ -334,8 +339,8 @@ export function ResetCodeForm() {
   return (
     <form action={action} className="stack-3" noValidate>
       <Err s={s} />
-      <SmsCode />
-      <NewPassword label="New password" />
+      <NewPassword label="New password" autoFocus />
+      <SmsCode s={s} pending={pending} autoFocus={false} ready={passwordReady} />
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Saving…" : "Save and sign in"}
       </button>

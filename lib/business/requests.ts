@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
-import { createBusinessOrder, getBudgets, getCatalogue, getCompany, paysUpfront } from "../erp/business";
+import { createBusinessOrder, getBudgets, getCatalogue, getCompany, NotServedError, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -134,7 +134,14 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
     // Payment is decided now, not when the request was raised: a credit line granted meanwhile applies.
     const company = await getCompany(s.user.organisation.erpCompanyId!);
     const method = paysUpfront(company) ? "upfront" : "company_credit";
-    const o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+    let o: Awaited<ReturnType<typeof createBusinessOrder>>;
+    try {
+      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+    } catch (e) {
+      // Nothing is saved, so the approval can be given again once the ERP takes orders.
+      if (e instanceof NotServedError) return { ok: false, error: "Deed can't receive business orders online yet. Your approval wasn't saved; call us and we'll place it." };
+      throw e;
+    }
     paymentMethod = method;
     state = "ordered";
     orderNumber = o.orderNumber;
