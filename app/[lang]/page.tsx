@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { HeroCarousel } from "@/components/HeroCarousel";
+import { HomePhoto } from "@/components/HomePhoto";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { Icon } from "@/components/Icon";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
@@ -12,6 +13,7 @@ import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, 
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
+import { DEPARTMENT_PHOTOS, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
@@ -68,7 +70,7 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyeb
   if (!products.length) return null;
   const id = href.replace(/[^a-z0-9]+/gi, "-");
   return (
-    <section className="section container" aria-labelledby={`shelf-${id}`}>
+    <section className="section container home-shelf" aria-labelledby={`shelf-${id}`}>
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
       <div className="shelf" id={`shelf-list-${id}`}>
         {products.map((p) => (
@@ -101,10 +103,10 @@ function MiniRow({ product, line, now }: { product: Product; line: React.ReactNo
 const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
 
 const SETUPS = [
-  { key: "student", icon: "graduation-cap", href: "/guides/best-laptop-for-students-kenya" },
-  { key: "office", icon: "desktop", href: "/c/desktops-monitors" },
-  { key: "cctv", icon: "video", href: "/c/cctv-security" },
-  { key: "network", icon: "network-wired", href: "/c/networking" },
+  { key: "student", href: "/guides/best-laptop-for-students-kenya" },
+  { key: "office", href: "/c/desktops-monitors" },
+  { key: "cctv", href: "/c/cctv-security" },
+  { key: "network", href: "/c/networking" },
 ] as const;
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
@@ -120,6 +122,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const posterOf = (p: Product) => posters?.byProduct[splitListingId(p.id).productId];
   const bannerDeals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign?.id), "best", now);
   const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals[0];
+  const salePct = Math.max(0, ...bannerDeals.map((p) => discountPct(activeCampaign(p, now)!)));
 
   const renewed = sellable
     .filter((p) => p.mode === "deed_renewed")
@@ -318,12 +321,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <SectionHead id="departments" eyebrow={t.deptEyebrow} title={t.deptTitle} />
         <ul className="home-cat-row">
           {menu.departments.map((d) => {
+            const scene = DEPARTMENT_PHOTOS[d.slug];
             const photo = tilePhoto.get(d.slug);
             return (
               <li key={d.slug}>
                 <Link href={departmentHref(d.slug, d.kind)} className="home-cat-tile" prefetch={false}>
-                  <span className="home-cat-tile-art" aria-hidden="true">
-                    {photo ? <ProductImage product={photo} sizes="72px" /> : <Icon name={d.icon} />}
+                  <span className={`home-cat-tile-art${scene ? " is-scene" : ""}`} aria-hidden="true">
+                    {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 160px, 300px" /> : photo ? <ProductImage product={photo} sizes="200px" /> : <Icon name={d.icon} />}
                   </span>
                   <strong>{d.name}</strong>
                   <span className="t-small t-muted">{d.kind === "services" ? dict.chrome.requestQuote : dict.chrome.inStockCount(d.count)}</span>
@@ -353,19 +357,52 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <li key={n.key}>
                 <Link href={n.href} className="home-need" prefetch={false}>
                   <span className="home-need-img">
-                    <ProductImage product={n.pick} sizes="(max-width: 900px) 70vw, 380px" />
+                    <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
+                    <span className="home-need-pick" aria-hidden="true">
+                      <ProductImage product={n.pick} sizes="96px" />
+                    </span>
                   </span>
                   <span className="home-need-text">
                     <strong>{t.needs[n.key].title}</strong>
                     <span>{t.needs[n.key].line}</span>
                     <span className="home-need-from">
                       {t.fromPrice} <strong>{formatKes(currentPrice(n.pick, now))}</strong>
+                      <span className="home-need-go" aria-hidden="true">
+                        <Icon name="arrow-right" />
+                      </span>
                     </span>
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {/* ------------------------------------------------ the live sale, as one photo panel */}
+      {campaign && bannerDeals.length ? (
+        <section className="section container" aria-labelledby="sale-panel">
+          <Link href="/deals" className="home-sale" prefetch={false}>
+            <span className="home-sale-copy">
+              <span className="eyebrow">{saleLeft}</span>
+              <strong className="home-sale-title" id="sale-panel">
+                {salePct > 0 ? t.slideSale.title(salePct) : campaign.name}
+              </strong>
+              <span className="home-sale-text">{t.slideSale.text(formatDate(campaign.endsAt, lang))}</span>
+              <span className="btn btn-light home-sale-go">
+                {t.slideSale.button} <Icon name="arrow-right" />
+              </span>
+            </span>
+            <span className="home-sale-art" aria-hidden="true">
+              <HomePhoto photo={PANEL_PHOTOS.deals} sizes="(max-width: 900px) 100vw, 640px" />
+              {salePct > 0 ? (
+                <span className="home-sale-badge">
+                  <small>{t.salePanelUpTo}</small>
+                  {salePct}%
+                </span>
+              ) : null}
+            </span>
+          </Link>
         </section>
       ) : null}
 
@@ -399,11 +436,35 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </div>
         ) : null}
         <Link href="/business" className="home-biz" prefetch={false}>
+          <HomePhoto photo={PANEL_PHOTOS.business} sizes="(max-width: 1100px) 100vw, 420px" className="home-biz-photo" />
           <span className="eyebrow">{t.bizEyebrow}</span>
           <strong className="home-biz-title">{t.bizTitle}</strong>
           <span className="home-biz-text">{t.bizText}</span>
           <span className="btn btn-light home-biz-go">{t.bizCta}</span>
         </Link>
+      </section>
+
+      {/* ------------------------------------------------ workspace ideas: a photo for each setup */}
+      <section className="section container" aria-labelledby="setups">
+        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
+        <ul className="home-setups">
+          {SETUPS.map((x) => (
+            <li key={x.key}>
+              <Link href={x.href} className="home-setup" prefetch={false}>
+                <span className="home-setup-art" aria-hidden="true">
+                  <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 90vw, 300px" />
+                </span>
+                <span className="home-setup-text">
+                  <strong>{t.setups[x.key].title}</strong>
+                  <span>{t.setups[x.key].line}</span>
+                </span>
+                <span className="home-setup-go" aria-hidden="true">
+                  <Icon name="arrow-right" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
@@ -481,29 +542,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </ul>
         </section>
       ) : null}
-      {/* ------------------------------------------------ setups */}
-      <section className="section container" aria-labelledby="setups">
-        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
-        <ul className="home-setups">
-          {SETUPS.map((x) => (
-            <li key={x.key}>
-              <Link href={x.href} className="home-setup" prefetch={false}>
-                <span className="home-setup-art" aria-hidden="true">
-                  <Icon name={x.icon} />
-                </span>
-                <span className="home-setup-text">
-                  <strong>{t.setups[x.key].title}</strong>
-                  <span>{t.setups[x.key].line}</span>
-                </span>
-                <span className="home-setup-go" aria-hidden="true">
-                  <Icon name="arrow-right" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
     </>
   );
 }
