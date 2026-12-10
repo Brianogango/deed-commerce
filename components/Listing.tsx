@@ -1,3 +1,5 @@
+import { HomePhoto } from "@/components/HomePhoto";
+import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
 
 import {
@@ -28,6 +30,8 @@ import { ProductImage } from "./ProductImage";
 type Params = Record<string, string | string[] | undefined>;
 
 interface Props {
+  /** A scene photo for the page head (department pages), from lib/home-photos.ts. */
+  banner?: HomePhotoType;
   title: string;
   subtitle?: string;
   basePath: string;
@@ -53,7 +57,7 @@ const PRICE_BANDS = [
  * products carry and write to the URL, so a filtered list can be shared and
  * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
-export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now }: Props) {
+export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner }: Props) {
   const lang = getRequestLang();
   const t = dict(lang).listing;
   const sorts = lang === "sw" ? SORTS_SW : SORTS;
@@ -162,11 +166,16 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         </div>
       ) : null}
 
-      <div className="listing-head">
-        <div>
+      <div className={`listing-head${banner ? " has-banner" : ""}`}>
+        <div className="listing-head-copy">
           <h1 className="t-display listing-title">{title}</h1>
           {subtitle ? <p className="t-body2">{subtitle}</p> : null}
         </div>
+        {banner ? (
+          <span className="listing-banner" aria-hidden="true">
+            <HomePhoto photo={banner} sizes="(max-width: 900px) 100vw, 520px" priority />
+          </span>
+        ) : null}
         {categories.length > 1 ? (
           <nav className="segmented-links" aria-label={t.category}>
             {/* Counted from the products on this page, so the tabs agree with the list and the subtitle. */}
