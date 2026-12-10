@@ -1,0 +1,153 @@
+import { availability, currentPrice } from "./catalog";
+import type { Product } from "./erp/types";
+
+/**
+ * Product page suggestions: "Complete your setup" (things bought with it) and
+ * "Other options" (alternatives to it).
+ *
+ * Setup slots are generic on purpose: a bag, a mouse or Office fits any laptop.
+ * Parts that must match the machine (chargers, batteries, RAM, ink) are only
+ * suggested when the ERP links them (worksWith / addOnIds) or, for ink, when
+ * its name names this printer's model, so the store never suggests a part that
+ * doesn't fit.
+ */
+
+export type SetupSlot = "bag" | "mouse" | "keyboard" | "audio" | "office" | "security" | "power" | "monitor" | "storage" | "cable" | "ink" | "linked";
+
+interface SlotRule {
+  slot: SetupSlot;
+  match: RegExp;
+  /** Departments a match may come from; leave out for any. */
+  from?: string[];
+}
+
+const not = (p: Product, re: RegExp) => !re.test(`${p.name} ${p.categoryName}`);
+
+const RULES: Record<string, SlotRule[]> = {
+  laptops: [
+    { slot: "bag", match: /\b(bag|backpack|sleeve|case)\b/i, from: ["parts-accessories"] },
+    { slot: "mouse", match: /\bmouse\b/i, from: ["parts-accessories"] },
+    { slot: "office", match: /\b(office|microsoft 365)\b/i, from: ["software"] },
+    { slot: "security", match: /\b(antivirus|internet security|kaspersky|eset|norton|bitdefender)\b/i, from: ["software"] },
+    { slot: "audio", match: /\b(earbuds|headset|headphones?)\b/i, from: ["parts-accessories"] },
+    { slot: "power", match: /\b(ups|surge|power bank)\b/i },
+  ],
+  "desktops-monitors": [
+    { slot: "keyboard", match: /\b(keyboard|combo)\b/i, from: ["parts-accessories"] },
+    { slot: "mouse", match: /\bmouse\b/i, from: ["parts-accessories"] },
+    { slot: "power", match: /\b(ups|uninterrupt\w*|surge)\b/i },
+    { slot: "office", match: /\b(office|microsoft 365)\b/i, from: ["software"] },
+    { slot: "monitor", match: /\bmonitor\b/i, from: ["desktops-monitors"] },
+  ],
+  "cctv-security": [
+    { slot: "storage", match: /\b(surveillance|purple|skyhawk|hard (disk|drive)|hdd)\b/i },
+    { slot: "power", match: /\b(ups|uninterrupt\w*|surge)\b/i },
+    { slot: "cable", match: /\b(cat ?6|cat ?5e?|coaxial|rg59|ethernet cable|patch cable)\b/i },
+    { slot: "monitor", match: /\bmonitor\b/i, from: ["desktops-monitors"] },
+  ],
+  networking: [
+    { slot: "cable", match: /\b(cat ?6|cat ?5e?|ethernet cable|patch cable)\b/i },
+    { slot: "power", match: /\b(ups|uninterrupt\w*|surge)\b/i },
+  ],
+  "printers-scanners": [
+    { slot: "cable", match: /\busb (printer )?cable\b/i },
+    { slot: "power", match: /\b(surge|ups)\b/i },
+  ],
+};
+
+export interface SetupItem {
+  product: Product;
+  slot: SetupSlot;
+}
+
+const sellable = (p: Product) => availability(p).orderable;
+/** Setup items go straight into the cart, so only Deed's own stock (partner items are confirmed first). */
+const addable = (p: Product) => p.mode === "new_stocked" && sellable(p);
+
+/** Best-selling first, then cheapest: the safe pick for an add-on. */
+const byPopularThenPrice = (now?: number) => (a: Product, b: Product) =>
+  (b.soldLast7Days ?? 0) - (a.soldLast7Days ?? 0) || currentPrice(a, now) - currentPrice(b, now);
+
+/** A printer's model tokens, e.g. "L3250", "M404dn": letters then digits. */
+function modelTokens(p: Product): string[] {
+  return [...p.name.matchAll(/\b([a-z]{1,4}-?\d{3,5}[a-z]{0,3})\b/gi)].map((m) => m[1]!.toLowerCase().replace("-", ""));
+}
+
+export function setupFor(product: Product, all: Product[], now?: number, max = 4): SetupItem[] {
+  const out: SetupItem[] = [];
+  const taken = new Set([product.id]);
+  const add = (p: Product | undefined, slot: SetupSlot) => {
+    if (!p || taken.has(p.id) || out.length >= max) return;
+    taken.add(p.id);
+    out.push({ product: p, slot });
+  };
+
+  // What the ERP links to this product comes first: it knows what fits.
+  for (const id of [...product.addOnIds, ...product.worksWith])
+    add(
+      all.find((p) => p.id === id && addable(p)),
+      "linked",
+    );
+
+  // Ink or toner whose name names this printer's model.
+  if (product.departmentSlug === "printers-scanners") {
+    const tokens = modelTokens(product);
+    const ink = all
+      .filter(
+        (p) => addable(p) && /\b(ink|toner|cartridge|bottle)\b/i.test(`${p.name} ${p.categoryName}`) && p.brand.toLowerCase() === product.brand.toLowerCase(),
+      )
+      .filter((p) => tokens.some((t) => p.name.toLowerCase().replace(/-/g, "").includes(t)))
+      .sort(byPopularThenPrice(now));
+    add(ink[0], "ink");
+  }
+
+  for (const rule of RULES[product.departmentSlug] ?? []) {
+    if (out.length >= max) break;
+    if (out.some((i) => i.slot === rule.slot)) continue;
+    const pick = all
+      .filter((p) => !taken.has(p.id) && addable(p))
+      .filter((p) => (!rule.from || rule.from.includes(p.departmentSlug)) && rule.match.test(`${p.name} ${p.categoryName}`))
+      // A UPS is "power" for a laptop, not another laptop; and a monitor for a desktop isn't the desktop itself.
+      .filter((p) => p.departmentSlug !== product.departmentSlug || rule.slot === "monitor")
+      .filter((p) => rule.slot !== "monitor" || not(p, /\b(arm|stand|mount|bracket)\b/i))
+      .sort(byPopularThenPrice(now))[0];
+    add(pick, rule.slot);
+  }
+  return out;
+}
+
+/** The model part of a name: "HP EliteBook 840 G8 — 16 GB" → "hp elitebook 840 g8". */
+const modelOf = (p: Product) =>
+  p.name
+    .split(/\s+[-–—|,]\s+|\s+\(/)[0]!
+    .toLowerCase()
+    .trim();
+
+/**
+ * Alternatives to this product: other builds of the same model first, then the
+ * same category near its price, then the same department. Only things that can
+ * be bought now.
+ */
+export function relatedTo(product: Product, all: Product[], now?: number, max = 8): Product[] {
+  const price = currentPrice(product, now);
+  const model = modelOf(product);
+  const score = (p: Product) => {
+    const gap = Math.abs(currentPrice(p, now) - price) / Math.max(price, 1);
+    return (
+      (modelOf(p) === model ? 0 : 10) +
+      (p.categorySlug === product.categorySlug ? 0 : 3) +
+      (p.brand.toLowerCase() === product.brand.toLowerCase() ? 0 : 1) +
+      Math.min(gap, 2) * 2
+    );
+  };
+  return all
+    .filter((p) => p.id !== product.id && p.departmentSlug === product.departmentSlug && sellable(p))
+    .filter((p) => {
+      const gap = Math.abs(currentPrice(p, now) - price) / Math.max(price, 1);
+      return modelOf(p) === model || gap <= 0.5;
+    })
+    .map((p) => ({ p, s: score(p) }))
+    .sort((a, b) => a.s - b.s)
+    .slice(0, max)
+    .map(({ p }) => p);
+}

@@ -20,6 +20,10 @@ const BY_DEPARTMENT: Record<string, Kind> = {
 /** Departments like "other" hold mixed categories, so the category name decides. */
 function kindOf(product: Product): Kind {
   const category = product.categoryName.toLowerCase();
+  const name = product.name.toLowerCase();
+  // Accessories and parts "for laptops" aren't laptops; a UPS filed under Laptops isn't one either.
+  if (/\b(ups|uninterrupt\w*|surge)\b/.test(`${category} ${name}`)) return "ups";
+  if (/accessor|part|ram|ssd|memory|batter|charger|adapter|cable|bag|sleeve|mouse|keyboard/.test(category)) return "part";
   if (/monitor/.test(category)) return "monitor";
   if (/network/.test(category)) return "network";
   if (/printer/.test(category)) return "printer";

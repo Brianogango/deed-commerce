@@ -10,7 +10,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
-import { Gallery, KeySpecs, SpecsTable, WorksWith } from "@/components/ProductSections";
+import { CompleteSetup, Gallery, KeySpecs, SpecsTable, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
@@ -250,6 +250,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
       </div>
 
       <UnitPassport passport={pp} />
+
+      {/* The configurator already offers the ERP's add-ons for this unit; the setup adds the rest. */}
+      <CompleteSetup product={product} all={all} now={now} exclude={addOns.map((a) => a.id)} />
 
       <SpecsTable product={product} />
 
