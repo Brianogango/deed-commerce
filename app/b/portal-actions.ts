@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
-import { NotServedError, applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { absoluteUrl } from "@/lib/site";
 import type { Prisma } from "@prisma/client";
@@ -332,4 +332,67 @@ export async function mockDecideCreditAction(approve: boolean): Promise<void> {
   const s = await session();
   if (s.user.organisation.erpCompanyId) mockDecideCredit(s.user.organisation.erpCompanyId, approve);
   revalidatePath("/b", "layout");
+}
+
+// ---------------------------------------------------------------- paying invoices and documents by email
+
+export type PayStart = { paymentRef: string; amount: number } | { error: string };
+
+/** Statements → Pay: an M-Pesa prompt for an open invoice (finance and administrators). */
+export async function payInvoiceAction(invoiceNumber: string, phoneRaw: string, amountRaw: string): Promise<PayStart> {
+  const s = await session();
+  if (!can(s.user.roles, "pay")) return { error: "Only finance and administrators can pay invoices." };
+  const companyId = s.user.organisation.erpCompanyId;
+  if (!companyId) return { error: NOT_YET };
+  const phone = normaliseKenyanPhone(phoneRaw);
+  if (!phone) return { error: "Enter the Safaricom number to send the M-Pesa prompt to." };
+  const amount = amountRaw.trim() ? Math.round(Number(amountRaw.replace(/[,\s]/g, ""))) : undefined;
+  if (amount !== undefined && (!Number.isFinite(amount) || amount < 10)) return { error: "Enter an amount of at least KES 10." };
+  try {
+    const r = await payInvoiceByMpesa(companyId, invoiceNumber.slice(0, 30), phone, amount);
+    await db.businessInvoicePayment.create({ data: { ref: r.paymentRef, organisationId: s.user.organisationId, invoiceNumber, userId: s.user.id, amount: Math.round(r.amount) } });
+    return r;
+  } catch (e) {
+    if (e instanceof NotServedError) return { error: NOT_YET };
+    if (e instanceof ErpRefusal && e.reason) return { error: e.reason };
+    console.error("[business] invoice M-Pesa prompt failed", e);
+    return { error: "We couldn't send the M-Pesa prompt just now. Try again, or pay by paybill or bank transfer." };
+  }
+}
+
+/** Where the prompt stands (the page asks every few seconds until it is answered). */
+export async function invoicePaymentAction(paymentRef: string) {
+  const s = await session();
+  const mine = await db.businessInvoicePayment.findFirst({ where: { ref: paymentRef, organisationId: s.user.organisationId }, select: { ref: true } });
+  const companyId = s.user.organisation.erpCompanyId;
+  if (!mine || !companyId) return null;
+  const r = await invoicePaymentStatus(companyId, paymentRef).catch(() => null);
+  if (r?.status === "booked") revalidatePath("/b/statements");
+  return r;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Company → Documents by email: up to five addresses for invoices, statements and updates. */
+export async function saveDocEmailsAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await adminSession();
+  const emails = [
+    ...new Set(
+      String(form.get("emails") ?? "")
+        .split(/[\s,;]+/)
+        .map((e) => e.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  if (emails.length > 5) return { error: "Up to five email addresses." };
+  const bad = emails.find((e) => e.length > 120 || !EMAIL.test(e));
+  if (bad) return { error: `${bad} isn't an email address.` };
+  const companyId = s.user.organisation.erpCompanyId;
+  if (companyId) {
+    const r = await orNotYet(() => setDocumentEmails(companyId, emails));
+    if (r && typeof r === "object" && "error" in r) return r;
+  }
+  await db.organisation.update({ where: { id: s.user.organisationId }, data: { docEmails: emails } });
+  revalidatePath("/b/company");
+  return { ok: emails.length ? `Saved. Invoices, statements and updates go to ${emails.join(", ")}.` : "Saved. Documents go to the company email Deed holds." };
 }

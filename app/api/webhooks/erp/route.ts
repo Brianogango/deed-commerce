@@ -3,7 +3,7 @@ import { after } from "next/server";
 
 import { Prisma } from "@prisma/client";
 
-import { applyOrderChange, applyQuotationChange } from "@/lib/business/erp-updates";
+import { applyInvoiceIssued, applyInvoicePaid, applyOrderChange, applyQuotationChange } from "@/lib/business/erp-updates";
 import { db } from "@/lib/db";
 import { CACHE_TAGS, forgetSharedCatalogue } from "@/lib/erp/client";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
@@ -219,6 +219,23 @@ export async function POST(request: Request) {
         if (typeof d.company_id !== "string" || typeof d.number !== "string" || typeof d.status !== "string") return false;
         return applyQuotationChange({ company_id: d.company_id, number: d.number, status: d.status, total: typeof d.total === "number" ? d.total : null, for_text: typeof d.for_text === "string" ? d.for_text : undefined });
       });
+    case "business.invoice_issued":
+      // A new invoice for a company: finance hears; the ERP emails the PDF.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || typeof d.invoice_number !== "string") return false;
+        return applyInvoiceIssued({ company_id: d.company_id, invoice_number: d.invoice_number, total: typeof d.total === "number" ? d.total : undefined, balance: typeof d.balance === "number" ? d.balance : undefined });
+      });
+    case "business.invoice_paid":
+      // An M-Pesa payment from Statements was booked against the invoice.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || typeof d.invoice_number !== "string" || typeof d.amount !== "number") return false;
+        return applyInvoicePaid({ company_id: d.company_id, invoice_number: d.invoice_number, amount: d.amount, payment_ref: typeof d.payment_ref === "string" ? d.payment_ref : undefined, balance: typeof d.balance === "number" ? d.balance : undefined, mpesa_receipt: typeof d.mpesa_receipt === "string" ? d.mpesa_receipt : undefined });
+      });
+    case "business.invoice_payment_failed":
+      // The person on Statements sees it there (the page asks the ERP); nothing to keep.
+      return Response.json({ ok: true, applied: event.type });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.
       console.info(`[webhook] ${id} plan.updated`);
