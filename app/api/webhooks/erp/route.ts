@@ -5,7 +5,7 @@ import { Prisma } from "@prisma/client";
 
 import { applyOrderChange, applyQuotationChange } from "@/lib/business/erp-updates";
 import { db } from "@/lib/db";
-import { CACHE_TAGS } from "@/lib/erp/client";
+import { CACHE_TAGS, forgetSharedCatalogue } from "@/lib/erp/client";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
@@ -66,6 +66,7 @@ export async function POST(request: Request) {
       // The product list carries every price and stock level, so the whole catalogue tag is expired;
       // the per-product tags make sure detail fetches for these ids are refreshed too.
       revalidateTag(CACHE_TAGS.catalog, EXPIRE_NOW);
+      forgetSharedCatalogue();
       for (const pid of ids.slice(0, 500)) revalidateTag(CACHE_TAGS.product(pid), EXPIRE_NOW);
       // Phase 4: price alerts for the changed products (one SMS per drop).
       const alerts = ids.length ? await checkPriceAlerts(ids.slice(0, 500)).catch((e) => (console.error("[alerts]", e), 0)) : 0;

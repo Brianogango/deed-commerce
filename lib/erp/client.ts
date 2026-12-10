@@ -32,7 +32,8 @@ export const CACHE_TAGS = {
 
 const API_PREFIX = "/api/public/v1/commerce";
 const SAFETY_NET_SECONDS = 3600;
-const TIMEOUT_MS = 8000;
+// The ERP's product record can take several seconds on a large catalogue.
+const TIMEOUT_MS = 20_000;
 
 export class ErpUnavailableError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
@@ -64,21 +65,33 @@ function authHeaders(): HeadersInit {
   return { Authorization: `Bearer ${key}`, Accept: "application/json" };
 }
 
+/** The ERP allows 120 API requests a minute per key; a 429 says how long to wait (Retry-After). */
+const MAX_TRIES = 4;
+const MAX_WAIT_MS = 30_000;
+
 async function erpGet(path: string, tags: string[], query?: Record<string, string | undefined>): Promise<unknown> {
   const url = erpUrl(path, query);
-  let res: Response;
-  try {
-    res = await fetch(url, {
-      headers: authHeaders(),
-      next: { tags, revalidate: SAFETY_NET_SECONDS },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-  } catch (err) {
-    throw new ErpUnavailableError(`ERP request failed: GET ${path}`, { cause: err });
+  for (let attempt = 1; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        headers: authHeaders(),
+        next: { tags, revalidate: SAFETY_NET_SECONDS },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch (err) {
+      throw new ErpUnavailableError(`ERP request failed: GET ${path}`, { cause: err });
+    }
+    if (res.status === 429 && attempt < MAX_TRIES) {
+      const after = Number(res.headers.get("retry-after"));
+      const wait = Math.min(MAX_WAIT_MS, (Number.isFinite(after) && after > 0 ? after * 1000 : 2000 * attempt) + Math.floor(Math.random() * 500));
+      await new Promise((r) => setTimeout(r, wait));
+      continue;
+    }
+    if (res.status === 404) return null;
+    if (!res.ok) throw new ErpUnavailableError(`ERP returned ${res.status} for GET ${path}`);
+    return res.json();
   }
-  if (res.status === 404) return null;
-  if (!res.ok) throw new ErpUnavailableError(`ERP returned ${res.status} for GET ${path}`);
-  return res.json();
 }
 
 /** Accepts a bare list, `{ data: [...], next_cursor }`, or the ERP's `{ items, pagination: { totalPages } }`. */
@@ -361,6 +374,28 @@ export async function getProducts(): Promise<Product[]> {
   // Ratings always come from the store's published verified-buyer reviews (§12, §17).
   if (isMockMode()) return withStoreRatings(mockList());
 
+  return withStoreRatings(await catalogue());
+}
+
+// Pages built or rendered at the same moment share one catalogue read, so the store
+// stays well inside the ERP's request limit. Kept briefly; the data cache and the
+// ERP's change webhooks decide freshness beyond that.
+const SHARE_MS = 30_000;
+const shared = globalThis as unknown as { __deedCatalogue?: { at: number; listings: Promise<Product[]> } };
+
+function catalogue(): Promise<Product[]> {
+  const now = Date.now();
+  if (shared.__deedCatalogue && now - shared.__deedCatalogue.at < SHARE_MS) return shared.__deedCatalogue.listings;
+  const listings = readCatalogue();
+  shared.__deedCatalogue = { at: now, listings };
+  // A failed read isn't shared: the next request tries again.
+  listings.catch(() => {
+    if (shared.__deedCatalogue?.listings === listings) shared.__deedCatalogue = undefined;
+  });
+  return listings;
+}
+
+async function readCatalogue(): Promise<Product[]> {
   const all: unknown[] = [];
   let cursor: string | undefined;
   // Follow pages (the ERP's page / totalPages, or a cursor); stop after 100 as a guard against a loop.
@@ -371,13 +406,21 @@ export async function getProducts(): Promise<Product[]> {
     if (totalPages !== undefined ? page >= totalPages : !next) break;
     cursor = next;
   }
-  return withStoreRatings(parseProductList(await toListings(all)));
+  return parseProductList(await toListings(all));
+}
+
+/** An ERP change webhook drops the shared catalogue at once, as it expires the cache tags. */
+export function forgetSharedCatalogue() {
+  shared.__deedCatalogue = undefined;
 }
 
 /** GET /products/{id}: one product plus every sellable unit's passport. A renewed listing's id names its unit. */
 export async function getProduct(id: string): Promise<Product | null> {
   assertNotMockInProduction();
   const found = isMockMode() ? (mockList().find((p) => p.id === id) ?? null) : await (async () => {
+    // Most products are in the shared catalogue read; only others need the ERP's single-product call.
+    const listed = (await catalogue().catch(() => [] as Product[])).find((p) => p.id === id);
+    if (listed) return listed;
     const { productId } = splitListingId(id);
     const body = await erpGet(`/products/${encodeURIComponent(productId)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(productId)]);
     if (body === null) return null;
@@ -391,9 +434,9 @@ export async function getProduct(id: string): Promise<Product | null> {
 
 /** Product pages are addressed by slug; the ERP by id. */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
-  const match = (await getProducts()).find((p) => p.slug === slug);
-  if (!match) return null;
-  return getProduct(match.id);
+  // The catalogue already carries everything a product page shows (units included), so a
+  // page needs no second ERP call; it's as fresh as the catalogue.
+  return (await getProducts()).find((p) => p.slug === slug) ?? null;
 }
 
 // ---------------------------------------------------------------- menu

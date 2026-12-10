@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
 
-import { getLocations, getMenu, getProduct, getProducts } from "@/lib/erp/client";
+import { forgetSharedCatalogue, getLocations, getMenu, getProduct, getProducts } from "@/lib/erp/client";
 
 /**
  * Replies in the shape the Deed ERP's code sends them today
@@ -76,6 +76,8 @@ const hp = {
 const cable = { ...hp, id: CABLE, name: "Refurbished cable", productType: "refurbished", serialTracked: false, category: "Accessories" };
 
 const calls: { url: string; auth: string | null }[] = [];
+// Set to make the next product-list request answer 429, as the ERP does past 120 requests a minute.
+let tooMany = 0;
 const realFetch = globalThis.fetch;
 
 beforeAll(() => {
@@ -88,6 +90,10 @@ beforeAll(() => {
     const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
     const p = url.pathname.replace("/api/public/v1/commerce", "");
     if (p === "/menu") return reply(menu);
+    if (p === "/products" && tooMany > 0) {
+      tooMany--;
+      return new Response(JSON.stringify({ error: "Rate limit exceeded — max 120 requests per minute" }), { status: 429, headers: { "Retry-After": "1" } });
+    }
     if (p === "/products") return url.searchParams.get("page") === "1" ? reply({ items: [thinkpad, hp], pagination: { page: 1, pageSize: 100, total: 3, totalPages: 2 } }) : reply({ items: [cable], pagination: { page: 2, pageSize: 100, total: 3, totalPages: 2 } });
     if (p === `/products/${THINKPAD}`) return reply({ item: { ...thinkpad, units }, care: [], addons: [] });
     if (p === `/products/${HP}`) return reply({ item: hp, care: [], addons: [] });
@@ -143,5 +149,17 @@ describe("the store reads the Deed ERP's catalogue", () => {
     const locations = await getLocations();
     expect(locations.map((l) => l.id)).toEqual(["shop", "warehouse"]);
     expect(locations[0]).toMatchObject({ name: "Deed shop", address: "Moi Avenue", hours: [{ days: "Mon–Sat", hours: "8:30–18:30" }] });
+  });
+
+  it("waits and tries again when the ERP says too many requests; pages rendered together share one read", async () => {
+    forgetSharedCatalogue();
+    calls.length = 0;
+    tooMany = 1;
+    const [a, b] = await Promise.all([getProducts(), getProducts()]);
+    expect(a.length).toBe(2);
+    expect(b.map((p) => p.id)).toEqual(a.map((p) => p.id));
+    const firstPage = calls.filter((c) => c.url.includes("/products?") && c.url.includes("page=1"));
+    expect(firstPage).toHaveLength(2); // one refused, one answered; the second getProducts() didn't ask again
+    forgetSharedCatalogue();
   });
 });
