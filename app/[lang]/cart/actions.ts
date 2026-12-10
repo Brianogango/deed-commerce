@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { revalidateStore } from "@/lib/revalidate";
 
 import { addToCart, removeItem, setQuantity } from "@/lib/cart";
-import { getProduct } from "@/lib/erp/client";
+import { getProduct, getProducts } from "@/lib/erp/client";
+import { setupFor } from "@/lib/recommend";
 
 export interface AddState {
   status: "idle" | "added" | "error";
@@ -49,4 +50,23 @@ export async function updateQuantityAction(form: FormData): Promise<void> {
 export async function removeItemAction(form: FormData): Promise<void> {
   await removeItem(String(form.get("itemId")));
   revalidateStore("/cart");
+}
+
+/**
+ * "Complete your setup": adds the chosen suggestions for one product. The list is
+ * worked out again here, so only what the page could have offered gets added.
+ */
+export async function addSetupAction(productId: string, ids: string[]): Promise<AddState> {
+  const product = await getProduct(String(productId));
+  if (!product || !Array.isArray(ids)) return { status: "error", message: translateMessage("That item is no longer on the store.", await actionLang()) };
+  const offered = new Set(setupFor(product, await getProducts()).map((i) => i.product.id));
+  const chosen = [...new Set(ids.map(String))].filter((id) => offered.has(id)).slice(0, 6);
+  if (!chosen.length) return { status: "error", message: translateMessage("That item is no longer available.", await actionLang()) };
+  let count: number | undefined;
+  for (const id of chosen) {
+    const r = await addToCart({ productId: id });
+    if (!r.ok) return { status: "error", message: translateMessage(r.message, await actionLang()), count };
+    count = r.count;
+  }
+  return { status: "added", count };
 }

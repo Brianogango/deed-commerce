@@ -10,7 +10,8 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
-import { Gallery, InTheBox, KeySpecs, Promises, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { CompleteSetup, Gallery, InTheBox, KeySpecs, Promises, RelatedOptions, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { setupFor } from "@/lib/recommend";
 import { activeCampaign, availability, currentPrice, productHref, totalStock } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
@@ -67,7 +68,12 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   const department = menu.departments.find((d) => d.slug === product.departmentSlug);
   const avail = availability(product, lang);
   const campaign = activeCampaign(product, now);
-  const worksWith = product.worksWith.map((id) => all.find((p) => p.id === id)).filter((p): p is Product => Boolean(p));
+  // Linked items already offered in "Complete your setup" aren't listed twice.
+  const inSetup = new Set(setupFor(product, all, now).map((i) => i.product.id));
+  const worksWith = product.worksWith
+    .filter((id) => !inSetup.has(id))
+    .map((id) => all.find((p) => p.id === id))
+    .filter((p): p is Product => Boolean(p));
 
   const options: BuyOption[] = [];
   const qty = totalStock(product);
@@ -181,10 +187,12 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
         </div>
       </div>
 
+      <CompleteSetup product={product} all={all} now={now} />
       <SpecsTable product={product} />
       <InTheBox product={product} />
       <WorksWith items={worksWith} now={now} />
       <ProductReviews product={product} />
+      <RelatedOptions product={product} all={all} now={now} />
 
       <JsonLd data={productLd(product, now)} />
     </div>

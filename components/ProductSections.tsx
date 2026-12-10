@@ -10,7 +10,11 @@ import { getRequestLang } from "@/lib/i18n/request";
 
 import { GalleryViewer } from "./GalleryViewer";
 import { Icon } from "./Icon";
+import { ProductCard } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
+import { SetupBundle } from "./SetupBundle";
+import { ShelfArrows } from "./ShelfArrows";
+import { relatedTo, setupFor } from "@/lib/recommend";
 
 export function Gallery({ product, badge, caption }: { product: Product; badge?: React.ReactNode; caption?: string }) {
   const images = displayImages(product);
@@ -158,6 +162,85 @@ export function SpecsTable({ product }: { product: Product }) {
 }
 
 /** "Works with" comes from the ERP's compatibility rules (A1.8). */
+const SLOT_ICONS: Record<string, string> = {
+  bag: "briefcase",
+  mouse: "computer-mouse",
+  keyboard: "keyboard",
+  audio: "headphones",
+  office: "file-word",
+  security: "shield-halved",
+  power: "bolt",
+  monitor: "desktop",
+  storage: "hard-drive",
+  cable: "plug",
+  ink: "droplet",
+  linked: "box-open",
+};
+
+/** "Complete your setup" (lib/recommend.ts): things that go with this product, added in one tap. */
+export function CompleteSetup({ product, all, now, exclude = [] }: { product: Product; all: Product[]; now: number; exclude?: string[] }) {
+  const items = setupFor(product, all, now).filter((i) => !exclude.includes(i.product.id));
+  if (!items.length || !availability(product).orderable) return null;
+  const t = dict(getRequestLang()).product;
+  return (
+    <section className="section setup-section" aria-labelledby="setup">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">{t.setupEyebrow}</p>
+          <h2 className="t-h2" id="setup">
+            {t.setupTitle}
+          </h2>
+          <p className="t-body2 t-muted">{t.setupSub}</p>
+        </div>
+      </div>
+      <SetupBundle
+        productId={product.id}
+        mainPrice={currentPrice(product, now)}
+        tiles={items.map(({ product: p, slot }) => ({
+          id: p.id,
+          name: p.name,
+          href: productHref(p),
+          price: currentPrice(p, now),
+          why: t.setupWhy[slot] ?? "",
+          // No photo yet: the slot's icon says more than a stand-in drawing of another part.
+          image: p.images.some((i) => !isStandin(i)) ? <ProductImage product={p} sizes="160px" /> : <Icon name={SLOT_ICONS[slot] ?? "box-open"} />,
+        }))}
+        icons={{ cart: <Icon name="cart-shopping" />, check: <Icon name="check" /> }}
+        t={{ add: [t.setupAdd(1), t.setupAdd(2).replace("2", "{n}")], added: t.setupAdded, total: [t.setupTotal(1), t.setupTotal(2).replace("2", "{n}")], none: t.setupNone, pick: t.setupPick }}
+      />
+    </section>
+  );
+}
+
+/** "Other options like this": other builds of the model, then near it in price. */
+export function RelatedOptions({ product, all, now, exclude = [] }: { product: Product; all: Product[]; now: number; exclude?: string[] }) {
+  const items = relatedTo(product, all, now).filter((p) => !exclude.includes(p.id));
+  if (!items.length) return null;
+  const t = dict(getRequestLang()).product;
+  return (
+    <section className="section" aria-labelledby="related">
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">{t.relatedEyebrow}</p>
+          <h2 className="t-h2" id="related">
+            {t.relatedTitle}
+          </h2>
+        </div>
+        {items.length > 4 ? (
+          <span className="section-actions">
+            <ShelfArrows target="related-shelf" prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} />
+          </span>
+        ) : null}
+      </div>
+      <div className="shelf" id="related-shelf">
+        {items.map((p) => (
+          <ProductCard key={p.id} product={p} now={now} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function WorksWith({ items, now }: { items: Product[]; now: number }) {
   if (!items.length) return null;
   const lang = getRequestLang();
