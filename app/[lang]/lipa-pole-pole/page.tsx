@@ -63,18 +63,27 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/lipa-pole-
 export default async function LipaPolePolePage({ params, searchParams }: PageProps<"/[lang]/lipa-pole-pole">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const products = (await getProducts()).filter((p) => p.departmentSlug === "laptops" && availability(p).orderable);
-  const options = products.map((p) => ({
-    id: p.id,
-    label: p.unit ? `${p.name.split(" — ")[0]} · ${t.grade} ${p.unit.passport.grade} · ${p.name.split(" — ")[1]}` : p.name,
-    price: currentPrice(p),
-  }));
+  // Deed-tested renewed laptops first (the design opens on one), then the rest cheapest first.
+  const products = (await getProducts())
+    .filter((p) => p.departmentSlug === "laptops" && availability(p).orderable)
+    .sort((a, b) => Number(Boolean(b.unit)) - Number(Boolean(a.unit)) || currentPrice(a) - currentPrice(b));
+  const options = products.map((p) => {
+    // Short name for the planner; ERP names run long ("Model - spec - spec - …").
+    const [model, ...rest] = p.name.split(/ — | - /);
+    return {
+      id: p.id,
+      name: p.unit ? `${model} · ${t.grade} ${p.unit.passport.grade}` : (model ?? p.name),
+      detail: (p.unit ? p.name.split(" — ")[1] : rest.join(" · ")) ?? "",
+      price: currentPrice(p),
+      image: p.images[0]?.url,
+    };
+  });
   const initial = (await searchParams).product;
 
   return (
     <div className="container">
       <Breadcrumbs items={[{ name: "Lipa Pole Pole", href: "/lipa-pole-pole" }]} />
-      <section className="split-hero">
+      <section className="split-hero lpp-hero">
         <div className="split-copy">
           <p className="eyebrow">Lipa Pole Pole</p>
           <h1 className="t-display lpp-title">
@@ -92,7 +101,7 @@ export default async function LipaPolePolePage({ params, searchParams }: PagePro
             </a>
           </div>
         </div>
-        <Planner options={options} initialId={typeof initial === "string" ? initial : undefined} />
+        <Planner options={options} initialId={typeof initial === "string" ? initial : undefined} icon={<Icon name="laptop" />} />
       </section>
 
       <section className="section" id="how" aria-labelledby="how-title">

@@ -1,21 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useLang } from "@/components/LangProvider";
 import { texts } from "@/lib/i18n/texts";
 
 interface Option {
   id: string;
-  label: string;
+  /** Short name, e.g. "ThinkPad T480 · Grade A". */
+  name: string;
+  /** The rest of the specification, one line. */
+  detail: string;
   price: number;
+  image?: string;
 }
 
 const T = texts({
   en: {
     savingFor: "Saving for",
-    priceToday: (a: string) => `KES ${a} · price today; if it falls while you save, you pay less`,
+    priceToday: (a: string) => `KES ${a} · today's price; you pay less if it drops`,
+    change: "Change",
+    choose: "Choose a laptop",
     payOff: "Pay it off in",
     months: "Months",
     monthsUnit: "months",
@@ -25,7 +31,9 @@ const T = texts({
   },
   sw: {
     savingFor: "Unawekea akiba",
-    priceToday: (a: string) => `KES ${a} · bei ya leo; ikishuka unapoweka akiba, unalipa kidogo`,
+    priceToday: (a: string) => `KES ${a} · bei ya leo; ikishuka, unalipa kidogo`,
+    change: "Badilisha",
+    choose: "Chagua laptop",
     payOff: "Maliza kulipa ndani ya",
     months: "Miezi",
     monthsUnit: "miezi",
@@ -43,10 +51,11 @@ const round50 = (n: number) => Math.ceil(n / 50) * 50;
  * The honest planner (A1.18): pick the laptop, choose how long, see what to
  * save each month. It's a savings plan, never credit: you collect when it's paid.
  */
-export function Planner({ options, initialId }: { options: Option[]; initialId?: string }) {
+export function Planner({ options, initialId, icon }: { options: Option[]; initialId?: string; icon?: ReactNode }) {
   const t = T[useLang()];
   const [id, setId] = useState(initialId && options.some((o) => o.id === initialId) ? initialId : options[0]?.id);
   const [months, setMonths] = useState(6);
+  const [choosing, setChoosing] = useState(false);
   const o = options.find((x) => x.id === id);
   if (!o) return null;
   const monthly = round50(o.price / months);
@@ -54,17 +63,40 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
 
   return (
     <div className="card planner">
-      <label className="planner-product">
-        <span className="visually-hidden">{t.savingFor}</span>
-        <select value={id} onChange={(e) => setId(e.target.value)}>
+      {/* The laptop being saved for, as in the design: photo, short name, price, "Change". */}
+      <div className="planner-product">
+        <span className="planner-thumb">{o.image ? <img src={o.image} alt="" width={64} height={51} loading="lazy" decoding="async" /> : icon}</span>
+        <span className="planner-product-text">
+          <span className="visually-hidden">{t.savingFor} </span>
+          <strong className="planner-name">{o.name}</strong>
+          {o.detail ? <span className="planner-detail">{o.detail}</span> : null}
+          <span className="t-small t-muted">{t.priceToday(KES.format(o.price))}</span>
+        </span>
+        {options.length > 1 ? (
+          <button type="button" className="planner-change" aria-expanded={choosing} aria-controls="planner-list" onClick={() => setChoosing((c) => !c)}>
+            {t.change}
+          </button>
+        ) : null}
+      </div>
+      {choosing ? (
+        <select
+          id="planner-list"
+          className="planner-list"
+          aria-label={t.choose}
+          size={Math.min(7, options.length)}
+          value={id}
+          onChange={(e) => {
+            setId(e.target.value);
+            setChoosing(false);
+          }}
+        >
           {options.map((x) => (
             <option key={x.id} value={x.id}>
-              {x.label}
+              {x.name} · KES {KES.format(x.price)}
             </option>
           ))}
         </select>
-        <span className="t-small t-muted">{t.priceToday(KES.format(o.price))}</span>
-      </label>
+      ) : null}
       <p className="eyebrow" style={{ color: "var(--muted)" }}>
         {t.payOff}
       </p>

@@ -5537,21 +5537,86 @@ body:has(.agent-app) .tabbar {
   box-shadow: var(--shadow-hover);
 }
 .planner-product {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 2px 14px;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
   border-radius: 14px;
   background: var(--off-white);
 }
-.planner-product select {
-  min-height: 48px;
+.planner-thumb {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 51px;
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--muted);
+  overflow: hidden;
+}
+.planner-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.planner-thumb .icon {
+  width: 26px;
+  height: 26px;
+}
+.planner-product-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.planner-name {
+  font-size: 15px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.planner-detail {
+  font-size: 13px;
+  color: var(--body-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.planner-change {
+  align-self: start;
   border: 0;
   background: none;
+  padding: 4px 0;
+  color: var(--cyan-text);
   font-weight: 700;
-  font-size: 15px;
-  padding: 0;
+  font-size: 14px;
   cursor: pointer;
+}
+.planner-list {
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  font-size: 14px;
+}
+.planner-list option {
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+/* The design sets the top of the page on a light panel, the planner card on white. */
+.lpp-hero {
+  align-items: center;
+  padding: 48px;
+  border-radius: var(--r-card);
+  background: var(--off-white);
+}
+@media (max-width: 900px) {
+  .lpp-hero {
+    padding: 24px 18px;
+  }
 }
 .planner-amount {
   display: flex;
