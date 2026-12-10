@@ -345,6 +345,12 @@ export const sw: Dict = {
   },
   renewed: {
     keyFeatures: "Sifa kuu",
+    benchEyebrow: "Matokeo ya majaribio",
+    benchBattery: "Afya ya betri",
+    benchStorage: "Afya ya hifadhi",
+    benchChecks: "Ukaguzi uliopita",
+    benchTested: (date: string, tech: string) => `Ilijaribiwa ${date} na ${tech}`,
+    benchReport: "Tazama ripoti kamili",
     featGrade: (g: string, words: string, passed: number, total: number, battery: number) => `Daraja ${g} (${words}) · ukaguzi ${passed} kati ya ${total} umepita · betri ${battery}%`,
     featWarranty: (months: number) => `Dhamana ya Deed ya miezi ${months} · kurudisha ndani ya siku 7 · kuletewa Nairobi`,
     brandLabel: "Chapa",

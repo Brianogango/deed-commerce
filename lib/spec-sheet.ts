@@ -75,7 +75,9 @@ export function specSheet(product: Pick<Product, "specs" | "description">): Spec
   }
 
   const features: string[] = [];
-  const points = product.description ? descriptionPoints(product.description) : [];
+  const all = product.description ? descriptionPoints(product.description) : [];
+  // A short description is prose ("Quick business laptop with a full day of battery…"), not a spec list.
+  const points = all.length >= 2 ? all : [];
   points.forEach((raw, i) => {
     const point = i === 0 ? dropLeadIn(raw) : raw;
     if (/\bwarranty\b/i.test(point)) return; // the warranty tile says it, from the ERP's warranty field

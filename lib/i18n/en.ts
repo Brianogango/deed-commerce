@@ -346,6 +346,12 @@ export const en = {
   },
   renewed: {
     keyFeatures: "Key features",
+    benchEyebrow: "Bench test results",
+    benchBattery: "Battery health",
+    benchStorage: "Storage health",
+    benchChecks: "Checks passed",
+    benchTested: (date: string, tech: string) => `Tested ${date} by ${tech}`,
+    benchReport: "See the full report",
     featGrade: (g: string, words: string, passed: number, total: number, battery: number) => `Grade ${g} (${words}) · ${passed} of ${total} checks passed · battery ${battery}%`,
     featWarranty: (months: number) => `${months}-month Deed warranty · 7-day returns · delivery in Nairobi`,
     brandLabel: "Brand",
