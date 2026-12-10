@@ -270,7 +270,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   // Selling fast: this week's sales from the ERP first, then the most-reviewed. Every card says why.
   const ranked = [...sellable].sort((a, b) => (b.soldLast7Days ?? 0) - (a.soldLast7Days ?? 0) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0));
-  const fast = take(ranked.filter((p) => (p.soldLast7Days ?? 0) >= 3 || (p.rating?.count ?? 0) >= 10), 8);
+  const selling = take(ranked.filter((p) => (p.soldLast7Days ?? 0) >= 3 || (p.rating?.count ?? 0) >= 10), 8);
+  // Until the ERP has a week of sales or enough reviews, the row still shows: what's in stock to collect today,
+  // with a real photo first, laptops first, and no "selling fast" claim on it.
+  const inStockNow = selling.length
+    ? []
+    : take(sellable.filter((p) => (p.mode === "deed_renewed" || p.mode === "new_stocked") && totalStock(p) > 0).sort((a, b) => byPhoto(a, b) || Number(b.departmentSlug === "laptops") - Number(a.departmentSlug === "laptops") || totalStock(b) - totalStock(a)), 8);
+  const fast = selling.length ? selling : inStockNow;
   const notes = new Map<string, CardNote>();
   for (const p of fast) {
     const left = p.mode === "new_stocked" ? totalStock(p) : 0;
@@ -427,7 +433,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       })()}
 
       {/* ------------------------------------------------ what's selling, and why */}
-      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
+      {selling.length ? (
+        <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
+      ) : (
+        <Shelf eyebrow={t.spotlight} title={t.inStockTitle} href="/c/laptops?today=1" linkLabel={t.allLaptops} products={fast} now={now} />
+      )}
 
       <div className="container">
         <RecentlyViewed title={t.pickUp} limit={4} />
