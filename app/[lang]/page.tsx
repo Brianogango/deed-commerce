@@ -3,7 +3,6 @@ import Link from "next/link";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { HomePhoto } from "@/components/HomePhoto";
-import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { Icon } from "@/components/Icon";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
@@ -17,7 +16,6 @@ import { departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/h
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
-import { latestPublishedReviews } from "@/lib/reviews";
 import { CURRENT_PHASE } from "@/lib/site";
 import { isStandin } from "@/lib/standin";
 
@@ -81,25 +79,6 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyeb
   );
 }
 
-/** A small product row for the compact lists (accessories, just tested). */
-function MiniRow({ product, line, now }: { product: Product; line: React.ReactNode; now: number }) {
-  return (
-    <li>
-      <Link href={productHref(product)} className="home-mini" prefetch={false}>
-        <span className="home-mini-img">
-          <ProductImage product={product} sizes="64px" />
-        </span>
-        <span className="home-mini-text">
-          <span className="home-mini-name">{product.name}</span>
-          <span className="home-mini-line">
-            <strong>{formatKes(currentPrice(product, now))}</strong> {line}
-          </span>
-        </span>
-      </Link>
-    </li>
-  );
-}
-
 /** Category tiles in one row up to six, else two even rows (8 → 4 + 4); narrower screens get up to four or three. */
 function catGrid(n: number) {
   const wide = n <= 6 ? n : Math.ceil(n / 2);
@@ -120,7 +99,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns, erpSlides, reviews] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang), latestPublishedReviews(3)]);
+  const [products, menu, campaigns, erpSlides] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang)]);
   const sellable = products.filter((p) => availability(p).orderable);
 
   // The live campaign the ERP placed on the home page, and its best deal (one with a poster first).
@@ -258,6 +237,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   const allDeals = sortProducts(sellable.filter((p) => dealShowsIn(p, campaigns, "deals_row", now)), "best", now);
   const deals = take(allDeals, 8);
+  // No deals in the ERP today: the row keeps its place with the newest Deed-tested laptops (their real prices).
+  const freshRenewed = deals.length ? [] : take(renewed, 8);
+  const freshLaptops = deals.length || freshRenewed.length ? [] : take(sortProducts(sellable.filter((p) => p.departmentSlug === "laptops"), "best", now), 8);
 
   // Laptops by need: a real "from" price for each, from what's in stock.
   const laptops = sellable.filter((p) => p.departmentSlug === "laptops");
@@ -289,9 +271,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     else if (p.rating) notes.set(p.id, { text: t.reasonRated(p.rating.average.toFixed(1), p.rating.count), tone: "info" });
   }
 
-  const accessories = take(sortProducts(sellable.filter((p) => p.departmentSlug === "parts-accessories"), "best", now), 4, 1);
-  // A compact list may repeat a laptop from a shelf above: it's the newest tested, in order.
-  const justTested = renewed.slice(0, 4);
 
   // One photo per department for its tile: the best-selling stocked product with a real photo.
   const tilePhoto = new Map<string, Product>();
@@ -357,14 +336,18 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* ------------------------------------------------ offers first */}
-      <Shelf
-        eyebrow={saleLeft ?? t.dealsEyebrowPlain}
-        title={t.dealsTitle}
-        href="/deals"
-        linkLabel={t.allDeals(allDeals.length)}
-        products={deals}
-        now={now}
-      />
+      {deals.length ? (
+        <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(allDeals.length)} products={deals} now={now} />
+      ) : (
+        <Shelf
+          eyebrow={freshRenewed.length ? t.renewedEyebrow : t.spotlight}
+          title={freshRenewed.length ? t.renewedTitle : t.slideNew.title}
+          href={freshRenewed.length ? "/renewed" : "/c/laptops"}
+          linkLabel={freshRenewed.length ? t.allRenewed : t.allLaptops}
+          products={freshRenewed.length ? freshRenewed : freshLaptops}
+          now={now}
+        />
+      )}
 
       {/* ------------------------------------------------ laptops by need */}
       {needs.length ? (
@@ -376,12 +359,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 <Link href={n.href} className="home-need" prefetch={false}>
                   <span className="home-need-img">
                     <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
-                    {/* The laptop itself, only when the ERP has its photo: an illustration on a photo looks unfinished. */}
-                    {hasPhoto(n.pick) ? (
-                      <span className="home-need-pick" aria-hidden="true">
-                        <ProductImage product={n.pick} sizes="96px" />
-                      </span>
-                    ) : null}
+                    <span className="home-need-pick" aria-hidden="true">
+                      <ProductImage product={n.pick} sizes="96px" />
+                    </span>
                   </span>
                   <span className="home-need-text">
                     <strong>{t.needs[n.key].title}</strong>
@@ -439,34 +419,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {/* ------------------------------------------------ what's selling, and why */}
       <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
 
-      <div className="container">
-        <RecentlyViewed title={t.pickUp} limit={4} />
-      </div>
-
-      {/* ------------------------------------------------ accessories · just tested · business */}
-      <section className={`section container home-trio cols-${1 + Number(accessories.length > 0) + Number(justTested.length > 0)}`}>
-        {accessories.length ? (
-          <div>
-            <SectionHead id="setup" eyebrow={t.accessoriesEyebrow} title={t.setupTitle} href="/c/parts-accessories" linkLabel={t.seeAll} />
-            <ul className="home-mini-list">
-              {accessories.map((p) => (
-                <MiniRow key={p.id} product={p} line={null} now={now} />
-              ))}
-            </ul>
-          </div>
-        ) : null}
-        {justTested.length ? (
-          <div className="home-trio-mid">
-            <SectionHead id="tested" eyebrow={t.renewedEyebrow} title={t.testedTitle} href="/renewed" linkLabel={t.seeAll} />
-            <ul className="home-mini-list">
-              {justTested.map((p) => (
-                <MiniRow key={p.id} product={p} now={now} line={<span className="t-muted">{t.testedLine(p.unit!.passport.grade, formatDate(p.unit!.passport.testedAt, lang))}</span>} />
-              ))}
-            </ul>
-          </div>
-        ) : null}
+      {/* ------------------------------------------------ business, as a full-width photo banner */}
+      <section className="section container home-trio cols-1">
         <Link href="/business" className="home-biz" prefetch={false}>
-          <HomePhoto photo={PANEL_PHOTOS.business} sizes="(max-width: 1100px) 100vw, 420px" className="home-biz-photo" />
+          <HomePhoto photo={PANEL_PHOTOS.business} sizes="100vw" className="home-biz-photo" />
           <span className="eyebrow">{t.bizEyebrow}</span>
           <strong className="home-biz-title">{t.bizTitle}</strong>
           <span className="home-biz-text">{t.bizText}</span>
@@ -542,36 +498,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
-      {/* ------------------------------------------------ verified reviews only */}
-      {reviews.length ? (
-        <section className="section container" aria-labelledby="reviews">
-          <div className="section-head">
-            <div>
-              <h2 className="t-h2" id="reviews">
-                {t.reviewsTitle}
-              </h2>
-            </div>
-            <span className="t-small t-muted">{t.reviewsNote}</span>
-          </div>
-          <ul className="home-reviews">
-            {reviews.map((r) => (
-              <li key={r.id}>
-                <figure className="home-review">
-                  <span className="stars" role="img" aria-label={`${r.rating} / 5`}>
-                    {"★".repeat(r.rating)}
-                  </span>
-                  <blockquote>
-                    <strong>{r.title}</strong> {r.body}
-                  </blockquote>
-                  <figcaption>
-                    {r.displayName} · {t.bought(r.productName)}
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </>
   );
 }
