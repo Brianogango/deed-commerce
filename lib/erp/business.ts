@@ -147,6 +147,40 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
 
+/**
+ * GET a list the ERP may not serve yet. The ERP grows these endpoints one at a time
+ * (see docs/erp-api-contract.md); until one exists it answers 404, and the portal
+ * shows an empty list instead of an error page.
+ */
+const unserved = new Set<string>();
+async function list<T>(path: string): Promise<T[]> {
+  try {
+    return await call<T[]>("GET", path);
+  } catch (e) {
+    if (e instanceof ErpCommerceError && e.status === 404) {
+      const kind = path.split("/").pop() ?? path;
+      if (!unserved.has(kind)) console.warn(`[business] the ERP doesn't serve ${kind} yet (404); showing an empty list`);
+      unserved.add(kind);
+      return [];
+    }
+    throw e;
+  }
+}
+
+/** True when the ERP answered 404 for this kind of list (catalogue, budgets, …) in this server process. */
+export const notServedYet = (kind: string) => !isMockMode() && unserved.has(kind);
+
+/** An ERP write the ERP doesn't serve yet. */
+export class NotServedError extends Error {}
+async function write<T>(method: "POST", path: string, body?: unknown): Promise<T> {
+  try {
+    return await call<T>(method, path, body);
+  } catch (e) {
+    if (e instanceof ErpCommerceError && e.status === 404) throw new NotServedError(path);
+    throw e;
+  }
+}
+
 // ================================================================ mock company
 
 interface MockBiz {
@@ -254,12 +288,12 @@ export async function getCompany(id: string): Promise<Company> {
 }
 
 export async function getCatalogue(id: string): Promise<CatalogueItem[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/catalogue`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/catalogue`);
   return CATALOGUE;
 }
 
 export async function getBudgets(id: string): Promise<Budget[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/budgets`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/budgets`);
   const spentBy = (cc: string) => (mock.orders.get(id) ?? []).filter((o) => o.items.includes(`[${cc}]`)).reduce((n, o) => n + o.total, 0);
   return [
     { costCentre: "FIN-01", department: "Finance", budget: 1_200_000, spent: 864_000 + spentBy("FIN-01") },
@@ -270,7 +304,7 @@ export async function getBudgets(id: string): Promise<Budget[]> {
 }
 
 export async function getQuotations(id: string): Promise<Quotation[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/quotations`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/quotations`);
   if (isFreshMockCompany(id)) return mock.rfqs.get(id) ?? [];
   return [
     { number: "Q-1182", forText: "12 × ThinkPad T14 + docks", validTo: iso(6), total: 568800, status: "ready", portalPath: "/quotes/Q-1182" },
@@ -280,14 +314,14 @@ export async function getQuotations(id: string): Promise<Quotation[]> {
 }
 
 export async function createRfq(id: string, text: string): Promise<Quotation> {
-  if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/rfqs`, { text });
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/rfqs`, { text });
   const q: Quotation = { number: `RFQ-${String(300 + Math.floor(Math.random() * 600))}`, forText: text.slice(0, 80), validTo: iso(2), total: null, status: "rfq", portalPath: "/rfqs" };
   mock.rfqs.set(id, [q, ...(mock.rfqs.get(id) ?? [])]);
   return q;
 }
 
 export async function getOrders(id: string): Promise<BizOrder[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/orders`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/orders`);
   // Registered on this test site: only its own orders. The seeded demo company also shows samples.
   const own = mock.orders.get(id) ?? [];
   return isFreshMockCompany(id) ? own : [...own, ...sampleOrders()];
@@ -308,7 +342,7 @@ export interface OrderInput {
  * order once the money arrives.
  */
 export async function createBusinessOrder(id: string, paymentMethod: "company_credit" | "upfront", input: OrderInput): Promise<{ erpOrderId: string; orderNumber: string; payment?: PayInstructions }> {
-  if (!isMockMode()) return call("POST", "/orders", { paymentMethod, companyId: id, ...input });
+  if (!isMockMode()) return write("POST", "/orders", { paymentMethod, companyId: id, ...input });
   const orderNumber = `DC-B-${String(400 + (mock.orders.get(id)?.length ?? 0) + Math.floor(Math.random() * 90)).padStart(4, "0")}`;
   const payment: PayInstructions | undefined =
     paymentMethod === "upfront"
@@ -340,13 +374,13 @@ export async function applyForCredit(id: string, input: { requestedLimit: number
 }
 
 export async function attachLpo(id: string, orderNumber: string, lpo: string): Promise<void> {
-  if (!isMockMode()) return call("POST", `/orders/${encodeURIComponent(orderNumber)}/lpo`, { lpo });
+  if (!isMockMode()) return write("POST", `/orders/${encodeURIComponent(orderNumber)}/lpo`, { lpo });
   const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber);
   if (o) o.lpo = lpo;
 }
 
 export async function getInvoices(id: string): Promise<Invoice[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/invoices`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/invoices`);
   if (isFreshMockCompany(id)) return [];
   return [
     { number: "INV-2026-0901", date: iso(-11), due: iso(19), total: 284000, status: "open" },
@@ -356,7 +390,7 @@ export async function getInvoices(id: string): Promise<Invoice[]> {
 }
 
 export async function getDevices(id: string): Promise<Device[]> {
-  if (!isMockMode()) return call("GET", `/companies/${encodeURIComponent(id)}/devices`);
+  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/devices`);
   if (isFreshMockCompany(id)) return [];
   return [
     { serialMasked: "5CG•••7F2", serialRef: "dev-1", model: "EliteBook 840 G8", user: "J. Kamau", warranty: { status: "active", daysLeft: 124 }, status: "In use" },
@@ -367,7 +401,7 @@ export async function getDevices(id: string): Promise<Device[]> {
 }
 
 export async function bookBulkRepair(id: string, serialRefs: string[], note: string): Promise<{ repairRef: string }> {
-  if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note });
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note });
   return { repairRef: `REP-${new Date().getFullYear()}-${String(100 + Math.floor(Math.random() * 900)).padStart(5, "0")}` };
 }
 
