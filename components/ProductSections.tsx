@@ -6,6 +6,7 @@ import { formatKes } from "@/lib/format";
 import { type KeySpecKind, specSheet } from "@/lib/spec-sheet";
 import { displayImages, isStandin } from "@/lib/standin";
 import { dict } from "@/lib/i18n";
+import { absoluteUrl, whatsappLink } from "@/lib/site";
 import { getRequestLang } from "@/lib/i18n/request";
 
 import { GalleryViewer } from "./GalleryViewer";
@@ -83,7 +84,7 @@ export function KeySpecs({ product }: { product: Product }) {
           </div>
         ))}
       </dl>
-      {extra || product.description ? (
+      {extra || sheet.about || product.inTheBox.length ? (
         <a href="#specs" className="text-link key-specs-all">
           {t.allSpecs} <Icon name="chevron-down" />
         </a>
@@ -92,71 +93,113 @@ export function KeySpecs({ product }: { product: Product }) {
   );
 }
 
-export function InTheBox({ product }: { product: Product }) {
-  if (!product.inTheBox.length) return null;
-  const t = dict(getRequestLang()).product;
-  return (
-    <section className="section" aria-labelledby="in-the-box">
-      <p className="eyebrow">{t.inTheBox}</p>
-      <h2 className="t-h2" id="in-the-box" style={{ margin: "8px 0 20px" }}>
-        {t.whatYouGet}
-      </h2>
-      <ul className="box-grid">
-        {product.inTheBox.map((b) => (
-          <li key={b.title} className="card">
-            <strong>{b.title}</strong>
-            <span className="t-small t-body2">{b.detail}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** Below the fold: every specification (key specs first), the description's other points, and the description itself. */
-export function SpecsTable({ product }: { product: Product }) {
+/**
+ * Below the fold: the details a buyer checks before deciding (A1.8). On the left, what it is, what's in
+ * the box and a person to ask; on the right, each key spec with what it means in plain words, then the
+ * rest of the sheet. "About this product" shows only when the description says more than the rows do.
+ */
+export function ProductDetails({ product, showBox = true }: { product: Product; showBox?: boolean }) {
   const sheet = specSheet(product);
-  if (!sheet.key.length && !sheet.more.length && !sheet.features.length && !product.description) return null;
+  const box = showBox ? product.inTheBox : [];
+  if (!sheet.key.length && !sheet.more.length && !sheet.features.length && !sheet.about && !box.length) return null;
   const t = dict(getRequestLang()).product;
+  const model = product.name.split(" — ")[0]!;
+  const ask = whatsappLink(t.askMessage(model, absoluteUrl(productHref(product))));
   return (
-    <section className="section" aria-labelledby="specs-title" id="specs">
-      <p className="eyebrow">{t.specs}</p>
-      <h2 className="t-h2" style={{ margin: "8px 0 20px" }} id="specs-title">
-        {t.details}
-      </h2>
-      <dl className="specs-table">
-        {[...sheet.key, ...sheet.more].map((s) => (
-          <div key={s.label}>
-            <dt>{s.label}</dt>
-            <dd>{s.value}</dd>
+    <section className="section details" aria-labelledby="specs-title" id="specs">
+      <div className="details-side">
+        <p className="eyebrow">{t.specs}</p>
+        <h2 className="t-h2" id="specs-title">
+          {t.details}
+        </h2>
+        <p className="t-body2 t-muted details-intro">{t.specsIntro(model)}</p>
+        <Link href={`/brands/${product.brandSlug}`} className="text-link">
+          {t.moreFrom(product.brand)} <Icon name="chevron-right" />
+        </Link>
+
+        {box.length ? (
+          <div className="details-box">
+            <h3 className="details-label">
+              <Icon name="box-open" /> {t.inTheBox}
+            </h3>
+            <ul>
+              {box.map((b) => (
+                <li key={b.title}>
+                  <strong>{b.title}</strong>
+                  {b.detail ? <span className="t-muted"> · {b.detail}</span> : null}
+                </li>
+              ))}
+            </ul>
           </div>
-        ))}
-        <div>
-          <dt>{t.brand}</dt>
-          <dd>
-            <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
-          </dd>
+        ) : null}
+
+        <div className="details-ask">
+          <span className="details-ask-icon" aria-hidden="true">
+            <Icon name="headset" />
+          </span>
+          <div>
+            <strong>{t.askTitle}</strong>
+            <p className="t-small t-body2">{t.askText}</p>
+            <a href={ask} className="text-link" target="_blank" rel="noopener">
+              <Icon name="whatsapp" /> {t.askCta}
+            </a>
+          </div>
         </div>
-      </dl>
-      {sheet.features.length ? (
-        <>
-          <h3 className="t-h3 specs-sub">{t.moreFeatures}</h3>
-          <ul className="specs-features">
-            {sheet.features.map((f) => (
-              <li key={f}>
-                <Icon name="check" />
-                {f}
-              </li>
+      </div>
+
+      <div className="details-main">
+        {sheet.key.length ? (
+          <dl className="details-key">
+            {sheet.key.map((k) => (
+              <div key={k.kind}>
+                <span className="key-specs-icon" aria-hidden="true">
+                  <Icon name={KEY_ICON[k.kind]} />
+                </span>
+                <dt>{k.label}</dt>
+                <dd>
+                  <strong>{k.value}</strong>
+                  <span>{t.specHelp[k.kind]}</span>
+                </dd>
+              </div>
             ))}
-          </ul>
-        </>
-      ) : null}
-      {product.description ? (
-        <>
-          <h3 className="t-h3 specs-sub">{t.aboutProduct}</h3>
-          <p className="t-body2 specs-about">{product.description}</p>
-        </>
-      ) : null}
+          </dl>
+        ) : null}
+
+        {sheet.more.length ? (
+          <>
+            <h3 className="details-label">{t.moreSpecs}</h3>
+            <dl className="details-rows">
+              {sheet.more.map((s) => (
+                <div key={s.label}>
+                  <dt>{s.label}</dt>
+                  <dd>{s.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </>
+        ) : null}
+
+        {sheet.features.length ? (
+          <>
+            <h3 className="details-label">{t.moreFeatures}</h3>
+            <ul className="specs-features">
+              {sheet.features.map((f) => (
+                <li key={f}>
+                  <Icon name="check" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {sheet.about ? (
+          <>
+            <h3 className="details-label">{t.aboutProduct}</h3>
+            <p className="t-body2 specs-about">{sheet.about}</p>
+          </>
+        ) : null}
+      </div>
     </section>
   );
 }

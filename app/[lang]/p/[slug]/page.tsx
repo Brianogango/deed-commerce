@@ -10,7 +10,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
-import { CompleteSetup, Gallery, InTheBox, KeySpecs, Promises, RelatedOptions, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { CompleteSetup, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
 import { activeCampaign, availability, currentPrice, productHref, totalStock } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
@@ -188,10 +188,9 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
       </div>
 
       <CompleteSetup product={product} all={all} now={now} />
-      <SpecsTable product={product} />
-      <InTheBox product={product} />
-      <WorksWith items={worksWith} now={now} />
+      <ProductDetails product={product} />
       <ProductReviews product={product} />
+      <WorksWith items={worksWith} now={now} />
       <RelatedOptions product={product} all={all} now={now} />
 
       <JsonLd data={productLd(product, now)} />

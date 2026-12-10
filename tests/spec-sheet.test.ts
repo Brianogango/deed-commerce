@@ -49,4 +49,27 @@ describe("product spec sheet", () => {
     expect(s.key).toEqual([{ kind: "memory", label: "Memory", value: "8 GB" }]);
     expect(s.features).toEqual([]);
   });
+
+  it("reads a dash-separated description and doesn't repeat it as prose", () => {
+    const s = specSheet({
+      name: "HP OmniBook X Flip NGAI 16-as0023dx — Core Ultra 7, 16 GB, 1 TB",
+      specs: [
+        { label: "Processor", value: "Intel Core Ultra 7 256V" },
+        { label: "Memory", value: "16 GB" },
+        { label: "Storage", value: "1 TB SSD" },
+        { label: "Display", value: '16"' },
+      ],
+      description: 'HP OmniBook X FlipNGAI 16-as0023dx - Intel Core Ultra 7 256V -16GB RAM - 1TB SSD - 16"',
+    });
+    expect(descriptionPoints('HP OmniBook X 16-as0023dx - Intel Core Ultra 7 256V -16GB RAM - 1TB SSD')).toEqual(["HP OmniBook X 16-as0023dx", "Intel Core Ultra 7 256V", "16GB RAM", "1TB SSD"]);
+    expect(s.features).toEqual([]);
+    expect(s.about).toBeNull();
+  });
+
+  it("keeps a prose description as prose, even with commas", () => {
+    const description = 'A new, sealed 15.6" laptop with a 12th Gen Core i5. Manufacturer warranty, with claims handled by Deed.';
+    const s = specSheet({ name: "HP 250 G9", specs: [{ label: "Memory", value: "8 GB" }], description });
+    expect(s.features).toEqual([]);
+    expect(s.about).toBe(description);
+  });
 });
