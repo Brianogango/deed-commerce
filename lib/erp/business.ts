@@ -187,6 +187,8 @@ interface MockBiz {
   orders: Map<string, BizOrder[]>;
   companies: Map<string, Company>;
   rfqs: Map<string, Quotation[]>;
+  /** "companyId:quotationNumber" accepted on the portal. */
+  accepted?: Set<string>;
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
@@ -305,12 +307,33 @@ export async function getBudgets(id: string): Promise<Budget[]> {
 
 export async function getQuotations(id: string): Promise<Quotation[]> {
   if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/quotations`);
-  if (isFreshMockCompany(id)) return mock.rfqs.get(id) ?? [];
+  const accepted = (q: Quotation): Quotation => (mock.accepted?.has(`${id}:${q.number}`) ? { ...q, status: "accepted" } : q);
+  if (isFreshMockCompany(id)) return (mock.rfqs.get(id) ?? []).map(accepted);
   return [
     { number: "Q-1182", forText: "12 × ThinkPad T14 + docks", validTo: iso(6), total: 568800, status: "ready", portalPath: "/quotes/Q-1182" },
     { number: "Q-1177", forText: "Office printer fleet (6)", validTo: iso(3), total: 284000, status: "revised", portalPath: "/quotes/Q-1177" },
     ...(mock.rfqs.get(id) ?? []),
-  ];
+  ].map((q) => accepted(q as Quotation));
+}
+
+export interface QuotationDetail extends Quotation {
+  lines: { productId: string; name: string; quantity: number; unitPrice: number }[];
+}
+
+/** GET /companies/{id}/quotations/{number}: a quotation with its lines, to accept it through the approval route. */
+export async function getQuotation(id: string, number: string): Promise<QuotationDetail | null> {
+  if (!isMockMode()) {
+    try {
+      return await call<QuotationDetail>("GET", `/companies/${encodeURIComponent(id)}/quotations/${encodeURIComponent(number)}`);
+    } catch (e) {
+      if (e instanceof ErpCommerceError && e.status === 404) return null;
+      throw e;
+    }
+  }
+  const q = (await getQuotations(id)).find((x) => x.number === number);
+  if (!q) return null;
+  const total = q.total ?? 0;
+  return { ...q, lines: [{ productId: "", name: q.forText, quantity: 1, unitPrice: total }] };
 }
 
 export async function createRfq(id: string, text: string): Promise<Quotation> {
@@ -334,6 +357,8 @@ export interface OrderInput {
   total: number;
   deliverTo: string;
   lpo?: string;
+  /** Accepting a quotation Deed sent: the ERP turns that quotation into the order, at its prices. */
+  quotationNumber?: string;
 }
 
 /**
@@ -358,6 +383,7 @@ export async function createBusinessOrder(id: string, paymentMethod: "company_cr
     ...(payment ? { payment } : {}),
   };
   mock.orders.set(id, [order, ...(mock.orders.get(id) ?? [])]);
+  if (input.quotationNumber) (mock.accepted ??= new Set()).add(`${id}:${input.quotationNumber}`);
   return { erpOrderId: `so_${randomBytes(5).toString("hex")}`, orderNumber, payment };
 }
 

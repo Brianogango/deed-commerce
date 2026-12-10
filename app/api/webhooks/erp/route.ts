@@ -3,6 +3,7 @@ import { after } from "next/server";
 
 import { Prisma } from "@prisma/client";
 
+import { applyOrderChange, applyQuotationChange } from "@/lib/business/erp-updates";
 import { db } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/erp/client";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
@@ -202,6 +203,20 @@ export async function POST(request: Request) {
         const d = (event.data ?? {}) as Record<string, unknown>;
         if (typeof d.company_id !== "string" || !isCompanyStatus(d.status)) return false;
         return applyCompanyStatus(d.company_id, d.status, typeof d.reason === "string" ? d.reason : null);
+      });
+    case "business.order_changed":
+      // A company's order moved on in the ERP (payment in, confirmed, delivered): the requester hears.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || typeof d.order_number !== "string" || typeof d.status !== "string") return false;
+        return applyOrderChange({ company_id: d.company_id, order_number: d.order_number, status: d.status, previous: typeof d.previous === "string" ? d.previous : undefined });
+      });
+    case "business.quotation_changed":
+      // Deed sent (or revised) a quotation: the administrators and whoever asked hear.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || typeof d.number !== "string" || typeof d.status !== "string") return false;
+        return applyQuotationChange({ company_id: d.company_id, number: d.number, status: d.status, total: typeof d.total === "number" ? d.total : null, for_text: typeof d.for_text === "string" ? d.for_text : undefined });
       });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.

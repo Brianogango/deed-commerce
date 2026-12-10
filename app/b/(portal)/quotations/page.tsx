@@ -1,4 +1,8 @@
+import Link from "next/link";
+
+import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
+import { db } from "@/lib/db";
 import { getQuotations } from "@/lib/erp/business";
 import { KES_NUMBER } from "@/lib/format";
 import { portalLink } from "@/lib/site";
@@ -6,11 +10,16 @@ import { portalLink } from "@/lib/site";
 const TONE = { ready: "tone-info", revised: "tone-warning", accepted: "tone-success", expired: "tone-muted", rfq: "tone-muted" } as const;
 const LABEL = { ready: "Ready", revised: "Revised", accepted: "Accepted", expired: "Expired", rfq: "Awaiting quote" } as const;
 
-/** Quotations and RFQs (A4.4). The quotation itself opens in the ERP. */
+/** Quotations and RFQs (A4.4). Accepting one goes through the approval rules; the quotation itself opens in the ERP. */
 export default async function QuotationsPage() {
   const s = await requireBiz("/b/quotations");
   const id = s.user.organisation.erpCompanyId;
-  const quotes = id ? await getQuotations(id) : [];
+  const [quotes, inApproval] = await Promise.all([
+    id ? getQuotations(id) : [],
+    db.purchaseRequest.findMany({ where: { organisationId: s.user.organisationId, quotationNumber: { not: null }, state: { in: ["pending", "ordered", "delivered"] } }, select: { quotationNumber: true, number: true, state: true } }),
+  ]);
+  const requestFor = new Map(inApproval.map((r) => [r.quotationNumber!, r]));
+  const mayRequest = can(s.user.roles, "request");
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
@@ -45,7 +54,19 @@ export default async function QuotationsPage() {
                     <td>
                       <span className={`status-chip ${TONE[q.status]}`}>{LABEL[q.status]}</span>
                     </td>
-                    <td>{link && q.status !== "rfq" ? <a href={link}>Open ↗</a> : null}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>
+                      {(() => {
+                        const pr = requestFor.get(q.number);
+                        if (pr) return <Link href="/b/requests">{pr.state === "pending" ? `In approval · ${pr.number}` : pr.number}</Link>;
+                        if (mayRequest && (q.status === "ready" || q.status === "revised")) return <Link className="btn btn-secondary btn-sm" href={`/b/requests/new?quotation=${encodeURIComponent(q.number)}`}>Accept</Link>;
+                        return null;
+                      })()}
+                      {link && q.status !== "rfq" ? (
+                        <a href={link} style={{ marginLeft: 10 }}>
+                          Open ↗
+                        </a>
+                      ) : null}
+                    </td>
                   </tr>
                 );
               })}
@@ -55,7 +76,7 @@ export default async function QuotationsPage() {
         <aside className="card" style={{ padding: 18 }}>
           <h2 className="t-h3">Accepting a quotation</h2>
           <p className="t-small t-body2" style={{ marginTop: 6 }}>
-            Quotations open in Deed&apos;s portal, signed in. Acceptance creates the order here, and you can attach an LPO under Orders.
+            Press Accept on a ready quotation. It goes through your approval rules like any purchase request; when the last approver agrees, Deed turns it into your order at the quoted prices. Attach an LPO under Orders.
           </p>
           {!portalLink("/") ? <p className="t-small t-muted" style={{ marginTop: 8 }}>The ERP portal link isn&apos;t configured on this site yet.</p> : null}
         </aside>

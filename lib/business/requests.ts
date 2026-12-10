@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
-import { createBusinessOrder, getBudgets, getCatalogue, getCompany, NotServedError, paysUpfront } from "../erp/business";
+import { createBusinessOrder, getBudgets, getCatalogue, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -29,9 +29,11 @@ export interface NewRequestInput {
   neededBy?: string;
   deliverTo: string;
   reason: string;
+  /** Accept this quotation Deed sent: its lines and prices, not the catalogue's. */
+  quotationNumber?: string;
 }
 
-export async function routePreview(s: BizSession, total: number, costCentre: string) {
+export async function routePreview(s: BizSession, total: number, costCentre: string, offCatalogue = false) {
   const org = s.user.organisation;
   const [rules, people, budgets, company] = await Promise.all([
     db.approvalRule.findMany({ where: { organisationId: org.id } }),
@@ -43,7 +45,7 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
   const overBudget = Boolean(budget && budget.spent + total > budget.budget);
   const upfront = paysUpfront(company);
   const available = company.creditLimit - company.creditUsed;
-  const route = buildRoute(rules, people, { total, offCatalogue: false, overBudget, requesterId: s.user.id });
+  const route = buildRoute(rules, people, { total, offCatalogue, overBudget, requesterId: s.user.id });
   // Upfront orders don't draw on credit, so there is nothing to be over.
   return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available), overBudget };
 }
@@ -52,19 +54,30 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   const org = s.user.organisation;
   if (!can(s.user.roles, "request")) return { ok: false, error: "Your role can't raise requests." };
   if (org.status !== "active" || !org.erpCompanyId) return { ok: false, error: "Deed is still reviewing your organisation. You can raise requests once it's approved." };
-  const catalogue = await getCatalogue(org.erpCompanyId);
   const lines: RequestLine[] = [];
-  for (const l of input.lines) {
-    const item = catalogue.find((c) => c.productId === l.productId);
-    const quantity = Math.floor(l.quantity);
-    if (!item || quantity < 1) continue;
-    lines.push({ productId: item.productId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.contractPrice });
+  let quoted: number | null = null;
+  if (input.quotationNumber) {
+    // A quotation is taken as Deed priced it; the ERP checks it again when the order is placed.
+    const q = await getQuotation(org.erpCompanyId, input.quotationNumber);
+    if (!q || (q.status !== "ready" && q.status !== "revised")) return { ok: false, error: "That quotation can't be accepted any more. Ask Deed sales for a new one." };
+    if (await db.purchaseRequest.findFirst({ where: { organisationId: org.id, quotationNumber: q.number, state: { in: ["pending", "ordered", "delivered"] } } })) return { ok: false, error: `Quotation ${q.number} already has a purchase request.` };
+    lines.push(...q.lines);
+    quoted = q.total ?? q.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  } else {
+    const catalogue = await getCatalogue(org.erpCompanyId);
+    for (const l of input.lines) {
+      const item = catalogue.find((c) => c.productId === l.productId);
+      const quantity = Math.floor(l.quantity);
+      if (!item || quantity < 1) continue;
+      lines.push({ productId: item.productId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.contractPrice });
+    }
   }
   if (!lines.length) return { ok: false, error: "Add at least one item from your catalogue." };
   if (!input.costCentre) return { ok: false, error: "Choose a cost centre." };
   if (input.deliverTo.length < 3) return { ok: false, error: "Tell us where to deliver." };
   if (input.reason.length < 3) return { ok: false, error: "Add a short reason for the approver." };
-  const total = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  const total = quoted ?? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  // Routed by amount like any request: a quotation is priced, not off-catalogue guesswork.
   const preview = await routePreview(s, total, input.costCentre);
   if (preview.route.some((r) => !r.approverId)) return { ok: false, error: `No active approver is set up for ${preview.route.find((r) => !r.approverId)!.position}. Ask your administrator to add one.` };
 
@@ -90,6 +103,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
           paymentMethod: preview.upfront ? "upfront" : "company_credit",
           creditWithin: preview.creditWithin,
           creditShortfall: preview.shortfall,
+          quotationNumber: input.quotationNumber ?? null,
         },
       });
       break;
@@ -136,7 +150,7 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
     const method = paysUpfront(company) ? "upfront" : "company_credit";
     let o: Awaited<ReturnType<typeof createBusinessOrder>>;
     try {
-      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo });
+      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo, ...(req.quotationNumber ? { quotationNumber: req.quotationNumber } : {}) });
     } catch (e) {
       // Nothing is saved, so the approval can be given again once the ERP takes orders.
       if (e instanceof NotServedError) return { ok: false, error: "Deed can't receive business orders online yet. Your approval wasn't saved; call us and we'll place it." };

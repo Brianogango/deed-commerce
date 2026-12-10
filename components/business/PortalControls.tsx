@@ -2,7 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 
-import { type ActionState, addRuleAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, toggleRuleAction } from "@/app/b/portal-actions";
+import { type ActionState, addRuleAction, assignDeviceAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, toggleRuleAction } from "@/app/b/portal-actions";
 import { ROLE_LABEL, ROLES } from "@/lib/business/roles";
 
 function Msg({ s }: { s: ActionState | null }) {
@@ -37,7 +37,63 @@ export function AttachLpo({ orderNumber }: { orderNumber: string }) {
 }
 
 /** Devices and bulk repair (A4.7): one ERP repair request for every selected serial; collection is arranged once. */
-export function DeviceTable({ devices }: { devices: { serialRef: string; serialMasked: string; model: string; user: string; warranty: string; warrantyTone: string; status: string }[] }) {
+/** Who has a device: click to type a name (or pick a colleague); Enter or leaving the field saves. */
+function DeviceUser({ serialRef, model, user, people, canAssign }: { serialRef: string; model: string; user: string; people: string[]; canAssign: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(user);
+  const [shown, setShown] = useState(user);
+  const [busy, start] = useTransition();
+  const [err, setErr] = useState<string | null>(null);
+  if (!canAssign) return <>{shown || "—"}</>;
+  const save = () =>
+    start(async () => {
+      if (value.trim() === shown) return setEditing(false);
+      const r = await assignDeviceAction(serialRef, value);
+      if (r.error) return setErr(r.error);
+      setShown(value.trim());
+      setErr(null);
+      setEditing(false);
+    });
+  if (!editing) {
+    return (
+      <button type="button" className="device-user" onClick={() => setEditing(true)} aria-label={`Who has the ${model}? ${shown || "Not assigned"}`}>
+        {shown || <span className="t-muted">Assign</span>}
+        <span aria-hidden="true" className="device-user-pen">✎</span>
+      </button>
+    );
+  }
+  return (
+    <span className="decide">
+      <input
+        className="decide-note"
+        value={value}
+        list="device-people"
+        autoFocus
+        onFocus={(e) => e.target.select()}
+        disabled={busy}
+        placeholder="Name or desk"
+        aria-label={`Who has the ${model}`}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") save();
+          if (e.key === "Escape") {
+            setValue(shown);
+            setEditing(false);
+          }
+        }}
+        onBlur={save}
+      />
+      <datalist id="device-people">
+        {people.map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
+      {err ? <span className="t-small" style={{ color: "var(--error)" }}>{err}</span> : null}
+    </span>
+  );
+}
+
+export function DeviceTable({ devices, people = [], canAssign = false }: { devices: { serialRef: string; serialMasked: string; model: string; user: string; warranty: string; warrantyTone: string; status: string }[]; people?: string[]; canAssign?: boolean }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
@@ -81,7 +137,9 @@ export function DeviceTable({ devices }: { devices: { serialRef: string; serialM
                   <strong>{d.serialMasked}</strong>
                 </td>
                 <td>{d.model}</td>
-                <td>{d.user}</td>
+                <td>
+                  <DeviceUser serialRef={d.serialRef} model={d.model} user={d.user} people={people} canAssign={canAssign} />
+                </td>
                 <td>
                   <span className={`status-chip ${d.warrantyTone}`}>{d.warranty}</span>
                 </td>

@@ -1,18 +1,43 @@
 import { RequestBuilder } from "@/components/business/RequestBuilder";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { getBudgets, getCatalogue } from "@/lib/erp/business";
+import Link from "next/link";
 
-export default async function NewRequestPage() {
+import { getBudgets, getCatalogue, getQuotation } from "@/lib/erp/business";
+
+/** New purchase request (A4.2), or accepting a quotation Deed sent (?quotation=number), through the approval rules. */
+export default async function NewRequestPage({ searchParams }: PageProps<"/b/requests/new">) {
+  const sp = await searchParams;
   const s = await requireBiz("/b/requests/new");
   const id = s.user.organisation.erpCompanyId;
-  const [catalogue, budgets, addresses] = await Promise.all([id ? getCatalogue(id) : [], id ? getBudgets(id) : [], db.businessAddress.findMany({ where: { organisationId: s.user.organisationId } })]);
+  const wanted = typeof sp.quotation === "string" ? sp.quotation.slice(0, 40) : null;
+  const [catalogue, budgets, addresses, quotation] = await Promise.all([
+    id && !wanted ? getCatalogue(id) : [],
+    id ? getBudgets(id) : [],
+    db.businessAddress.findMany({ where: { organisationId: s.user.organisationId } }),
+    id && wanted ? getQuotation(id, wanted) : null,
+  ]);
+  const acceptable = quotation && (quotation.status === "ready" || quotation.status === "revised") ? quotation : null;
+  if (wanted && !acceptable) {
+    return (
+      <>
+        <h1 className="t-h1" style={{ marginBottom: 16 }}>
+          Accept a quotation
+        </h1>
+        <p className="notice notice-warning">
+          <span>
+            Quotation {wanted} can&apos;t be accepted{quotation ? ` (it's ${quotation.status})` : ""}. <Link href="/b/quotations">Back to quotations</Link>
+          </span>
+        </p>
+      </>
+    );
+  }
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
-        New purchase request
+        {acceptable ? "Accept a quotation" : "New purchase request"}
       </h1>
-      {id && !catalogue.length ? (
+      {id && !acceptable && !catalogue.length ? (
         <p className="notice notice-info" style={{ marginBottom: 16 }}>
           <span>Your contract catalogue isn&apos;t set up with Deed yet. Deed&apos;s sales team adds your agreed items and prices; until then, ask for a quotation and we&apos;ll come back to you.</span>
         </p>
@@ -21,6 +46,7 @@ export default async function NewRequestPage() {
         catalogue={catalogue.map((c) => ({ productId: c.productId, name: c.name, category: c.category, contractPrice: c.contractPrice }))}
         costCentres={budgets.length ? budgets.map((b) => ({ code: b.costCentre, label: `${b.costCentre} · ${b.department}` })) : [{ code: "GENERAL", label: "General (no budgets set up yet)" }]}
         addresses={addresses.map((a) => `${a.label} · ${a.address}`)}
+        quotation={acceptable ? { number: acceptable.number, forText: acceptable.forText, validTo: acceptable.validTo, total: acceptable.total ?? acceptable.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0), lines: acceptable.lines } : undefined}
       />
     </>
   );
