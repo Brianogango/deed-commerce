@@ -12,7 +12,9 @@ import { ErpCommerceError } from "./commerce";
  * catalogue. The portal never edits them.
  *
  * Endpoints to agree (none are in the §11 list yet):
- *   POST /companies                         register or link a client company (pending review)
+ *   GET  /companies/lookup?kraPin=          is the company already a Deed client? (name, address, on the portal?)
+ *   POST /companies                         register or link a client company (pending review); 409 already_registered
+ *   POST /companies/{id}/contacts           a portal user becomes a contact under the company
  *   GET  /companies/{id}                    status, credit limit, used, overdue, terms
  *   GET  /companies/{id}/catalogue          contract prices
  *   GET  /companies/{id}/budgets            budgets by cost centre
@@ -42,7 +44,15 @@ export interface CreditApplication {
   requestedLimit: number;
   submittedAt: string;
   note?: string;
+  /** The ERP's own application page, while the company still has to fill in the form or send more. */
+  formUrl?: string;
+  formStep?: "to_fill" | "info_requested";
 }
+
+export type CompanyLookup = { found: false } | { found: true; companyId: string; name: string; registrationNumber: string | null; address: string | null; onPortal: boolean };
+
+/** The ERP refused a registration because the company already has a portal account. */
+export class AlreadyRegisteredError extends Error {}
 
 export interface Company {
   companyId: string;
@@ -148,6 +158,10 @@ const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
 // Test-site pay details: obviously not real.
 const MOCK_PAYBILL = "000000";
+// Test-site stand-in for a company already in the ERP's contacts.
+const MOCK_KNOWN_COMPANIES: Record<string, { companyId: string; name: string; registrationNumber: string | null; address: string | null }> = {
+  P051111111K: { companyId: "co_known_kilimo", name: "Kilimo Fresh Limited", registrationNumber: "PVT-2019/88", address: "Kilimo House, Mombasa Road, Nairobi" },
+};
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
 const CATALOGUE: CatalogueItem[] = [
@@ -179,13 +193,49 @@ function sampleOrders(): BizOrder[] {
 
 // ================================================================ calls
 
-export async function registerCompany(input: { name: string; kraPin: string; registrationNumber?: string; contactEmail: string; contactPhone: string }): Promise<{ companyId: string }> {
-  if (!isMockMode()) return call("POST", "/companies", input);
-  const companyId = `co_${randomBytes(5).toString("hex")}`;
+export interface CompanyRegistration {
+  name: string;
+  kraPin: string;
+  registrationNumber?: string;
+  address?: string;
+  contactName: string;
+  contactTitle?: string;
+  contactEmail: string;
+  contactPhone: string;
+}
+
+/** POST /companies: the ERP links a company it already knows (same KRA PIN) and adds the person as its contact. */
+export async function registerCompany(input: CompanyRegistration): Promise<{ companyId: string; matchedCompany?: boolean; matchedContact?: boolean }> {
+  if (!isMockMode()) {
+    try {
+      return await call("POST", "/companies", input);
+    } catch (e) {
+      if (e instanceof ErpCommerceError && e.status === 409) throw new AlreadyRegisteredError("already_registered");
+      throw e;
+    }
+  }
+  const known = MOCK_KNOWN_COMPANIES[input.kraPin];
+  const companyId = known?.companyId ?? `co_${randomBytes(5).toString("hex")}`;
+  if (mock.companies.get(companyId)?.status === "active" || mock.companies.get(companyId)?.status === "pending_review") throw new AlreadyRegisteredError("already_registered");
   // A new organisation starts with no credit line and no order history: it pays upfront (/business).
   mock.companies.set(companyId, { companyId, status: "pending_review", creditTermsDays: 30, creditLimit: 0, creditUsed: 0, overdue: 0, paidOrders: 0, creditApplication: null });
   mock.orders.set(companyId, []);
-  return { companyId };
+  return { companyId, matchedCompany: Boolean(known), matchedContact: false };
+}
+
+/** GET /companies/lookup: what Deed has on file for a KRA PIN (as on a tax invoice), never contacts or credit. */
+export async function lookupCompany(kraPin: string): Promise<CompanyLookup> {
+  if (!isMockMode()) return call("GET", `/companies/lookup?kraPin=${encodeURIComponent(kraPin)}`);
+  const known = MOCK_KNOWN_COMPANIES[kraPin.toUpperCase()];
+  if (!known) return { found: false };
+  const status = mock.companies.get(known.companyId)?.status;
+  return { found: true, ...known, onPortal: status === "active" || status === "pending_review" };
+}
+
+/** POST /companies/{id}/contacts: someone joined the account, so the ERP has them as a contact of the company. */
+export async function addCompanyContact(id: string, input: { name: string; email?: string; phone?: string; jobTitle?: string }): Promise<{ contactId: string; matched: boolean }> {
+  if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/contacts`, input);
+  return { contactId: `ct_${randomBytes(5).toString("hex")}`, matched: false };
 }
 
 /** After a decline, the organisation corrects its details and asks Deed to review again. */
@@ -278,10 +328,14 @@ export async function createBusinessOrder(id: string, paymentMethod: "company_cr
 }
 
 /** POST /companies/{id}/credit-applications: the company asks Deed for a credit line. */
+/**
+ * POST /companies/{id}/credit-applications: opens Deed's own credit application in the ERP.
+ * The company completes the full form and uploads documents on the ERP page at formUrl.
+ */
 export async function applyForCredit(id: string, input: { requestedLimit: number; termsDays: 30 | 60; contactName: string; contactPhone: string; note?: string }): Promise<CreditApplication> {
   if (!isMockMode()) return call("POST", `/companies/${encodeURIComponent(id)}/credit-applications`, input);
   const c = companyFor(id);
-  c.creditApplication = { reference: `CA-${String(100 + Math.floor(Math.random() * 900))}`, status: "under_review", requestedLimit: input.requestedLimit, submittedAt: new Date().toISOString() };
+  c.creditApplication = { reference: `CA/${new Date().getFullYear()}/${String(100 + Math.floor(Math.random() * 900))}`, status: "under_review", requestedLimit: input.requestedLimit, submittedAt: new Date().toISOString(), formUrl: "/erp-portal/credit", formStep: "to_fill" };
   return c.creditApplication;
 }
 
@@ -348,6 +402,6 @@ export function mockDecideCredit(id: string, approve: boolean) {
   mockOnly();
   const c = companyFor(id);
   if (!c.creditApplication) return;
-  c.creditApplication = { ...c.creditApplication, status: approve ? "approved" : "declined", note: approve ? undefined : "Not this time. We'll look again after three more paid orders." };
+  c.creditApplication = { ...c.creditApplication, formUrl: undefined, formStep: undefined, status: approve ? "approved" : "declined", note: approve ? undefined : "Not this time. We'll look again after three more paid orders." };
   if (approve) c.creditLimit = c.creditApplication.requestedLimit;
 }

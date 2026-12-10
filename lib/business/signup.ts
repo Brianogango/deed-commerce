@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { requestCode, verifyCode } from "../auth/otp";
 import { hashToken, newToken } from "../auth/tokens";
 import { db } from "../db";
-import { registerCompany } from "../erp/business";
+import { AlreadyRegisteredError, registerCompany } from "../erp/business";
 import { normaliseKenyanPhone } from "../phone";
 import { hashPassword, passwordProblem } from "./crypto";
 import { DEFAULT_RULES } from "./routing";
@@ -103,8 +103,23 @@ export async function finishSignup(token: string | undefined, code: string): Pro
   }
   let companyId: string;
   try {
-    companyId = (await registerCompany({ name: v.name, kraPin: v.kraPin, registrationNumber: v.registrationNumber || undefined, contactEmail: v.email, contactPhone: v.phone })).companyId;
-  } catch {
+    companyId = (
+      await registerCompany({
+        name: v.name,
+        kraPin: v.kraPin,
+        registrationNumber: v.registrationNumber || undefined,
+        address: v.address || undefined,
+        contactName: v.person,
+        contactTitle: v.title,
+        contactEmail: v.email,
+        contactPhone: v.phone,
+      })
+    ).companyId;
+  } catch (e) {
+    if (e instanceof AlreadyRegisteredError) {
+      await db.businessSignup.delete({ where: { id: s.id } });
+      return { ok: false, error: ALREADY_REGISTERED, restart: true };
+    }
     return { ok: false, error: "We can't reach our system right now. Your phone is confirmed; try again shortly." };
   }
   const org = await db.organisation.create({

@@ -136,10 +136,12 @@ The store keeps business users, sessions, approval rules and purchase requests. 
 
 | Call | Used for | Returns |
 | --- | --- | --- |
-| `POST /companies` `{ name, kraPin, registrationNumber?, contactEmail, contactPhone }` | Organisation sign-up (A1.14) | `{ companyId }`, status `pending_review` until Deed approves |
+| `GET /companies/lookup?kraPin=` | Register, first step: is the company already a Deed client? | `{ found: false }` or `{ found: true, companyId, name, registrationNumber, address, onPortal }`. Only what a tax invoice shows; never contacts, credit or history |
+| `POST /companies` `{ name, kraPin, registrationNumber?, address?, contactName, contactTitle?, contactEmail, contactPhone }` | Organisation sign-up (A1.14) | `{ companyId, contactId, matchedCompany, matchedContact }`, status `pending_review` until Deed approves. A company already in Contacts (same KRA PIN) is linked, not duplicated; the person becomes a contact under it (matched by phone, then email). 409 `already_registered` when the company already has a portal account |
+| `POST /companies/{id}/contacts` `{ name, email?, phone?, jobTitle? }` | Someone accepted an invite | `{ contactId, matched }`: the ERP has them as a contact of the company |
 | `GET /companies/{id}` | Dashboard, credit check, review status | `{ companyId, status: pending_review\|active\|declined, declineReason?, creditTermsDays, creditLimit, creditUsed, overdue, paidOrders, creditApplication?: { reference, status: under_review\|approved\|declined, requestedLimit, submittedAt, note? } }`. `creditLimit` is 0 until Deed grants a credit line; until then orders are paid upfront |
 | `POST /companies/{id}/resubmit` `{ name, kraPin, registrationNumber? }` | After a decline: corrected details, back to review | 204; status returns to `pending_review` |
-| `POST /companies/{id}/credit-applications` `{ requestedLimit, termsDays: 30\|60, contactName, contactPhone, note? }` | Credit application, offered after the third paid order | `{ reference, status: "under_review", requestedLimit, submittedAt }`; Deed's decision shows in `GET /companies/{id}` |
+| `POST /companies/{id}/credit-applications` `{ requestedLimit, termsDays: 30\|60, contactName, contactPhone, note? }` | Credit application, offered after the third paid order | `{ reference, status: "under_review", requestedLimit, submittedAt, formUrl }`. Opens the ERP's own credit application (Sales → Credit applications) with a client link; the company completes the full form and uploads documents there. `GET /companies/{id}` keeps `formUrl` (and `formStep: to_fill\|info_requested`) while the company still has something to send, then shows Deed's decision |
 | `GET /companies/{id}/catalogue` | Request builder at contract prices | `[{ productId, name, category, listPrice, contractPrice, validTo }]` |
 | `GET /companies/{id}/budgets` | Budget bars; over-budget requests add Finance | `[{ costCentre, department, budget, spent }]` |
 | `GET /companies/{id}/quotations` | Quotations list (A4.4) | `[{ number, forText, validTo, total \| null, status: ready\|revised\|accepted\|expired\|rfq, portalPath }]` |
@@ -152,6 +154,8 @@ The store keeps business users, sessions, approval rules and purchase requests. 
 | `POST /companies/{id}/repairs` `{ serials: serialRef[], note }` | Bulk repair: one request, one collection | `{ repairRef }` |
 
 Webhook `company.status_changed` `{ company_id, status: pending_review|active|declined, reason? }`: Deed reviewed a registration. The store opens the organisation (or shows the reason and a form to correct and resubmit) and texts its administrators. While a review is open, portal visits also re-read `GET /companies/{id}` at most every two minutes, so a missed webhook only delays the change.
+
+Served by deed-erp on the test branch `claude/ecstatic-wright-5lnge3` (lookup, register, contacts, status, resubmit, credit applications, and the webhook from E-commerce → Business accounts). Catalogue, budgets, quotations, orders, invoices and devices are not served yet.
 
 To agree: the bank and M-Pesa paybill details shown on statements and proformas.
 

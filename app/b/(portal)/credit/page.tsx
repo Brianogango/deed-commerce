@@ -10,8 +10,9 @@ import { nationalPhone } from "@/lib/phone";
 import { getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 /** Company credit: upfront until the third paid order, then an application Deed decides in the ERP. */
-export default async function CreditPage() {
+export default async function CreditPage({ searchParams }: PageProps<"/b/credit">) {
   const s = await requireBiz("/b/credit");
+  const { started } = await searchParams;
   const org = s.user.organisation;
   const company = org.erpCompanyId && org.status === "active" ? await getCompany(org.erpCompanyId) : null;
   const mayApply = can(s.user.roles, "pay") || can(s.user.roles, "admin");
@@ -31,9 +32,21 @@ export default async function CreditPage() {
         </section>
       ) : app?.status === "under_review" ? (
         <section className="card stack-3" style={{ padding: 18 }}>
-          <p className="t-body2">
-            <strong>Application {app.reference} is with Deed.</strong> You asked for {formatKes(app.requestedLimit)}. Deed&apos;s finance team will call your contact, usually within three working days. Orders are paid upfront until then.
-          </p>
+          {started ? <p className="notice notice-success">Application {app.reference} is open. One more step: Deed&apos;s full form.</p> : null}
+          {app.formUrl ? (
+            <>
+              <p className="t-body2">
+                <strong>{app.formStep === "info_requested" ? `Deed asked for more on application ${app.reference}.` : `Complete application ${app.reference} on Deed's form.`}</strong> It asks for your business details, directors, bank and trade references, and the signed form with your CR12, KRA PIN certificate and recent bank statements. You can save it and come back; the link stays valid for 30 days.
+              </p>
+              <a href={app.formUrl} className="btn btn-secondary" target="_blank" rel="noopener">
+                {app.formStep === "info_requested" ? "Send what Deed asked for ↗" : "Open the credit application form ↗"}
+              </a>
+            </>
+          ) : (
+            <p className="t-body2">
+              <strong>Application {app.reference} is with Deed.</strong> You asked for {formatKes(app.requestedLimit)}. Deed&apos;s finance team reviews it and may call your contact. Orders are paid upfront until then.
+            </p>
+          )}
           {showMockControls() ? <MockDecideCredit /> : null}
         </section>
       ) : company.paidOrders < PAID_ORDERS_FOR_CREDIT ? (

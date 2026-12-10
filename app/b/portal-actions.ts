@@ -267,10 +267,11 @@ export async function applyCreditAction(_prev: ActionState, form: FormData): Pro
   if (!(requestedLimit >= 50_000 && requestedLimit <= 50_000_000)) return { error: "Enter a limit between KES 50,000 and 50,000,000." };
   if (contactName.length < 2 || !contactPhone) return { error: "Name who Deed should call in finance, with a Kenyan mobile number." };
   if (form.get("agree") !== "on") return { error: "Confirm you can agree credit terms for the organisation." };
-  const a = await applyForCredit(id, { requestedLimit, termsDays, contactName, contactPhone, note: String(form.get("note") ?? "").trim().slice(0, 500) || undefined });
+  await applyForCredit(id, { requestedLimit, termsDays, contactName, contactPhone, note: String(form.get("note") ?? "").trim().slice(0, 500) || undefined });
   revalidatePath("/b/credit");
   revalidatePath("/b");
-  return { ok: `Sent to Deed as ${a.reference}. Deed's finance team will call ${contactName} and reply here.` };
+  // The page now shows the application and the link to Deed's full form.
+  redirect("/b/credit?started=1");
 }
 
 // ------------------------------------------------------------------ test sites only

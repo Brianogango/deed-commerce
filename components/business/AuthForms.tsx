@@ -1,10 +1,10 @@
 "use client";
 
-import { type ReactNode, useActionState } from "react";
+import { type ReactNode, useActionState, useState, useTransition } from "react";
 
 import Link from "next/link";
 
-import { acceptInvite, confirmRegistration, confirmTotpSetup, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
+import { acceptInvite, confirmRegistration, type LookupResult, lookupCompanyAction, confirmTotpSetup, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
 
 function Err({ s }: { s: FormState }) {
   return s.error ? (
@@ -14,68 +14,191 @@ function Err({ s }: { s: FormState }) {
   ) : null;
 }
 
-/** Register your organisation (A1.14). */
+const POSITIONS = ["Managing Director", "Finance head", "Department head", "Procurement", "ICT manager", "Administrator"];
+
+/** Where the person is in registering: company, you, confirm phone. */
+export function RegisterSteps({ at }: { at: 1 | 2 | 3 }) {
+  const steps = ["Your company", "About you", "Confirm your phone"];
+  return (
+    <ol className="reg-steps" aria-label={`Step ${at} of 3`}>
+      {steps.map((label, i) => (
+        <li key={label} className={i + 1 < at ? "is-done" : i + 1 === at ? "is-now" : ""} aria-current={i + 1 === at ? "step" : undefined}>
+          <span className="reg-step-dot" aria-hidden="true">
+            {i + 1 < at ? "✓" : i + 1}
+          </span>
+          <span className="reg-step-label">{label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Register your organisation (A1.14), in steps. The company is looked up by its KRA PIN first:
+ * a company Deed already knows is linked to its records in the ERP instead of starting from blank.
+ */
 export function RegisterForm() {
   const [s, action, pending] = useActionState<FormState, FormData>(registerOrganisation, {});
   const v = s.values ?? {};
+  const [step, setStep] = useState<1 | 2>(s.values ? 2 : 1);
+  const [kraPin, setKraPin] = useState(v.kraPin ?? "");
+  const [lookup, setLookup] = useState<LookupResult | null>(v.kraPin ? { state: "new" } : null);
+  const [checking, startCheck] = useTransition();
+  const [company, setCompany] = useState({ name: v.name ?? "", registrationNumber: v.registrationNumber ?? "", address: v.address ?? "" });
+  const [editing, setEditing] = useState(false);
+  const pinOk = /^[AP]\d{9}[A-Z]$/i.test(kraPin.trim());
+  const set = (k: keyof typeof company) => (e: React.ChangeEvent<HTMLInputElement>) => setCompany((c) => ({ ...c, [k]: e.target.value }));
+
+  const find = () =>
+    startCheck(async () => {
+      const r = await lookupCompanyAction(kraPin);
+      setLookup(r);
+      setEditing(false);
+      if (r.state === "known") setCompany({ name: r.name, registrationNumber: r.registrationNumber ?? "", address: r.address ?? "" });
+      if (r.state === "new") setCompany({ name: "", registrationNumber: "", address: "" });
+    });
+  const companyReady = (lookup?.state === "known" || lookup?.state === "new") && company.name.trim().length >= 2;
+  const showCompanyFields = lookup?.state === "new" || (lookup?.state === "known" && editing);
+
   return (
     <form action={action} className="stack-3" noValidate>
+      <RegisterSteps at={step} />
       <Err s={s} />
-      <div className="field">
-        <label htmlFor="name">Legal name</label>
-        <input id="name" name="name" defaultValue={v.name} autoComplete="organization" placeholder="Acme Ltd" />
-      </div>
-      <div className="form-grid">
+
+      {/* Step 1: the company. Kept in the form when hidden, so one submit sends everything. */}
+      <div className="stack-3" hidden={step !== 1}>
         <div className="field">
           <label htmlFor="kraPin">Company KRA PIN</label>
-          <input id="kraPin" name="kraPin" defaultValue={v.kraPin} placeholder="P051234567X" autoCapitalize="characters" />
+          <div className="reg-find">
+            <input
+              id="kraPin"
+              name="kraPin"
+              value={kraPin}
+              onChange={(e) => {
+                setKraPin(e.target.value.toUpperCase());
+                setLookup(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  if (pinOk) find();
+                }
+              }}
+              placeholder="P051234567X"
+              autoCapitalize="characters"
+              autoComplete="off"
+              maxLength={11}
+              aria-describedby="kra-hint"
+            />
+            <button type="button" className="btn btn-outline" disabled={!pinOk || checking} onClick={find}>
+              {checking ? "Checking…" : "Find"}
+            </button>
+          </div>
+          <span className="hint" id="kra-hint">
+            If you already buy from Deed, we&apos;ll link your account to your company&apos;s records.
+          </span>
+        </div>
+
+        <div aria-live="polite">
+          {lookup?.state === "invalid" ? <p className="notice notice-error">A company KRA PIN is a letter, nine digits and a letter, like P051234567X.</p> : null}
+          {lookup?.state === "busy" ? <p className="notice notice-warning">Too many lookups from here. Wait a few minutes and try again.</p> : null}
+          {lookup?.state === "on_portal" ? (
+            <div className="notice notice-warning">
+              <span>
+                <strong>{lookup.name ?? "This company"} is already on Deed Business.</strong> Ask its administrator to invite you from Users and rules. Already invited? <Link href="/b/sign-in">Sign in</Link>.
+              </span>
+            </div>
+          ) : null}
+          {lookup?.state === "known" && !editing ? (
+            <div className="reg-found">
+              <span className="reg-found-mark" aria-hidden="true">
+                ✓
+              </span>
+              <div>
+                <p className="t-small t-muted">Found in Deed&apos;s records</p>
+                <p className="reg-found-name">{company.name}</p>
+                <p className="t-small t-body2">{[company.registrationNumber, company.address].filter(Boolean).join(" · ") || "No address on file yet"}</p>
+                <button type="button" className="link-btn" onClick={() => setEditing(true)}>
+                  Not quite right? Edit
+                </button>
+              </div>
+            </div>
+          ) : null}
+          {lookup?.state === "new" ? <p className="t-small t-body2">New to Deed. Tell us about the company.</p> : null}
+        </div>
+
+        <div className="stack-3" hidden={!showCompanyFields}>
+          <div className="field">
+            <label htmlFor="name">Legal name</label>
+            <input id="name" value={company.name} onChange={set("name")} autoComplete="organization" placeholder="Acme Ltd" />
+          </div>
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="registrationNumber">Registration number</label>
+              <input id="registrationNumber" value={company.registrationNumber} onChange={set("registrationNumber")} placeholder="PVT-2016/12345" />
+            </div>
+            <div className="field">
+              <label htmlFor="address">Registered office</label>
+              <input id="address" value={company.address} onChange={set("address")} autoComplete="street-address" placeholder="Building, street, town" />
+            </div>
+          </div>
+        </div>
+        <input type="hidden" name="name" value={company.name} />
+        <input type="hidden" name="registrationNumber" value={company.registrationNumber} />
+        <input type="hidden" name="address" value={company.address} />
+
+        <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={!companyReady} onClick={() => setStep(2)}>
+          Continue
+        </button>
+      </div>
+
+      {/* Step 2: the person. */}
+      <div className="stack-3" hidden={step !== 2}>
+        <div className="reg-company-line">
+          <span>
+            <span className="t-small t-muted">Registering</span>
+            <strong>{company.name || "your company"}</strong>
+            <span className="t-small t-muted">KRA PIN {kraPin}</span>
+          </span>
+          <button type="button" className="link-btn" onClick={() => setStep(1)}>
+            Change
+          </button>
+        </div>
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="person">Your name</label>
+            <input id="person" name="person" defaultValue={v.person} autoComplete="name" />
+          </div>
+          <div className="field">
+            <label htmlFor="title">Your position</label>
+            <select id="title" name="title" defaultValue={v.title ?? "Managing Director"}>
+              {POSITIONS.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </div>
         </div>
         <div className="field">
-          <label htmlFor="registrationNumber">Registration number</label>
-          <input id="registrationNumber" name="registrationNumber" defaultValue={v.registrationNumber} placeholder="PVT-2016/12345" />
+          <label htmlFor="email">Work email</label>
+          <input id="email" name="email" type="email" defaultValue={v.email} autoComplete="email" placeholder="you@company.co.ke" />
         </div>
-      </div>
-      <div className="field">
-        <label htmlFor="address">Registered office</label>
-        <input id="address" name="address" defaultValue={v.address} autoComplete="street-address" placeholder="Building, street, town" />
-        <span className="hint">Printed on your quotations and tax invoices</span>
-      </div>
-      <div className="form-grid">
-        <div className="field">
-          <label htmlFor="person">Your name</label>
-          <input id="person" name="person" defaultValue={v.person} autoComplete="name" />
+        <div className="form-grid">
+          <div className="field">
+            <label htmlFor="phone">Your mobile number</label>
+            <input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="tel" placeholder="0712 345 678" />
+            <span className="hint">We text a code to confirm it</span>
+          </div>
+          <div className="field">
+            <label htmlFor="password">Password</label>
+            <input id="password" name="password" type="password" autoComplete="new-password" />
+            <span className="hint">10+ characters; a short phrase works well</span>
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="title">Your position</label>
-          <select id="title" name="title" defaultValue={v.title ?? "Managing Director"}>
-            {["Managing Director", "Finance head", "Department head", "Procurement", "ICT manager"].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </div>
+        <p className="t-small t-muted">You&apos;ll be the administrator: you invite colleagues and set who approves what. If Deed already has you as a contact at {company.name || "the company"}, your account is linked to it.</p>
+        <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+          {pending ? "Checking…" : "Continue"}
+        </button>
       </div>
-      <div className="field">
-        <label htmlFor="email">Work email</label>
-        <input id="email" name="email" type="email" defaultValue={v.email} autoComplete="email" placeholder="you@company.co.ke" />
-      </div>
-      <div className="form-grid">
-        <div className="field">
-          <label htmlFor="phone">Your mobile number</label>
-          <input id="phone" name="phone" type="tel" defaultValue={v.phone} autoComplete="tel" placeholder="0712 345 678" />
-          <span className="hint">We text a code to confirm it</span>
-        </div>
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input id="password" name="password" type="password" autoComplete="new-password" />
-          <span className="hint">10+ characters; a short phrase works well</span>
-        </div>
-      </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Checking…" : "Continue"}
-      </button>
-      <p className="t-small t-muted" style={{ textAlign: "center" }}>
-        Next: confirm your phone, then set up an authenticator app. Deed reviews new organisations within one working day.
-      </p>
     </form>
   );
 }

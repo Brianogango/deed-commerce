@@ -142,7 +142,6 @@ export function ResubmitOrg({ name, kraPin, registrationNumber }: { name: string
 
 export function CreditForm({ contactName, contactPhone }: { contactName: string; contactPhone: string }) {
   const [s, action, pending] = useActionState<ActionState, FormData>(applyCreditAction, {});
-  if (s.ok) return <Msg s={s} />;
   return (
     <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
       <h2 className="t-h3">Apply for company credit</h2>
@@ -174,10 +173,11 @@ export function CreditForm({ contactName, contactPhone }: { contactName: string;
       </div>
       <label className="check-row">
         <input type="checkbox" name="agree" />
-        I can agree credit terms for the organisation. Deed may ask for recent bank statements or audited accounts.
+        I can agree credit terms for the organisation.
       </label>
+      <p className="t-small t-muted">Next you complete Deed&apos;s full credit form: business details, directors, references, and the signed form with your CR12, KRA PIN certificate and recent bank statements.</p>
       <button type="submit" className="btn btn-secondary" disabled={pending}>
-        {pending ? "Sending…" : "Send application"}
+        {pending ? "Opening…" : "Start the application"}
       </button>
     </form>
   );
