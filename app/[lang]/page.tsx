@@ -8,7 +8,7 @@ import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
-import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide } from "@/lib/erp/client";
+import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, slideProduct } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
@@ -109,9 +109,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns, erpSlides, reviews] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now), latestPublishedReviews(3)]);
+  const [products, menu, campaigns, erpSlides, reviews] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang), latestPublishedReviews(3)]);
   const sellable = products.filter((p) => availability(p).orderable);
-  const byId = new Map(products.map((p) => [p.id, p]));
 
   // The live campaign the ERP placed on the home page, and its best deal (one with a poster first).
   const campaign = campaignIn(products, campaigns, "home_banner", now);
@@ -155,7 +154,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const chipFor = (s: HomeSlide, p?: Product) =>
     s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? t.passChip(p.unit.passport.grade, p.unit.passport.checks.filter((c) => c.passed).length, p.unit.passport.checks.length) : undefined;
   const slideNodes = slides.map((s, i) => {
-    const p = s.productId ? byId.get(s.productId) : undefined;
+    // The ERP's slides may name a product id; the slides built here name a listing that is on sale.
+    const p = slideProduct(s.productId, sellable, (x) => currentPrice(x, now));
     const deal = p ? activeCampaign(p, now) : undefined;
     const chip = chipFor(s, p);
     const visualProduct = p ?? (s.id === "trade" ? renewed[renewed.length - 1] : undefined);
@@ -166,12 +166,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <h2 className="hc-title">{s.title}</h2>
           {s.text ? <p className="hc-text">{s.text}</p> : null}
           <Link href={s.link} className="btn btn-primary btn-lg hc-go" prefetch={false}>
-            {s.button} <Icon name="arrow-right" />
+            {s.button ?? t.slideButton} <Icon name="arrow-right" />
           </Link>
         </div>
-        <div className="hc-visual" aria-hidden="true">
+        {/* A poster the ERP described (imageAlt) is read out; otherwise the visual repeats the copy and is hidden. */}
+        <div className="hc-visual" aria-hidden={s.image && s.imageAlt ? undefined : true}>
           {s.image ? (
-            <CampaignPoster image={s.image} alt="" sizes="(max-width: 900px) 90vw, 560px" className="hc-poster" priority={i === 0} />
+            <CampaignPoster image={s.image} alt={s.imageAlt ?? ""} sizes="(max-width: 900px) 90vw, 560px" className="hc-poster" priority={i === 0} />
           ) : visualProduct ? (
             <span className="hc-product">
               <ProductImage product={visualProduct} sizes="(max-width: 900px) 80vw, 520px" priority={i === 0} />
