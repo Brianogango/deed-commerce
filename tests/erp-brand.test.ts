@@ -61,3 +61,18 @@ describe("specifications from the ERP", () => {
     expect(specsOf({ unit: "pcs", taxRatePct: 0 }).keySpecs).toEqual([]);
   });
 });
+
+describe("filter values from the ERP's spec sheet", () => {
+  const attrs = (i: ErpCommerceItem) => (listingsFor(i, ctx)[0] as { attributes: Record<string, string> }).attributes;
+
+  it("uses the ERP's facets when it sends them", () => {
+    const i = { ...item("HP EliteBook 840 G5"), specs: { processor: "Intel Core i5-8350U, 8th Gen", memory: "8 GB" }, facets: { processor: "Core i5", generation: "8th Gen", memory: "8 GB", storage: "256 GB SSD", screen: '14"', junk: "x", os: 5 } } as unknown as ErpCommerceItem;
+    expect(attrs(i)).toMatchObject({ processor: "Core i5", generation: "8th Gen", memory: "8 GB", storage: "256 GB SSD", screen: '14"' });
+    expect(attrs(i)).not.toHaveProperty("junk");
+  });
+
+  it("reads the specs as before when the ERP sends no facets", () => {
+    const i = { ...item("HP EliteBook 840 G5"), specs: { processor: "Intel Core i5-8350U, 8th Gen", memory: "8 GB" } } as unknown as ErpCommerceItem;
+    expect(attrs(i)).toMatchObject({ processor: "Intel Core i5-8350U, 8th Gen", memory: "8 GB" });
+  });
+});
