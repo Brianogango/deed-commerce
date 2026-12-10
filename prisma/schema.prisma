@@ -781,11 +781,36 @@ model PurchaseRequest {
   erpOrderId      String?
   orderNumber     String?
   lpoNumber       String?
+  /// Set when the request accepts a quotation Deed sent: the ERP turns that quotation into the order.
+  quotationNumber String?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
   @@unique([organisationId, number])
   @@index([organisationId, state])
+}
+
+/// Who asked Deed for a quotation (A4.4), so they hear when it is ready.
+model BusinessRfq {
+  id             String   @id @default(cuid())
+  organisationId String
+  number         String
+  requesterId    String
+  text           String
+  createdAt      DateTime @default(now())
+
+  @@unique([organisationId, number])
+}
+
+/// Who in the organisation has each device (A4.7). The ERP knows the serial; the company knows the person.
+model BusinessDeviceAssignment {
+  organisationId String
+  serialRef      String
+  userName       String
+  updatedById    String
+  updatedAt      DateTime @updatedAt
+
+  @@id([organisationId, serialRef])
 }
 
 // ------------------------------------------------------------------ Deed Xpress agents (A5.3, A5.6–A5.8)

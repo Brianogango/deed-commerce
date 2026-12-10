@@ -18,7 +18,15 @@ const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
  * prices, add cost centre and delivery. The approval route and credit check
  * are shown before submitting.
  */
-export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogue: Item[]; costCentres: { code: string; label: string }[]; addresses: string[] }) {
+export interface AcceptingQuotation {
+  number: string;
+  forText: string;
+  validTo: string;
+  total: number;
+  lines: { name: string; quantity: number; unitPrice: number }[];
+}
+
+export function RequestBuilder({ catalogue, costCentres, addresses, quotation }: { catalogue: Item[]; costCentres: { code: string; label: string }[]; addresses: string[]; quotation?: AcceptingQuotation }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createRequestAction, {});
   const [rfq, rfqSubmit, rfqPending] = useActionState<ActionState, FormData>(rfqAction, {});
   const categories = [...new Set(catalogue.map((c) => c.category))];
@@ -31,11 +39,11 @@ export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogu
   // Controlled so a refused submit doesn't clear what the requester typed.
   const [neededBy, setNeededBy] = useState("");
   const [deliverTo, setDeliverTo] = useState(addresses[0] ?? "");
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(quotation ? `Accepting Deed quotation ${quotation.number}` : "");
 
   const shown = catalogue.filter((c) => (q ? c.name.toLowerCase().includes(q.toLowerCase()) : c.category === cat));
   const lines = useMemo(() => catalogue.filter((c) => (qty[c.productId] ?? 0) > 0).map((c) => ({ ...c, quantity: qty[c.productId]! })), [catalogue, qty]);
-  const total = lines.reduce((n, l) => n + l.contractPrice * l.quantity, 0);
+  const total = quotation ? quotation.total : lines.reduce((n, l) => n + l.contractPrice * l.quantity, 0);
 
   useEffect(() => {
     let alive = true;
@@ -47,10 +55,43 @@ export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogu
       alive = false;
       clearTimeout(t);
     };
-  }, [total, costCentre]);
+  }, [total, costCentre, quotation]);
 
   return (
     <div className="req-builder">
+      {quotation ? (
+        <div className="card req-catalogue">
+          <p className="t-small t-muted">Deed quotation · valid to {new Date(quotation.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <h2 className="t-h3" style={{ margin: "4px 0 12px" }}>
+            {quotation.number}: {quotation.forText}
+          </h2>
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Price</th>
+                <th scope="col">Qty</th>
+                <th scope="col">Line</th>
+              </tr>
+            </thead>
+            <tbody>
+              {quotation.lines.map((l, i) => (
+                <tr key={i}>
+                  <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
+                    {l.name}
+                  </th>
+                  <td>{KES.format(l.unitPrice)}</td>
+                  <td>{l.quantity}</td>
+                  <td>{KES.format(l.unitPrice * l.quantity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="t-small t-muted" style={{ marginTop: 12 }}>
+            Accepting goes through your approval rules first. Once the last approver agrees, Deed turns this quotation into your order at these prices.
+          </p>
+        </div>
+      ) : (
       <div className="card req-catalogue">
         <label className="search-field">
           <span className="visually-hidden">Search your catalogue</span>
@@ -111,8 +152,10 @@ export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogu
           </form>
         ) : null}
       </div>
+      )}
 
       <form action={action} className="card req-details stack-3">
+        {quotation ? <input type="hidden" name="quotationNumber" value={quotation.number} /> : null}
         <input type="hidden" name="lines" value={JSON.stringify(lines.map((l) => ({ productId: l.productId, quantity: l.quantity })))} />
         {state.error ? (
           <p className="notice notice-error" role="alert">
@@ -161,7 +204,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogu
           </p>
         ) : null}
         <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || total <= 0 || Boolean(preview?.unassigned.length)}>
-          {pending ? "Submitting…" : "Submit for approval"}
+          {pending ? "Submitting…" : quotation ? "Accept and send for approval" : "Submit for approval"}
         </button>
       </form>
     </div>

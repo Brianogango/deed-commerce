@@ -10316,3 +10316,39 @@ body:has(.auth-checkout) .to-top {
 .reg-company-line > span {
   display: grid;
 }
+
+/* Devices (A4.7): who has each one, edited in place. */
+.device-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  margin-left: -8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.device-user:hover,
+.device-user:focus-visible {
+  background: #efedf6;
+}
+.device-user-pen {
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 150ms ease-out;
+}
+.device-user:hover .device-user-pen,
+.device-user:focus-visible .device-user-pen {
+  opacity: 1;
+}
+@media (hover: none) {
+  .device-user-pen {
+    opacity: 1;
+  }
+}

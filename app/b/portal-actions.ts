@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
-import { NotServedError, applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { NotServedError, applyForCredit, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { absoluteUrl } from "@/lib/site";
 import type { Prisma } from "@prisma/client";
@@ -46,10 +46,10 @@ export interface ActionState {
   ok?: string;
 }
 
-export async function previewRoute(total: number, costCentre: string) {
+export async function previewRoute(total: number, costCentre: string, offCatalogue = false) {
   const s = await session();
   if (!s.user.organisation.erpCompanyId || total <= 0) return null;
-  const p = await routePreview(s, total, costCentre);
+  const p = await routePreview(s, total, costCentre, offCatalogue);
   return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, overBudget: p.overBudget, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
 }
 
@@ -67,6 +67,7 @@ export async function createRequestAction(_prev: ActionState, form: FormData): P
     neededBy: String(form.get("neededBy") ?? "") || undefined,
     deliverTo: String(form.get("deliverTo") ?? "").trim(),
     reason: String(form.get("reason") ?? "").trim(),
+    quotationNumber: String(form.get("quotationNumber") ?? "").trim().slice(0, 40) || undefined,
   });
   if (!r.ok) return { error: r.error };
   redirect(`/b/requests?created=${r.number}`);
@@ -93,6 +94,8 @@ export async function rfqAction(_prev: ActionState, form: FormData): Promise<Act
   if (!s.user.organisation.erpCompanyId) return { error: "Your organisation isn't linked yet." };
   const q = await orNotYet(() => createRfq(s.user.organisation.erpCompanyId!, text));
   if ("error" in q) return { error: q.error };
+  // So the person who asked hears when Deed sends the price.
+  await db.businessRfq.create({ data: { organisationId: s.user.organisationId, number: q.number, requesterId: s.user.id, text: text.slice(0, 500) } }).catch(() => {});
   revalidatePath("/b/quotations");
   return { ok: `Sent to Deed sales as ${q.number}. The quotation will appear under Quotations.` };
 }
@@ -106,6 +109,20 @@ export async function attachLpoAction(orderNumber: string, lpo: string): Promise
   await db.purchaseRequest.updateMany({ where: { organisationId: s.user.organisationId, orderNumber }, data: { lpoNumber: clean } });
   revalidatePath("/b/orders");
   return { ok: `${clean} attached to ${orderNumber}.` };
+}
+
+/** Who has a device (A4.7): the ERP knows the serial, the company knows the person. Empty clears it. */
+export async function assignDeviceAction(serialRef: string, userName: string): Promise<ActionState> {
+  const s = await session();
+  if (!s.user.roles.some((r) => r === "admin" || r === "approver" || r === "finance")) return { error: "Ask an administrator to change who has a device." };
+  const id = s.user.organisation.erpCompanyId;
+  if (!id || !(await getDevices(id)).some((d) => d.serialRef === serialRef)) return { error: "That device isn't on your list." };
+  const name = userName.replace(/\s+/g, " ").trim().slice(0, 80);
+  const key = { organisationId_serialRef: { organisationId: s.user.organisationId, serialRef } };
+  if (!name) await db.businessDeviceAssignment.delete({ where: key }).catch(() => {});
+  else await db.businessDeviceAssignment.upsert({ where: key, create: { organisationId: s.user.organisationId, serialRef, userName: name, updatedById: s.user.id }, update: { userName: name, updatedById: s.user.id } });
+  revalidatePath("/b/devices");
+  return { ok: name ? `Assigned to ${name}.` : "Cleared." };
 }
 
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {
