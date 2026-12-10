@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Listing } from "@/components/Listing";
 import { availability } from "@/lib/catalog";
+import { departmentPhoto } from "@/lib/home-photos";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -55,6 +56,7 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
         params={sp}
         categories={department.categories}
         noun={department.slug === "laptops" ? "laptops" : "products"}
+        banner={departmentPhoto(department.slug, department.name)}
         now={Date.now()}
       />
     </>

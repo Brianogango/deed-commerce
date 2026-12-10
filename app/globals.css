@@ -9405,19 +9405,19 @@ body:has(.auth-checkout) .to-top {
   height: 34px;
 }
 
-/* Shelves: a bigger, softer photo well on the home page's product cards. */
-.home-shelf .product-card .well {
+/* Product cards everywhere (home shelves, listings, search): a bigger, softer photo well. */
+.product-card .well {
   aspect-ratio: 1 / 1;
   margin: 8px 8px 0;
   border-radius: 16px;
   background: var(--off-white);
   padding: 40px 18px 14px;
 }
-.home-shelf .product-card .well img {
+.product-card .well img {
   mix-blend-mode: multiply;
   transition: transform 420ms var(--spring);
 }
-.home-shelf .product-card:hover .well img {
+.product-card:hover .well img {
   transform: scale(1.04);
 }
 
@@ -9687,7 +9687,7 @@ body:has(.auth-checkout) .to-top {
     height: 84px;
     font-size: 28px;
   }
-  .home-shelf .product-card .well {
+  .product-card .well {
     margin: 6px 6px 0;
     padding: 34px 12px 10px;
   }
@@ -9792,5 +9792,60 @@ body:has(.auth-checkout) .to-top {
   }
   .key-specs dt {
     font-size: 12px;
+  }
+}
+
+/* ------------------------------------------------------------ department pages: the page head with its scene photo */
+.listing-head.has-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  grid-template-areas: "copy banner" "tabs banner";
+  align-items: center;
+  gap: 14px 32px;
+  margin: var(--s2) 0 var(--s5);
+  padding: 0 0 0 36px;
+  min-height: 220px;
+  border-radius: var(--r-banner);
+  background: var(--off-white);
+  overflow: hidden;
+}
+.listing-head.has-banner .listing-head-copy {
+  grid-area: copy;
+  align-self: end;
+  padding-top: 32px;
+}
+.listing-head.has-banner .segmented-links {
+  grid-area: tabs;
+  align-self: start;
+  justify-self: start;
+  margin-bottom: 32px;
+  background: var(--white);
+}
+.listing-banner {
+  grid-area: banner;
+  align-self: stretch;
+  position: relative;
+  min-height: 220px;
+}
+.listing-banner > img {
+  position: absolute;
+  inset: 0;
+}
+@media (max-width: 900px) {
+  .listing-head.has-banner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "banner" "copy" "tabs";
+    padding: 0;
+    gap: 10px;
+    border-radius: var(--r-card);
+  }
+  .listing-head.has-banner .listing-head-copy {
+    padding: 4px 18px 0;
+  }
+  .listing-head.has-banner .segmented-links {
+    margin: 0 18px 18px;
+  }
+  .listing-banner {
+    min-height: 120px;
   }
 }
