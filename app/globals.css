@@ -10417,3 +10417,24 @@ body:has(.auth-checkout) .to-top {
     opacity: 1;
   }
 }
+/* Phones: a smaller photo and Change under the name, so the text gets the width. */
+@media (max-width: 560px) {
+  .planner-product {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 4px 12px;
+    padding: 12px;
+  }
+  .planner-thumb {
+    width: 48px;
+    height: 40px;
+    align-self: start;
+  }
+  .planner-change {
+    grid-column: 2;
+    justify-self: start;
+    padding: 2px 0 0;
+  }
+  .planner-product-text .t-small {
+    font-size: 13px;
+  }
+}
