@@ -142,6 +142,7 @@ export const en = {
     fastEyebrow: "Selling fast",
     fastTitle: "What Nairobi is buying.",
     fastAll: "See best sellers",
+    inStockTitle: "Ready to collect today.",
     reasonSold: (n: number) => `Bought ${n} times this week`,
     reasonLeft: (n: number) => `Only ${n} left`,
     reasonRated: (avg: string, n: number) => `Rated ${avg} by ${n} buyers`,
