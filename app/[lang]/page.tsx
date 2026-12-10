@@ -120,7 +120,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const campaign = campaignIn(products, campaigns, "home_banner", now);
   const posters = campaigns.find((c) => c.id === campaign?.id)?.posters;
   const posterOf = (p: Product) => posters?.byProduct[splitListingId(p.id).productId];
-  const bannerDeals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign?.id), "best", now);
+  // Without a live campaign there are no banner deals (an undefined id would match every product without one).
+  const bannerDeals = campaign ? sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign.id), "best", now) : [];
   const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals[0];
   const salePct = Math.max(0, ...bannerDeals.map((p) => discountPct(activeCampaign(p, now)!)));
 
