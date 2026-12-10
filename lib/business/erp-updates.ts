@@ -59,3 +59,31 @@ export async function applyQuotationChange(d: { company_id: string; number: stri
   revalidatePath("/b/quotations");
   return true;
 }
+
+/** Finance users (or, if none, the administrators): who hears about invoices. */
+async function financeOrAdmins(organisationId: string) {
+  const finance = (await db.businessUser.findMany({ where: { organisationId, active: true, roles: { has: "finance" } }, select: { id: true } })).map((u) => u.id);
+  return finance.length ? finance : admins(organisationId);
+}
+
+/** business.invoice_issued: a new invoice; finance hears (the PDF goes by email from the ERP). */
+export async function applyInvoiceIssued(d: { company_id: string; invoice_number: string; total?: number; balance?: number }): Promise<boolean> {
+  const org = await db.organisation.findUnique({ where: { erpCompanyId: d.company_id }, select: { id: true } });
+  if (!org) return false;
+  const owed = d.balance ?? d.total;
+  if (owed && owed > 0) await textUsers(await financeOrAdmins(org.id), `Deed Business: invoice ${d.invoice_number} for KES ${KES.format(d.total ?? owed)} is ready. Pay it by M-Pesa at business.deed.africa/statements`);
+  revalidatePath("/b/statements");
+  return true;
+}
+
+/** business.invoice_paid: an M-Pesa payment from Statements was booked; whoever sent the prompt hears. */
+export async function applyInvoicePaid(d: { company_id: string; invoice_number: string; payment_ref?: string; amount: number; balance?: number; mpesa_receipt?: string }): Promise<boolean> {
+  const org = await db.organisation.findUnique({ where: { erpCompanyId: d.company_id }, select: { id: true } });
+  if (!org) return false;
+  const prompt = d.payment_ref ? await db.businessInvoicePayment.findFirst({ where: { ref: d.payment_ref, organisationId: org.id }, select: { userId: true } }) : null;
+  const left = d.balance && d.balance > 0 ? ` KES ${KES.format(d.balance)} is still open.` : " It is now paid in full.";
+  await textUsers(prompt ? [prompt.userId] : await financeOrAdmins(org.id), `Deed Business: we received KES ${KES.format(d.amount)}${d.mpesa_receipt ? ` (M-Pesa ${d.mpesa_receipt})` : ""} for invoice ${d.invoice_number}.${left}`);
+  revalidatePath("/b/statements");
+  revalidatePath("/b");
+  return true;
+}

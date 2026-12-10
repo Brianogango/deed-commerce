@@ -639,6 +639,9 @@ model Organisation {
   address            String?
   /// ERP client company id, set when Deed links or creates it.
   erpCompanyId       String?  @unique
+  /// Who gets invoices, quotations, order updates and the monthly statement by
+  /// email (the ERP sends them). Empty: the company email Deed holds.
+  docEmails          String[] @default([])
   createdAt          DateTime @default(now())
 
   @@index([kraPin])
@@ -648,6 +651,19 @@ model Organisation {
   requests  PurchaseRequest[]
   invites   BusinessInvite[]
   addresses BusinessAddress[]
+}
+
+/// An M-Pesa prompt for one of the organisation's invoices, sent from Statements:
+/// who asked for it, so they hear when it is paid (the ERP books the payment).
+model BusinessInvoicePayment {
+  ref            String   @id
+  organisationId String
+  invoiceNumber  String
+  userId         String
+  amount         Int
+  createdAt      DateTime @default(now())
+
+  @@index([organisationId])
 }
 
 /// Business users sign in with a work email and password; anyone who approves

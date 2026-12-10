@@ -120,8 +120,21 @@ export interface Invoice {
   date: string;
   due: string;
   total: number;
+  /** What is still owed (older ERP releases leave it out: then the total). */
+  balance?: number;
   status: "open" | "paid" | "overdue";
 }
+export type InvoicePaymentStatus = "pending" | "booked" | "failed" | "cancelled" | "expired";
+export interface InvoicePayment {
+  paymentRef: string;
+  invoiceNumber: string;
+  amount: number;
+  status: InvoicePaymentStatus;
+  mpesaReceipt?: string;
+  failureReason?: string;
+}
+/** What is still owed on an invoice. */
+export const invoiceBalance = (i: Pick<Invoice, "total" | "balance" | "status">) => (i.status === "paid" ? 0 : (i.balance ?? i.total));
 export interface Device {
   serialMasked: string;
   serialRef: string;
@@ -129,6 +142,17 @@ export interface Device {
   user: string;
   warranty: { status: "active" | "expired" | "manufacturer"; daysLeft?: number };
   status: string;
+}
+
+/** An ERP error, with the reason it gave when it refused (409/422). */
+export class ErpRefusal extends ErpCommerceError {
+  constructor(
+    message: string,
+    status: number,
+    readonly reason: string | null,
+  ) {
+    super(message, status);
+  }
 }
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
@@ -142,7 +166,11 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   }).catch((e) => {
     throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(e as Error).message})`);
   });
-  if (!res.ok) throw new ErpCommerceError(`ERP returned ${res.status} for ${method} ${path}`, res.status);
+  if (!res.ok) {
+    // The ERP's own words for a refusal (409/422), for the person to read.
+    const why = res.status === 409 || res.status === 422 ? await res.json().then((j: { error?: unknown }) => (typeof j?.error === "string" ? j.error : null)).catch(() => null) : null;
+    throw new ErpRefusal(`ERP returned ${res.status} for ${method} ${path}`, res.status, why);
+  }
   const json = await res.json();
   return (json && typeof json === "object" && "data" in json ? json.data : json) as T;
 }
@@ -189,6 +217,9 @@ interface MockBiz {
   rfqs: Map<string, Quotation[]>;
   /** "companyId:quotationNumber" accepted on the portal. */
   accepted?: Set<string>;
+  /** Test site: what has been paid on each invoice ("companyId:number"), and the prompts. */
+  paid?: Map<string, number>;
+  prompts?: Map<string, InvoicePayment & { companyId: string; polls: number }>;
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
@@ -411,11 +442,61 @@ export async function attachLpo(id: string, orderNumber: string, lpo: string): P
 export async function getInvoices(id: string): Promise<Invoice[]> {
   if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/invoices`);
   if (isFreshMockCompany(id)) return [];
-  return [
+  const rows: Invoice[] = [
     { number: "INV-2026-0901", date: iso(-11), due: iso(19), total: 284000, status: "open" },
     { number: "INV-2026-0874", date: iso(-25), due: iso(5), total: 376000, status: "open" },
     { number: "INV-2026-0811", date: iso(-48), due: iso(-18), total: 112000, status: "paid" },
   ];
+  return rows.map((r) => {
+    const paid = r.status === "paid" ? r.total : (mock.paid?.get(`${id}:${r.number}`) ?? 0);
+    const balance = Math.max(0, r.total - paid);
+    return { ...r, balance, status: balance === 0 ? "paid" : r.status };
+  });
+}
+
+/**
+ * Pay an open invoice by M-Pesa: the ERP sends the prompt to `phone` (the account
+ * is the invoice number). Leave out `amount` to pay the balance. Then ask
+ * invoicePaymentStatus until it is no longer pending.
+ */
+export async function payInvoiceByMpesa(id: string, invoiceNumber: string, phone: string, amount?: number): Promise<{ paymentRef: string; amount: number }> {
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/invoices/${encodeURIComponent(invoiceNumber)}/mpesa`, { phone, ...(amount ? { amount } : {}) });
+  const inv = (await getInvoices(id)).find((i) => i.number === invoiceNumber);
+  if (!inv || inv.status === "paid") throw new ErpRefusal("This invoice is already paid.", 409, "This invoice is already paid.");
+  const balance = invoiceBalance(inv);
+  const take = Math.round(amount ?? balance);
+  if (take < 10 || take > balance) throw new ErpRefusal("amount", 422, take < 10 ? "Pay at least KES 10." : `The balance on this invoice is KES ${balance.toLocaleString("en-KE")}.`);
+  const paymentRef = `PAY-MOCK${Date.now().toString(36).toUpperCase()}`;
+  (mock.prompts ??= new Map()).set(paymentRef, { paymentRef, invoiceNumber, amount: take, status: "pending", companyId: id, polls: 0 });
+  return { paymentRef, amount: take };
+}
+
+/** Where an invoice prompt stands. Asking settles it in the ERP (a paid one is booked against the invoice). */
+export async function invoicePaymentStatus(id: string, paymentRef: string): Promise<InvoicePayment | null> {
+  if (!isMockMode()) {
+    try {
+      return await call<InvoicePayment>("GET", `/companies/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentRef)}`);
+    } catch (e) {
+      if (e instanceof ErpCommerceError && e.status === 404) return null;
+      throw e;
+    }
+  }
+  const p = mock.prompts?.get(paymentRef);
+  if (!p || p.companyId !== id) return null;
+  // Test site: the phone "answers" on the third check; a number ending 000 cancels.
+  if (p.status === "pending" && ++p.polls >= 3) {
+    p.status = "booked";
+    p.mpesaReceipt = `TEST${paymentRef.slice(-6)}`;
+    const key = `${id}:${p.invoiceNumber}`;
+    (mock.paid ??= new Map()).set(key, (mock.paid.get(key) ?? 0) + p.amount);
+  }
+  const { companyId: _c, polls: _p, ...out } = p;
+  return out;
+}
+
+/** Who gets invoices, quotations, order updates and the monthly statement by email (up to five; none: the company email). */
+export async function setDocumentEmails(id: string, emails: string[]): Promise<void> {
+  if (!isMockMode()) await write("POST", `/companies/${encodeURIComponent(id)}/document-emails`, { emails });
 }
 
 export async function getDevices(id: string): Promise<Device[]> {

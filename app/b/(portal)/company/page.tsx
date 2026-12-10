@@ -1,5 +1,5 @@
 import { ActionButton } from "@/components/ActionButton";
-import { AddAddressForm, CompanyAddressForm } from "@/components/business/ProfileForms";
+import { AddAddressForm, CompanyAddressForm, DocEmailsForm } from "@/components/business/ProfileForms";
 import { removeAddressAction } from "@/app/b/portal-actions";
 import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
@@ -13,7 +13,10 @@ export default async function CompanyPage() {
   const s = await requireBiz("/b/company");
   const org = s.user.organisation;
   const admin = can(s.user.roles, "admin");
-  const addresses = await db.businessAddress.findMany({ where: { organisationId: org.id }, orderBy: { label: "asc" } });
+  const [addresses, finance] = await Promise.all([
+    db.businessAddress.findMany({ where: { organisationId: org.id }, orderBy: { label: "asc" } }),
+    admin ? db.businessUser.findMany({ where: { organisationId: org.id, active: true, roles: { has: "finance" } }, select: { email: true }, take: 5 }) : [],
+  ]);
   const [label, tone] = STATUS[org.status as keyof typeof STATUS] ?? STATUS.pending_review;
   return (
     <>
@@ -46,6 +49,12 @@ export default async function CompanyPage() {
         </p>
         {admin ? <CompanyAddressForm address={org.address ?? ""} /> : null}
       </section>
+
+      {admin ? (
+        <div style={{ marginTop: 16 }}>
+          <DocEmailsForm saved={org.docEmails} suggested={finance.map((u) => u.email)} />
+        </div>
+      ) : null}
 
       <h2 className="t-h2" style={{ margin: "28px 0 12px" }}>
         Delivery addresses

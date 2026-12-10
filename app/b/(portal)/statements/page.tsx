@@ -2,15 +2,18 @@ import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import Link from "next/link";
 
-import { getCompany, getInvoices, paysUpfront } from "@/lib/erp/business";
+import { PayInvoice } from "@/components/business/PayInvoice";
+import { getCompany, getInvoices, invoiceBalance, paysUpfront } from "@/lib/erp/business";
 import { formatKes, KES_NUMBER } from "@/lib/format";
+import { nationalPhone } from "@/lib/phone";
 
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
 const d = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
 
 /**
- * Statements and credit (A4.6). Pay by bank transfer to the account on the
- * invoice or by M-Pesa paybill with the invoice number; payments are matched in the ERP.
+ * Statements and credit (A4.6). Finance and administrators pay an open invoice
+ * here with an M-Pesa prompt (part payments allowed; the ERP books it against the
+ * invoice), or by paybill or bank transfer with the invoice number as the reference.
  */
 export default async function StatementsPage() {
   const s = await requireBiz("/b/statements");
@@ -52,7 +55,7 @@ export default async function StatementsPage() {
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Open invoices</p>
             <p className="account-big">{open.length}</p>
-            <p className="t-small t-muted">{formatKes(open.reduce((n, i) => n + i.total, 0))}</p>
+            <p className="t-small t-muted">{formatKes(open.reduce((n, i) => n + invoiceBalance(i), 0))}</p>
           </div>
         </div>
       ) : null}
@@ -64,6 +67,7 @@ export default async function StatementsPage() {
               <th scope="col">Date</th>
               <th scope="col">Due</th>
               <th scope="col">KES</th>
+              <th scope="col">Still owed</th>
               <th scope="col">Status</th>
               <th scope="col">
                 <span className="visually-hidden">Pay</span>
@@ -81,6 +85,7 @@ export default async function StatementsPage() {
                 <td>
                   <strong>{KES_NUMBER.format(i.total)}</strong>
                 </td>
+                <td>{i.status === "paid" ? "—" : KES_NUMBER.format(invoiceBalance(i))}</td>
                 <td>
                   <span className={`status-chip ${i.status === "paid" ? "tone-success" : i.status === "overdue" ? "tone-error" : "tone-info"}`}>{i.status === "paid" ? "Paid" : i.status === "overdue" ? "Overdue" : "Open"}</span>
                 </td>
@@ -88,14 +93,12 @@ export default async function StatementsPage() {
                   {i.status !== "paid" && payer ? (
                     <details className="pay-details">
                       <summary className="btn btn-primary btn-sm">Pay</summary>
-                      <div className="card">
-                        <p className="t-small">
-                          <strong>M-Pesa paybill:</strong> business number shown on the invoice, account <strong>{i.number}</strong>
+                      <div className="card pay-card stack-3">
+                        <h3 className="pay-card-title">Pay {i.number} by M-Pesa</h3>
+                        <PayInvoice invoiceNumber={i.number} balance={invoiceBalance(i)} phone={s.user.phone ? nationalPhone(s.user.phone) : ""} />
+                        <p className="t-small t-muted">
+                          Or pay by M-Pesa paybill (account <strong>{i.number}</strong>) or bank transfer to the account on the invoice, reference <strong>{i.number}</strong>. Those are matched in the ERP and show here once they are.
                         </p>
-                        <p className="t-small">
-                          <strong>Bank transfer:</strong> to the account on the invoice, reference <strong>{i.number}</strong>
-                        </p>
-                        <p className="t-small t-muted">Payments are matched in the ERP; this page updates when they are.</p>
                       </div>
                     </details>
                   ) : null}

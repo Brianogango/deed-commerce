@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { type ActionState, addAddressAction, applyCreditAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
+import { type ActionState, addAddressAction, saveDocEmailsAction, applyCreditAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
 
 function Msg({ s }: { s: ActionState }) {
   if (s.error)
@@ -178,6 +178,30 @@ export function CreditForm({ contactName, contactPhone }: { contactName: string;
       <p className="t-small t-muted">Next you complete Deed&apos;s full credit form: business details, directors, references, and the signed form with your CR12, KRA PIN certificate and recent bank statements.</p>
       <button type="submit" className="btn btn-secondary" disabled={pending}>
         {pending ? "Opening…" : "Start the application"}
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Company → Documents by email: who gets invoices, quotations, order updates and
+ * the monthly statement (the ERP sends them, with the PDF).
+ */
+export function DocEmailsForm({ saved, suggested }: { saved: string[]; suggested: string[] }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(saveDocEmailsAction, {});
+  const unsaved = !saved.length;
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h2 className="t-h3">Documents by email</h2>
+      <p className="t-small t-muted">Invoices, quotations and receipts arrive as PDFs, with order updates and a statement on the 1st of each month. Up to five addresses, separated by commas.</p>
+      <Msg s={s} />
+      <div className="field">
+        <label htmlFor="doc-emails">Send them to</label>
+        <input id="doc-emails" name="emails" type="text" inputMode="email" autoComplete="off" defaultValue={(saved.length ? saved : suggested).join(", ")} placeholder="accounts@yourcompany.co.ke" />
+        {unsaved ? <span className="hint">{suggested.length ? "Suggested from your finance team. Not saved yet: until you save, they go to the company email Deed holds." : "Until you save an address, they go to the company email Deed holds."}</span> : null}
+      </div>
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Saving…" : "Save"}
       </button>
     </form>
   );
