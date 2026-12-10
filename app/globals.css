@@ -9352,3 +9352,320 @@ body:has(.auth-checkout) .to-top {
 .gallery-thumbs::-webkit-scrollbar {
   display: none;
 }
+
+/* ------------------------------------------------------------ home: photo-led refresh
+   Stock photos set the scene (lib/home-photos.ts); products keep their own ERP photos. */
+
+/* Category tiles: a photo on top, the name and count below. */
+.home-cat-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.home-cat-tile {
+  align-items: stretch;
+  gap: 4px;
+  padding: 0 0 14px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--white);
+  border: 1px solid #edf0f5;
+}
+.home-cat-tile:hover {
+  border-color: transparent;
+}
+.home-cat-tile strong {
+  padding: 10px 16px 0;
+  font-size: 16px;
+}
+.home-cat-tile .t-small {
+  padding: 0 16px;
+}
+.home-cat-tile-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  background: var(--off-white);
+  padding: 14px;
+}
+.home-cat-tile-art.is-scene {
+  padding: 0;
+}
+.home-cat-tile-art img {
+  transition: transform 420ms var(--spring);
+}
+.home-cat-tile:hover .home-cat-tile-art {
+  transform: none;
+}
+.home-cat-tile:hover .home-cat-tile-art img {
+  transform: scale(1.05);
+}
+.home-cat-tile-art .icon {
+  width: 34px;
+  height: 34px;
+}
+
+/* Shelves: a bigger, softer photo well on the home page's product cards. */
+.home-shelf .product-card .well {
+  aspect-ratio: 1 / 1;
+  margin: 8px 8px 0;
+  border-radius: 16px;
+  background: var(--off-white);
+  padding: 40px 18px 14px;
+}
+.home-shelf .product-card .well img {
+  mix-blend-mode: multiply;
+  transition: transform 420ms var(--spring);
+}
+.home-shelf .product-card:hover .well img {
+  transform: scale(1.04);
+}
+
+/* Laptops by need: the scene, with the cheapest matching laptop on it. */
+.home-need-img {
+  position: relative;
+  height: 220px;
+  padding: 0;
+  overflow: hidden;
+}
+.home-need:hover .home-need-img {
+  transform: none;
+}
+.home-need-img > img {
+  transition: transform 420ms var(--spring);
+}
+.home-need:hover .home-need-img > img {
+  transform: scale(1.04);
+}
+.home-need-pick {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 96px;
+  height: 78px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 24px -10px rgba(23, 18, 58, 0.45);
+}
+.home-need-from {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.home-need-go {
+  margin-left: auto;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--navy);
+  color: var(--white);
+  transition: transform 200ms var(--spring);
+}
+.home-need-go .icon {
+  width: 13px;
+  height: 13px;
+}
+.home-need:hover .home-need-go {
+  transform: translateX(3px);
+}
+
+/* Business panel: navy over a team photo. */
+.home-biz {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 320px;
+}
+.home-biz-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.home-biz::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(32, 22, 77, 0.96) 0%, rgba(32, 22, 77, 0.82) 48%, rgba(32, 22, 77, 0.45) 100%);
+}
+
+/* Workspace ideas: photo cards. */
+.home-setup {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  background: var(--white);
+  border: 1px solid #edf0f5;
+}
+.home-setup:hover {
+  border-color: transparent;
+}
+.home-setup-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+  overflow: hidden;
+}
+.home-setup-art img {
+  transition: transform 420ms var(--spring);
+}
+.home-setup:hover .home-setup-art img {
+  transform: scale(1.05);
+}
+.home-setup-text {
+  padding: 14px 56px 16px 16px;
+}
+.home-setup-go {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  background: var(--off-white);
+}
+
+/* The live sale, as one photo panel. */
+.home-sale {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  min-height: 300px;
+  border-radius: var(--r-banner);
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--white);
+  text-decoration: none !important;
+  transition: transform var(--press), box-shadow 240ms var(--spring);
+}
+.home-sale:hover {
+  box-shadow: var(--shadow-hover);
+}
+.home-sale:active {
+  transform: scale(0.995);
+}
+.home-sale-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 44px;
+}
+.home-sale-copy .eyebrow {
+  color: #5fd0f7;
+}
+.home-sale-title {
+  font-size: clamp(28px, 3.2vw, 40px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.home-sale-text {
+  font-size: 16px;
+  line-height: 1.5;
+  color: #d6d3ec;
+}
+.home-sale-go {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+.home-sale-art {
+  position: relative;
+  min-height: 240px;
+}
+.home-sale-art > img {
+  position: absolute;
+  inset: 0;
+  object-position: 50% 60%;
+}
+.home-sale-badge {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: var(--navy);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+}
+.home-sale-badge small {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+  .home-cat-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .home-setups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .home-cat-row li {
+    flex: 0 0 148px;
+  }
+  .home-cat-tile strong {
+    font-size: 14px;
+    padding: 8px 12px 0;
+  }
+  .home-cat-tile .t-small {
+    padding: 0 12px;
+  }
+  .home-cat-tile {
+    padding-bottom: 12px;
+  }
+  .home-need-img {
+    height: 180px;
+  }
+  .home-setups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s3);
+  }
+  .home-setup-text {
+    padding: 10px 12px 14px;
+  }
+  .home-setup-text strong {
+    font-size: 15px;
+  }
+  .home-setup-go {
+    display: none;
+  }
+  .home-sale {
+    grid-template-columns: 1fr;
+    border-radius: var(--r-card);
+  }
+  .home-sale-art {
+    order: -1;
+    min-height: 200px;
+  }
+  .home-sale-copy {
+    padding: 24px 22px 26px;
+  }
+  .home-sale-badge {
+    width: 84px;
+    height: 84px;
+    font-size: 28px;
+  }
+  .home-shelf .product-card .well {
+    margin: 6px 6px 0;
+    padding: 34px 12px 10px;
+  }
+  /* One column that a long product name can't widen past the screen. */
+  .home-trio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

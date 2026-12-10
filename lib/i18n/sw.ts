@@ -153,7 +153,8 @@ export const sw: Dict = {
     bizTitle: "Wape vifaa timu nzima.",
     bizText: "Laptop zilizopimwa kwa wingi, idhini na LPO, na ankara za kodi kupitia eTIMS.",
     bizCta: "Omba bei ya biashara",
-    setupsEyebrow: "Mipangilio",
+    setupsEyebrow: "Mawazo ya mpangilio",
+    salePanelUpTo: "Hadi",
     setupsTitle: "Kila kitu cha kazi, kwa mara moja.",
     setups: {
       student: { title: "Mwanafunzi", line: "Laptop, mfuko na mouse" },

@@ -154,7 +154,8 @@ export const en = {
     bizTitle: "Equip the whole team.",
     bizText: "Matched batches of tested laptops, approvals and LPOs, and tax invoices through eTIMS.",
     bizCta: "Get a business quote",
-    setupsEyebrow: "Setups",
+    setupsEyebrow: "Workspace ideas",
+    salePanelUpTo: "Up to",
     setupsTitle: "Everything for the job, in one go.",
     setups: {
       student: { title: "Student starter", line: "Laptop, sleeve and mouse" },
