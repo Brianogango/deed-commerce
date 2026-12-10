@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { PhoneForm } from "@/components/auth/PhoneForm";
-import { safeNext } from "@/lib/auth/request";
+import { isCheckout, safeNext } from "@/lib/auth/request";
 import { getSession } from "@/lib/auth/session";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -19,19 +19,24 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
   const t = d.auth;
   const next = safeNext((await searchParams).next);
   if (await getSession()) redirect(next);
+  // On the way to checkout: say so, and leave out the business account card.
+  const checkout = isCheckout(next);
   return (
     <div className="container">
-      <div className="auth-card">
-        <h1 className="t-h2">{t.heading}</h1>
-        <p className="t-small t-muted">{t.sub}</p>
+      <div className={`auth-card${checkout ? " auth-checkout" : ""}`}>
+        {checkout ? <p className="eyebrow">{t.checkoutStep}</p> : null}
+        <h1 className="t-h2">{checkout ? t.checkoutHeading : t.heading}</h1>
+        <p className="t-small t-muted">{checkout ? t.checkoutSub : t.sub}</p>
         <PhoneForm next={next} t={{ phone: t.phone, sending: t.sending, sendCode: t.sendCode }} />
         <p className="t-small t-muted">
           {t.terms} <Link href="/privacy">{t.privacy}</Link>.
         </p>
-        <Link href="/business" className="card auth-alt">
-          <strong>{t.businessQ}</strong>
-          <span className="t-small t-muted">{t.businessText}</span>
-        </Link>
+        {checkout ? null : (
+          <Link href="/business" className="card auth-alt">
+            <strong>{t.businessQ}</strong>
+            <span className="t-small t-muted">{t.businessText}</span>
+          </Link>
+        )}
       </div>
     </div>
   );

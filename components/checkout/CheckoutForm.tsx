@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useActionState, useState } from "react";
+import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
 import { nationalPhone } from "@/lib/phone";
@@ -52,6 +52,27 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
   const total = state.newTotal ?? subtotal + fee;
   const loc = locations.find((l) => l.id === locationId);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Submitting through onSubmit, not the form action alone, so React does not
+  // reset the form: after an error the address, email and KRA PIN stay typed.
+  const submit = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    const data = new FormData(ev.currentTarget);
+    startTransition(() => action(data));
+  };
+
+  // After an error, bring the first problem into view (the Pay button is often
+  // in the bar at the bottom of a phone, far from the field) and focus it.
+  useEffect(() => {
+    if (!Object.keys(state.errors).length) return;
+    const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], .notice-error, .error');
+    if (!first) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    first.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    if (!first.matches("input, select, textarea")) first.tabIndex = -1;
+    first.focus({ preventScroll: true });
+  }, [state]);
 
   const err = (k: keyof typeof e) =>
     e[k] ? (
@@ -62,7 +83,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const inv = (k: keyof typeof e) => (e[k] ? { "aria-invalid": true as const, "aria-describedby": `err-${k}` } : {});
 
   return (
-    <form action={action} className="checkout-steps" noValidate>
+    <form ref={formRef} action={action} onSubmit={submit} className="checkout-steps" noValidate>
       <input type="hidden" name="expectedTotal" value={total} />
 
       {e.form ? (
@@ -88,6 +109,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <input
                   type="radio"
                   name="choice"
+                  value={l.id}
                   checked={fulfilment === "collect" && locationId === l.id}
                   onChange={() => {
                     setFulfilment("collect");
@@ -103,7 +125,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               </label>
             ))}
             <label className="option-card">
-              <input type="radio" name="choice" checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} />
+              <input type="radio" name="choice" value="delivery" checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} />
               <span className="option-text">
                 <strong>{t.delivery} · {kes(deliveryFee)}</strong>
                 <span className="t-muted">{t.deliveryWhen}</span>

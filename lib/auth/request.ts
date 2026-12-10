@@ -13,3 +13,8 @@ export function safeNext(raw: unknown, fallback = "/account"): string {
   if (typeof raw !== "string" || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return fallback;
   return raw.slice(0, 300);
 }
+
+/** Signing in on the way to paying (from checkout), so the sign-in pages can say so. */
+export function isCheckout(next: string): boolean {
+  return /^\/(sw\/)?checkout(\/|\?|$)/.test(next);
+}

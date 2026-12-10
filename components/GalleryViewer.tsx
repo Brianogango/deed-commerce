@@ -38,7 +38,7 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
   return (
     <>
       <div className="gallery-main">
-        <div className="gallery-track" ref={track} aria-live="polite">
+        <div className="gallery-track" ref={track}>
           {slides.map((s, i) => (
             <div key={i} className="gallery-slide" aria-hidden={i !== index} aria-label={`${tx.photo.replace("{i}", String(i + 1)).replace("{n}", String(count))}: ${labels[i]}`} role="group">
               {s}
@@ -62,7 +62,7 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
       </div>
       {count > 1 ? (
         <ul className="gallery-thumbs">
-          {thumbs.slice(0, 5).map((t, i) => (
+          {thumbs.map((t, i) => (
             <li key={i}>
               <button type="button" aria-label={`${tx.show.replace("{i}", String(i + 1))}: ${labels[i]}`} aria-current={i === index ? "true" : undefined} onClick={() => go(i)}>
                 {t}

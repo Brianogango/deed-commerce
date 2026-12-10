@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CodeForm } from "@/components/auth/CodeForm";
-import { safeNext } from "@/lib/auth/request";
+import { isCheckout, safeNext } from "@/lib/auth/request";
 import { maskPhone } from "@/lib/auth/tokens";
 import { devLastCode } from "@/lib/sms";
 
@@ -27,10 +27,11 @@ export default async function CodePage({ params, searchParams }: PageProps<"/[la
   const dev = devLastCode(phone);
   return (
     <div className="container">
-      <div className="auth-card">
+      <div className={`auth-card${isCheckout(next) ? " auth-checkout" : ""}`}>
         <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="back-link" style={{ marginTop: 0 }}>
           {t.changeNumber}
         </Link>
+        {isCheckout(next) ? <p className="eyebrow">{t.checkoutStep}</p> : null}
         <h1 className="t-h2">{t.codeTitle}</h1>
         <p className="t-small t-muted">{t.sentTo(maskPhone(phone))}</p>
         {sp.resent ? <p className="notice notice-success">{t.resent}</p> : null}

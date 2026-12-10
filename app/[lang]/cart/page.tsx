@@ -92,7 +92,8 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                       <form action={updateQuantityAction}>
                         <input type="hidden" name="itemId" value={l.itemId} />
                         <input type="hidden" name="quantity" value={l.quantity - 1} />
-                        <button type="submit" aria-label={t.fewer}>
+                        {/* Stops at 1: taking the last one out is what Remove is for. */}
+                        <button type="submit" aria-label={t.fewer} disabled={l.quantity <= 1}>
                           −
                         </button>
                       </form>
