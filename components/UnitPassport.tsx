@@ -16,7 +16,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
   const lang = getRequestLang();
   const t = dict(lang).passport;
   return (
-    <section className="passport" aria-labelledby="passport-title">
+    <section className="passport" id="passport" aria-labelledby="passport-title">
       <div className="passport-head">
         <div>
           <p className="eyebrow">{t.eyebrow}</p>

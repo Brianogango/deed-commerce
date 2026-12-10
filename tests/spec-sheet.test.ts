@@ -43,4 +43,10 @@ describe("product spec sheet", () => {
     expect(s.more).toEqual([{ label: "Battery", value: "3-cell" }]);
     expect(s.features).toEqual(["Backlit keyboard"]);
   });
+
+  it("leaves a one-sentence prose description out of the spec sheet", () => {
+    const s = specSheet({ specs: [{ label: "Memory", value: "8 GB" }], description: "Quick business laptop with a full day of battery for most work." });
+    expect(s.key).toEqual([{ kind: "memory", label: "Memory", value: "8 GB" }]);
+    expect(s.features).toEqual([]);
+  });
 });

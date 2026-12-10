@@ -10,12 +10,12 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
-import { Gallery, SpecsTable, WorksWith } from "@/components/ProductSections";
+import { Gallery, KeySpecs, SpecsTable, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
-import { formatKes } from "@/lib/format";
+import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -56,6 +56,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const now = Date.now();
   const unit = product.unit;
   const pp = unit.passport;
+  const passed = pp.checks.filter((c) => c.passed).length;
   const campaign = activeCampaign(product, now);
   const avail = availability(product, lang);
   const all = await getProducts();
@@ -77,7 +78,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
         <Icon name="arrow-left" /> Back to renewed laptops
       </Link>
 
-      <div className="pdp">
+      <div className="pdp pdp-renewed">
         <div className="gallery-wrap">
           <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} />
           <span className="pdp-tag">
@@ -96,14 +97,51 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </span>
           </div>
 
-          <div className="pdp-features">
-            <h2>{t.keyFeatures}</h2>
-            <ul>
-              <li>{t.featGrade(pp.grade, t.gradeWords[pp.grade] ?? "", pp.checks.filter((c) => c.passed).length, pp.checks.length, pp.batteryHealthPct)}</li>
-              <li>{product.specs.filter((sp) => ["Memory", "Storage", "Screen"].includes(sp.label)).map((sp) => (sp.label === "Memory" ? `${sp.value} memory` : sp.value)).join(" · ")}</li>
-              <li>{t.featWarranty(product.warranty.months)}</li>
-            </ul>
-          </div>
+          <section className="bench" aria-labelledby="bench-title">
+            <div className="bench-head">
+              <h2 className="eyebrow" id="bench-title">
+                {t.benchEyebrow}
+              </h2>
+              <a href="#passport" className="text-link">
+                {t.benchReport} <Icon name="chevron-down" />
+              </a>
+            </div>
+            <dl className="bench-tiles">
+              <div className={`bench-tile grade-${pp.grade.toLowerCase()}`}>
+                <dt>{t.grade}</dt>
+                <dd>
+                  <strong>{pp.grade}</strong>
+                  <span>{t.gradeWords[pp.grade] ?? ""}</span>
+                </dd>
+              </div>
+              <div className="bench-tile">
+                <dt>{t.benchBattery}</dt>
+                <dd>
+                  <strong>{pp.batteryHealthPct}%</strong>
+                  {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
+                </dd>
+              </div>
+              <div className="bench-tile">
+                <dt>{t.benchStorage}</dt>
+                <dd>
+                  <strong>{pp.storageHealthPct}%</strong>
+                </dd>
+              </div>
+              <div className="bench-tile">
+                <dt>{t.benchChecks}</dt>
+                <dd>
+                  <strong>
+                    {passed}/{pp.checks.length}
+                  </strong>
+                </dd>
+              </div>
+            </dl>
+            <p className="bench-foot t-small">
+              <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
+            </p>
+          </section>
+
+          <KeySpecs product={product} />
 
           {avail.orderable ? (
             <Configurator
@@ -175,7 +213,6 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />
           </div>
           <RecordView productId={product.id} />
-          {product.description ? <p className="t-small t-body2 pdp-about">{product.description}</p> : null}
           {avail.orderable && CURRENT_PHASE >= 3 ? (
             <Link href="/trade-in" className="card trade-row">
               <Icon name="arrow-right-arrow-left" />
