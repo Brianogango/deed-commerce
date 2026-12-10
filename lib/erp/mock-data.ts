@@ -131,7 +131,7 @@ function renewed(p: RenewedInput) {
     keySpecs: [`${p.screen}`, `Battery ${p.battery}%`],
     attributes: {
       condition: `Renewed · Grade ${p.grade}`,
-      processor: p.processor.replace(/ \d+(th|st|nd|rd) Gen/, ""),
+      processor: p.processor,
       memory: `${p.memGb} GB`,
       storage,
     },
