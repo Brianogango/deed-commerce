@@ -98,6 +98,7 @@ export const en = {
     prevSlide: "Previous offer",
     nextSlide: "Next offer",
     slideOf: "{i} of {n}: {label}",
+    slideButton: "Shop now",
     passChip: (grade: string, a: number, b: number) => `Grade ${grade} · ${a} of ${b} checks passed`,
     slideSale: {
       title: (pct: number) => `Up to ${pct}% off tested laptops and IT.`,

@@ -5,6 +5,7 @@ import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
 import { withStoreRatings } from "../reviews";
+import type { Lang } from "../i18n/config";
 
 /**
  * Server-to-server client for the Deed ERP commerce API (§2, §11).
@@ -210,7 +211,8 @@ export interface HomeSlide {
   eyebrow?: string;
   title: string;
   text?: string;
-  button: string;
+  /** Button text; the page uses its own "Shop now" in the shopper's language when the ERP sends none. */
+  button?: string;
   /** Where the slide and its button go: a store path such as "/deals" or "/lipa-pole-pole". */
   link: string;
   /** "campaign" draws the slide in campaign black; "light" (default) on off-white. */
@@ -237,27 +239,42 @@ export function storeLink(raw: unknown): string | undefined {
   return undefined;
 }
 
-function toSlide(raw: Record<string, unknown>, now: number): (HomeSlide & { order: number }) | undefined {
-  const str = (k: string) => (typeof raw[k] === "string" && (raw[k] as string).trim() ? (raw[k] as string).trim() : undefined);
+/** Copy the ERP may send per language: English at the top level, Kiswahili under `sw`. */
+const SLIDE_COPY = ["label", "eyebrow", "title", "text", "button", "buttonText", "imageAlt"] as const;
+
+/** A date the ERP sent but that can't be read hides the slide, so a typo can't keep a slide up for good. */
+function badDate(v: unknown): boolean {
+  return v !== undefined && v !== null && v !== "" && !(typeof v === "string" && Number.isFinite(Date.parse(v)));
+}
+
+function toSlide(raw: Record<string, unknown>, now: number, lang: Lang): (HomeSlide & { order: number }) | undefined {
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+  const str = (k: string) => text(raw[k]);
+  // Kiswahili copy, when the ERP sends it, replaces the English field by field; anything missing stays English.
+  const local = lang === "en" ? undefined : (raw[lang] as Record<string, unknown> | undefined);
+  const copy = (k: (typeof SLIDE_COPY)[number]) => (local && typeof local === "object" ? text(local[k]) : undefined) ?? str(k);
   const id = str("id") ?? str("slideId");
-  const title = str("title");
+  const title = copy("title");
   const link = storeLink(raw.link);
   if (!id || !title || !link || raw.active === false) return undefined;
+  if (badDate(raw.startsAt) || badDate(raw.endsAt)) return undefined;
   const starts = str("startsAt"), ends = str("endsAt");
   if ((starts && Date.parse(starts) > now) || (ends && Date.parse(ends) <= now)) return undefined;
+  const order = typeof raw.order === "number" || (typeof raw.order === "string" && raw.order.trim()) ? Number(raw.order) : NaN;
   return {
     id,
-    label: str("label") ?? title,
-    eyebrow: str("eyebrow"),
+    label: copy("label") ?? title,
+    eyebrow: copy("eyebrow"),
     title,
-    text: str("text"),
-    button: str("button") ?? str("buttonText") ?? "Shop now",
+    text: copy("text"),
+    button: copy("button") ?? copy("buttonText"),
     link,
     tone: raw.tone === "campaign" ? "campaign" : "light",
     productId: str("productId"),
     image: poster(raw.image),
-    imageAlt: str("imageAlt"),
-    order: Number(raw.order) || 0,
+    imageAlt: copy("imageAlt"),
+    // Slides without an order go after the ordered ones, in the ERP's own order.
+    order: Number.isFinite(order) ? order : Number.MAX_SAFE_INTEGER,
   };
 }
 
@@ -266,21 +283,33 @@ function toSlide(raw: Record<string, unknown>, now: number): (HomeSlide & { orde
  * Empty when the ERP has none (or doesn't serve them yet); the home page then builds
  * its own from the live campaign, the newest tested unit, Lipa Pole Pole and trade-in.
  */
-export async function getHomeSlides(now: number = Date.now()): Promise<HomeSlide[]> {
+export async function getHomeSlides(now: number = Date.now(), lang: Lang = "en"): Promise<HomeSlide[]> {
   if (isMockMode()) return [];
   const body = await erpGet("/home-slides", [CACHE_TAGS.home]).catch((err) => (console.error("[erp] home slides unavailable", err), null));
-  return body ? parseHomeSlides(body, now) : [];
+  return body ? parseHomeSlides(body, now, lang) : [];
 }
 
 /** The slides that are live at `now`, in order, at most six; ones without a title or a store link are dropped. */
-export function parseHomeSlides(body: unknown, now: number): HomeSlide[] {
+export function parseHomeSlides(body: unknown, now: number, lang: Lang = "en"): HomeSlide[] {
   return unwrapPage(body)
     .items.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object")
-    .map((x) => toSlide(x, now))
+    .map((x) => toSlide(x, now, lang))
     .filter((x): x is HomeSlide & { order: number } => Boolean(x))
     .sort((a, b) => a.order - b.order)
     .slice(0, 6)
     .map(({ order: _order, ...s }) => s);
+}
+
+/**
+ * The product a slide shows. The ERP may name a store listing or its own product id; a renewed
+ * laptop is listed once per tested unit, so its product id picks the cheapest unit on sale.
+ * Only products that can be ordered now: a sold unit isn't advertised.
+ */
+export function slideProduct(productId: string | undefined, sellable: Product[], priceOf: (p: Product) => number): Product | undefined {
+  if (!productId) return undefined;
+  const exact = sellable.find((p) => p.id === productId);
+  if (exact) return exact;
+  return sellable.filter((p) => splitListingId(p.id).productId === productId).sort((a, b) => priceOf(a) - priceOf(b))[0];
 }
 
 /** A refurbished product's tested units come with its own record (GET /products/{id}). */

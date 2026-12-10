@@ -97,6 +97,7 @@ export const sw: Dict = {
     prevSlide: "Ofa iliyopita",
     nextSlide: "Ofa inayofuata",
     slideOf: "{i} kati ya {n}: {label}",
+    slideButton: "Nunua sasa",
     passChip: (grade: string, a: number, b: number) => `Daraja ${grade} · ukaguzi ${a} kati ya ${b} umepita`,
     slideSale: {
       title: (pct: number) => `Punguzo hadi ${pct}% kwa laptop na vifaa vilivyopimwa.`,

@@ -287,17 +287,20 @@ The home page carousel (A1.2) is set up in the ERP, so Deed can change it any ti
 | `link` | yes | Where the slide and its button go: a store path (`/deals`, `/lipa-pole-pole`, `/renewed/…`) or a full address on the store's own domain. Anything else is ignored, so a typo can't send shoppers off the site |
 | `label` | no | The tab under the carousel (defaults to the title) |
 | `eyebrow`, `text` | no | Small line above the headline; one or two sentences under it |
-| `button` | no | Button text (defaults to "Shop now") |
+| `button` | no | Button text (defaults to "Shop now" in the shopper's language) |
 | `tone` | no | `campaign` (campaign colours) or `light` (default) |
-| `productId` | no | A product to show with its live price and deal; its photo is used when there is no image |
-| `image` | no | `{ url, width, height }`, e.g. a campaign poster; `imageAlt` describes it |
-| `order` | no | Lower first |
-| `startsAt`, `endsAt` | no | ISO times; outside them the slide isn't shown |
+| `productId` | no | A product to show with its live price and deal; its photo is used when there is no image. The ERP product id is enough: for a renewed laptop the store shows its cheapest tested unit on sale. A product that is sold out or not on the store shows no product, and the slide stays |
+| `image` | no | `{ url, width, height }`, e.g. a campaign poster; `imageAlt` describes it and is read out by screen readers. The image host must be the ERP's or `ERP_IMAGE_BASE_URL` |
+| `order` | no | Lower first; slides without one come after those with one |
+| `startsAt`, `endsAt` | no | ISO times; outside them the slide isn't shown. A date the store can't read hides the slide |
 | `active` | no | `false` hides it without deleting it |
+| `sw` | no | Kiswahili copy for `/sw`: `{ label?, eyebrow?, title?, text?, button?, imageAlt? }`. Each field missing here shows in English |
 
 At most six slides are shown. With none (or before this exists), the store builds four from live data: the home-banner campaign, the newest tested laptop, Lipa Pole Pole and trade-in.
 
-**Event `home.changed`** (signed, like the others): sent when a slide is saved; the store refreshes the home page at once. Without it the page refreshes within the hour.
+**Event `home.changed`** (signed, like the others, `data` may be `{}`): sent when a slide is saved; the store refreshes the home page at once. Without it the page refreshes within the hour.
+
+**To agree:** the store only re-reads the slides when it gets `home.changed` or once an hour, so a slide can go up to an hour late or stay up to an hour after `endsAt`. The ERP should also send `home.changed` when a scheduled slide starts or ends (a job every few minutes that compares the live set with the last one sent is enough).
 
 ## Weekly sales for "Selling fast" (to agree)
 
