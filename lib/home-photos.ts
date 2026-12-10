@@ -76,3 +76,9 @@ export const BUSINESS_PHOTOS = {
   assets: photo("cat-laptops"),
   talk: photo("need-students"),
 } as const;
+
+/** The trade-in page's hero (/trade-in). */
+export const TRADEIN_PHOTOS = { hero: photo("deals", 1200, 1500, "50% 55%") } as const;
+
+/** The Lipa Pole Pole page's hero (/lipa-pole-pole): friends with laptops. */
+export const PLAN_PHOTOS = { hero: photo("need-students", 1200, 800, "60% 40%") } as const;

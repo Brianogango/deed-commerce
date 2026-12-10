@@ -88,7 +88,7 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
           <span key={i} className={i === 0 ? "is-on" : ""} />
         ))}
       </div>
-      <Link href={`/account/lipa-pole-pole/new?product=${o.id}&months=${months}`} className="btn btn-primary btn-lg btn-block">
+      <Link href={`/account/lipa-pole-pole/new?product=${encodeURIComponent(o.id)}&months=${months}`} className="btn btn-primary btn-lg btn-block">
         {t.startWith(KES.format(start))}
       </Link>
       <p className="t-small t-muted">{t.note}</p>

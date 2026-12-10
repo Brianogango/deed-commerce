@@ -1,4 +1,5 @@
 import type { CampaignPrice, Product } from "./erp/types";
+import { compareValues, FACET_DEFS, facetLabel, productFacetValues } from "./facets";
 
 /**
  * Display rules for catalogue data. The store never invents a price, a stock
@@ -203,39 +204,64 @@ export interface ListingQuery {
   brands: string[];
 }
 
-const slugKey = (key: string) => key.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const labelFor = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
+/** A product's filter values, normalised (lib/facets.ts) and cached per product. */
+const facetCache = new WeakMap<Product, Record<string, string>>();
+function facetValuesOf(p: Product): Record<string, string> {
+  let v = facetCache.get(p);
+  if (!v) {
+    v = productFacetValues(p.attributes);
+    facetCache.set(p, v);
+  }
+  return v;
+}
+
+/** Values that differ only in case or spacing are one value ("6th Gen" and "6th GEN"). */
+const valueKey = (v: string) => v.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Facets come from the attributes the products in this list actually carry (their category's attribute schema). */
 export function buildFacets(products: Product[]): Facet[] {
-  const keys = new Map<string, string>();
-  for (const p of products) for (const k of Object.keys(p.attributes)) keys.set(slugKey(k), k);
-
-  const facets: Facet[] = [];
-  for (const [id, key] of keys) {
-    const counts = new Map<string, number>();
-    for (const p of products) {
-      const v = p.attributes[key];
-      if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  const byId = new Map<string, Map<string, { value: string; count: number }>>();
+  const keyOf = new Map<string, string>();
+  for (const p of products) {
+    for (const k of Object.keys(p.attributes)) keyOf.set(k.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), k);
+    for (const [id, value] of Object.entries(facetValuesOf(p))) {
+      const values = byId.get(id) ?? new Map();
+      const entry = values.get(valueKey(value)) ?? { value, count: 0 };
+      entry.count += 1;
+      values.set(valueKey(value), entry);
+      byId.set(id, values);
     }
-    if (counts.size < 2) continue;
+  }
+
+  const facets: (Facet & { rank: number })[] = [];
+  for (const [id, values] of byId) {
+    if (values.size < 2) continue;
+    const def = FACET_DEFS[id];
     facets.push({
       id,
-      label: labelFor(key),
-      values: [...counts.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value, "en", { numeric: true })),
+      label: facetLabel(id, keyOf.get(id) ?? id),
+      rank: def?.rank ?? 50,
+      values: [...values.values()].sort((a, b) => compareValues(def?.sort ?? "alpha", a.value, b.value)),
     });
   }
-  // Condition first: it matters most for laptops (A1.4).
-  return facets.sort((a, b) => (a.id === "condition" ? -1 : b.id === "condition" ? 1 : 0));
+  // Condition first: it matters most for laptops (A1.4). Then processor, generation, memory, storage, screen.
+  return facets.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...f }) => f);
 }
 
 export function brandFacet(products: Product[]): Facet {
-  const counts = new Map<string, number>();
-  for (const p of products) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+  // "HP" and "Hp" are one brand: the most common spelling is the one shown.
+  const counts = new Map<string, { value: string; count: number; spellings: Map<string, number> }>();
+  for (const p of products) {
+    const e = counts.get(valueKey(p.brand)) ?? { value: p.brand, count: 0, spellings: new Map() };
+    e.count += 1;
+    e.spellings.set(p.brand, (e.spellings.get(p.brand) ?? 0) + 1);
+    e.value = [...e.spellings.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]![0];
+    counts.set(valueKey(p.brand), e);
+  }
   return {
     id: "brand",
     label: "Brand",
-    values: [...counts.entries()].map(([value, count]) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)),
+    values: [...counts.values()].map(({ value, count }) => ({ value, count })).sort((a, b) => a.value.localeCompare(b.value)),
   };
 }
 
@@ -259,8 +285,8 @@ export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery
   const attrs: Record<string, string[]> = {};
   for (const f of facets) {
     if (RESERVED.has(f.id)) continue;
-    const allowed = new Set(f.values.map((v) => v.value));
-    const chosen = list(params[f.id]).filter((v) => allowed.has(v));
+    const allowed = new Map(f.values.map((v) => [valueKey(v.value), v.value]));
+    const chosen = [...new Set(list(params[f.id]).flatMap((v) => allowed.get(valueKey(v)) ?? []))];
     if (chosen.length) attrs[f.id] = chosen;
   }
   const sort = list(params.sort)[0];
@@ -277,9 +303,6 @@ export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery
 }
 
 export function applyListingQuery(products: Product[], q: ListingQuery, facets: Facet[], now?: number): Product[] {
-  const keyById = new Map<string, string>();
-  for (const p of products) for (const k of Object.keys(p.attributes)) keyById.set(slugKey(k), k);
-
   const filtered = products.filter((p) => {
     if (q.category && p.categorySlug !== q.category) return false;
     if (q.sale && !activeCampaign(p, now)) return false;
@@ -287,10 +310,11 @@ export function applyListingQuery(products: Product[], q: ListingQuery, facets: 
     const price = currentPrice(p, now);
     if (q.min !== undefined && price < q.min) return false;
     if (q.max !== undefined && price > q.max) return false;
-    if (q.brands.length && !q.brands.includes(p.brand)) return false;
+    if (q.brands.length && !q.brands.some((b) => valueKey(b) === valueKey(p.brand))) return false;
+    const own = facetValuesOf(p);
     for (const [id, values] of Object.entries(q.attrs)) {
-      const key = keyById.get(id);
-      if (!key || !values.includes(p.attributes[key] ?? "")) return false;
+      const v = own[id];
+      if (!v || !values.some((x) => valueKey(x) === valueKey(v))) return false;
     }
     return true;
   });

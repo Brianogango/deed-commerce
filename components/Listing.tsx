@@ -82,35 +82,57 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     .slice(0, 2)
     .map((f) => ({ f, v: [...f.values].sort((a, b) => b.count - a.count)[0]! }));
 
+  const facetLabel = (f: Facet) => t.facetLabels[f.id] ?? f.label;
+  const conditionFacet = allFacets.find((f) => f.id === "condition");
+  const brandGroup = allFacets.find((f) => f.id === "brand");
+  const specFacets = allFacets.filter((f) => f.id !== "condition" && f.id !== "brand");
+  // Long lists fold away: these start closed unless one of their values is chosen.
+  const CLOSED = new Set(["generation", "screen"]);
+  const isActive = (f: Facet) => f.values.some((v) => selected(f, v.value));
+
+  const facetGroup = (f: Facet, variant: "list" | "chips") => {
+    // The five most common values stay in view, in the list's own order, plus anything chosen.
+    const top = new Set([...f.values].sort((a, b) => b.count - a.count).slice(0, 5).map((v) => v.value));
+    const shown = f.values.length > 6 ? f.values.filter((v) => top.has(v.value) || selected(f, v.value)) : f.values;
+    const rest = f.values.filter((v) => !shown.includes(v));
+    const option = (v: Facet["values"][number]) => <FilterOption key={v.value} variant={variant} href={href(f.id, v.value, true)} checked={selected(f, v.value)} label={v.value} count={v.count} />;
+    return (
+      <FilterGroup
+        key={f.id}
+        label={facetLabel(f)}
+        open={!CLOSED.has(f.id) || isActive(f)}
+        extra={
+          f.id === "condition" ? (
+            <Link href="/help/grades" className="filter-guide">
+              {t.guide}
+            </Link>
+          ) : null
+        }
+      >
+        {shown.map(option)}
+        {rest.length ? (
+          <details className="filter-more">
+            <summary>
+              <span className="more">{t.moreValues(f.values.length)}</span>
+              <span className="less">{t.fewerValues}</span>
+              <Icon name="chevron-down" />
+            </summary>
+            {rest.map(option)}
+          </details>
+        ) : null}
+      </FilterGroup>
+    );
+  };
+
   const filterGroups = (variant: "list" | "chips") => (
     <div className={`filters filters-${variant}`}>
-      {campaign ? (
-        <fieldset className="filter-group">
-          <legend>{t.deals}</legend>
-          <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={onSale.length} />
-        </fieldset>
-      ) : null}
-      <fieldset className="filter-group">
-        <legend>{t.availability}</legend>
+      <FilterGroup label={t.show} open>
+        {campaign ? <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={onSale.length} /> : null}
         <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} />
-      </fieldset>
-      {allFacets.map((f) => (
-        <fieldset key={f.id} className="filter-group">
-          <legend>
-            {f.label}
-            {f.id === "condition" ? (
-              <Link href="/help/grades" className="filter-guide">
-                {t.guide}
-              </Link>
-            ) : null}
-          </legend>
-          {f.values.map((v) => (
-            <FilterOption key={v.value} variant={variant} href={href(f.id, v.value, true)} checked={selected(f, v.value)} label={v.value} count={v.count} />
-          ))}
-        </fieldset>
-      ))}
-      <fieldset className="filter-group">
-        <legend>{t.price}</legend>
+      </FilterGroup>
+      {conditionFacet ? facetGroup(conditionFacet, variant) : null}
+      {brandGroup ? facetGroup(brandGroup, variant) : null}
+      <FilterGroup label={t.price} open>
         <form action={basePath} method="get" className="price-form">
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
@@ -127,9 +149,21 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {t.applyPrice}
           </button>
         </form>
-      </fieldset>
+      </FilterGroup>
+      {specFacets.map((f) => facetGroup(f, variant))}
     </div>
   );
+
+  // What is filtered now, each with a link that takes it off (the URL is the state).
+  const active: { key: string; label: string; href: string }[] = [
+    ...(query.sale ? [{ key: "sale", label: t.onSale, href: href("sale", null) }] : []),
+    ...(query.collectToday ? [{ key: "today", label: t.collectToday, href: href("today", null) }] : []),
+    ...(query.min !== undefined || query.max !== undefined
+      ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
+      : []),
+    ...query.brands.map((b) => ({ key: `brand-${b}`, label: b, href: href("brand", b, true) })),
+    ...Object.entries(query.attrs).flatMap(([id, values]) => values.map((v) => ({ key: `${id}-${v}`, label: v, href: href(id, v, true) }))),
+  ];
 
   return (
     <div className="container listing">
@@ -250,6 +284,20 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <p className="visually-hidden" role="status">
             {t.results(results.length)}
           </p>
+          {active.length ? (
+            <div className="active-filters">
+              <span className="active-filters-count">{t.results(results.length)}</span>
+              {active.map((a) => (
+                <Link key={a.key} href={a.href} className="active-filter" aria-label={t.removeFilter(a.label)} scroll={false}>
+                  {a.label}
+                  <Icon name="xmark" />
+                </Link>
+              ))}
+              <Link href={withParam(basePath, { category: params.category, sort: params.sort }, "q", null)} className="active-filters-clear" scroll={false}>
+                {t.sheet.clearAll}
+              </Link>
+            </div>
+          ) : null}
           {results.length ? (
             <ProductGrid products={results} now={now} />
           ) : (
@@ -268,6 +316,21 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       </div>
       <JsonLd data={itemListLd(results.slice(0, 30))} />
     </div>
+  );
+}
+
+function FilterGroup({ label, open, extra, children }: { label: string; open: boolean; extra?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <details className="filter-group" open={open}>
+      <summary>
+        <span className="filter-group-label">{label}</span>
+        {extra}
+        <Icon name="chevron-down" />
+      </summary>
+      <div className="filter-group-body" role="group" aria-label={label}>
+        {children}
+      </div>
+    </details>
   );
 }
 

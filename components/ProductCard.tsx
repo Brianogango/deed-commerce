@@ -64,8 +64,8 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           ) : null}
         </div>
         <h3 className="name">
-          <Link href={productHref(product)} prefetch={prefetch}>
-            {product.name}
+          <Link href={productHref(product)} prefetch={prefetch} title={product.name}>
+            {cardName(product.name)}
           </Link>
         </h3>
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
@@ -83,6 +83,16 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
       </div>
     </article>
   );
+}
+
+/**
+ * ERP names run on with specs after a dash ("HP Omen 16 - Gaming Laptop 16 - am0073dx - ...").
+ * The card shows the model, the part before the first dash, when that reads as a name; the specs line
+ * and the product page carry the rest.
+ */
+export function cardName(name: string): string {
+  const head = name.split(/\s+[-–—|]\s+/)[0]!.trim();
+  return head !== name.trim() && head.length >= 6 && /\s/.test(head) ? head : name;
 }
 
 export function ProductGrid({ products, now }: { products: Product[]; now?: number }) {
