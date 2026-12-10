@@ -9356,9 +9356,9 @@ body:has(.auth-checkout) .to-top {
 /* ------------------------------------------------------------ home: photo-led refresh
    Stock photos set the scene (lib/home-photos.ts); products keep their own ERP photos. */
 
-/* Category tiles: a photo on top, the name and count below. */
+/* Category tiles: a photo on top, the name and count below. Columns follow the number of departments (page.tsx). */
 .home-cat-row {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--cat-cols, 4), minmax(0, 1fr));
   gap: var(--s4);
 }
 .home-cat-tile {
@@ -9493,6 +9493,33 @@ body:has(.auth-checkout) .to-top {
   background: linear-gradient(180deg, rgba(32, 22, 77, 0.96) 0%, rgba(32, 22, 77, 0.82) 48%, rgba(32, 22, 77, 0.45) 100%);
 }
 
+/* With nothing beside it (no accessories or renewed units in stock), the business panel is a full-width banner;
+   with one list, they share the row. */
+.home-trio.cols-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.home-trio.cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+.home-trio.cols-1 .home-biz {
+  grid-column: auto;
+  min-height: 260px;
+  justify-content: center;
+  padding: 40px 44px;
+}
+.home-trio.cols-1 .home-biz > :not(.home-biz-photo) {
+  max-width: 520px;
+}
+.home-trio.cols-1 .home-biz::before {
+  background: linear-gradient(90deg, rgba(32, 22, 77, 0.97) 0%, rgba(32, 22, 77, 0.88) 42%, rgba(32, 22, 77, 0.25) 100%);
+}
+.home-trio.cols-1 .home-biz-title {
+  font-size: clamp(28px, 3.2vw, 40px);
+}
+.home-trio.cols-1 .home-biz-go {
+  margin-top: 8px;
+}
+
 /* Workspace ideas: photo cards. */
 .home-setup {
   flex-direction: column;
@@ -9608,7 +9635,7 @@ body:has(.auth-checkout) .to-top {
 
 @media (max-width: 1100px) {
   .home-cat-row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--cat-cols-mid, 4), minmax(0, 1fr));
   }
   .home-setups {
     grid-template-columns: repeat(2, minmax(0, 1fr));
