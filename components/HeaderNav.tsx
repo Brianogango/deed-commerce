@@ -122,7 +122,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <div className="nav-wrap">
       <div className="container">
         <div className="nav nav-checkout">
-          <Link href="/" className="nav-logo" aria-label={t.home}>
+          <Link href="/" className="nav-logo" aria-label={t.home} prefetch={false}>
             {logo}
           </Link>
           <span className="eyebrow" style={{ color: "var(--muted)" }}>
@@ -142,7 +142,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
         <HeaderEffects commerce={commerce} />
         <header className="hdr">
           <div className="container hdr-r1">
-            <Link href="/" className="nav-logo" aria-label={t.home}>
+            <Link href="/" className="nav-logo" aria-label={t.home} prefetch={false}>
               {logo}
             </Link>
 
@@ -285,7 +285,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
 
         <div id="site-drawer" className="drawer" popover="auto" role="dialog" aria-label={t.menu}>
           <div className="drawer-head">
-            <Link href="/" aria-label={t.home}>
+            <Link href="/" aria-label={t.home} prefetch={false}>
               {logo}
             </Link>
             <button type="button" className="btn btn-icon" aria-label={t.closeMenu} popoverTarget="site-drawer" popoverTargetAction="hide">

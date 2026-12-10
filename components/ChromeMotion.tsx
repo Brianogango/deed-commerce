@@ -2,11 +2,15 @@
 
 import { useEffect } from "react";
 
+import { formatTimeLeft } from "@/lib/format";
+
 /**
  * Small page-wide behaviour (§14.5), one listener each, no render:
  * - Back to top: shown once the page has scrolled a couple of screens; the
  *   link works without this script (it jumps to #top), this makes it glide.
  * - "Copy link" on product pages: copies the address and says so in place.
+ * - Sale time left ("2d 13h", any [data-ends-at]): pages are pre-built and refreshed
+ *   hourly, so the server's text is brought up to date here and every 30 s.
  *
  * Buttons no longer lean toward the pointer: motion here only answers what
  * the person did (press, open, add to cart), so buttons stay where they are.
@@ -43,6 +47,14 @@ export function ChromeMotion() {
       window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
     };
 
+    const tick = () =>
+      document.querySelectorAll<HTMLElement>("[data-ends-at]").forEach((el) => {
+        const text = formatTimeLeft(el.dataset.endsAt!, Date.now(), el.dataset.lang === "sw" ? "sw" : "en");
+        if (el.textContent !== text) el.textContent = text;
+      });
+    tick();
+    const timer = setInterval(tick, 30_000);
+
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("click", onClick);
     onScroll();
@@ -50,6 +62,7 @@ export function ChromeMotion() {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("click", onClick);
       cancelAnimationFrame(frame);
+      clearInterval(timer);
     };
   }, []);
   return null;

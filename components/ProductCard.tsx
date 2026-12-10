@@ -27,7 +27,7 @@ export interface CardNote {
   tone: "info" | "warning";
 }
 
-export function ProductCard({ product, priority, now, note }: { product: Product; priority?: boolean; now?: number; note?: CardNote }) {
+export function ProductCard({ product, priority, now, note, prefetch }: { product: Product; priority?: boolean; now?: number; note?: CardNote; prefetch?: false }) {
   const lang = getRequestLang();
   const sw = lang === "sw";
   const deal = activeCampaign(product, now);
@@ -64,7 +64,9 @@ export function ProductCard({ product, priority, now, note }: { product: Product
           ) : null}
         </div>
         <h3 className="name">
-          <Link href={productHref(product)}>{product.name}</Link>
+          <Link href={productHref(product)} prefetch={prefetch}>
+            {product.name}
+          </Link>
         </h3>
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
         {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}

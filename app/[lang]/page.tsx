@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">) {
 const hasPhoto = (p: Product) => Boolean(p.images[0] && !isStandin(p.images[0]));
 const byPhoto = (a: Product, b: Product) => Number(hasPhoto(b)) - Number(hasPhoto(a));
 
-function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: string; eyebrow: string; title: string; href?: string; linkLabel?: string; arrows?: string }) {
+function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: string; eyebrow: React.ReactNode; title: string; href?: string; linkLabel?: string; arrows?: string }) {
   return (
     <div className="section-head">
       <div>
@@ -53,7 +53,7 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
       {href || arrows ? (
         <span className="section-actions">
           {href ? (
-            <Link href={href} className="text-link">
+            <Link href={href} className="text-link" prefetch={false}>
               {linkLabel} <Icon name="arrow-right" />
             </Link>
           ) : null}
@@ -64,7 +64,7 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
   );
 }
 
-function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyebrow: string; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote> }) {
+function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote> }) {
   if (!products.length) return null;
   const id = href.replace(/[^a-z0-9]+/gi, "-");
   return (
@@ -72,7 +72,7 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyeb
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
       <div className="shelf" id={`shelf-list-${id}`}>
         {products.map((p) => (
-          <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} />
+          <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} prefetch={false} />
         ))}
       </div>
     </section>
@@ -83,7 +83,7 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyeb
 function MiniRow({ product, line, now }: { product: Product; line: React.ReactNode; now: number }) {
   return (
     <li>
-      <Link href={productHref(product)} className="home-mini">
+      <Link href={productHref(product)} className="home-mini" prefetch={false}>
         <span className="home-mini-img">
           <ProductImage product={product} sizes="64px" />
         </span>
@@ -97,6 +97,8 @@ function MiniRow({ product, line, now }: { product: Product; line: React.ReactNo
     </li>
   );
 }
+
+const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
 
 const SETUPS = [
   { key: "student", icon: "graduation-cap", href: "/guides/best-laptop-for-students-kenya" },
@@ -124,6 +126,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     .sort((a, b) => (b.unit?.passport.testedAt ?? "").localeCompare(a.unit?.passport.testedAt ?? ""));
   const freshUnit = renewed[0];
   const testedThisWeek = renewed.filter((p) => now - Date.parse(p.unit!.passport.testedAt) < 7 * 86_400_000).length;
+
+  // "Black November · ends in 2d 13h", kept current in the browser by ChromeMotion (the page is rebuilt hourly).
+  const saleLeft = campaign ? (
+    <>
+      {campaign.name} · {dict.chrome.endsIn.toLowerCase()} <span data-ends-at={campaign.endsAt} data-lang={lang}>
+        {formatTimeLeft(campaign.endsAt, now, lang)}
+      </span>
+    </>
+  ) : null;
 
   // ------------------------------------------------ carousel: the ERP's slides, or four built from live data
   const defaults: HomeSlide[] = [];
@@ -162,7 +173,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     return (
       <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}`}>
         <div className="hc-copy">
-          {s.eyebrow ? <p className="eyebrow hc-eyebrow">{s.eyebrow}</p> : null}
+          {s.eyebrow ? <p className="eyebrow hc-eyebrow">{s.id === "sale" && !erpSlides.length ? saleLeft : s.eyebrow}</p> : null}
           <h2 className="hc-title">{s.title}</h2>
           {s.text ? <p className="hc-text">{s.text}</p> : null}
           <Link href={s.link} className="btn btn-primary btn-lg hc-go" prefetch={false}>
@@ -246,19 +257,36 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* ------------------------------------------------ carousel (A1.2): offers, set in the ERP */}
       <div className="container home-carousel">
-        <HeroCarousel slides={slideNodes} labels={slides.map((s) => s.label)} t={{ region: t.carousel, prev: t.prevSlide, next: t.nextSlide, slideOf: t.slideOf }} />
+        <HeroCarousel
+          slides={slideNodes}
+          labels={slides.map((s) => s.label)}
+          t={{ region: t.carousel, prev: t.prevSlide, next: t.nextSlide, slideOf: t.slideOf, pause: t.pauseSlides, play: t.playSlides }}
+          icons={{ prev: <Icon name="chevron-left" />, next: <Icon name="chevron-right" />, pause: <Icon name="pause" />, play: <Icon name="play" /> }}
+        />
       </div>
 
       <nav className="container home-picks" aria-label={t.popular}>
         <div className="chips chips-scroll">
           {QUICK_PICKS.map((q) => (
-            <Link key={q.key} href={q.href} className="chip">
+            <Link key={q.key} href={q.href} className="chip" prefetch={false}>
               <Icon name={q.icon} />
               {t.quick[q.key]}
             </Link>
           ))}
         </div>
       </nav>
+
+      {/* ------------------------------------------------ why Deed, in one line (the footer has the detail) */}
+      <section className="container home-trust" aria-label={dict.chrome.footer.whyLabel}>
+        <ul>
+          {dict.chrome.footer.trust.map(([title], i) => (
+            <li key={title}>
+              <Icon name={TRUST_ICONS[i] ?? "check"} />
+              {title}
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* ------------------------------------------------ categories: one compact row */}
       <section className="section container" aria-labelledby="departments">
@@ -268,7 +296,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             const photo = tilePhoto.get(d.slug);
             return (
               <li key={d.slug}>
-                <Link href={departmentHref(d.slug, d.kind)} className="home-cat-tile">
+                <Link href={departmentHref(d.slug, d.kind)} className="home-cat-tile" prefetch={false}>
                   <span className="home-cat-tile-art" aria-hidden="true">
                     {photo ? <ProductImage product={photo} sizes="72px" /> : <Icon name={d.icon} />}
                   </span>
@@ -283,7 +311,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* ------------------------------------------------ offers first */}
       <Shelf
-        eyebrow={campaign ? t.dealsEyebrow(campaign.name, formatTimeLeft(campaign.endsAt, now, lang)) : t.dealsEyebrowPlain}
+        eyebrow={saleLeft ?? t.dealsEyebrowPlain}
         title={t.dealsTitle}
         href="/deals"
         linkLabel={t.allDeals(allDeals.length)}
@@ -298,7 +326,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <ul className="home-needs">
             {needs.map((n) => (
               <li key={n.key}>
-                <Link href={n.href} className="home-need">
+                <Link href={n.href} className="home-need" prefetch={false}>
                   <span className="home-need-img">
                     <ProductImage product={n.pick} sizes="(max-width: 900px) 70vw, 380px" />
                   </span>
@@ -345,7 +373,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </ul>
           </div>
         ) : null}
-        <Link href="/business" className="home-biz">
+        <Link href="/business" className="home-biz" prefetch={false}>
           <span className="eyebrow">{t.bizEyebrow}</span>
           <strong className="home-biz-title">{t.bizTitle}</strong>
           <span className="home-biz-text">{t.bizText}</span>
@@ -364,10 +392,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </h2>
               <p className="home-passport-text">{t.bannerText}</p>
               <div className="action-row">
-                <Link href={productHref(freshUnit)} className="btn btn-primary">
+                <Link href={productHref(freshUnit)} className="btn btn-primary" prefetch={false}>
                   {t.seeLaptop}
                 </Link>
-                <Link href="/help/grades" className="text-link on-dark">
+                <Link href="/help/grades" className="text-link on-dark" prefetch={false}>
                   {t.howWeGrade} <Icon name="arrow-right" />
                 </Link>
               </div>
@@ -397,29 +425,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </div>
         </section>
       ) : null}
-
-      {/* ------------------------------------------------ setups */}
-      <section className="section container" aria-labelledby="setups">
-        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
-        <ul className="home-setups">
-          {SETUPS.map((x) => (
-            <li key={x.key}>
-              <Link href={x.href} className="home-setup">
-                <span className="home-setup-art" aria-hidden="true">
-                  <Icon name={x.icon} />
-                </span>
-                <span className="home-setup-text">
-                  <strong>{t.setups[x.key].title}</strong>
-                  <span>{t.setups[x.key].line}</span>
-                </span>
-                <span className="home-setup-go" aria-hidden="true">
-                  <Icon name="arrow-right" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* ------------------------------------------------ verified reviews only */}
       {reviews.length ? (
@@ -451,6 +456,29 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </ul>
         </section>
       ) : null}
+      {/* ------------------------------------------------ setups */}
+      <section className="section container" aria-labelledby="setups">
+        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
+        <ul className="home-setups">
+          {SETUPS.map((x) => (
+            <li key={x.key}>
+              <Link href={x.href} className="home-setup" prefetch={false}>
+                <span className="home-setup-art" aria-hidden="true">
+                  <Icon name={x.icon} />
+                </span>
+                <span className="home-setup-text">
+                  <strong>{t.setups[x.key].title}</strong>
+                  <span>{t.setups[x.key].line}</span>
+                </span>
+                <span className="home-setup-go" aria-hidden="true">
+                  <Icon name="arrow-right" />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
     </>
   );
 }

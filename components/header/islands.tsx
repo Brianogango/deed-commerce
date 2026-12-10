@@ -140,7 +140,7 @@ export function TabBar({ commerce, icons, t }: { commerce: boolean; icons: { hom
   const cur = (on: boolean) => (on ? ("page" as const) : undefined);
   return (
     <nav className="tabbar" aria-label={t.label}>
-      <Link href="/" className="tab" aria-current={cur(path === "/")}>
+      <Link href="/" className="tab" aria-current={cur(path === "/")} prefetch={false}>
         {icons.home}
         <span>{t.home}</span>
       </Link>
