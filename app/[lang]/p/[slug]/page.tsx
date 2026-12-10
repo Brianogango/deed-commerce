@@ -10,7 +10,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
-import { Gallery, InTheBox, Promises, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
+import { Gallery, InTheBox, KeySpecs, Promises, SpecsTable, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { activeCampaign, availability, currentPrice, productHref, totalStock } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
@@ -133,7 +133,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             <Price product={product} size={30} now={now} />
             <span className="t-small t-muted">{t.includesVat}</span>
           </div>
-          {product.description ? <p className="t-body2">{product.description}</p> : null}
+          <KeySpecs product={product} />
 
           <SummaryTiles
             tiles={[
@@ -181,8 +181,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
         </div>
       </div>
 
-      <InTheBox product={product} />
       <SpecsTable product={product} />
+      <InTheBox product={product} />
       <WorksWith items={worksWith} now={now} />
       <ProductReviews product={product} />
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
+import { type KeySpecKind, specSheet } from "@/lib/spec-sheet";
 import { displayImages, isStandin } from "@/lib/standin";
 import { dict } from "@/lib/i18n";
 import { getRequestLang } from "@/lib/i18n/request";
@@ -49,6 +50,44 @@ export function SummaryTiles({ tiles }: { tiles: { label: string; value: string 
   );
 }
 
+const KEY_ICON: Record<KeySpecKind, string> = {
+  processor: "microchip",
+  memory: "memory",
+  storage: "hard-drive",
+  display: "desktop",
+  graphics: "sliders",
+  os: "compact-disc",
+};
+
+/** Key specs at the top of the product page: what a buyer compares first, one per line, then a link to the rest. */
+export function KeySpecs({ product }: { product: Product }) {
+  const sheet = specSheet(product);
+  if (!sheet.key.length) return null;
+  const t = dict(getRequestLang()).product;
+  const extra = sheet.more.length + sheet.features.length;
+  return (
+    <div className="key-specs">
+      <p className="eyebrow">{t.keySpecs}</p>
+      <dl>
+        {sheet.key.map((k) => (
+          <div key={k.kind}>
+            <span className="key-specs-icon" aria-hidden="true">
+              <Icon name={KEY_ICON[k.kind]} />
+            </span>
+            <dt>{k.label}</dt>
+            <dd>{k.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {extra || product.description ? (
+        <a href="#specs" className="text-link key-specs-all">
+          {t.allSpecs} <Icon name="chevron-down" />
+        </a>
+      ) : null}
+    </div>
+  );
+}
+
 export function InTheBox({ product }: { product: Product }) {
   if (!product.inTheBox.length) return null;
   const t = dict(getRequestLang()).product;
@@ -70,17 +109,19 @@ export function InTheBox({ product }: { product: Product }) {
   );
 }
 
+/** Below the fold: every specification (key specs first), the description's other points, and the description itself. */
 export function SpecsTable({ product }: { product: Product }) {
-  if (!product.specs.length) return null;
+  const sheet = specSheet(product);
+  if (!sheet.key.length && !sheet.more.length && !sheet.features.length && !product.description) return null;
   const t = dict(getRequestLang()).product;
   return (
-    <section className="section" aria-labelledby="specs">
+    <section className="section" aria-labelledby="specs-title" id="specs">
       <p className="eyebrow">{t.specs}</p>
-      <h2 className="t-h2" id="specs" style={{ margin: "8px 0 20px" }}>
+      <h2 className="t-h2" style={{ margin: "8px 0 20px" }} id="specs-title">
         {t.details}
       </h2>
       <dl className="specs-table">
-        {product.specs.map((s) => (
+        {[...sheet.key, ...sheet.more].map((s) => (
           <div key={s.label}>
             <dt>{s.label}</dt>
             <dd>{s.value}</dd>
@@ -93,6 +134,25 @@ export function SpecsTable({ product }: { product: Product }) {
           </dd>
         </div>
       </dl>
+      {sheet.features.length ? (
+        <>
+          <h3 className="t-h3 specs-sub">{t.moreFeatures}</h3>
+          <ul className="specs-features">
+            {sheet.features.map((f) => (
+              <li key={f}>
+                <Icon name="check" />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      {product.description ? (
+        <>
+          <h3 className="t-h3 specs-sub">{t.aboutProduct}</h3>
+          <p className="t-body2 specs-about">{product.description}</p>
+        </>
+      ) : null}
     </section>
   );
 }
