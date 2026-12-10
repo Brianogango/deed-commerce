@@ -111,7 +111,9 @@ export async function attachLpoAction(orderNumber: string, lpo: string): Promise
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {
   const s = await session();
   if (!serialRefs.length) return { error: "Select the devices to repair." };
-  const r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500)));
+  if (!s.user.phone) return { error: "Add your mobile number under Profile first, so the workshop can call you to arrange the collection." };
+  const phone = s.user.phone;
+  const r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500), { name: s.user.name, phone }));
   if ("error" in r) return { error: r.error };
   return { ok: `Repair request ${r.repairRef} opened for ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}. We'll call to arrange one collection.` };
 }

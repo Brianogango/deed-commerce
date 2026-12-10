@@ -21,10 +21,10 @@ import { ErpCommerceError } from "./commerce";
  *   GET  /companies/{id}/quotations         quotations and RFQs
  *   POST /companies/{id}/rfqs               off-catalogue request → quotation
  *   GET  /companies/{id}/orders             orders, LPOs and delivery evidence
- *   POST /orders/{id}/lpo                   attach an LPO number
+ *   POST /orders/{orderNumber}/lpo          attach an LPO number { companyId, lpo }
  *   GET  /companies/{id}/invoices           statement
  *   GET  /companies/{id}/devices            serials sold to the organisation
- *   POST /companies/{id}/repairs            one repair request for several serials
+ *   POST /companies/{id}/repairs            one repair request for several serials { serials, note, contactName, contactPhone }
  *   POST /companies/{id}/resubmit           corrected details after Deed declined a registration
  *   POST /companies/{id}/credit-applications  apply for a credit line (after the third paid order)
  *   POST /orders (paymentMethod: company_credit | upfront) — the ERP re-confirms credit,
@@ -374,7 +374,10 @@ export async function applyForCredit(id: string, input: { requestedLimit: number
 }
 
 export async function attachLpo(id: string, orderNumber: string, lpo: string): Promise<void> {
-  if (!isMockMode()) return write("POST", `/orders/${encodeURIComponent(orderNumber)}/lpo`, { lpo });
+  if (!isMockMode()) {
+    await write("POST", `/orders/${encodeURIComponent(orderNumber)}/lpo`, { companyId: id, lpo });
+    return;
+  }
   const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber);
   if (o) o.lpo = lpo;
 }
@@ -400,8 +403,9 @@ export async function getDevices(id: string): Promise<Device[]> {
   ];
 }
 
-export async function bookBulkRepair(id: string, serialRefs: string[], note: string): Promise<{ repairRef: string }> {
-  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note });
+/** One repair request for several devices; the workshop calls `contact` to arrange one collection. */
+export async function bookBulkRepair(id: string, serialRefs: string[], note: string, contact: { name: string; phone: string }): Promise<{ repairRef: string }> {
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note, contactName: contact.name, contactPhone: contact.phone });
   return { repairRef: `REP-${new Date().getFullYear()}-${String(100 + Math.floor(Math.random() * 900)).padStart(5, "0")}` };
 }
 
