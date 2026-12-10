@@ -268,19 +268,23 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     { key: "performance" as const, href: "/search?q=core+i7", pick: cheapest(laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))) },
   ].filter((n): n is typeof n & { pick: Product } => Boolean(n.pick));
 
-  // Selling fast: this week's sales from the ERP first, then the most-reviewed. Every card says why.
-  const ranked = [...sellable].sort((a, b) => (b.soldLast7Days ?? 0) - (a.soldLast7Days ?? 0) || (b.rating?.count ?? 0) - (a.rating?.count ?? 0));
-  const selling = take(ranked.filter((p) => (p.soldLast7Days ?? 0) >= 3 || (p.rating?.count ?? 0) >= 10), 8);
-  // Until the ERP has a week of sales or enough reviews, the row still shows: what's in stock to collect today,
-  // with a real photo first, laptops first, and no "selling fast" claim on it.
-  const inStockNow = selling.length
-    ? []
-    : take(sellable.filter((p) => (p.mode === "deed_renewed" || p.mode === "new_stocked") && totalStock(p) > 0).sort((a, b) => byPhoto(a, b) || Number(b.departmentSlug === "laptops") - Number(a.departmentSlug === "laptops") || totalStock(b) - totalStock(a)), 8);
-  const fast = selling.length ? selling : inStockNow;
+  // What Nairobi is buying: the ERP's laptops, ranked by this week's sales (soldLast7Days), then verified
+  // reviews, then those with their own photo and the most in stock. A card says why only from real data.
+  const isLaptop = (p: Product) => p.departmentSlug === "laptops" || /laptop|notebook/i.test(p.departmentSlug);
+  const ranked = [...sellable].sort(
+    (a, b) =>
+      (b.soldLast7Days ?? 0) - (a.soldLast7Days ?? 0) ||
+      (b.rating?.count ?? 0) - (a.rating?.count ?? 0) ||
+      byPhoto(a, b) ||
+      totalStock(b) - totalStock(a),
+  );
+  // Fewer than three laptops left after the deals shelf: the row takes the best of everything instead.
+  const fastLaptops = take(ranked.filter(isLaptop), 8);
+  const fast = fastLaptops.length ? fastLaptops : take(ranked, 8);
   const notes = new Map<string, CardNote>();
   for (const p of fast) {
     const left = p.mode === "new_stocked" ? totalStock(p) : 0;
-    if ((p.soldLast7Days ?? 0) >= 3) notes.set(p.id, { text: t.reasonSold(p.soldLast7Days!), tone: "info" });
+    if ((p.soldLast7Days ?? 0) >= 1) notes.set(p.id, { text: t.reasonSold(p.soldLast7Days!), tone: "info" });
     else if (left > 0 && left <= 3) notes.set(p.id, { text: t.reasonLeft(left), tone: "warning" });
     else if (p.rating) notes.set(p.id, { text: t.reasonRated(p.rating.average.toFixed(1), p.rating.count), tone: "info" });
   }
@@ -433,11 +437,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       })()}
 
       {/* ------------------------------------------------ what's selling, and why */}
-      {selling.length ? (
-        <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
-      ) : (
-        <Shelf eyebrow={t.spotlight} title={t.inStockTitle} href="/c/laptops?today=1" linkLabel={t.allLaptops} products={fast} now={now} />
-      )}
+      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
 
       <div className="container">
         <RecentlyViewed title={t.pickUp} limit={4} />
