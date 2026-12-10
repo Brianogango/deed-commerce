@@ -26,6 +26,27 @@ export const DEPARTMENT_PHOTOS: Record<string, HomePhoto> = {
   "it-services": photo("cat-it-services"),
 };
 
+// The ERP names its own departments, so a slug may not match the ones above: match the slug or
+// name by keyword too ("Computers & laptops", "Security cameras", "Printing"...). First match wins.
+const DEPARTMENT_KEYWORDS: [RegExp, string][] = [
+  [/service|support|repair|install/i, "it-services"],
+  [/cctv|camera|security|surveillance|alarm/i, "cctv-security"],
+  [/print|scan|toner|\bink\b/i, "printers-scanners"],
+  [/network|router|wi-?fi|switch/i, "networking"],
+  [/software|licen[cs]e|microsoft|windows|antivirus/i, "software"],
+  [/desktop|monitor|display|screen|\bpc\b|all-in-one/i, "desktops-monitors"],
+  [/laptop|notebook|ultrabook|macbook|chromebook/i, "laptops"],
+  [/accessor|\bparts?\b|memory|\bram\b|ssd|storage|charger|batter|keyboard|mouse|audio|headphone|bag/i, "parts-accessories"],
+];
+
+/** The scene photo for a department, by its slug, or else by keywords in its slug or name. */
+export function departmentPhoto(slug: string, name: string): HomePhoto | undefined {
+  if (DEPARTMENT_PHOTOS[slug]) return DEPARTMENT_PHOTOS[slug];
+  const text = `${slug.replace(/-/g, " ")} ${name}`;
+  const hit = DEPARTMENT_KEYWORDS.find(([re]) => re.test(text));
+  return hit ? DEPARTMENT_PHOTOS[hit[1]] : undefined;
+}
+
 export const NEED_PHOTOS = {
   students: photo("need-students"),
   business: photo("need-business"),

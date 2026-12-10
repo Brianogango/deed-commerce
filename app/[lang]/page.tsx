@@ -13,7 +13,7 @@ import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, 
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
-import { DEPARTMENT_PHOTOS, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
+import { departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
@@ -322,7 +322,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <SectionHead id="departments" eyebrow={t.deptEyebrow} title={t.deptTitle} />
         <ul className="home-cat-row">
           {menu.departments.map((d) => {
-            const scene = DEPARTMENT_PHOTOS[d.slug];
+            const scene = departmentPhoto(d.slug, d.name);
             const photo = tilePhoto.get(d.slug);
             return (
               <li key={d.slug}>
