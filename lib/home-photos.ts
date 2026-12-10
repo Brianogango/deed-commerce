@@ -66,3 +66,13 @@ export const PANEL_PHOTOS = {
   deals: photo("deals", 1200, 1500),
   business: photo("biz"),
 } as const;
+
+/** The business landing page (/business): a team for the hero, one scene per portal feature. */
+export const BUSINESS_PHOTOS = {
+  hero: photo("biz", 1200, 800, "72% 50%"),
+  approvals: photo("cat-it-services"),
+  quotes: photo("idea-office", 1200, 801),
+  credit: photo("need-business"),
+  assets: photo("cat-laptops"),
+  talk: photo("need-students"),
+} as const;
