@@ -141,7 +141,6 @@ export const sw: Dict = {
     fastEyebrow: "Zinazouzwa haraka",
     fastTitle: "Nairobi inanunua nini.",
     fastAll: "Angalia zinazouzwa zaidi",
-    inStockTitle: "Tayari kuchukua leo.",
     reasonSold: (n: number) => `Imenunuliwa mara ${n} wiki hii`,
     reasonLeft: (n: number) => `Zimebaki ${n} tu`,
     reasonRated: (avg: string, n: number) => `Nyota ${avg} kutoka kwa wanunuzi ${n}`,
