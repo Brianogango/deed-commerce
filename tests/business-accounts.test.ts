@@ -166,3 +166,17 @@ describe("paying upfront until credit (/business promise)", () => {
     expect(paysUpfront(c)).toBe(false);
   });
 });
+
+describe("linking to the company in the ERP", () => {
+  it("a company Deed already knows is found by KRA PIN, then shows as on the portal once registered", async () => {
+    const { lookupCompany, registerCompany, AlreadyRegisteredError } = await import("@/lib/erp/business");
+    expect(await lookupCompany("P099999999Z")).toEqual({ found: false });
+    const known = await lookupCompany("p051111111k");
+    expect(known).toMatchObject({ found: true, name: "Kilimo Fresh Limited", onPortal: false });
+    const input = { name: "Kilimo Fresh Limited", kraPin: "P051111111K", contactName: "Jane", contactTitle: "Managing Director", contactEmail: "jane@kilimo.co.ke", contactPhone: "+254712345678" };
+    expect(await registerCompany(input)).toMatchObject({ companyId: "co_known_kilimo", matchedCompany: true });
+    expect(await lookupCompany("P051111111K")).toMatchObject({ onPortal: true });
+    // The ERP refuses a second account for the same company.
+    await expect(registerCompany(input)).rejects.toBeInstanceOf(AlreadyRegisteredError);
+  });
+});

@@ -11,6 +11,7 @@ import { needsSecondFactor } from "@/lib/business/roles";
 import { endBizSession, getBizSession, startBizSession } from "@/lib/business/session";
 import { finishSignup, resendSignupCode, startSignup } from "@/lib/business/signup";
 import { db } from "@/lib/db";
+import { addCompanyContact, lookupCompany } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
 export interface FormState {
@@ -28,6 +29,41 @@ const afterSignIn = (roles: string[], next: string) => (needsSecondFactor(roles)
 const SIGNUP_COOKIE = "deed_biz_signup";
 const RESET_COOKIE = "deed_biz_reset";
 const cookieOpts = (minutes: number) => ({ httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/b", maxAge: minutes * 60 });
+
+export type LookupResult =
+  | { state: "invalid" }
+  | { state: "busy" }
+  | { state: "on_portal"; name: string | null }
+  | { state: "known"; name: string; registrationNumber: string | null; address: string | null }
+  | { state: "new" };
+
+// Lookups per IP in a 10-minute window: enough to fix a typo, not to walk the KRA PIN space.
+const LOOKUP_LIMIT = 20;
+const lookups = ((globalThis as unknown as { __deedBizLookups?: Map<string, number[]> }).__deedBizLookups ??= new Map<string, number[]>());
+
+/**
+ * Register, first step: is the company already a Deed client, or already on Deed Business?
+ * Shows only what a tax invoice would: the name, registration number and address.
+ */
+export async function lookupCompanyAction(kraPinRaw: string): Promise<LookupResult> {
+  const kraPin = String(kraPinRaw ?? "").trim().toUpperCase();
+  if (!/^[AP]\d{9}[A-Z]$/.test(kraPin)) return { state: "invalid" };
+  const ip = (await requestMeta()).ip ?? "unknown";
+  const now = Date.now();
+  const recent = (lookups.get(ip) ?? []).filter((t: number) => now - t < 10 * 60_000);
+  if (recent.length >= LOOKUP_LIMIT) return { state: "busy" };
+  lookups.set(ip, [...recent, now]);
+  if (await db.organisation.findFirst({ where: { kraPin, status: { not: "declined" } }, select: { id: true } })) return { state: "on_portal", name: null };
+  try {
+    const r = await lookupCompany(kraPin);
+    if (!r.found) return { state: "new" };
+    if (r.onPortal) return { state: "on_portal", name: r.name };
+    return { state: "known", name: r.name, registrationNumber: r.registrationNumber, address: r.address };
+  } catch {
+    // ERP unreachable: carry on as a new company; registration matches it by KRA PIN anyway.
+    return { state: "new" };
+  }
+}
 
 /** Register an organisation, step 1 (A1.14): check the details and text a code to the applicant's phone. */
 export async function registerOrganisation(_prev: FormState, form: FormData): Promise<FormState> {
@@ -163,6 +199,11 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
     data: { organisationId: invite.organisationId, email: invite.email, name, phone, roles: invite.roles, title: invite.title, department: invite.department, passwordHash: hashPassword(password) },
   });
   await db.businessInvite.update({ where: { id: invite.id }, data: { acceptedAt: new Date() } });
+  // The ERP keeps them as a contact of the company, so staff know who's who. Not worth failing the join over.
+  const org = await db.organisation.findUnique({ where: { id: invite.organisationId }, select: { erpCompanyId: true } });
+  if (org?.erpCompanyId) {
+    await addCompanyContact(org.erpCompanyId, { name, email: invite.email, phone, jobTitle: invite.title ?? undefined }).catch((e) => console.warn(`[business] contact not added in the ERP: ${(e as Error).message}`));
+  }
   await startBizSession(user.id);
   redirect(needsSecondFactor(user.roles) ? "/b/security/setup?next=/b" : "/b");
 }
