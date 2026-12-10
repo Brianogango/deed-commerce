@@ -14,6 +14,7 @@ describe("home category photos", () => {
     expect(departmentPhoto("thinkpad", "ThinkPad laptops")).toBe(DEPARTMENT_PHOTOS.laptops);
     expect(departmentPhoto("monitors", "Monitors")).toBe(DEPARTMENT_PHOTOS["desktops-monitors"]);
     expect(departmentPhoto("accessories", "Accessories")).toBe(DEPARTMENT_PHOTOS["parts-accessories"]);
+    expect(departmentPhoto("ups-power-backups", "UPS & power backups")).toBe(DEPARTMENT_PHOTOS.power);
     expect(departmentPhoto("repairs", "Repairs & support")).toBe(DEPARTMENT_PHOTOS["it-services"]);
   });
   it("returns nothing for a department it can't place, so the tile falls back", () => {

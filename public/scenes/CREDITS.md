@@ -22,3 +22,4 @@ No attribution is required; the sources are kept here so each photo can be trace
 | idea-network.jpg | https://images.unsplash.com/photo-1606904825846-647eb07f5be2 |
 | deals.jpg | https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2 |
 | biz.jpg | https://images.unsplash.com/photo-1542744173-8e7e53415bb0 |
+| cat-power.jpg | https://images.unsplash.com/photo-1678775882799-2fba7042e7da |

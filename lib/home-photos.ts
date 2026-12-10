@@ -24,12 +24,14 @@ export const DEPARTMENT_PHOTOS: Record<string, HomePhoto> = {
   software: photo("cat-software", 1200, 799),
   "parts-accessories": photo("cat-parts-accessories", 1200, 805),
   "it-services": photo("cat-it-services"),
+  power: photo("cat-power"),
 };
 
 // The ERP names its own departments, so a slug may not match the ones above: match the slug or
 // name by keyword too ("Computers & laptops", "Security cameras", "Printing"...). First match wins.
 const DEPARTMENT_KEYWORDS: [RegExp, string][] = [
   [/service|support|repair|install/i, "it-services"],
+  [/\bups\b|power|backup|inverter|surge|stabili[sz]er/i, "power"],
   [/cctv|camera|security|surveillance|alarm/i, "cctv-security"],
   [/print|scan|toner|\bink\b/i, "printers-scanners"],
   [/network|router|wi-?fi|switch/i, "networking"],

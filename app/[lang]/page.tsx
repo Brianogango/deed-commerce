@@ -100,6 +100,13 @@ function MiniRow({ product, line, now }: { product: Product; line: React.ReactNo
   );
 }
 
+/** Category tiles in one row up to six, else two even rows (8 → 4 + 4); narrower screens get up to four or three. */
+function catGrid(n: number) {
+  const wide = n <= 6 ? n : Math.ceil(n / 2);
+  const mid = n <= 4 ? n : n % 3 === 0 ? 3 : 4;
+  return { "--cat-cols": wide, "--cat-cols-mid": mid } as React.CSSProperties;
+}
+
 const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
 
 const SETUPS = [
@@ -320,7 +327,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {/* ------------------------------------------------ categories: one compact row */}
       <section className="section container" aria-labelledby="departments">
         <SectionHead id="departments" eyebrow={t.deptEyebrow} title={t.deptTitle} />
-        <ul className="home-cat-row">
+        <ul className="home-cat-row" style={catGrid(menu.departments.length)}>
           {menu.departments.map((d) => {
             const scene = departmentPhoto(d.slug, d.name);
             const photo = tilePhoto.get(d.slug);
@@ -359,9 +366,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 <Link href={n.href} className="home-need" prefetch={false}>
                   <span className="home-need-img">
                     <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
-                    <span className="home-need-pick" aria-hidden="true">
-                      <ProductImage product={n.pick} sizes="96px" />
-                    </span>
+                    {/* The laptop itself, only when the ERP has its photo: an illustration on a photo looks unfinished. */}
+                    {hasPhoto(n.pick) ? (
+                      <span className="home-need-pick" aria-hidden="true">
+                        <ProductImage product={n.pick} sizes="96px" />
+                      </span>
+                    ) : null}
                   </span>
                   <span className="home-need-text">
                     <strong>{t.needs[n.key].title}</strong>
@@ -380,32 +390,41 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
-      {/* ------------------------------------------------ the live sale, as one photo panel */}
-      {campaign && bannerDeals.length ? (
-        <section className="section container" aria-labelledby="sale-panel">
-          <Link href="/deals" className="home-sale" prefetch={false}>
-            <span className="home-sale-copy">
-              <span className="eyebrow">{saleLeft}</span>
-              <strong className="home-sale-title" id="sale-panel">
-                {salePct > 0 ? t.slideSale.title(salePct) : campaign.name}
-              </strong>
-              <span className="home-sale-text">{t.slideSale.text(formatDate(campaign.endsAt, lang))}</span>
-              <span className="btn btn-light home-sale-go">
-                {t.slideSale.button} <Icon name="arrow-right" />
-              </span>
-            </span>
-            <span className="home-sale-art" aria-hidden="true">
-              <HomePhoto photo={PANEL_PHOTOS.deals} sizes="(max-width: 900px) 100vw, 640px" />
-              {salePct > 0 ? (
-                <span className="home-sale-badge">
-                  <small>{t.salePanelUpTo}</small>
-                  {salePct}%
+      {/* ------------------------------------------------ the photo panel: the live sale, or else trade-in / new laptops */}
+      {(() => {
+        const sale = campaign && bannerDeals.length ? campaign : undefined;
+        // Without a live sale the panel keeps its place with an offer that always holds (never a made-up discount).
+        const panel = sale
+          ? { eyebrow: saleLeft, title: salePct > 0 ? t.slideSale.title(salePct) : sale.name, text: t.slideSale.text(formatDate(sale.endsAt, lang)), button: t.slideSale.button, href: "/deals" }
+          : CURRENT_PHASE >= 3
+            ? { eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, href: "/trade-in" }
+            : { eyebrow: t.slideNew.label, title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, href: "/c/laptops" };
+        return (
+          <section className="section container" aria-labelledby="sale-panel">
+            <Link href={panel.href} className="home-sale" prefetch={false}>
+              <span className="home-sale-copy">
+                <span className="eyebrow">{panel.eyebrow}</span>
+                <strong className="home-sale-title" id="sale-panel">
+                  {panel.title}
+                </strong>
+                <span className="home-sale-text">{panel.text}</span>
+                <span className="btn btn-light home-sale-go">
+                  {panel.button} <Icon name="arrow-right" />
                 </span>
-              ) : null}
-            </span>
-          </Link>
-        </section>
-      ) : null}
+              </span>
+              <span className="home-sale-art" aria-hidden="true">
+                <HomePhoto photo={PANEL_PHOTOS.deals} sizes="(max-width: 900px) 100vw, 640px" />
+                {sale && salePct > 0 ? (
+                  <span className="home-sale-badge">
+                    <small>{t.salePanelUpTo}</small>
+                    {salePct}%
+                  </span>
+                ) : null}
+              </span>
+            </Link>
+          </section>
+        );
+      })()}
 
       {/* ------------------------------------------------ what's selling, and why */}
       <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
@@ -415,7 +434,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </div>
 
       {/* ------------------------------------------------ accessories · just tested · business */}
-      <section className="section container home-trio">
+      <section className={`section container home-trio cols-${1 + Number(accessories.length > 0) + Number(justTested.length > 0)}`}>
         {accessories.length ? (
           <div>
             <SectionHead id="setup" eyebrow={t.accessoriesEyebrow} title={t.setupTitle} href="/c/parts-accessories" linkLabel={t.seeAll} />
