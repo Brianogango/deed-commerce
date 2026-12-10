@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { WelcomeForm } from "@/components/auth/WelcomeForm";
-import { safeNext } from "@/lib/auth/request";
+import { isCheckout, safeNext } from "@/lib/auth/request";
 import { getSession } from "@/lib/auth/session";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -22,9 +22,10 @@ export default async function WelcomePage({ params, searchParams }: PageProps<"/
   const c = session.customer;
   return (
     <div className="container">
-      <div className="auth-card">
+      <div className={`auth-card${isCheckout(next) ? " auth-checkout" : ""}`}>
+        {isCheckout(next) ? <p className="eyebrow">{t.checkoutStep}</p> : null}
         <h1 className="t-h2">{c.firstName ? t.welcomeBack(c.firstName) : t.welcome}</h1>
-        <p className="t-small t-muted">{t.welcomeSub}</p>
+        <p className="t-small t-muted">{isCheckout(next) ? t.checkoutWelcomeSub : t.welcomeSub}</p>
         <WelcomeForm next={next} name={fullName(c)} email={c.email ?? undefined} t={{ name: t.name, emailOptional: t.emailOptional, forReceipts: t.forReceipts, saving: t.saving, continue: t.continue }} />
       </div>
     </div>

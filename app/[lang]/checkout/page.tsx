@@ -52,6 +52,31 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     <div className="container checkout-page">
       <div>
         <h1 className="t-display checkout-title">{t.title}</h1>
+        {/* Phones: what you're paying for, at the top (the full summary sits below the form). */}
+        <details className="card order-peek">
+          <summary>
+            <span>
+              <strong>{t.yourOrder}</strong> · {d.cart.items(cart.itemCount)}
+            </span>
+            <Total collect={cart.total} delivery={cart.total + DELIVERY_FEE} />
+          </summary>
+          <ul className="checkout-items">
+            {lines.map((l) => (
+              <li key={l.itemId}>
+                <span className="mini-well">
+                  <ProductImage product={l.product} sizes="56px" />
+                </span>
+                <span>
+                  <strong>{l.product.unit ? `${l.product.name.split(" — ")[0]} · ${d.cart.grade} ${l.product.unit.passport.grade}` : l.product.name}</strong>
+                  <span className="t-small t-muted">
+                    {l.quantity > 1 ? `${t.qty} ${l.quantity} · ` : ""}
+                    {formatKes(l.lineTotal)}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
         <CheckoutForm
           phoneMasked={maskPhone(c.phone)}
           defaultMpesaPhone={nationalPhone(c.phone)}
@@ -123,12 +148,18 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             <dt>{t.vat}</dt>
             <dd>{t.included}</dd>
           </div>
+          <div className="if-delivery">
+            <dt>{t.delivery}</dt>
+            <dd>{formatKes(DELIVERY_FEE)}</dd>
+          </div>
           <div className="summary-total">
             <dt>{t.toPay}</dt>
-            <dd className="price">{formatKes(cart.total)}</dd>
+            <dd className="price">
+              <Total collect={cart.total} delivery={cart.total + DELIVERY_FEE} />
+            </dd>
           </div>
         </dl>
-        <p className="t-small t-muted">{t.deliveryAdds.replace("{fee}", formatKes(DELIVERY_FEE))}</p>
+        <p className="t-small t-muted if-collect">{t.deliveryAdds.replace("{fee}", formatKes(DELIVERY_FEE))}</p>
         <div className="chips">
           {lines.some((l) => l.product.mode === "deed_renewed") ? <span className="chip chip-sm">{t.chipWarranty}</span> : null}
           <span className="chip chip-sm">{t.chipReturns}</span>
@@ -136,5 +167,15 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
         </div>
       </aside>
     </div>
+  );
+}
+
+/** The total for collection or for delivery; CSS shows the one that matches the choice in the form (no client code). */
+function Total({ collect, delivery }: { collect: number; delivery: number }) {
+  return (
+    <>
+      <span className="if-collect">{formatKes(collect)}</span>
+      <span className="if-delivery">{formatKes(delivery)}</span>
+    </>
   );
 }

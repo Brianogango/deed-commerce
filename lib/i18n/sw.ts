@@ -515,6 +515,10 @@ export const sw: Dict = {
     qty: "Idadi",
   },
   auth: {
+    checkoutStep: "Malipo · hatua 1 kati ya 2",
+    checkoutHeading: "Thibitisha namba yako ili ulipe",
+    checkoutSub: "Tunakutumia namba ya siri kwa SMS, hakuna nenosiri. Kikapu chako kimehifadhiwa, na utalipa kwa M-Pesa baadaye.",
+    checkoutWelcomeSub: "Jina lako linaandikwa kwenye risiti na pasi ya kuchukua. Kisha unalipa.",
     signInTitle: "Ingia",
     heading: "Ingia au fungua akaunti",
     sub: "Tumia namba unayolipia. Hakuna nenosiri.",

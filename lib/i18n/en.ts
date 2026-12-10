@@ -516,6 +516,10 @@ export const en = {
     qty: "Qty",
   },
   auth: {
+    checkoutStep: "Checkout · step 1 of 2",
+    checkoutHeading: "Confirm your number to check out",
+    checkoutSub: "We text you a code, no password needed. Your cart is saved, and you pay with M-Pesa next.",
+    checkoutWelcomeSub: "Your name goes on the receipt and the collection pass. Then you pay.",
     signInTitle: "Sign in",
     heading: "Sign in or create an account",
     sub: "Use the number you pay with. No password needed.",

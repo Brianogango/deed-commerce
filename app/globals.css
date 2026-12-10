@@ -9247,3 +9247,108 @@ body:has(.nav-secure) .footer-legal {
 .is-campaign .hc-title {
   color: var(--white);
 }
+
+/* ------------------------------------------------------------ buying path review (product page, cart, checkout) */
+
+/* Checkout and the M-Pesa screen, and sign-in on the way to checkout: no sale banner
+   leading back to the shop mid-payment, and no back-to-top button over the pay options. */
+body:has(.nav-secure) .campaign-bar,
+body:has(.auth-checkout) .campaign-bar,
+body:has(.nav-secure) .to-top,
+body:has(.auth-checkout) .to-top {
+  display: none;
+}
+
+/* Checkout totals follow the choice in the form: collection or delivery. */
+.checkout-page:not(:has(input[name="choice"][value="delivery"]:checked)) .if-delivery {
+  display: none;
+}
+.checkout-page:has(input[name="choice"][value="delivery"]:checked) .if-collect {
+  display: none;
+}
+
+/* Phones: what you're paying for, at the top of checkout. */
+.order-peek {
+  display: none;
+}
+@media (max-width: 900px) {
+  .order-peek {
+    display: block;
+    margin-bottom: var(--s3);
+    padding: 14px 18px;
+  }
+  .order-peek summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s3);
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+  }
+  .order-peek summary::-webkit-details-marker {
+    display: none;
+  }
+  .order-peek summary > span:last-child {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .order-peek summary::after {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg);
+    margin: -4px 4px 0 0;
+  }
+  .order-peek[open] summary::after {
+    transform: rotate(-135deg);
+    margin-top: 4px;
+  }
+  .order-peek .checkout-items {
+    margin-top: var(--s3);
+  }
+  /* A field brought into view (an error, or the keyboard) is never left under the pay bar. */
+  html:has(.checkout-page) {
+    scroll-padding-top: 96px;
+    scroll-padding-bottom: 120px;
+  }
+}
+
+/* Phones: product name above the photos, and the category chips step aside on product pages. */
+@media (max-width: 900px) {
+  body:has(.auth-checkout) .hdr-chips,
+  body:has(.pdp) .hdr-chips {
+    display: none;
+  }
+  .pdp {
+    gap: var(--s4);
+  }
+  .pdp-info {
+    display: contents;
+  }
+  .pdp-info > .eyebrow {
+    order: -2;
+    margin-bottom: calc(6px - var(--s4));
+  }
+  .pdp-title {
+    order: -1;
+  }
+}
+
+/* Product gallery: every photo has a thumbnail; past five they scroll. */
+.gallery-thumbs {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 4 * var(--s3)) / 5);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Room for the focus ring inside the scroller. */
+  padding: 4px;
+  margin: -4px;
+}
+.gallery-thumbs::-webkit-scrollbar {
+  display: none;
+}
