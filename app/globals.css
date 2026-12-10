@@ -9696,3 +9696,101 @@ body:has(.auth-checkout) .to-top {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ------------------------------------------------------------ product page: key specs, then the rest (lib/spec-sheet.ts) */
+.key-specs {
+  margin: 4px 0 2px;
+}
+.key-specs dl {
+  margin: 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.key-specs dl > div {
+  display: grid;
+  grid-template-columns: 36px 120px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+}
+.key-specs dl > div + div {
+  border-top: 1px solid var(--line);
+}
+.key-specs-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--cyan-wash);
+  color: var(--cyan-text);
+}
+.key-specs-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.key-specs dt {
+  font-size: 14px;
+  color: var(--muted);
+}
+.key-specs dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.key-specs-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 14px;
+}
+.specs-sub {
+  margin: 28px 0 12px;
+}
+.specs-features {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 24px;
+}
+.specs-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 15px;
+  color: var(--body-2);
+}
+.specs-features .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  color: var(--success);
+}
+.specs-about {
+  max-width: 72ch;
+}
+#specs {
+  scroll-margin-top: 120px;
+}
+@media (max-width: 600px) {
+  .key-specs dl > div {
+    grid-template-columns: 32px minmax(0, 1fr);
+    row-gap: 0;
+    padding: 10px 14px;
+  }
+  .key-specs-icon {
+    grid-row: span 2;
+    width: 32px;
+    height: 32px;
+  }
+  .key-specs dt {
+    font-size: 12px;
+  }
+}
