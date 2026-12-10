@@ -274,6 +274,35 @@ The renewed product page sells extended cover and suggested accessories with the
 
 Sample data prices the plans at 6%, 10% and 9% of the laptop's price; the ERP sets the real prices.
 
+## Home slides (to agree)
+
+The home page carousel (A1.2) is set up in the ERP, so Deed can change it any time without a release: **Settings → Online store → Home slides**.
+
+**`GET /home-slides`** returns the slides as a list (or `{ items: [...] }`):
+
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `id` | yes | Stable id of the slide |
+| `title` | yes | Headline, one short sentence |
+| `link` | yes | Where the slide and its button go: a store path (`/deals`, `/lipa-pole-pole`, `/renewed/…`) or a full address on the store's own domain. Anything else is ignored, so a typo can't send shoppers off the site |
+| `label` | no | The tab under the carousel (defaults to the title) |
+| `eyebrow`, `text` | no | Small line above the headline; one or two sentences under it |
+| `button` | no | Button text (defaults to "Shop now") |
+| `tone` | no | `campaign` (campaign colours) or `light` (default) |
+| `productId` | no | A product to show with its live price and deal; its photo is used when there is no image |
+| `image` | no | `{ url, width, height }`, e.g. a campaign poster; `imageAlt` describes it |
+| `order` | no | Lower first |
+| `startsAt`, `endsAt` | no | ISO times; outside them the slide isn't shown |
+| `active` | no | `false` hides it without deleting it |
+
+At most six slides are shown. With none (or before this exists), the store builds four from live data: the home-banner campaign, the newest tested laptop, Lipa Pole Pole and trade-in.
+
+**Event `home.changed`** (signed, like the others): sent when a slide is saved; the store refreshes the home page at once. Without it the page refreshes within the hour.
+
+## Weekly sales for "Selling fast" (to agree)
+
+`soldLast7Days` (integer) on each product in `GET /products`: units sold in the last seven days, all channels. The home page's "Selling fast" shelf ranks by it and says "Bought N times this week". Without it the shelf ranks by verified reviews and says so; nothing is estimated.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.

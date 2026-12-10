@@ -49,6 +49,8 @@ export interface ErpCommerceItem {
   productType: "new" | "refurbished";
   specs?: Record<string, unknown>;
   price: number;
+  /** Units sold in the last 7 days ("Selling fast" on the home page). */
+  soldLast7Days?: number | null;
   dealPrice?: number | null;
   /** The campaign the deal price belongs to, while it runs. */
   campaign?: { campaignId?: string; id?: string; name?: string; campaignName?: string; startsAt?: string; endsAt?: string } | null;
@@ -207,6 +209,7 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
       .filter((i) => typeof i?.url === "string" && i.url)
       .map((i) => ({ url: i.url.startsWith("http") ? i.url : `${ctx.erpBase}${i.url}`, alt: `${item.name}${i.role ? ` · ${i.role}` : ""}` })),
     worksWith: [],
+    ...(typeof item.soldLast7Days === "number" && item.soldLast7Days >= 0 ? { soldLast7Days: item.soldLast7Days } : {}),
     updatedAt: item.updatedAt,
   };
 }

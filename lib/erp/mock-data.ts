@@ -241,7 +241,7 @@ function stocked(p: NewInput) {
   };
 }
 
-export const mockProducts: unknown[] = [
+const sampleProducts: unknown[] = [
   renewed({
     id: "r-845g7-3a9", slug: "hp-elitebook-845-g7-ryzen-5-16gb-512gb-3a9", name: "HP EliteBook 845 G7",
     brand: "HP", brandSlug: "hp", processor: "Ryzen 5 Pro", memGb: 16, storageGb: 512, screen: '14" Full HD',
@@ -492,6 +492,13 @@ export const mockProducts: unknown[] = [
     description: "A replacement keyboard for the ThinkPad T480.",
   }),
 ];
+
+/** Sample weekly sales for "Selling fast" (the ERP sends soldLast7Days on the real catalogue). */
+const SAMPLE_SOLD: Record<string, number> = { "r-t480-k21": 9, "p-hp-250-g9": 7, "p-tplink-ax55": 5, "r-7490-2lm": 4, "p-logitech-m185": 12 };
+export const mockProducts: unknown[] = sampleProducts.map((p) => {
+  const id = (p as { id: string }).id;
+  return id in SAMPLE_SOLD ? { ...(p as object), soldLast7Days: SAMPLE_SOLD[id] } : p;
+});
 
 /** Partner listings (§3, Phase 3): no Deed stock; the vendor confirms before the customer pays. */
 function partner(p: {

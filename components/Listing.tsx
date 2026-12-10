@@ -169,12 +169,13 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         </div>
         {categories.length > 1 ? (
           <nav className="segmented-links" aria-label={t.category}>
+            {/* Counted from the products on this page, so the tabs agree with the list and the subtitle. */}
             <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
-              {t.all} · {categories.reduce((n, c) => n + c.count, 0)}
+              {t.all} · {products.length}
             </Link>
             {categories.map((c) => (
               <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
-                {c.name.replace(/ laptops$/i, "")} · {c.count}
+                {c.name.replace(/ laptops$/i, "")} · {products.filter((p) => p.categorySlug === c.slug).length}
               </Link>
             ))}
           </nav>

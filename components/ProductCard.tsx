@@ -21,16 +21,23 @@ import { SaveButton } from "./SaveButton";
  * Quick add (Phase 2) puts the item in the cart with its standard build;
  * upgrades are chosen on the product page.
  */
-export function ProductCard({ product, priority, now }: { product: Product; priority?: boolean; now?: number }) {
+/** Why a card is on a shelf ("Bought 9 times this week", "Only 2 left"): always from real data. */
+export interface CardNote {
+  text: string;
+  tone: "info" | "warning";
+}
+
+export function ProductCard({ product, priority, now, note }: { product: Product; priority?: boolean; now?: number; note?: CardNote }) {
   const lang = getRequestLang();
   const sw = lang === "sw";
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
 
-  // Condition tag: "Refurbished" (Deed-tested renewed), "Vendor-refurbished" or "New", with its icon.
+  // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
+  // same words as the product page, the filters and the grade guide.
   const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
   const tagIcon = refurb ? "recycle" : "box-open";
-  const tagLabel = product.mode === "deed_renewed" ? (sw ? "Imerekebishwa" : "Refurbished") : conditionLabel(product, lang);
+  const tagLabel = conditionLabel(product, lang);
 
   return (
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
@@ -60,6 +67,7 @@ export function ProductCard({ product, priority, now }: { product: Product; prio
           <Link href={productHref(product)}>{product.name}</Link>
         </h3>
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
+        {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
         <div className="foot">
           <Price product={product} now={now} />
           {CURRENT_PHASE >= 2 && avail.orderable && (product.mode === "deed_renewed" || product.mode === "new_stocked") ? (

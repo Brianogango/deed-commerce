@@ -49,7 +49,7 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
       </div>
       <Listing
         title={department.name}
-        subtitle={t.listing.deptSubtitle(inStock, `${department.blurb.charAt(0).toLowerCase()}${department.blurb.slice(1)}`)}
+        subtitle={t.listing.deptSubtitle(products.length, inStock, `${department.blurb.charAt(0).toLowerCase()}${department.blurb.slice(1)}`)}
         basePath={`/c/${department.slug}`}
         products={products}
         params={sp}
