@@ -8,7 +8,7 @@ import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
-import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, slideProduct } from "@/lib/erp/client";
+import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
@@ -138,19 +138,33 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   // ------------------------------------------------ carousel: the ERP's slides, or four built from live data
   const defaults: HomeSlide[] = [];
-  if (campaign && heroDeal) {
+  // One slide per live campaign the ERP placed on the home banner (E-commerce → Promotions), at most three:
+  // its best deal on the store (one with a poster first), else its wide poster. A campaign with neither
+  // has nothing a shopper can see or buy here, so it gets no slide.
+  // Without the ERP's campaign list (the sample catalogue), the deal the products carry stands in.
+  const bannerCampaigns: StoreCampaign[] = campaigns.length
+    ? campaigns.filter((c) => c.placements.includes("home_banner")).slice(0, 3)
+    : campaign
+      ? [{ id: campaign.id, name: campaign.name, startsAt: "", endsAt: campaign.endsAt, placements: ["home_banner"], productIds: [], posters: { byProduct: {}, alt: campaign.name } }]
+      : [];
+  for (const c of bannerCampaigns) {
+    const deals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === c.id), "best", now);
+    const byPoster = (p: Product) => c.posters.byProduct[splitListingId(p.id).productId];
+    const hero = deals.find(byPoster) ?? deals[0];
+    if (!hero && !c.posters.wide) continue;
+    const maxPct = Math.max(0, ...deals.map((p) => discountPct(activeCampaign(p, now)!)));
     defaults.push({
-      id: "sale",
-      label: campaign.name,
-      eyebrow: `${campaign.name} · ${dict.chrome.endsIn.toLowerCase()} ${formatTimeLeft(campaign.endsAt, now, lang)}`,
-      title: t.slideSale.title(campaign.maxPct),
-      text: t.slideSale.text(formatDate(campaign.endsAt, lang)),
+      id: `sale-${c.id}`,
+      label: c.name,
+      eyebrow: `${c.name} · ${dict.chrome.endsIn.toLowerCase()} ${formatTimeLeft(c.endsAt, now, lang)}`,
+      title: maxPct > 0 ? t.slideSale.title(maxPct) : c.name,
+      text: t.slideSale.text(formatDate(c.endsAt, lang)),
       button: t.slideSale.button,
-      link: posters?.link ?? "/deals",
+      link: c.posters.link ?? "/deals",
       tone: "campaign",
-      productId: heroDeal.id,
-      image: posterOf(heroDeal),
-      imageAlt: posters?.alt,
+      productId: hero?.id,
+      image: (hero && byPoster(hero)) ?? c.posters.wide,
+      imageAlt: c.posters.alt,
     });
   }
   if (freshUnit) {
@@ -164,6 +178,17 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const slides = erpSlides.length ? erpSlides : defaults;
   const chipFor = (s: HomeSlide, p?: Product) =>
     s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? t.passChip(p.unit.passport.grade, p.unit.passport.checks.filter((c) => c.passed).length, p.unit.passport.checks.length) : undefined;
+  // A campaign slide's "ends in" is kept current in the browser by ChromeMotion, like the top bar.
+  const saleEyebrow = (s: HomeSlide) => {
+    const c = !erpSlides.length && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;
+    return c ? (
+      <>
+        {c.name} · {dict.chrome.endsIn.toLowerCase()} <span data-ends-at={c.endsAt} data-lang={lang}>
+          {formatTimeLeft(c.endsAt, now, lang)}
+        </span>
+      </>
+    ) : undefined;
+  };
   const slideNodes = slides.map((s, i) => {
     // The ERP's slides may name a product id; the slides built here name a listing that is on sale.
     const p = slideProduct(s.productId, sellable, (x) => currentPrice(x, now));
@@ -173,7 +198,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     return (
       <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}`}>
         <div className="hc-copy">
-          {s.eyebrow ? <p className="eyebrow hc-eyebrow">{s.id === "sale" && !erpSlides.length ? saleLeft : s.eyebrow}</p> : null}
+          {s.eyebrow ? <p className="eyebrow hc-eyebrow">{saleEyebrow(s) ?? s.eyebrow}</p> : null}
           <h2 className="hc-title">{s.title}</h2>
           {s.text ? <p className="hc-text">{s.text}</p> : null}
           <Link href={s.link} className="btn btn-primary btn-lg hc-go" prefetch={false}>
