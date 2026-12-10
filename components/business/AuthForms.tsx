@@ -18,20 +18,61 @@ function Err({ s }: { s: FormState }) {
 
 const POSITIONS = ["Managing Director", "Finance head", "Department head", "Procurement", "ICT manager", "Administrator"];
 
-/** Where the person is in registering: company, you, confirm phone. */
-export function RegisterSteps({ at }: { at: 1 | 2 | 3 }) {
+/**
+ * Where the person is in registering: company, you, confirm phone. Finished
+ * steps are links back (a button calling `onGo` in the form, a link on the
+ * phone page), so details already filled in can be changed.
+ */
+export function RegisterSteps({ at, onGo, hrefs }: { at: 1 | 2 | 3; onGo?: (step: 1 | 2) => void; hrefs?: [string, string] }) {
   const steps = ["Your company", "About you", "Confirm your phone"];
   return (
     <ol className="reg-steps" aria-label={`Step ${at} of 3`}>
-      {steps.map((label, i) => (
-        <li key={label} className={i + 1 < at ? "is-done" : i + 1 === at ? "is-now" : ""} aria-current={i + 1 === at ? "step" : undefined}>
-          <span className="reg-step-dot" aria-hidden="true">
-            {i + 1 < at ? "✓" : i + 1}
-          </span>
-          <span className="reg-step-label">{label}</span>
-        </li>
-      ))}
+      {steps.map((label, i) => {
+        const n = (i + 1) as 1 | 2 | 3;
+        const inner = (
+          <>
+            <span className="reg-step-dot" aria-hidden="true">
+              {n < at ? "✓" : n}
+            </span>
+            <span className="reg-step-label">{label}</span>
+          </>
+        );
+        const back = n < at && n !== 3;
+        return (
+          <li key={label} className={n < at ? "is-done" : n === at ? "is-now" : ""} aria-current={n === at ? "step" : undefined}>
+            {back && onGo ? (
+              <button type="button" className="reg-step-go" onClick={() => onGo(n as 1 | 2)} aria-label={`Back to ${label.toLowerCase()}`}>
+                {inner}
+              </button>
+            ) : back && hrefs ? (
+              <Link className="reg-step-go" href={hrefs[n - 1] as string} aria-label={`Back to ${label.toLowerCase()}`}>
+                {inner}
+              </Link>
+            ) : (
+              inner
+            )}
+          </li>
+        );
+      })}
     </ol>
+  );
+}
+
+/** "← Back" above a registration step. */
+export function RegBack({ onClick, href }: { onClick?: () => void; href?: string }) {
+  const label = (
+    <>
+      <span aria-hidden="true">←</span> Back
+    </>
+  );
+  return href ? (
+    <Link href={href} className="reg-back">
+      {label}
+    </Link>
+  ) : (
+    <button type="button" className="reg-back" onClick={onClick}>
+      {label}
+    </button>
   );
 }
 
@@ -39,10 +80,14 @@ export function RegisterSteps({ at }: { at: 1 | 2 | 3 }) {
  * Register your organisation (A1.14), in steps. The company is looked up by its KRA PIN first:
  * a company Deed already knows is linked to its records in the ERP instead of starting from blank.
  */
-export function RegisterForm() {
-  const [s, action, pending] = useActionState<FormState, FormData>(registerOrganisation, {});
+export function RegisterForm({ initial, startAt }: { initial?: Record<string, string>; startAt?: 1 | 2 }) {
+  const [s, action, pending] = useActionState<FormState, FormData>(registerOrganisation, initial ? { values: initial } : {});
   const v = s.values ?? {};
-  const [step, setStep] = useState<1 | 2>(s.values ? 2 : 1);
+  const [step, setStepRaw] = useState<1 | 2>(startAt ?? (s.values ? 2 : 1));
+  const setStep = (n: 1 | 2) => {
+    setStepRaw(n);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const [kraPin, setKraPin] = useState(v.kraPin ?? "");
   const [lookup, setLookup] = useState<LookupResult | null>(v.kraPin ? { state: "new" } : null);
   const [checking, startCheck] = useTransition();
@@ -70,11 +115,12 @@ export function RegisterForm() {
 
   return (
     <form action={action} className="stack-3" noValidate>
-      <RegisterSteps at={step} />
+      {step === 2 ? <RegBack onClick={() => setStep(1)} /> : null}
+      <RegisterSteps at={step} onGo={setStep} />
       <Err s={s} />
 
       {/* Step 1: the company. Kept in the form when hidden, so one submit sends everything. */}
-      <div className="stack-3" hidden={step !== 1}>
+      <div className="stack-3 reg-panel" hidden={step !== 1}>
         <div className="field">
           <label htmlFor="kraPin">Company KRA PIN</label>
           <div className="reg-find" data-state={checking ? "checking" : lookup?.state === "known" ? "found" : looksWrong ? "invalid" : undefined}>
@@ -169,7 +215,7 @@ export function RegisterForm() {
       </div>
 
       {/* Step 2: the person. */}
-      <div className="stack-3" hidden={step !== 2}>
+      <div className="stack-3 reg-panel" hidden={step !== 2}>
         <div className="reg-company-line">
           <span>
             <span className="t-small t-muted">Registering</span>
@@ -207,7 +253,7 @@ export function RegisterForm() {
           <div className="field">
             <label htmlFor="password">Password</label>
             <input id="password" name="password" type="password" autoComplete="new-password" />
-            <span className="hint">10+ characters; a short phrase works well</span>
+            <span className="hint">{initial ? "Type it again: we don't keep it while you change details" : "10+ characters; a short phrase works well"}</span>
           </div>
         </div>
         <p className="t-small t-muted">You&apos;ll be the administrator: you invite colleagues and set who approves what. If Deed already has you as a contact at {company.name || "the company"}, your account is linked to it.</p>

@@ -10204,8 +10204,54 @@ body:has(.auth-checkout) .to-top {
   font-weight: 700;
   animation: reg-tick 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
-.reg-reveal {
+.reg-reveal,
+.reg-panel {
   animation: reg-reveal 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reg-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: -4px 0 -4px -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms ease-out;
+}
+.reg-back:hover {
+  background: #efedf6;
+}
+.reg-back span {
+  transition: transform 150ms ease-out;
+}
+.reg-back:hover span {
+  transform: translateX(-3px);
+}
+.reg-step-go {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+.reg-step-go:hover .reg-step-label,
+.reg-step-go:focus-visible .reg-step-label {
+  text-decoration: underline;
 }
 @keyframes reg-spin {
   to {
@@ -10226,7 +10272,8 @@ body:has(.auth-checkout) .to-top {
 }
 @media (prefers-reduced-motion: reduce) {
   .reg-find-tick,
-  .reg-reveal {
+  .reg-reveal,
+  .reg-panel {
     animation: none;
   }
   .reg-spinner {

@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { resendRegistrationCode } from "@/app/b/auth-actions";
 import {
+  RegBack,
   RegisterSteps,
   RegistrationCodeForm,
 } from "@/components/business/AuthForms";
@@ -27,10 +27,8 @@ export default async function RegisterVerifyPage({
     <div className="reg-layout">
       <RegisterAside />
       <div className="reg-card stack-3">
-        <RegisterSteps at={3} />
-        <Link href="/b/register" className="back-link" style={{ marginTop: 0 }}>
-          ‹ Change details
-        </Link>
+        <RegBack href="/b/register" />
+        <RegisterSteps at={3} hrefs={["/b/register?step=1", "/b/register"]} />
         <h2 className="t-h2">Confirm your phone</h2>
         <p className="t-small t-muted">
           For {name}. We sent a code to {maskPhone(phone)}.
