@@ -48,6 +48,8 @@ export interface ErpCommerceItem {
   category: string | null;
   productType: "new" | "refurbished";
   specs?: Record<string, unknown>;
+  /** Filter values from the item's spec sheet in the ERP (processor family, generation, memory, storage, screen). */
+  facets?: Record<string, unknown> | null;
   price: number;
   /** Units sold in the last 7 days ("Selling fast" on the home page). */
   soldLast7Days?: number | null;
@@ -177,6 +179,19 @@ function specList(specs: Record<string, unknown> | undefined) {
   return [...device, ...own].slice(0, 30);
 }
 
+const FACET_KEYS = ["processor", "generation", "memory", "storage", "screen"] as const;
+
+/** The ERP's filter values, kept to the known keys and short strings; undefined when it sent none. */
+export function erpFacets(raw: unknown): Record<string, string> | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, string> = {};
+  for (const k of FACET_KEYS) {
+    const v = (raw as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 60);
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function brandOf(item: ErpCommerceItem): string {
   const s = item.specs ?? {};
   const b = [s.brand, s.Brand, s.make, s.manufacturer].find((x) => typeof x === "string" && x.trim()) as string | undefined;
@@ -190,7 +205,10 @@ function brandOf(item: ErpCommerceItem): string {
 function base(item: ErpCommerceItem, ctx: ErpContext) {
   const specs = specList(item.specs);
   const attributes: Record<string, string> = {};
-  for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
+  // The ERP's spec sheet gives the filter values directly; older ERPs send only specs, read here as before.
+  const facets = erpFacets(item.facets);
+  if (facets) Object.assign(attributes, facets);
+  else for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
   const category = item.category?.trim() || "Other";
   const brand = brandOf(item);
   const keySpecs = ["Processor", "Memory", "Storage", "Screen"].map((l) => specs.find((s) => s.label === l)?.value).filter((v): v is string => Boolean(v)).slice(0, 3);
