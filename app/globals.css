@@ -10799,15 +10799,9 @@ body:has(.auth-checkout) .to-top {
   margin-top: 2px;
 }
 
-/* Landing pages: the accent line of a two-line headline, two feature cards side by side, step icons. */
+/* Landing pages: the accent line of a two-line headline, step icons, a plain copy column beside a form. */
 .lp-hero-accent {
   color: #5fd0f7;
-}
-.lp-features-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.lp-features-2 .lp-feature-art {
-  height: 240px;
 }
 .lp-step-n .icon {
   width: 18px;
@@ -10817,11 +10811,11 @@ body:has(.auth-checkout) .to-top {
   margin: 0;
   align-self: center;
 }
-@media (max-width: 900px) {
-  .lp-features-2 {
-    grid-template-columns: 1fr;
-  }
-  .lp-features-2 .lp-feature-art {
-    height: 180px;
-  }
+.lp-plain-side {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+}
+.lp-plain-side .t-h2 {
+  margin: 0;
 }

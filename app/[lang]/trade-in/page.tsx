@@ -127,45 +127,29 @@ export default async function TradeInPage({ params }: PageProps<"/[lang]/trade-i
         </ol>
       </section>
 
-      <section className="section" aria-label={`${t.honest}, ${t.wiped}`}>
-        <ul className="lp-features lp-features-2">
-          {(
-            [
-              [t.honest, t.honestText, TRADEIN_PHOTOS.inspect, "screwdriver-wrench"],
-              [t.wiped, t.wipedText, TRADEIN_PHOTOS.wipe, "shield-halved"],
-            ] as const
-          ).map(([title, text, photo, icon]) => (
-            <li key={title} className="lp-feature">
-              <span className="lp-feature-art" aria-hidden="true">
-                <HomePhoto photo={photo} sizes="(max-width: 900px) 90vw, 600px" />
-                <span className="lp-feature-icon">
-                  <Icon name={icon} />
-                </span>
-              </span>
-              <span className="lp-feature-text">
-                <strong>{title}</strong>
-                <span>{text}</span>
+      <section className="section lp-quote" id="offer" aria-labelledby="ti-offer">
+        <div className="lp-plain-side">
+          <h2 className="t-h2" id="ti-offer">
+            {t.worth}
+          </h2>
+          <ul className="promises">
+            <li>
+              <Icon name="screwdriver-wrench" />
+              <span>
+                <strong>{t.honest}.</strong> {t.honestText}
               </span>
             </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="section lp-quote" id="offer" aria-labelledby="ti-offer">
-        <div className="lp-quote-side">
-          <HomePhoto photo={TRADEIN_PHOTOS.offer} sizes="(max-width: 900px) 100vw, 560px" className="lp-quote-photo" />
-          <div className="lp-quote-copy">
-            <h2 className="lp-quote-title" id="ti-offer">
-              {t.worth}
-            </h2>
-            <p>{t.sub}</p>
-            <ul>
-              <li>
-                <Icon name="shield-halved" />
-                {t.privateNote}
-              </li>
-            </ul>
-          </div>
+            <li>
+              <Icon name="shield-halved" />
+              <span>
+                <strong>{t.wiped}.</strong> {t.wipedText}
+              </span>
+            </li>
+            <li>
+              <Icon name="check" />
+              <span>{t.privateNote}</span>
+            </li>
+          </ul>
         </div>
         <div className="card lp-quote-form" style={{ padding: 24, alignSelf: session ? "stretch" : "center" }}>
           {session ? (

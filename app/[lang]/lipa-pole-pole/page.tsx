@@ -120,15 +120,12 @@ export default async function LipaPolePolePage({ params, searchParams }: PagePro
       </section>
 
       <section className="section lp-quote" aria-labelledby="lpp-plan">
-        <div className="lp-quote-side">
-          <HomePhoto photo={PLAN_PHOTOS.planner} sizes="(max-width: 900px) 100vw, 560px" className="lp-quote-photo" />
-          <div className="lp-quote-copy">
-            <p className="eyebrow">{t.planEyebrow}</p>
-            <h2 className="lp-quote-title" id="lpp-plan">
-              {t.planTitle}
-            </h2>
-            <p>{t.planText}</p>
-          </div>
+        <div className="lp-plain-side">
+          <p className="eyebrow">{t.planEyebrow}</p>
+          <h2 className="t-h2" id="lpp-plan">
+            {t.planTitle}
+          </h2>
+          <p className="t-body2">{t.planText}</p>
         </div>
         <Planner options={options} initialId={initial} />
       </section>
