@@ -79,7 +79,11 @@ export async function POST(request: Request) {
       return Response.json({ ok: true, applied: "catalog.changed" });
     }
     case "menu.changed":
+      // The ERP counts campaign banners (names, dates, placements, posters) as part of the menu and sends
+      // menu.changed when one is saved, starts or ends; the home carousel and top bar read them.
       revalidateTag(CACHE_TAGS.menu, EXPIRE_NOW);
+      revalidateTag(CACHE_TAGS.campaigns, EXPIRE_NOW);
+      revalidateTag(CACHE_TAGS.home, EXPIRE_NOW);
       console.info(`[webhook] ${id} menu.changed`);
       return Response.json({ ok: true, applied: "menu.changed" });
     case "home.changed":

@@ -39,4 +39,10 @@ describe("home.changed webhook (A1.2)", () => {
     expect((await call(body, signatureHeader("other", Math.floor(Date.now() / 1000), body))).status).toBe(401);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
+
+  it("menu.changed also refreshes campaigns, so Promotions changes reach the carousel at once", async () => {
+    const res = await call(JSON.stringify({ id: "evt_menu_1", type: "menu.changed", data: {} }));
+    expect(res.status).toBe(200);
+    for (const tag of [CACHE_TAGS.menu, CACHE_TAGS.campaigns, CACHE_TAGS.home]) expect(revalidateTag).toHaveBeenCalledWith(tag, { expire: 0 });
+  });
 });
