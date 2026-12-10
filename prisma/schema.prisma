@@ -80,6 +80,10 @@ enum OtpPurpose {
   RECYCLED_NUMBER_CHECK
   /// An agent applicant confirming the M-Pesa number payouts will go to (A5.1, §9).
   PAYOUT_NUMBER
+  /// The person registering an organisation proving the phone is theirs (A1.14).
+  BUSINESS_SIGN_UP
+  /// A business user resetting a forgotten password (§9).
+  BUSINESS_PASSWORD_RESET
 }
 
 model Session {
@@ -625,11 +629,19 @@ model Organisation {
   name               String
   kraPin             String
   registrationNumber String?
-  /// pending_review until Deed approves it in the ERP; then active.
+  /// pending_review until Deed reviews it in the ERP; then active or declined.
   status             String   @default("pending_review")
+  /// Why Deed declined the registration, as the ERP sent it.
+  declineReason      String?
+  /// Last time the store re-read the status from the ERP (portal visits re-check at most every few minutes).
+  statusCheckedAt    DateTime?
+  /// Registered office address, printed on quotations and eTIMS invoices.
+  address            String?
   /// ERP client company id, set when Deed links or creates it.
   erpCompanyId       String?  @unique
   createdAt          DateTime @default(now())
+
+  @@index([kraPin])
 
   users     BusinessUser[]
   rules     ApprovalRule[]
@@ -666,6 +678,30 @@ model BusinessUser {
 
   sessions BusinessSession[]
   requests PurchaseRequest[]
+  resets   BusinessPasswordReset[]
+}
+
+/// A password reset link an administrator made for a colleague (no email provider yet, §9).
+model BusinessPasswordReset {
+  id          String       @id @default(cuid())
+  userId      String
+  user        BusinessUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash   String       @unique
+  createdById String?
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime     @default(now())
+}
+
+/// A registration waiting for the SMS code (A1.14). The organisation is created only once the phone is confirmed.
+model BusinessSignup {
+  id           String   @id @default(cuid())
+  tokenHash    String   @unique
+  /// { name, kraPin, registrationNumber, address, person, title, email, phone }
+  details      Json
+  passwordHash String
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
 }
 
 model BusinessSession {
@@ -737,6 +773,8 @@ model PurchaseRequest {
   state           String       @default("pending")
   /// [{ position, status: waiting|approved|declined|asked, by?, at?, note? }]
   route           Json
+  /// company_credit, or upfront until Deed grants a credit line (pay a proforma by M-Pesa or bank).
+  paymentMethod   String       @default("company_credit")
   /// Credit check at creation (the ERP re-confirms on the order).
   creditWithin    Boolean
   creditShortfall Int          @default(0)

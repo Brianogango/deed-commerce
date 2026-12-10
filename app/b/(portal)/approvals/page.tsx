@@ -72,7 +72,11 @@ export default async function ApprovalsPage({
                       <strong>{KES_NUMBER.format(r.total)}</strong>
                     </td>
                     <td>
-                      {r.creditWithin ? (
+                      {r.paymentMethod === "upfront" ? (
+                        <span className="status-chip tone-muted">
+                          Paid upfront
+                        </span>
+                      ) : r.creditWithin ? (
                         <span className="status-chip tone-success">
                           Within limit
                         </span>

@@ -1,11 +1,13 @@
 import Link from "next/link";
 
+import { MockMarkPaid } from "@/components/business/MockApproveOrg";
 import { AttachLpo } from "@/components/business/PortalControls";
+import { showMockControls } from "@/lib/business/test-site";
 import { requireBiz } from "@/lib/business/session";
 import { getOrders } from "@/lib/erp/business";
 import { KES_NUMBER } from "@/lib/format";
 
-const STATUS = { awaiting_credit_approval: ["Awaiting credit approval", "tone-warning"], preparing: ["Preparing", "tone-info"], delivered: ["Delivered", "tone-success"], partly_delivered: ["Partly delivered", "tone-warning"] } as const;
+const STATUS = { awaiting_payment: ["Awaiting payment", "tone-warning"], awaiting_credit_approval: ["Awaiting credit approval", "tone-warning"], preparing: ["Preparing", "tone-info"], delivered: ["Delivered", "tone-success"], partly_delivered: ["Partly delivered", "tone-warning"] } as const;
 
 /** Orders and LPOs (A4.5). Delivery evidence comes from the ERP delivery record; the organisation never edits it. */
 export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orders">) {
@@ -14,11 +16,38 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
   const orders = id ? await getOrders(id) : [];
   const sel = (await searchParams).order;
   const selected = orders.find((o) => o.orderNumber === sel) ?? orders.find((o) => o.evidence);
+  const toPay = orders.filter((o) => o.status === "awaiting_payment" && o.payment);
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Orders and LPOs
       </h1>
+      {toPay.map((o) => {
+        const p = o.payment!;
+        return (
+          <section key={o.orderNumber} className="card stack-3" style={{ padding: 18, marginBottom: 16 }} aria-label={`Pay ${o.orderNumber}`}>
+            <h2 className="t-h3">
+              Pay proforma {p.proforma} · KES {KES_NUMBER.format(p.amount)}
+            </h2>
+            <p className="t-body2">
+              {o.orderNumber} is approved. Deed prepares it once the payment arrives{p.payBy ? `; the proforma holds these prices until ${day(p.payBy)}` : ""}.
+            </p>
+            <ul className="t-body2" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>
+                M-Pesa: Paybill <strong>{p.paybill}</strong>, account <strong>{p.account}</strong>
+              </li>
+              {p.bankName && p.bankAccount ? (
+                <li>
+                  Bank transfer: {p.bankName}, account <strong>{p.bankAccount}</strong>, reference <strong>{p.account}</strong>
+                </li>
+              ) : null}
+            </ul>
+            <p className="t-small t-muted">Payments are matched automatically; the order moves to Preparing here when it lands. Your eTIMS tax invoice follows on delivery.</p>
+            {showMockControls() ? <MockMarkPaid orderNumber={o.orderNumber} /> : null}
+          </section>
+        );
+      })}
       <div className="table-wrap">
         <table className="table">
           <thead>

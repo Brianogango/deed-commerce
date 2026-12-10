@@ -1,0 +1,60 @@
+import Link from "next/link";
+
+import { MockDecideCredit } from "@/components/business/MockApproveOrg";
+import { CreditForm } from "@/components/business/ProfileForms";
+import { formatKes } from "@/lib/format";
+import { can } from "@/lib/business/roles";
+import { requireBiz } from "@/lib/business/session";
+import { showMockControls } from "@/lib/business/test-site";
+import { nationalPhone } from "@/lib/phone";
+import { getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+
+/** Company credit: upfront until the third paid order, then an application Deed decides in the ERP. */
+export default async function CreditPage() {
+  const s = await requireBiz("/b/credit");
+  const org = s.user.organisation;
+  const company = org.erpCompanyId && org.status === "active" ? await getCompany(org.erpCompanyId) : null;
+  const mayApply = can(s.user.roles, "pay") || can(s.user.roles, "admin");
+  const app = company?.creditApplication;
+  return (
+    <>
+      <h1 className="t-h1" style={{ marginBottom: 16 }}>
+        Company credit
+      </h1>
+      {!company ? (
+        <p className="t-body2">Credit opens after Deed approves your organisation and you&apos;ve paid {PAID_ORDERS_FOR_CREDIT} orders upfront.</p>
+      ) : !paysUpfront(company) ? (
+        <section className="card stack-3" style={{ padding: 18 }}>
+          <p className="t-body2">
+            You have a {company.creditTermsDays}-day credit line of {formatKes(company.creditLimit)}, with {formatKes(company.creditLimit - company.creditUsed)} available. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
+          </p>
+        </section>
+      ) : app?.status === "under_review" ? (
+        <section className="card stack-3" style={{ padding: 18 }}>
+          <p className="t-body2">
+            <strong>Application {app.reference} is with Deed.</strong> You asked for {formatKes(app.requestedLimit)}. Deed&apos;s finance team will call your contact, usually within three working days. Orders are paid upfront until then.
+          </p>
+          {showMockControls() ? <MockDecideCredit /> : null}
+        </section>
+      ) : company.paidOrders < PAID_ORDERS_FOR_CREDIT ? (
+        <section className="card stack-3" style={{ padding: 18 }}>
+          <p className="t-body2">
+            Orders are paid upfront for now. After {PAID_ORDERS_FOR_CREDIT} paid orders you can apply for credit here: you&apos;ve paid {company.paidOrders}.
+          </p>
+          <div className="meter-track" aria-hidden="true">
+            <span style={{ width: `${Math.round((company.paidOrders / PAID_ORDERS_FOR_CREDIT) * 100)}%` }} />
+          </div>
+        </section>
+      ) : (
+        <>
+          {app?.status === "declined" ? <p className="notice notice-warning">Deed declined application {app.reference}. {app.note}</p> : null}
+          {mayApply ? (
+            <CreditForm contactName={s.user.name} contactPhone={s.user.phone ? nationalPhone(s.user.phone) : ""} />
+          ) : (
+            <p className="t-body2">You&apos;ve paid {company.paidOrders} orders, so your organisation can apply for credit. Ask finance or your administrator to apply here.</p>
+          )}
+        </>
+      )}
+    </>
+  );
+}

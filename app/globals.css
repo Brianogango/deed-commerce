@@ -9947,3 +9947,49 @@ body:has(.auth-checkout) .to-top {
 .pdp-renewed .pdp-tag {
   background: var(--white);
 }
+
+/* Business portal: label/value pairs (Company page) and the getting-started list. */
+.biz-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.biz-facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.biz-facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+.biz-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.biz-steps li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.biz-steps .mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid var(--line, #d0d5dd);
+  color: var(--muted);
+}
+.biz-steps li.is-done .mark {
+  background: var(--success, #12805c);
+  border-color: var(--success, #12805c);
+  color: #fff;
+}

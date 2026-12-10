@@ -24,6 +24,8 @@ import { isRepairState } from "@/lib/erp/repairs";
 import { notifyReply } from "@/lib/support";
 import { notifyApplicationStatus } from "@/lib/agent-apply";
 import { revalidateStore } from "@/lib/revalidate";
+import { applyCompanyStatus } from "@/lib/business/organisation";
+import { isCompanyStatus } from "@/lib/erp/business";
 
 /**
  * Signed ERP webhooks (§2, §11). The ERP tells the store about changes;
@@ -193,6 +195,13 @@ export async function POST(request: Request) {
         const ok = await applyFinancingState(d.application_id, d.state);
         revalidateStore("/account/financing");
         return ok;
+      });
+    case "company.status_changed":
+      // Deed reviewed a business registration (A1.14): the organisation opens, or sees why not.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || !isCompanyStatus(d.status)) return false;
+        return applyCompanyStatus(d.company_id, d.status, typeof d.reason === "string" ? d.reason : null);
       });
     case "plan.updated":
       // Plans are read live from the ERP (A3.7: the balance is never kept on the commerce side), so there is nothing to store.

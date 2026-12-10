@@ -7,7 +7,7 @@ import type { RequestLine } from "@/lib/business/requests";
 import { currentStep, type RouteStep } from "@/lib/business/routing";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { getBudgets, getCompany, getDevices, getInvoices, getQuotations } from "@/lib/erp/business";
+import { getBudgets, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
 
@@ -19,7 +19,7 @@ function greeting() {
 /** Business dashboard (A4.1): what the organisation is buying, waiting on and owes. */
 export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
   const s = await requireBiz("/b");
-  const { decided } = await searchParams;
+  const { decided, reset } = await searchParams;
   const org = s.user.organisation;
   const linked = org.erpCompanyId;
   const [company, budgets, devices, quotations, invoices, requests] = await Promise.all([
@@ -35,13 +35,36 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
   const covered = devices.filter((d) => d.warranty.status !== "expired").length;
   const month = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
   const openInvoices = invoices.filter((i) => i.status !== "paid");
+  const upfront = company ? paysUpfront(company) : true;
+  const isAdmin = s.user.roles.includes("admin");
+  // Getting started: shown to administrators until the organisation has placed its first order.
+  const [teamCount, inviteCount, everOrdered] = isAdmin
+    ? await Promise.all([
+        db.businessUser.count({ where: { organisationId: org.id, active: true } }),
+        db.businessInvite.count({ where: { organisationId: org.id } }),
+        db.purchaseRequest.count({ where: { organisationId: org.id, state: { in: ["ordered", "delivered"] } } }),
+      ])
+    : [0, 0, 1];
+  const steps = [
+    { done: true, text: "Create your business account", href: null },
+    { done: Boolean(s.user.totpEnabledAt), text: "Turn on your authenticator app", href: "/b/security/setup?next=/b" },
+    { done: teamCount + inviteCount > 1, text: "Invite your team: requesters, approvers and finance", href: "/b/settings" },
+    { done: Boolean(org.address), text: "Add your registered office and delivery addresses", href: "/b/company" },
+    { done: org.status === "active", text: "Deed approves your organisation (usually within one working day)", href: null },
+    { done: everOrdered > 0, text: "Raise your first purchase request. First orders are paid upfront by M-Pesa or bank", href: org.status === "active" ? "/b/requests/new" : null },
+  ];
 
   return (
     <>
       <DecidedNotice organisationId={s.user.organisationId} number={typeof decided === "string" ? decided : undefined} />
+      {reset ? (
+        <p className="notice notice-success" style={{ marginBottom: 16 }}>
+          Your password is changed. Any other devices were signed out.
+        </p>
+      ) : null}
       <p className="eyebrow">
         {month}
-        {company ? ` · ${company.creditTermsDays}-day credit account` : ""}
+        {company ? (upfront ? " · paying upfront" : ` · ${company.creditTermsDays}-day credit account`) : ""}
       </p>
       <div className="biz-hello">
         <h1 className="t-display">
@@ -51,26 +74,60 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
           + New purchase request
         </Link>
       </div>
+      {isAdmin && steps.some((x) => !x.done) ? (
+        <section className="card stack-3" style={{ padding: 18, marginBottom: 18 }} aria-labelledby="getting-started">
+          <h2 className="t-h3" id="getting-started">
+            Getting started · {steps.filter((x) => x.done).length} of {steps.length} done
+          </h2>
+          <ol className="biz-steps">
+            {steps.map((x) => (
+              <li key={x.text} className={x.done ? "is-done" : ""}>
+                <span className="mark" aria-hidden="true">
+                  {x.done ? "✓" : ""}
+                </span>
+                <span>
+                  {x.href && !x.done ? <Link href={x.href}>{x.text}</Link> : x.text}
+                  <span className="visually-hidden">{x.done ? " (done)" : " (to do)"}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <div className="biz-stats">
         <div className="card biz-stat is-lead">
           <p className="eyebrow card-eyebrow">To approve</p>
           <p className="account-big">{toApprove.length}</p>
           <p className="t-small t-body2">{formatKes(toApprove.reduce((n, r) => n + r.total, 0))} waiting for you</p>
         </div>
-        <div className="card biz-stat">
-          <p className="eyebrow card-eyebrow">Credit available</p>
-          <p className="account-big">{company ? k(company.creditLimit - company.creditUsed) : "—"}</p>
-          {company ? (
-            <>
-              <div className="meter-track">
-                <span style={{ width: `${Math.round((company.creditUsed / company.creditLimit) * 100)}%` }} />
-              </div>
-              <p className="t-small t-muted">
-                of KES {k(company.creditLimit)} · {k(company.creditUsed)} used
-              </p>
-            </>
-          ) : null}
-        </div>
+        {company && !upfront ? (
+          <div className="card biz-stat">
+            <p className="eyebrow card-eyebrow">Credit available</p>
+            <p className="account-big">{k(company.creditLimit - company.creditUsed)}</p>
+            <div className="meter-track">
+              <span style={{ width: `${Math.round((company.creditUsed / company.creditLimit) * 100)}%` }} />
+            </div>
+            <p className="t-small t-muted">
+              of KES {k(company.creditLimit)} · {k(company.creditUsed)} used
+            </p>
+          </div>
+        ) : (
+          <div className="card biz-stat">
+            <p className="eyebrow card-eyebrow">Company credit</p>
+            <p className="account-big">
+              {Math.min(company?.paidOrders ?? 0, PAID_ORDERS_FOR_CREDIT)} of {PAID_ORDERS_FOR_CREDIT}
+            </p>
+            <p className="t-small t-muted">
+              {company?.creditApplication?.status === "under_review" ? (
+                "Application with Deed"
+              ) : (company?.paidOrders ?? 0) >= PAID_ORDERS_FOR_CREDIT ? (
+                <Link href="/b/credit">Apply for credit ›</Link>
+              ) : (
+                "paid orders before you can apply for credit"
+              )}
+            </p>
+          </div>
+        )}
         <div className="card biz-stat">
           <p className="eyebrow card-eyebrow">ICT budget</p>
           <p className="account-big">{ict ? `${Math.round((ict.spent / ict.budget) * 100)}%` : "—"}</p>

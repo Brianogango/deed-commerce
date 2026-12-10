@@ -155,7 +155,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses }: { catalogu
         {preview ? (
           <p className={`notice ${preview.unassigned.length ? "notice-warning" : preview.creditWithin ? "notice-info" : "notice-warning"}`}>
             <span>
-              {preview.creditWithin ? "✓ Within credit" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
+              {preview.upfront ? "Paid upfront: after the final approval Deed sends a proforma to pay by M-Pesa or bank" : preview.creditWithin ? "✓ Within credit" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
               {preview.overBudget ? " · over the remaining budget, so Finance approves" : ""} · approval by {preview.summary}
             </span>
           </p>

@@ -137,19 +137,23 @@ The store keeps business users, sessions, approval rules and purchase requests. 
 | Call | Used for | Returns |
 | --- | --- | --- |
 | `POST /companies` `{ name, kraPin, registrationNumber?, contactEmail, contactPhone }` | Organisation sign-up (A1.14) | `{ companyId }`, status `pending_review` until Deed approves |
-| `GET /companies/{id}` | Dashboard, credit check | `{ companyId, status, creditTermsDays, creditLimit, creditUsed, overdue, paidOrders }` |
+| `GET /companies/{id}` | Dashboard, credit check, review status | `{ companyId, status: pending_review\|active\|declined, declineReason?, creditTermsDays, creditLimit, creditUsed, overdue, paidOrders, creditApplication?: { reference, status: under_review\|approved\|declined, requestedLimit, submittedAt, note? } }`. `creditLimit` is 0 until Deed grants a credit line; until then orders are paid upfront |
+| `POST /companies/{id}/resubmit` `{ name, kraPin, registrationNumber? }` | After a decline: corrected details, back to review | 204; status returns to `pending_review` |
+| `POST /companies/{id}/credit-applications` `{ requestedLimit, termsDays: 30\|60, contactName, contactPhone, note? }` | Credit application, offered after the third paid order | `{ reference, status: "under_review", requestedLimit, submittedAt }`; Deed's decision shows in `GET /companies/{id}` |
 | `GET /companies/{id}/catalogue` | Request builder at contract prices | `[{ productId, name, category, listPrice, contractPrice, validTo }]` |
 | `GET /companies/{id}/budgets` | Budget bars; over-budget requests add Finance | `[{ costCentre, department, budget, spent }]` |
 | `GET /companies/{id}/quotations` | Quotations list (A4.4) | `[{ number, forText, validTo, total \| null, status: ready\|revised\|accepted\|expired\|rfq, portalPath }]` |
 | `POST /companies/{id}/rfqs` `{ text }` | Off-catalogue request for quotation | a quotation with status `rfq` |
 | `GET /companies/{id}/orders` | Orders and LPOs (A4.5) | `[{ orderNumber, lpo, items, total, delivery, status, evidence?: { note, signedBy, at, serials[] }, invoice? }]` |
-| `POST /orders` `{ paymentMethod: "company_credit", companyId, requestNumber, costCentre, lines[], total, deliverTo, lpo? }` | Final approval of a purchase request | `{ erpOrderId, orderNumber }`; the ERP re-confirms credit and may hold the order as `awaiting_credit_approval` |
+| `POST /orders` `{ paymentMethod: "company_credit"\|"upfront", companyId, requestNumber, costCentre, lines[], total, deliverTo, lpo? }` | Final approval of a purchase request | `{ erpOrderId, orderNumber, payment? }`. On credit the ERP re-confirms credit and may hold the order as `awaiting_credit_approval`. Upfront, it issues a proforma and returns `payment: { proforma, amount, paybill, account, bankName?, bankAccount?, payBy }`; the order shows as `awaiting_payment` (with the same `payment`) in `GET /companies/{id}/orders` until the money is matched, then `preparing`, and `paidOrders` goes up |
 | `POST /orders/{orderNumber}/lpo` `{ lpo }` | Attach an LPO number | 204 |
 | `GET /companies/{id}/invoices` | Statements (A4.6) | `[{ number, date, due, total, status: open\|paid\|overdue }]` |
 | `GET /companies/{id}/devices` | Devices (A4.7) | `[{ serialMasked, serialRef, model, user, warranty: { status: active\|expired\|manufacturer, daysLeft? }, status }]`; `serialRef` is an opaque id, full serials stay in the ERP |
 | `POST /companies/{id}/repairs` `{ serials: serialRef[], note }` | Bulk repair: one request, one collection | `{ repairRef }` |
 
-To agree: how Deed staff approve a company (today a webhook or a re-read of `GET /companies/{id}` would do), and the bank and M-Pesa paybill details shown on statements.
+Webhook `company.status_changed` `{ company_id, status: pending_review|active|declined, reason? }`: Deed reviewed a registration. The store opens the organisation (or shows the reason and a form to correct and resubmit) and texts its administrators. While a review is open, portal visits also re-read `GET /companies/{id}` at most every two minutes, so a missed webhook only delays the change.
+
+To agree: the bank and M-Pesa paybill details shown on statements and proformas.
 
 ## Phase 3: card payments, verified reviews, exchanges, agent sales
 

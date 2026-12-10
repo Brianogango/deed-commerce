@@ -11,9 +11,19 @@ export const PHONE_LIMIT = { count: 3, windowMs: 15 * 60_000 };
 export const IP_LIMIT = { count: 10, windowMs: 60 * 60_000 };
 export const RESEND_AFTER_MS = 45_000;
 
+export type OtpPurpose = "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER" | "BUSINESS_SIGN_UP" | "BUSINESS_PASSWORD_RESET";
+
+const SMS_TEXT: Record<OtpPurpose, (code: string) => string> = {
+  SIGN_IN: (c) => `${c} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`,
+  RECYCLED_NUMBER_CHECK: (c) => `${c} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`,
+  PAYOUT_NUMBER: (c) => `${c} confirms this number for Deed Xpress agent payouts. It expires in 10 minutes. Deed staff will never ask for it.`,
+  BUSINESS_SIGN_UP: (c) => `${c} confirms your phone for your Deed Business registration. It expires in 10 minutes. Deed staff will never ask for it.`,
+  BUSINESS_PASSWORD_RESET: (c) => `${c} resets your Deed Business password. It expires in 10 minutes. If you didn't ask for this, ignore it. Deed staff will never ask for it.`,
+};
+
 export type RequestCodeResult = { ok: true; resendAt: number } | { ok: false; reason: "rate_limited"; retryAt: number };
 
-export async function requestCode(phone: string, ip: string | null, purpose: "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER" = "SIGN_IN"): Promise<RequestCodeResult> {
+export async function requestCode(phone: string, ip: string | null, purpose: OtpPurpose = "SIGN_IN"): Promise<RequestCodeResult> {
   const now = Date.now();
   const [byPhone, byIp] = await Promise.all([
     db.otpCode.findMany({ where: { phone, createdAt: { gte: new Date(now - PHONE_LIMIT.windowMs) } }, orderBy: { createdAt: "asc" }, select: { createdAt: true } }),
@@ -30,19 +40,18 @@ export async function requestCode(phone: string, ip: string | null, purpose: "SI
   await db.otpCode.create({
     data: { phone, codeHash: hashCode(phone, code), purpose, expiresAt: new Date(now + CODE_TTL_MS), ip, maxAttempts: MAX_ATTEMPTS },
   });
-  const text =
-    purpose === "PAYOUT_NUMBER"
-      ? `${code} confirms this number for Deed Xpress agent payouts. It expires in 10 minutes. Deed staff will never ask for it.`
-      : `${code} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`;
-  await sendSms(phone, text, { code });
+  await sendSms(phone, SMS_TEXT[purpose](code), { code });
   return { ok: true, resendAt: now + RESEND_AFTER_MS };
 }
 
 export type VerifyResult = { ok: true } | { ok: false; reason: "wrong" | "expired" | "locked"; triesLeft?: number };
 
-/** Checks the latest code sent to this number; with a purpose, only a code sent for that purpose counts (by default, any sign-in code, never a payout check). */
-export async function verifyCode(phone: string, code: string, purpose?: "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER"): Promise<VerifyResult> {
-  const row = await db.otpCode.findFirst({ where: { phone, consumedAt: null, purpose: purpose ?? { not: "PAYOUT_NUMBER" } }, orderBy: { createdAt: "desc" } });
+/**
+ * Checks the latest code sent to this number; with a purpose, only a code sent for that purpose counts.
+ * By default only shop sign-in codes count: a payout check or a business code never signs anyone in.
+ */
+export async function verifyCode(phone: string, code: string, purpose?: OtpPurpose): Promise<VerifyResult> {
+  const row = await db.otpCode.findFirst({ where: { phone, consumedAt: null, purpose: purpose ?? { in: ["SIGN_IN", "RECYCLED_NUMBER_CHECK"] } }, orderBy: { createdAt: "desc" } });
   if (!row || row.expiresAt.getTime() < Date.now()) return { ok: false, reason: "expired" };
   if (row.attempts >= row.maxAttempts) return { ok: false, reason: "locked" };
 

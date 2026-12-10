@@ -1,6 +1,8 @@
 import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
-import { getCompany, getInvoices } from "@/lib/erp/business";
+import Link from "next/link";
+
+import { getCompany, getInvoices, paysUpfront } from "@/lib/erp/business";
 import { formatKes, KES_NUMBER } from "@/lib/format";
 
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
@@ -21,6 +23,13 @@ export default async function StatementsPage() {
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Statements and credit
       </h1>
+      {company && paysUpfront(company) ? (
+        <p className="notice notice-info" style={{ marginBottom: 16 }}>
+          <span>
+            Your orders are paid upfront for now, so there&apos;s no statement yet. <Link href="/b/credit">Company credit ›</Link>
+          </span>
+        </p>
+      ) : null}
       {company ? (
         <div className="biz-stats">
           <div className="card biz-stat">
