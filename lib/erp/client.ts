@@ -278,6 +278,8 @@ function toSlide(raw: Record<string, unknown>, now: number, lang: Lang): (HomeSl
   };
 }
 
+let homeSlidesWarned = false;
+
 /**
  * GET /home-slides: the carousel slides, in order, that are live now (at most 6).
  * Empty when the ERP has none (or doesn't serve them yet); the home page then builds
@@ -285,7 +287,13 @@ function toSlide(raw: Record<string, unknown>, now: number, lang: Lang): (HomeSl
  */
 export async function getHomeSlides(now: number = Date.now(), lang: Lang = "en"): Promise<HomeSlide[]> {
   if (isMockMode()) return [];
-  const body = await erpGet("/home-slides", [CACHE_TAGS.home]).catch((err) => (console.error("[erp] home slides unavailable", err), null));
+  // Home slides are optional: an ERP without them (no endpoint yet, or a gateway error such as 502)
+  // leaves the carousel built from live campaigns and stock. A note once, not an error on every page view.
+  const body = await erpGet("/home-slides", [CACHE_TAGS.home]).catch((err) => {
+    if (!homeSlidesWarned) console.warn(`[erp] home slides not available, using the built-in carousel (${err instanceof Error ? err.message : String(err)})`);
+    homeSlidesWarned = true;
+    return null;
+  });
   return body ? parseHomeSlides(body, now, lang) : [];
 }
 
