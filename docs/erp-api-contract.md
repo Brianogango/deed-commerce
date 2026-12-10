@@ -148,14 +148,14 @@ The store keeps business users, sessions, approval rules and purchase requests. 
 | `POST /companies/{id}/rfqs` `{ text }` | Off-catalogue request for quotation | a quotation with status `rfq` |
 | `GET /companies/{id}/orders` | Orders and LPOs (A4.5) | `[{ orderNumber, lpo, items, total, delivery, status, evidence?: { note, signedBy, at, serials[] }, invoice? }]` |
 | `POST /orders` `{ paymentMethod: "company_credit"\|"upfront", companyId, requestNumber, costCentre, lines[], total, deliverTo, lpo? }` | Final approval of a purchase request | `{ erpOrderId, orderNumber, payment? }`. On credit the ERP re-confirms credit and may hold the order as `awaiting_credit_approval`. Upfront, it issues a proforma and returns `payment: { proforma, amount, paybill, account, bankName?, bankAccount?, payBy }`; the order shows as `awaiting_payment` (with the same `payment`) in `GET /companies/{id}/orders` until the money is matched, then `preparing`, and `paidOrders` goes up |
-| `POST /orders/{orderNumber}/lpo` `{ lpo }` | Attach an LPO number | 204 |
+| `POST /orders/{orderNumber}/lpo` `{ companyId, lpo }` | Attach an LPO number | `{ ok, lpo }` |
 | `GET /companies/{id}/invoices` | Statements (A4.6) | `[{ number, date, due, total, status: open\|paid\|overdue }]` |
 | `GET /companies/{id}/devices` | Devices (A4.7) | `[{ serialMasked, serialRef, model, user, warranty: { status: active\|expired\|manufacturer, daysLeft? }, status }]`; `serialRef` is an opaque id, full serials stay in the ERP |
-| `POST /companies/{id}/repairs` `{ serials: serialRef[], note }` | Bulk repair: one request, one collection | `{ repairRef }` |
+| `POST /companies/{id}/repairs` `{ serials: serialRef[], note, contactName, contactPhone }` | Bulk repair: one request, one collection | `{ repairRef }` |
 
 Webhook `company.status_changed` `{ company_id, status: pending_review|active|declined, reason? }`: Deed reviewed a registration. The store opens the organisation (or shows the reason and a form to correct and resubmit) and texts its administrators. While a review is open, portal visits also re-read `GET /companies/{id}` at most every two minutes, so a missed webhook only delays the change.
 
-Served by deed-erp on the test branch `claude/ecstatic-wright-5lnge3` (lookup, register, contacts, status, resubmit, credit applications, and the webhook from E-commerce → Business accounts). Catalogue, budgets, quotations, orders, invoices and devices are not served yet.
+Served by deed-erp on the test branch `claude/ecstatic-wright-5lnge3`: all of the above. Quotations and orders are ERP sale orders (portal orders carry `screenExtras.source = deed_business`, the cost centre and request number); devices come from the company's e-warranties (`serialRef` is the warranty id); contract prices and budgets are set by staff in E-commerce → Business accounts; a bulk repair becomes a Workshop support ticket. Upfront orders show the `MPESA_SHORTCODE` paybill with the order number as the account.
 
 To agree: the bank and M-Pesa paybill details shown on statements and proformas.
 
