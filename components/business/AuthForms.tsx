@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useActionState, useState, useTransition } from "react";
+import { type ReactNode, useActionState, useRef, useState, useTransition } from "react";
 
 import Link from "next/link";
 
@@ -51,14 +51,20 @@ export function RegisterForm() {
   const pinOk = /^[AP]\d{9}[A-Z]$/i.test(kraPin.trim());
   const set = (k: keyof typeof company) => (e: React.ChangeEvent<HTMLInputElement>) => setCompany((c) => ({ ...c, [k]: e.target.value }));
 
-  const find = () =>
+  // The lookup runs by itself once the PIN is complete (a letter, nine digits, a letter).
+  const latest = useRef("");
+  const find = (pin: string) => {
+    latest.current = pin;
     startCheck(async () => {
-      const r = await lookupCompanyAction(kraPin);
+      const r = await lookupCompanyAction(pin);
+      if (latest.current !== pin) return; // typed on since; a newer lookup answers
       setLookup(r);
       setEditing(false);
       if (r.state === "known") setCompany({ name: r.name, registrationNumber: r.registrationNumber ?? "", address: r.address ?? "" });
       if (r.state === "new") setCompany({ name: "", registrationNumber: "", address: "" });
     });
+  };
+  const looksWrong = kraPin.trim().length === 11 && !pinOk;
   const companyReady = (lookup?.state === "known" || lookup?.state === "new") && company.name.trim().length >= 2;
   const showCompanyFields = lookup?.state === "new" || (lookup?.state === "known" && editing);
 
@@ -71,30 +77,37 @@ export function RegisterForm() {
       <div className="stack-3" hidden={step !== 1}>
         <div className="field">
           <label htmlFor="kraPin">Company KRA PIN</label>
-          <div className="reg-find">
+          <div className="reg-find" data-state={checking ? "checking" : lookup?.state === "known" ? "found" : looksWrong ? "invalid" : undefined}>
             <input
               id="kraPin"
               name="kraPin"
               value={kraPin}
               onChange={(e) => {
-                setKraPin(e.target.value.toUpperCase());
+                const pin = e.target.value.toUpperCase().replace(/\s+/g, "").slice(0, 11);
+                setKraPin(pin);
                 setLookup(null);
+                latest.current = "";
+                if (/^[AP]\d{9}[A-Z]$/.test(pin)) find(pin);
               }}
               onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  if (pinOk) find();
-                }
+                if (e.key === "Enter") e.preventDefault();
               }}
               placeholder="P051234567X"
               autoCapitalize="characters"
               autoComplete="off"
-              maxLength={11}
+              spellCheck={false}
+              maxLength={14}
               aria-describedby="kra-hint"
+              aria-invalid={looksWrong || undefined}
+              aria-busy={checking || undefined}
+              autoFocus
             />
-            <button type="button" className="btn btn-outline" disabled={!pinOk || checking} onClick={find}>
-              {checking ? "Checking…" : "Find"}
-            </button>
+            <span className="reg-find-status" aria-hidden="true">
+              {checking ? <span className="reg-spinner" /> : lookup?.state === "known" ? <span className="reg-find-tick">✓</span> : null}
+            </span>
+            <span className="reg-find-count" aria-hidden="true" hidden={checking || !!lookup || kraPin.length === 0}>
+              {kraPin.length}/11
+            </span>
           </div>
           <span className="hint" id="kra-hint">
             If you already buy from Deed, we&apos;ll link your account to your company&apos;s records.
@@ -102,17 +115,18 @@ export function RegisterForm() {
         </div>
 
         <div aria-live="polite">
-          {lookup?.state === "invalid" ? <p className="notice notice-error">A company KRA PIN is a letter, nine digits and a letter, like P051234567X.</p> : null}
+          {checking ? <p className="t-small t-muted reg-reveal">Looking up the company…</p> : null}
+          {looksWrong || lookup?.state === "invalid" ? <p className="notice notice-error reg-reveal">A company KRA PIN is a letter, nine digits and a letter, like P051234567X.</p> : null}
           {lookup?.state === "busy" ? <p className="notice notice-warning">Too many lookups from here. Wait a few minutes and try again.</p> : null}
           {lookup?.state === "on_portal" ? (
-            <div className="notice notice-warning">
+            <div className="notice notice-warning reg-reveal">
               <span>
                 <strong>{lookup.name ?? "This company"} is already on Deed Business.</strong> Ask its administrator to invite you from Users and rules. Already invited? <Link href="/b/sign-in">Sign in</Link>.
               </span>
             </div>
           ) : null}
           {lookup?.state === "known" && !editing ? (
-            <div className="reg-found">
+            <div className="reg-found reg-reveal">
               <span className="reg-found-mark" aria-hidden="true">
                 ✓
               </span>
@@ -126,7 +140,7 @@ export function RegisterForm() {
               </div>
             </div>
           ) : null}
-          {lookup?.state === "new" ? <p className="t-small t-body2">New to Deed. Tell us about the company.</p> : null}
+          {lookup?.state === "new" ? <p className="t-small t-body2 reg-reveal">New to Deed. Tell us about the company.</p> : null}
         </div>
 
         <div className="stack-3" hidden={!showCompanyFields}>
