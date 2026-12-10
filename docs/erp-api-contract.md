@@ -315,7 +315,7 @@ Body: `{ "id": "evt_…", "type": "…", "data": { … } }`. Every event needs a
 | type | data |
 | --- | --- |
 | `catalog.changed` | `{ product_ids: [] }` |
-| `menu.changed` | `{}` |
+| `menu.changed` | `{}`. Also sent when a campaign banner is saved, starts or ends (the ERP counts campaigns as part of the menu); the store refreshes the menu, campaigns and home page |
 | `payment.booked` | `{ payment_ref, order_id, mpesa_receipt?, card_summary? }` |
 | `payment.failed` | `{ payment_ref, order_id, status: failed·cancelled·expired, reason? }` |
 | `order.status_changed` | `{ order_id, state, note?, at, collection_code?, collect_by?, invoice_number?, price_valid_until? }`. `state` is one of the §7 states in snake_case (`preparing`, `ready_to_collect`, `out_for_delivery`, `collected`, `paid_needs_resolution`, …). `collection_code` is sent when the order is ready to collect. |
