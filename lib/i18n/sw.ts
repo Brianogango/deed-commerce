@@ -324,7 +324,7 @@ export const sw: Dict = {
     specs: "Vipimo",
     keySpecs: "Vipimo muhimu",
     keyFeatures: "Sifa kuu",
-    allSpecs: "Vipimo vyote",
+    allSpecs: "Vipimo zaidi",
     moreFeatures: "Viunganishi na vipengele",
     aboutProduct: "Kuhusu bidhaa hii",
     details: "Maelezo kamili.",

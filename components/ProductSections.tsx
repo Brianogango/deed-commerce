@@ -84,12 +84,12 @@ export function KeySpecs({ product }: { product: Product }) {
 
 /**
  * Below the fold: the details a buyer checks before deciding (A1.8). On the left, what it is, what's in
- * the box and a person to ask; on the right, every spec as a simple bulleted list. "About this product" shows only when the description says more than the rows do.
+ * the box and a person to ask; on the right, the specs the key features above don't show, as a bulleted list. "About this product" shows only when the description says more than the rows do.
  */
 export function ProductDetails({ product, showBox = true }: { product: Product; showBox?: boolean }) {
   const sheet = specSheet(product);
   const box = showBox ? product.inTheBox : [];
-  if (!sheet.key.length && !sheet.more.length && !sheet.features.length && !sheet.about && !box.length) return null;
+  if (!sheet.more.length && !sheet.features.length && !sheet.about && !box.length) return null;
   const t = dict(getRequestLang()).product;
   const model = product.name.split(" — ")[0]!;
   const ask = whatsappLink(t.askMessage(model, absoluteUrl(productHref(product))));
@@ -136,10 +136,10 @@ export function ProductDetails({ product, showBox = true }: { product: Product; 
       </div>
 
       <div className="details-main">
-        {/* One plain bulleted list, like the key features at the top: specs first, then the other points. */}
-        {sheet.key.length || sheet.more.length || sheet.features.length ? (
+        {/* What the key features at the top don't already say, as the same plain bulleted list. */}
+        {sheet.more.length || sheet.features.length ? (
           <ul className="spec-bullets">
-            {[...sheet.key, ...sheet.more].map((x) => (
+            {sheet.more.map((x) => (
               <li key={x.label}>
                 <span>
                   <span className="spec-bullets-label">{x.label}:</span> {x.value}

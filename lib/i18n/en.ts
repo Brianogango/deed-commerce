@@ -325,7 +325,7 @@ export const en = {
     specs: "Specifications",
     keySpecs: "Key specs",
     keyFeatures: "Key features",
-    allSpecs: "All specifications",
+    allSpecs: "More specifications",
     moreFeatures: "Ports and features",
     aboutProduct: "About this product",
     details: "The details.",
