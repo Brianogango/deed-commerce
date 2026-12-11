@@ -25,9 +25,31 @@ const T = texts({
     crumbXpress: "Deed Xpress",
     crumb: "Become an agent",
     h1: "Become a Deed Xpress agent.",
-    sub: "Turn your shop into a Deed Xpress point. Hold Deed parcels for customers and sell from the Deed catalogue, with earnings paid weekly to your verified M-Pesa number. You never handle Deed's money.",
-    howTitle: "How joining works",
+    heroTitle: "Your shop, now a Deed Xpress point.",
+    sub: "Hold Deed parcels for customers and sell from the Deed catalogue. You earn on every collection and every sale, paid weekly to your verified M-Pesa number.",
+    applyNow: "Apply now",
+    proof: ["Paid weekly to M-Pesa", "You never handle Deed's money", "Training and starter kit included", "Apply in about 10 minutes"],
+    example: "An example week",
+    exampleRows: [
+      { what: "40 parcels collected", rate: "× KES 100", amount: "KES 4,000" },
+      { what: "KES 150,000 in sales", rate: "× 1.5%", amount: "KES 2,250" },
+    ],
+    exampleTotal: "Paid to your M-Pesa",
+    exampleTotalValue: "KES 6,250",
+    exampleNote: "Example only. What you earn depends on your parcels and sales.",
+    whyEyebrow: "Why shops join",
+    whyTitle: "Extra income from the shop you already run.",
+    perks: [
+      { icon: "users", title: "More people through your door", text: "Customers come to your shop to collect their Deed orders, so more people see what you sell." },
+      { icon: "wallet", title: "Earn on every parcel and sale", text: "KES 100 for each parcel collected and 1.5% of everything you sell from the Deed catalogue." },
+      { icon: "shield-halved", title: "No cash risk", text: "Customers pay Deed, not you. You never hold or hand over Deed's money." },
+      { icon: "box-open", title: "Everything to get started", text: "A short course in the agent app, then your stand, signage and scanner." },
+    ],
+    howEyebrow: "How joining works",
+    howTitle: "From application to your first parcel.",
     applyStep: "Apply online",
+    applyEyebrow: "Apply",
+    applyTitle: "Ready to start?",
     earn: [
       { big: "KES 100", small: "for every parcel collected" },
       { big: "1.5%", small: "of every sale you make" },
@@ -39,6 +61,8 @@ const T = texts({
     chat: "Questions first? Chat with us on WhatsApp",
     chatMsg: "Hi Deed, I'd like to know more about becoming a Deed Xpress agent.",
     signIn: "Sign in with your phone to apply",
+    startTitle: "Start your application",
+    signInText: "Sign in with your phone number, then fill in your shop details and upload your documents.",
     already: "You're already a Deed Xpress agent.",
     openApp: "Open the agent app ›",
     received: (n: string) => `Application ${n} received.`,
@@ -59,9 +83,31 @@ const T = texts({
     crumbXpress: "Deed Xpress",
     crumb: "Kuwa wakala",
     h1: "Kuwa wakala wa Deed Xpress.",
-    sub: "Geuza duka lako kuwa kituo cha Deed Xpress. Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed, mapato yakilipwa kila wiki kwa namba yako ya M-Pesa iliyothibitishwa. Hushiki pesa za Deed kamwe.",
-    howTitle: "Jinsi ya kujiunga",
+    heroTitle: "Duka lako, sasa kituo cha Deed Xpress.",
+    sub: "Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed. Unapata kwa kila uchukuaji na kila mauzo, malipo kila wiki kwa namba yako ya M-Pesa iliyothibitishwa.",
+    applyNow: "Omba sasa",
+    proof: ["Malipo kila wiki kwa M-Pesa", "Hushiki pesa za Deed kamwe", "Mafunzo na vifaa vya kuanzia", "Omba kwa takriban dakika 10"],
+    example: "Mfano wa wiki moja",
+    exampleRows: [
+      { what: "Vifurushi 40 vimechukuliwa", rate: "× KES 100", amount: "KES 4,000" },
+      { what: "Mauzo ya KES 150,000", rate: "× 1.5%", amount: "KES 2,250" },
+    ],
+    exampleTotal: "Inalipwa kwa M-Pesa yako",
+    exampleTotalValue: "KES 6,250",
+    exampleNote: "Ni mfano tu. Unachopata kinategemea vifurushi na mauzo yako.",
+    whyEyebrow: "Kwa nini maduka yanajiunga",
+    whyTitle: "Kipato cha ziada kutoka duka unaloendesha tayari.",
+    perks: [
+      { icon: "users", title: "Watu wengi zaidi dukani", text: "Wateja wanakuja dukani kwako kuchukua oda zao za Deed, hivyo watu wengi zaidi wanaona unachouza." },
+      { icon: "wallet", title: "Pata kwa kila kifurushi na mauzo", text: "KES 100 kwa kila kifurushi kinachochukuliwa na 1.5% ya kila unachouza kutoka katalogi ya Deed." },
+      { icon: "shield-halved", title: "Hakuna hatari ya pesa taslimu", text: "Wateja wanalipa Deed, si wewe. Hushiki wala kukabidhi pesa za Deed." },
+      { icon: "box-open", title: "Kila kitu cha kuanzia", text: "Kozi fupi kwenye programu ya wakala, kisha stendi, bango na skana." },
+    ],
+    howEyebrow: "Jinsi ya kujiunga",
+    howTitle: "Kutoka maombi hadi kifurushi chako cha kwanza.",
     applyStep: "Omba mtandaoni",
+    applyEyebrow: "Omba",
+    applyTitle: "Uko tayari kuanza?",
     earn: [
       { big: "KES 100", small: "kwa kila kifurushi kinachochukuliwa" },
       { big: "1.5%", small: "ya kila mauzo unayofanya" },
@@ -73,6 +119,8 @@ const T = texts({
     chat: "Una maswali kwanza? Ongea nasi kwenye WhatsApp",
     chatMsg: "Habari Deed, ningependa kujua zaidi kuhusu kuwa wakala wa Deed Xpress.",
     signIn: "Ingia kwa simu yako ili kuomba",
+    startTitle: "Anza maombi yako",
+    signInText: "Ingia kwa namba yako ya simu, kisha jaza maelezo ya duka lako na upakie hati zako.",
     already: "Tayari wewe ni wakala wa Deed Xpress.",
     openApp: "Fungua programu ya wakala ›",
     received: (n: string) => `Maombi ${n} yamepokelewa.`,
@@ -120,21 +168,103 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
   return (
     <div className="container">
       <Breadcrumbs items={[{ name: t.crumbXpress, href: "/xpress" }, { name: t.crumb, href: "/xpress/apply" }]} />
-      <div className="apply-layout">
+
+      <section className="lp-hero apply-hero" aria-labelledby="apply-title">
+        <div className="apply-hero-main">
+          <div className="lp-hero-copy">
+            <p className="eyebrow">{t.h1.replace(/\.$/, "")}</p>
+            <h1 className="lp-hero-title" id="apply-title">
+              {t.heroTitle}
+            </h1>
+            <p className="lp-hero-sub">{t.sub}</p>
+            <div className="lp-hero-actions">
+              <a href="#apply" className="btn btn-light btn-lg">
+                {t.applyNow} <Icon name="arrow-right" />
+              </a>
+              <a href={whatsappLink(t.chatMsg)} className="lp-hero-link" target="_blank" rel="noopener noreferrer">
+                {t.chat}
+              </a>
+            </div>
+          </div>
+          <div className="apply-payout" aria-label={t.example}>
+            <p className="apply-payout-head">
+              <Icon name="wallet" /> {t.example}
+            </p>
+            <dl>
+              {t.exampleRows.map(({ what, rate, amount }) => (
+                <div key={what}>
+                  <dt>
+                    {what} <span>{rate}</span>
+                  </dt>
+                  <dd>{amount}</dd>
+                </div>
+              ))}
+              <div className="apply-payout-total">
+                <dt>{t.exampleTotal}</dt>
+                <dd>{t.exampleTotalValue}</dd>
+              </div>
+            </dl>
+            <p className="apply-payout-note">{t.exampleNote}</p>
+          </div>
+        </div>
+        <ul className="lp-proof">
+          {t.proof.map((p) => (
+            <li key={p}>
+              <Icon name="circle-check" />
+              {p}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="section" aria-labelledby="apply-why">
+        <div className="lp-head">
+          <p className="eyebrow">{t.whyEyebrow}</p>
+          <h2 className="t-h2" id="apply-why">
+            {t.whyTitle}
+          </h2>
+        </div>
+        <ul className="apply-perks">
+          {t.perks.map(({ icon, title, text }) => (
+            <li key={title}>
+              <span className="apply-perk-icon" aria-hidden="true">
+                <Icon name={icon} />
+              </span>
+              <strong>{title}</strong>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="section" aria-labelledby="apply-how">
+        <div className="lp-head">
+          <p className="eyebrow">{t.howEyebrow}</p>
+          <h2 className="t-h2" id="apply-how">
+            {t.howTitle}
+          </h2>
+        </div>
+        <ol className="lp-steps apply-steps">
+          {steps.map((st, i) => (
+            <li key={st.name}>
+              <span className="lp-step-n" aria-hidden="true">
+                {i + 1}
+              </span>
+              <strong>{i === 0 ? t.applyStep : st.name}</strong>
+              <span>{i === 0 ? t.time : `${st.note.charAt(0).toUpperCase()}${st.note.slice(1)}.`}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="section apply-layout" id="apply" aria-labelledby="apply-ready">
         <div className="split-copy">
-          <p className="eyebrow">Deed Xpress</p>
-          <h1 className="t-h1">{t.h1}</h1>
-          <p className="hero-sub">{t.sub}</p>
-          <ul className="apply-earn">
-            {t.earn.map((e) => (
-              <li key={e.big}>
-                <strong>{e.big}</strong>
-                <span>{e.small}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="eyebrow">{t.applyEyebrow}</p>
+          <h2 className="t-h2" id="apply-ready">
+            {t.applyTitle}
+          </h2>
           <div className="apply-needs">
-            <h2 className="t-h3">{t.needTitle}</h2>
+            <h3 className="t-h3">{t.needTitle}</h3>
             <ul>
               {t.needs.map((n) => (
                 <li key={n}>
@@ -154,19 +284,9 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
         </div>
         <div className="card apply-card">
           {!session ? (
-            <div className="stack-3">
-              <h2 className="t-h2">{t.howTitle}</h2>
-              <ol className="status-steps">
-                {steps.map((s, i) => (
-                  <li key={s.name}>
-                    <span className="status-dot">{i + 1}</span>
-                    <span>
-                      <strong>{i === 0 ? t.applyStep : s.name}</strong>
-                      <span className="t-small t-muted">{i === 0 ? t.time : s.note}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+            <div className="stack-4">
+              <h3 className="t-h2">{t.startTitle}</h3>
+              <p className="t-body2">{t.signInText}</p>
               <Link href="/sign-in?next=/xpress/apply" className="btn btn-secondary btn-lg btn-block">
                 {t.signIn}
               </Link>
@@ -226,7 +346,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
             </>
           )}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
