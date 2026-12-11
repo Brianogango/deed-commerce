@@ -7464,8 +7464,91 @@ html:has(.drawer:popover-open) .tab-shop {
     radial-gradient(circle at 10% 110%, rgba(0, 174, 239, 0.18), transparent 40%),
     var(--navy);
 }
+/* A faint dot grid behind the payout card. */
 .apply-hero::before {
-  display: none;
+  inset: 0 0 0 50%;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(ellipse at 60% 45%, #000 20%, transparent 70%);
+  mask-image: radial-gradient(ellipse at 60% 45%, #000 20%, transparent 70%);
+}
+.apply-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 36px 0 0;
+}
+.apply-hero-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 0 28px;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+}
+.apply-hero-stats > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.apply-hero-stats dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--white);
+}
+.apply-hero-stats dt {
+  font-size: 14px;
+  color: #b9b5dd;
+}
+.apply-visual {
+  position: relative;
+  justify-self: end;
+  width: 100%;
+  max-width: 400px;
+  padding: 52px 0 0;
+}
+.apply-chip {
+  position: absolute;
+  top: 0;
+  left: -44px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.45);
+  transform: rotate(2deg);
+  animation: lp-rise 640ms 280ms var(--spring) both;
+}
+.apply-chip > span:last-child {
+  display: grid;
+  font-size: 13px;
+  color: var(--muted);
+}
+.apply-chip strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.apply-chip-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--cyan);
+  color: var(--white);
+}
+.apply-hero .lp-proof {
+  gap: 10px;
+}
+.apply-hero .lp-proof li {
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .apply-hero-main {
   display: grid;
@@ -7474,9 +7557,6 @@ html:has(.drawer:popover-open) .tab-shop {
   align-items: center;
 }
 .apply-payout {
-  justify-self: end;
-  width: 100%;
-  max-width: 400px;
   padding: 24px;
   border-radius: var(--r-card);
   background: var(--white);
@@ -7616,10 +7696,37 @@ html:has(.drawer:popover-open) .tab-shop {
     grid-template-columns: 1fr;
     gap: 28px;
   }
-  .apply-payout {
+  .apply-visual {
     justify-self: stretch;
     max-width: none;
+    padding-top: 52px;
+  }
+  .apply-chip {
+    left: 12px;
+  }
+  .apply-payout {
     transform: none;
+  }
+  .apply-hero::before {
+    display: none;
+  }
+  .apply-hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .apply-hero-stats > div {
+    padding: 0 12px;
+  }
+  .apply-hero .lp-proof li {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .apply-hero-stats dd {
+    font-size: 22px;
+  }
+  .apply-hero-stats dt {
+    font-size: 12px;
   }
 }
 @media (max-width: 600px) {
@@ -7661,6 +7768,7 @@ html:has(.drawer:popover-open) .tab-shop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .apply-chip,
   .apply-payout {
     animation: none;
   }

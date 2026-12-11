@@ -29,6 +29,13 @@ const T = texts({
     sub: "Hold Deed parcels for customers and sell from the Deed catalogue. You earn on every collection and every sale, paid weekly to your verified M-Pesa number.",
     applyNow: "Apply now",
     proof: ["Paid weekly to M-Pesa", "You never handle Deed's money", "Training and starter kit included", "Apply in about 10 minutes"],
+    stats: [
+      { big: "KES 100", small: "per parcel collected" },
+      { big: "1.5%", small: "of every sale" },
+      { big: "Weekly", small: "M-Pesa payouts" },
+    ],
+    chipTitle: "Parcel checked in",
+    chipText: "Ready for the customer to collect",
     example: "An example week",
     exampleRows: [
       { what: "40 parcels collected", rate: "× KES 100", amount: "KES 4,000" },
@@ -87,6 +94,13 @@ const T = texts({
     sub: "Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed. Unapata kwa kila uchukuaji na kila mauzo, malipo kila wiki kwa namba yako ya M-Pesa iliyothibitishwa.",
     applyNow: "Omba sasa",
     proof: ["Malipo kila wiki kwa M-Pesa", "Hushiki pesa za Deed kamwe", "Mafunzo na vifaa vya kuanzia", "Omba kwa takriban dakika 10"],
+    stats: [
+      { big: "KES 100", small: "kwa kila kifurushi" },
+      { big: "1.5%", small: "ya kila mauzo" },
+      { big: "Kila wiki", small: "malipo kwa M-Pesa" },
+    ],
+    chipTitle: "Kifurushi kimepokelewa",
+    chipText: "Tayari kwa mteja kuchukua",
     example: "Mfano wa wiki moja",
     exampleRows: [
       { what: "Vifurushi 40 vimechukuliwa", rate: "× KES 100", amount: "KES 4,000" },
@@ -185,7 +199,25 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
                 {t.chat}
               </a>
             </div>
+            <dl className="apply-hero-stats">
+              {t.stats.map((st) => (
+                <div key={st.big}>
+                  <dt>{st.small}</dt>
+                  <dd>{st.big}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
+          <div className="apply-visual">
+            <div className="apply-chip" aria-hidden="true">
+              <span className="apply-chip-icon">
+                <Icon name="box-open" />
+              </span>
+              <span>
+                <strong>{t.chipTitle}</strong>
+                <span>{t.chipText}</span>
+              </span>
+            </div>
           <div className="apply-payout" aria-label={t.example}>
             <p className="apply-payout-head">
               <Icon name="wallet" /> {t.example}
@@ -205,6 +237,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
               </div>
             </dl>
             <p className="apply-payout-note">{t.exampleNote}</p>
+          </div>
           </div>
         </div>
         <ul className="lp-proof">
