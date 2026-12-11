@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Deed Business", robots: { index: fal
 /**
  * business.deed.africa (A4): purchasing for organisations, with requesters,
  * approvers, finance and IT administrators under one company account. It sits
- * inside the store's header and footer, with the company bar and portal menu below.
+ * inside the store's header and footer, with the portal menu, headed by the company's name, beside each page.
  * The person's name and account link are in the store header, so they aren't repeated here.
  */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -31,17 +31,14 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <BizShell>
-      <section className="biz-bar" aria-label="Your business account">
-        <div className="container biz-bar-row">
-          <Link href="/b" className="biz-brand">
-            <small>Deed Business</small>
-            <strong>{org.name}</strong>
-          </Link>
-          <span className="t-small t-muted">{s.user.title ?? ROLE_LABEL[primaryRole]}</span>
-        </div>
-      </section>
       <div className="container biz-body">
         <BizNav
+          head={
+            <Link href="/b/company" className="biz-org">
+              <strong>{org.name}</strong>
+              <small>{s.user.title ?? ROLE_LABEL[primaryRole]}</small>
+            </Link>
+          }
           items={[
             { href: "/b", label: "Dashboard" },
             { href: "/b/requests/new", label: "New request" },

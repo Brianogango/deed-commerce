@@ -5,8 +5,11 @@ import { usePathname } from "next/navigation";
 
 export function BizNav({
   items,
+  head,
   footer,
 }: {
+  /** Shown above the links: the company. */
+  head?: React.ReactNode;
   items: { href: string; label: string; badge?: number; external?: boolean }[];
   /** Shown after the links, e.g. Sign out. */
   footer?: React.ReactNode;
@@ -22,6 +25,7 @@ export function BizNav({
     ?.href;
   return (
     <nav className="biz-nav card" aria-label="Business portal">
+      {head}
       <ul>
         {items.map((i) => {
           const active = i.href === current;

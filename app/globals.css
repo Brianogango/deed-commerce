@@ -5725,43 +5725,32 @@ body:has(.agent-app) .tabbar {
 }
 
 /* ------------------------------------------------------------ business portal (A4) */
-/* The portal sits inside the store's header and footer; below the header, a slim company bar. */
+/* The portal sits inside the store's header and footer; the company heads the portal menu. */
 .biz-auth {
   padding-top: var(--s5);
   padding-bottom: var(--s8);
 }
-.biz-bar {
-  margin-top: calc(-1 * var(--s4));
-  border-bottom: 1px solid var(--line);
-  background: var(--off-white);
-}
-.biz-bar-row {
+.biz-nav .biz-org {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 60px;
-}
-.biz-brand {
-  display: inline-flex;
   flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 2px;
+  border-radius: 0;
+  background: none;
+  padding: 8px 12px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
   color: var(--ink);
+  line-height: 1.25;
   text-decoration: none !important;
 }
-.biz-brand strong {
-  font-size: 17px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.biz-org strong {
+  font-size: 16px;
 }
-.biz-brand small {
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--cyan-text);
-  font-weight: 700;
+.biz-org small {
+  font-size: 13px;
+  color: var(--muted);
 }
 .totp-setup {
   display: grid;
@@ -6020,6 +6009,13 @@ body:has(.agent-app) .tabbar {
   .req-builder,
   .biz-two {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .biz-nav .biz-org {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    padding: 2px 4px 10px;
+    margin-bottom: 8px;
   }
   .biz-nav-foot {
     margin: 0;
