@@ -82,6 +82,8 @@ export interface ConfigText {
   careTitle: string;
   whatsCovered: string;
   monthsN: string;
+  careIntro: string;
+  totalCover: string;
   addToOrder: string;
   addToCartTotal: string;
   exactUnit: string;
@@ -172,21 +174,36 @@ export function Configurator(props: Props) {
             {t.careTitle}
             <a href="/help#warranty">{t.whatsCovered}</a>
           </legend>
+          <p className="care-intro">{t.careIntro}</p>
           <div className="care-tiles">
-            {careGroup.options.map((o) => (
-              <label key={o.id} className="care-tile">
-                <input type="radio" name={careGroup.id} value={o.id} checked={choice[careGroup.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [careGroup.id]: o.id }))} />
-                <strong>{o.label}</strong>
-                {o.months ? <span>{t.monthsN.replace("{n}", String(o.months))}</span> : null}
-                <span className="care-delta">{o.included ? t.included : `+${kes(o.priceDelta)}`}</span>
-              </label>
-            ))}
+            {careGroup.options.map((o) => {
+              const standard = careGroup.options.find((x) => x.included)?.months;
+              const cover =
+                o.included || !o.months || !standard
+                  ? o.months
+                    ? t.monthsN.replace("{n}", String(o.months))
+                    : null
+                  : t.totalCover.replace("{t}", String(o.months)).replace("{s}", String(standard)).replace("{x}", String(o.months - standard));
+              return (
+                <label key={o.id} className="care-tile">
+                  <input type="radio" name={careGroup.id} value={o.id} checked={choice[careGroup.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [careGroup.id]: o.id }))} />
+                  <span className="care-radio" aria-hidden="true" />
+                  <span className="care-body">
+                    <span className="care-head">
+                      <strong>{o.label}</strong>
+                      <span className="care-delta">{o.included ? t.included : `+${kes(o.priceDelta)}`}</span>
+                    </span>
+                    {o.detail ? <span className="care-perks">{o.detail}</span> : null}
+                    {cover ? (
+                      <span className="care-cover">
+                        {icons.shield} {cover}
+                      </span>
+                    ) : null}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-          {care?.option.detail ? (
-            <p className="care-detail">
-              {icons.shield} {care.option.detail}
-            </p>
-          ) : null}
         </fieldset>
       ) : null}
 

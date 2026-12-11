@@ -106,7 +106,14 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       customerPhone: mpesaPhone,
       customerRef: customer.id,
       method: card ? "card" : "mpesa",
-      lines: lines.map((l) => ({ productId: l.product.id, unitId: l.product.unit?.unitId, quantity: l.quantity, upgradeOptionIds: l.upgradeOptionIds })),
+      lines: lines.map((l) => ({
+        productId: l.product.id,
+        unitId: l.product.unit?.unitId,
+        quantity: l.quantity,
+        upgradeOptionIds: l.upgradeOptionIds,
+        // Deed Care+ goes to the ERP as careId; it comes back as its own hold line ("…#care").
+        ...(l.care && l.product.unit ? { careId: l.care.id } : {}),
+      })),
     });
   } catch (err) {
     console.error("[checkout] hold failed", err);
@@ -164,6 +171,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       items: {
         create: lines.map((l) => {
           const hl = hold.lines.find((h) => h.productId === l.product.id)!;
+          // The ERP's Deed Care+ line for this unit is kept with it, so the items add up to the hold.
+          const careLine = hold.lines.find((h) => h.care && h.productId === `${l.product.id}#care`);
+          const unitPrice = hl.unitPrice + (careLine?.unitPrice ?? 0);
           return {
             erpProductId: l.product.id,
             erpUnitId: l.product.unit?.unitId,
@@ -175,8 +185,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
             keySpecs: l.product.unit ? l.product.name.split(" — ")[1] : l.product.keySpecs.join(" · "),
             upgradeOptionIds: l.upgradeOptionIds,
             quantity: hl.quantity,
-            unitPrice: hl.unitPrice,
-            lineTotal: hl.unitPrice * hl.quantity,
+            unitPrice,
+            lineTotal: unitPrice * hl.quantity,
             campaignId: hl.campaignId,
             // Deed Care+ extends the Deed warranty to the plan's total months.
             warrantyMonths: l.care?.months ?? l.product.warranty.months,

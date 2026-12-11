@@ -69,10 +69,10 @@ function deedCare(price: number) {
     label: "Deed Care+",
     kind: "care",
     options: [
-      { id: "care-none", label: "None", priceDelta: 0, included: true, months: 6, detail: "The standard 6-month Deed warranty." },
-      { id: "care-essential", label: "Essential", priceDelta: pct(6), included: false, months: 18, detail: "+12 months of cover · priority repair at our Nairobi workshop." },
-      { id: "care-plus", label: "Plus", priceDelta: pct(10), included: false, months: 30, detail: "+24 months · free yearly service and cleaning · loan laptop during repairs, when available." },
-      { id: "care-starter", label: "Starter Bundle", priceDelta: pct(9), included: false, months: 18, detail: "+12 months of cover · laptop bag, wireless mouse, screen protector and cleaning kit." },
+      { id: "care-none", label: "Standard warranty", priceDelta: 0, included: true, months: 6 },
+      { id: "care-essential", label: "Essential", priceDelta: pct(6), included: false, months: 18, detail: "Priority repair at our Nairobi service centre" },
+      { id: "care-plus", label: "Plus", priceDelta: pct(10), included: false, months: 30, detail: "One free service and cleaning a year · Loan laptop during repairs, when available" },
+      { id: "care-starter", label: "Starter Bundle", priceDelta: pct(9), included: false, months: 18, detail: "Laptop bag · Wireless mouse · Screen protector and cleaning kit" },
     ],
   };
 }

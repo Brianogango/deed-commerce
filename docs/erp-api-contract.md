@@ -279,14 +279,15 @@ On a live site the store never texts a collection code itself and keeps no hand-
 
 - **`POST /subscribers`** `{ email, lang: "en"|"sw", source: "footer" }` → `2xx`, or `409` if the address is already on the list (treated as success). The ERP keeps the list, records consent and sends the emails with an unsubscribe link. Used by the footer form (A1.1).
 
-## Deed Care+ and add-ons (to agree)
+## Deed Care+ and add-ons
 
-The renewed product page sells extended cover and suggested accessories with the unit (A1.9, compact buy box). Both come from the ERP on `GET /products` and `GET /products/{id}`:
+The renewed product page sells extended cover and suggested accessories with the unit (A1.9, compact buy box).
 
-- **Deed Care+** is one more group in `unit.upgrades` with `kind: "care"` (hardware groups are `kind: "part"`, the default). Each option carries `months` (total cover, the standard warranty included) and a one-line `detail`; exactly one option is `included` (the standard warranty, `priceDelta: 0`). Choosing a plan sends its option id in `upgradeOptionIds` like any upgrade, so holds and orders price it; it needs no reconfiguration job. The order line's warranty becomes the plan's `months`.
+- **Deed Care+ plans** are set in the ERP: **Settings → Online store → Deed Care+** (name, rate as a % of the item price, months added, perks, optional floor and ceiling, which products it applies to). `GET /products/{id}` lists the plans on offer for each unit as `units[].care: [{ id, name, price, extraMonths, totalMonths, perks }]`, priced on that unit's own price (rounded to KES 10). The store shows them as a pick-one list after the standard warranty (included); in the store a plan is one more group in `unit.upgrades` with `kind: "care"`.
+- **At checkout** the chosen plan goes on the unit's hold line as **`careId`** (the plan's `id`). The ERP answers with the unit's line and a separate Deed Care+ line, `productId: "<listing id>#care"`, `care: { planId, extraMonths }`, priced by the ERP; the hold total includes it. The store keeps that price with the laptop's order line and sets the line's warranty to the plan's total months. A `careId` on a line without a unit is refused. When the order is paid, the ERP adds the months to the unit's e-warranty.
 - **`addOnIds`** on a product: up to three in-stock accessories the ERP suggests for it. The store adds each chosen one as its own cart line; prices and stock come from those products as usual.
 
-Sample data prices the plans at 6%, 10% and 9% of the laptop's price; the ERP sets the real prices.
+Sample data prices the plans at 6%, 10% and 9% of the laptop's price, as the ERP's defaults do.
 
 ## Home slides (to agree)
 

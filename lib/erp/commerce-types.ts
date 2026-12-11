@@ -8,6 +8,8 @@ export interface HoldLineRequest {
   unitId?: string;
   quantity: number;
   upgradeOptionIds: string[];
+  /** Deed Care+ plan id (from the unit's `care` list), sold with this exact unit. The ERP prices it as its own hold line. */
+  careId?: string;
 }
 
 export interface HoldRequest {
@@ -27,6 +29,8 @@ export interface HoldLine {
   /** Normal price when a campaign applies. */
   referencePrice?: number;
   campaignId?: string;
+  /** A Deed Care+ line: productId is the unit's listing id + "#care"; the plan extends that unit's warranty. */
+  care?: { planId: string; extraMonths: number };
 }
 
 export interface Hold {
