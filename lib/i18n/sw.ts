@@ -420,6 +420,8 @@ export const sw: Dict = {
     careTitle: "Deed Care+",
     whatsCovered: "Kinachofunikwa",
     monthsN: "miezi {n}",
+    careIntro: "Chagua moja. Kila laptop iliyorekebishwa tayari ina dhamana ya kawaida ya Deed.",
+    totalCover: "Jumla ya dhamana miezi {t}: ya kawaida {s} + {x}",
     addToOrder: "Ongeza kwenye oda yako",
     addToCartTotal: "Weka kikapuni · {p}",
     exactUnit: "Unapata laptop hii hasa (namba ya serial {s}), kwa hiyo idadi ni 1.",

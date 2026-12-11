@@ -243,8 +243,14 @@ const mock = {
           continue;
         }
       }
-      const upgrades = p.unit?.upgrades.flatMap((g) => g.options).filter((o) => l.upgradeOptionIds.includes(o.id)) ?? [];
-      const extra = upgrades.reduce((n, o) => n + o.priceDelta, 0);
+      // Like the ERP: workshop parts are priced into the unit's line; Deed Care+ is its own line, sent as careId.
+      const parts = p.unit?.upgrades.filter((g) => g.kind !== "care").flatMap((g) => g.options).filter((o) => l.upgradeOptionIds.includes(o.id)) ?? [];
+      const plan = l.careId ? p.unit?.upgrades.find((g) => g.kind === "care")?.options.find((o) => o.id === l.careId && !o.included) : undefined;
+      if (l.careId && !plan) {
+        unavailable.push(l.productId);
+        continue;
+      }
+      const extra = parts.reduce((n, o) => n + o.priceDelta, 0);
       const base = currentPrice(p, now);
       lines.push({
         productId: p.id,
@@ -254,6 +260,10 @@ const mock = {
         referencePrice: p.campaign && base !== p.price ? p.price + extra : undefined,
         campaignId: base !== p.price ? p.campaign?.campaignId : undefined,
       });
+      if (plan && p.unit) {
+        const standard = p.unit.upgrades.find((g) => g.kind === "care")!.options.find((o) => o.included)?.months ?? p.warranty.months;
+        lines.push({ productId: `${p.id}#care`, unitId: p.unit.unitId, quantity: 1, unitPrice: plan.priceDelta, care: { planId: plan.id, extraMonths: (plan.months ?? standard) - standard } });
+      }
     }
     if (unavailable.length) {
       return { refusal: { reason: "unavailable", message: "Something in your cart has just sold or is no longer available.", productIds: unavailable } };

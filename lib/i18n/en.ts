@@ -421,6 +421,8 @@ export const en = {
     careTitle: "Deed Care+",
     whatsCovered: "What's covered",
     monthsN: "{n} months",
+    careIntro: "Pick one. Every renewed laptop already has the standard Deed warranty.",
+    totalCover: "Total cover {t} months: standard {s} + {x}",
     addToOrder: "Add to your order",
     addToCartTotal: "Add to cart · {p}",
     exactUnit: "You get this exact laptop (serial {s}), so the quantity is 1.",

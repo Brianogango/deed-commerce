@@ -8387,6 +8387,69 @@ body:has(.nav-secure) .footer-legal {
   flex: none;
   color: var(--cyan-text);
 }
+/* Deed Care+: one plan per row, pick one (radio), perks and total cover spelled out. */
+.care-intro {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--body-2);
+}
+.care-tiles {
+  grid-template-columns: minmax(0, 1fr);
+}
+.care-tile {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.care-radio {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  flex: none;
+  border: 2px solid var(--line-strong, #b8c2cc);
+  border-radius: 50%;
+  background: var(--white);
+  transition: border-color 160ms, box-shadow 160ms;
+}
+.care-tile:has(input:checked) .care-radio {
+  border-color: var(--cyan);
+  box-shadow: inset 0 0 0 4px var(--white);
+  background: var(--cyan);
+}
+.care-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.care-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.care-head .care-delta {
+  margin: 0;
+  white-space: nowrap;
+}
+.care-perks {
+  line-height: 1.45;
+}
+.care-cover {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-weight: 600;
+  color: var(--cyan-text);
+}
+.care-cover .icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  flex: none;
+}
 .addon-tile {
   flex-direction: row;
   align-items: center;
@@ -8501,9 +8564,6 @@ body:has(.nav-secure) .footer-legal {
   margin: 0;
 }
 @media (max-width: 900px) {
-  .care-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .addon-tiles {
     grid-template-columns: minmax(0, 1fr);
   }
