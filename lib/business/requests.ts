@@ -3,7 +3,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
-import { createBusinessOrder, getBudgets, getCatalogue, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
+import { createBusinessOrder, getCatalogue, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -35,19 +35,17 @@ export interface NewRequestInput {
 
 export async function routePreview(s: BizSession, total: number, costCentre: string, offCatalogue = false) {
   const org = s.user.organisation;
-  const [rules, people, budgets, company] = await Promise.all([
+  // Deed doesn't see or check a customer's internal budgets: the approval rules decide who signs off.
+  const [rules, people, company] = await Promise.all([
     db.approvalRule.findMany({ where: { organisationId: org.id } }),
     db.businessUser.findMany({ where: { organisationId: org.id } }),
-    getBudgets(org.erpCompanyId!),
     getCompany(org.erpCompanyId!),
   ]);
-  const budget = budgets.find((b) => b.costCentre === costCentre);
-  const overBudget = Boolean(budget && budget.spent + total > budget.budget);
   const upfront = paysUpfront(company);
   const available = company.creditLimit - company.creditUsed;
-  const route = buildRoute(rules, people, { total, offCatalogue, overBudget, requesterId: s.user.id });
+  const route = buildRoute(rules, people, { total, offCatalogue, requesterId: s.user.id });
   // Upfront orders don't draw on credit, so there is nothing to be over.
-  return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available), overBudget };
+  return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available) };
 }
 
 export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string } | { ok: false; error: string }> {

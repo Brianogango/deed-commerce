@@ -3,7 +3,13 @@ import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import Link from "next/link";
 
-import { getBudgets, getCatalogue, getQuotation } from "@/lib/erp/business";
+import { getCatalogue, getQuotation } from "@/lib/erp/business";
+
+/** Cost centres are the company's own departments, as set on its users; Deed doesn't hold its budgets. */
+function costCentres(departments: (string | null)[]) {
+  const names = [...new Set(departments.map((d) => d?.trim()).filter((d): d is string => Boolean(d)))].sort();
+  return [...names.map((d) => ({ code: d.toUpperCase().replace(/[^A-Z0-9]+/g, "-"), label: d })), { code: "GENERAL", label: "General" }];
+}
 
 /** New purchase request (A4.2), or accepting a quotation Deed sent (?quotation=number), through the approval rules. */
 export default async function NewRequestPage({ searchParams }: PageProps<"/b/requests/new">) {
@@ -11,9 +17,9 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/b/req
   const s = await requireBiz("/b/requests/new");
   const id = s.user.organisation.erpCompanyId;
   const wanted = typeof sp.quotation === "string" ? sp.quotation.slice(0, 40) : null;
-  const [catalogue, budgets, addresses, quotation] = await Promise.all([
+  const [catalogue, people, addresses, quotation] = await Promise.all([
     id && !wanted ? getCatalogue(id) : [],
-    id ? getBudgets(id) : [],
+    db.businessUser.findMany({ where: { organisationId: s.user.organisationId, active: true }, select: { department: true } }),
     db.businessAddress.findMany({ where: { organisationId: s.user.organisationId } }),
     id && wanted ? getQuotation(id, wanted) : null,
   ]);
@@ -44,7 +50,7 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/b/req
       ) : null}
       <RequestBuilder
         catalogue={catalogue.map((c) => ({ productId: c.productId, name: c.name, category: c.category, contractPrice: c.contractPrice }))}
-        costCentres={budgets.length ? budgets.map((b) => ({ code: b.costCentre, label: `${b.costCentre} · ${b.department}` })) : [{ code: "GENERAL", label: "General (no budgets set up yet)" }]}
+        costCentres={costCentres(people.map((p) => p.department))}
         addresses={addresses.map((a) => `${a.label} · ${a.address}`)}
         quotation={acceptable ? { number: acceptable.number, forText: acceptable.forText, validTo: acceptable.validTo, total: acceptable.total ?? acceptable.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0), lines: acceptable.lines } : undefined}
       />

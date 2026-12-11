@@ -63,11 +63,9 @@ export function resolve(position: string, people: Approver[], requesterId: strin
   return null;
 }
 
-export function buildRoute(rules: Rule[], people: Approver[], opts: { total: number; offCatalogue: boolean; overBudget: boolean; requesterId: string }): RouteStep[] {
+export function buildRoute(rules: Rule[], people: Approver[], opts: { total: number; offCatalogue: boolean; requesterId: string }): RouteStep[] {
   const rule = pickRule(rules, opts.total, opts.offCatalogue);
   const positions = [...(rule?.steps ?? ["Finance head"])];
-  // A4.9: requests over the remaining budget need Finance approval.
-  if (opts.overBudget && !positions.includes("Finance head")) positions.push("Finance head");
   return positions.map((position) => {
     const a = resolve(position, people, opts.requesterId);
     return { position, approverId: a?.id ?? null, approverName: a?.name ?? null, status: "waiting" };

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { BizShell } from "@/components/business/BizShell";
+import { Icon } from "@/components/Icon";
 import { BizNav } from "@/components/business/BizNav";
 import { MockApproveOrg } from "@/components/business/MockApproveOrg";
 import { ResubmitOrg } from "@/components/business/ProfileForms";
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Deed Business", robots: { index: fal
 /**
  * business.deed.africa (A4): purchasing for organisations, with requesters,
  * approvers, finance and IT administrators under one company account. It sits
- * inside the store's header and footer, with the portal menu, headed by the company's name, beside each page.
+ * inside the store's header and footer, with the portal menu built like the store's account menu.
  * The person's name and account link are in the store header, so they aren't repeated here.
  */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -31,32 +32,45 @@ export default async function PortalLayout({ children }: { children: React.React
 
   return (
     <BizShell>
-      <div className="container biz-body">
+      <div className="container">
+        <p className="eyebrow biz-org">
+          {org.name} · {s.user.title ?? ROLE_LABEL[primaryRole]}
+        </p>
         <BizNav
-          head={
-            <Link href="/b/company" className="biz-org">
-              <strong>{org.name}</strong>
-              <small>{s.user.title ?? ROLE_LABEL[primaryRole]}</small>
-            </Link>
-          }
-          items={[
-            { href: "/b", label: "Dashboard" },
-            { href: "/b/requests/new", label: "New request" },
-            { href: "/b/requests", label: "Requests" },
-            { href: "/b/approvals", label: "Approvals", badge: mine },
-            { href: "/b/quotations", label: "Quotations" },
-            { href: "/b/orders", label: "Orders and LPOs" },
-            { href: "/b/statements", label: "Statements" },
-            { href: "/b/devices", label: "Devices" },
-            { href: "/b/catalogues", label: "Catalogues and budgets" },
-            { href: "/b/company", label: "Company" },
-            ...(isAdmin ? [{ href: "/b/settings", label: "Users and rules" }] : []),
-            { href: "/b/profile", label: "My profile" },
+          groups={[
+            { label: "", items: [{ href: "/b", label: "Dashboard", icon: <Icon name="house" /> }] },
+            {
+              label: "Buying",
+              items: [
+                { href: "/b/requests/new", label: "New request", icon: <Icon name="plus" /> },
+                { href: "/b/requests", label: "Requests", icon: <Icon name="list" /> },
+                { href: "/b/approvals", label: "Approvals", icon: <Icon name="circle-check" />, badge: mine },
+                { href: "/b/quotations", label: "Quotations", icon: <Icon name="file-lines" /> },
+                { href: "/b/orders", label: "Orders and LPOs", icon: <Icon name="box-open" /> },
+              ],
+            },
+            {
+              label: "Finance and devices",
+              items: [
+                { href: "/b/statements", label: "Statements", icon: <Icon name="file-invoice" /> },
+                { href: "/b/catalogues", label: "Catalogue", icon: <Icon name="tag" /> },
+                { href: "/b/devices", label: "Devices", icon: <Icon name="laptop" /> },
+              ],
+            },
+            {
+              label: "Settings",
+              items: [
+                { href: "/b/company", label: "Company", icon: <Icon name="building" /> },
+                ...(isAdmin ? [{ href: "/b/settings", label: "Users and rules", icon: <Icon name="users" /> }] : []),
+                { href: "/b/profile", label: "My profile", icon: <Icon name="user" /> },
+              ],
+            },
           ]}
           footer={
-            <form action={signOutBusiness}>
-              <button type="submit" className="biz-nav-out">
-                Sign out
+            <form action={signOutBusiness} className="account-nav-signout">
+              <button type="submit" className="account-nav-link">
+                <Icon name="arrow-left" />
+                <span>Sign out</span>
               </button>
             </form>
           }

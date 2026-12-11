@@ -5725,32 +5725,19 @@ body:has(.agent-app) .tabbar {
 }
 
 /* ------------------------------------------------------------ business portal (A4) */
-/* The portal sits inside the store's header and footer; the company heads the portal menu. */
+/* The portal sits inside the store's header and footer, with the account menu (.account-nav) beside each page. */
 .biz-auth {
   padding-top: var(--s5);
   padding-bottom: var(--s8);
 }
-.biz-nav .biz-org {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 2px;
-  border-radius: 0;
-  background: none;
-  padding: 8px 12px 12px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink);
-  line-height: 1.25;
-  text-decoration: none !important;
+.biz-org {
+  margin: var(--s5) 0 var(--s3);
 }
-.biz-org strong {
-  font-size: 16px;
+.biz-main {
+  padding-bottom: var(--s8);
 }
-.biz-org small {
-  font-size: 13px;
-  color: var(--muted);
+.account-nav-link .chip-count {
+  margin-left: auto;
 }
 .totp-setup {
   display: grid;
@@ -5786,62 +5773,6 @@ body:has(.agent-app) .tabbar {
     justify-items: center;
   }
 }
-.biz-nav-foot {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-.biz-nav-out {
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-}
-.biz-nav-out:hover {
-  background: var(--off-white);
-}
-.biz-body {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--s5);
-  align-items: start;
-  padding-top: var(--s5);
-  padding-bottom: var(--s8);
-}
-.biz-nav {
-  position: sticky;
-  top: 16px;
-  padding: 10px;
-}
-.biz-nav ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.biz-nav a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: var(--ink);
-  font-size: 14px;
-  text-decoration: none;
-}
-.biz-nav a:hover {
-  background: var(--off-white);
-}
-.biz-nav a[aria-current="page"] {
-  background: var(--navy);
-  color: var(--white);
-}
 .biz-hello {
   display: flex;
   align-items: flex-end;
@@ -5853,9 +5784,12 @@ body:has(.agent-app) .tabbar {
 .biz-hello h1 {
   font-size: 40px;
 }
+.biz-hello-sub {
+  margin-top: 4px;
+}
 .biz-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: var(--s3);
   margin-bottom: var(--s4);
 }
@@ -5975,9 +5909,6 @@ body:has(.agent-app) .tabbar {
   gap: 6px;
 }
 @media (max-width: 1100px) {
-  .biz-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   /* Narrow: reason | progress, items | total, then status on its own line. */
   .req-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -5989,42 +5920,12 @@ body:has(.agent-app) .tabbar {
   }
 }
 @media (max-width: 900px) {
-  .biz-body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .biz-nav {
-    position: static;
-    overflow-x: auto;
-  }
-  .biz-nav ul {
-    display: flex;
-    gap: 4px;
-  }
-  .biz-nav a {
-    white-space: nowrap;
-  }
   .biz-hello h1 {
     font-size: 30px;
   }
   .req-builder,
   .biz-two {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .biz-nav .biz-org {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-    padding: 2px 4px 10px;
-    margin-bottom: 8px;
-  }
-  .biz-nav-foot {
-    margin: 0;
-    padding: 0 0 0 4px;
-    border-top: 0;
-    border-left: 1px solid var(--line);
-  }
-  .biz-nav-out {
-    white-space: nowrap;
   }
 }
 

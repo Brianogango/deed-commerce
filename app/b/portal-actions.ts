@@ -50,7 +50,7 @@ export async function previewRoute(total: number, costCentre: string, offCatalog
   const s = await session();
   if (!s.user.organisation.erpCompanyId || total <= 0) return null;
   const p = await routePreview(s, total, costCentre, offCatalogue);
-  return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, overBudget: p.overBudget, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
+  return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
 }
 
 export async function createRequestAction(_prev: ActionState, form: FormData): Promise<ActionState> {

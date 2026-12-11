@@ -59,6 +59,12 @@ import {
   faBatteryFull,
   faHeadphones,
   faMicrochip,
+  faCircleCheck,
+  faFileInvoice,
+  faFileLines,
+  faPlus,
+  faListUl,
+  faUsers,
 } from "@fortawesome/free-solid-svg-icons";
 import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
@@ -134,6 +140,12 @@ const ICONS = {
   wallet: faWallet,
   whatsapp: faWhatsapp,
   xmark: faXmark,
+  plus: faPlus,
+  list: faListUl,
+  "circle-check": faCircleCheck,
+  "file-lines": faFileLines,
+  "file-invoice": faFileInvoice,
+  users: faUsers,
 } satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof ICONS;
