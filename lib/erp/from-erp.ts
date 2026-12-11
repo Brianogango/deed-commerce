@@ -64,6 +64,11 @@ export interface ErpCommerceItem {
   units?: ErpCommerceUnit[];
   /** The best offer among the ERP's vendors for this product, if any (docs/vendor-offers.md). */
   vendorOffer?: ErpVendorOffer | null;
+  /** The same, as the ERP's catalogue sends it today: warranty as an object, the mode, and how many can be ordered in. */
+  vendorOption?: {
+    price: number; leadTimeDaysMin: number; leadTimeDaysMax: number; orderable: boolean
+    warranty?: { months?: number; provider?: string } | null; mode?: "new_vendor" | "vendor_refurbished"; maxQty?: number | null
+  } | null;
 }
 
 export interface ErpVendorOffer {
@@ -76,8 +81,24 @@ export interface ErpVendorOffer {
   warrantyTerms?: string | null;
   /** Vendor-refurbished items: the vendor's own description of the item's condition. */
   conditionNotes?: string | null;
-  /** false while the ERP re-checks the offer: shown, never orderable, never priced (§4). */
+  /** false while the ERP re-checks the offer, or no vendor has a current price or stock: "Ask for a price" (§4). */
   orderable: boolean;
+  /** How many can be ordered in; null when the vendor didn't say. */
+  maxQty?: number | null;
+}
+
+/** The ERP's `vendorOption` read as a `vendorOffer`. */
+function offerFromOption(v: ErpCommerceItem["vendorOption"]): ErpVendorOffer | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  return {
+    price: Number(v.price),
+    leadTimeDaysMin: Number(v.leadTimeDaysMin),
+    leadTimeDaysMax: Number(v.leadTimeDaysMax),
+    warrantyMonths: Number(v.warranty?.months) || 0,
+    warrantyProvider: v.warranty?.provider === "vendor" ? "vendor" : "manufacturer",
+    orderable: v.orderable === true,
+    maxQty: typeof v.maxQty === "number" && v.maxQty >= 0 ? Math.floor(v.maxQty) : null,
+  };
 }
 
 /** GET /campaigns: one campaign set up in the ERP, with where it shows and its posters. */
@@ -253,12 +274,12 @@ function usableOffer(o: ErpVendorOffer | null | undefined): ErpVendorOffer | und
 function vendorOptionOf(o: ErpVendorOffer, brand: string) {
   const warranty =
     o.warrantyProvider === "vendor"
-      ? { months: Number(o.warrantyMonths) || 0, provider: "vendor", providerName: "Partner", terms: o.warrantyTerms?.trim() || "The partner's own warranty, handled through Deed." }
+      ? { months: Number(o.warrantyMonths) || 0, provider: "vendor", providerName: "Deed", terms: o.warrantyTerms?.trim() || "Claims are handled through Deed." }
       : { months: Number(o.warrantyMonths) || 0, provider: "manufacturer", providerName: brand };
-  return { price: Number(o.price), leadTimeDaysMin: Number(o.leadTimeDaysMin), leadTimeDaysMax: Number(o.leadTimeDaysMax), warranty, orderable: o.orderable === true };
+  return { price: Number(o.price), leadTimeDaysMin: Number(o.leadTimeDaysMin), leadTimeDaysMax: Number(o.leadTimeDaysMax), warranty, orderable: o.orderable === true, maxQty: o.maxQty ?? null };
 }
 
-/** A listing sold from a vendor: no Deed stock, the vendor confirms before the customer pays (A2.8). */
+/** A listing ordered in: no Deed stock; the customer sees a ready date, never the vendor. */
 function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, offer: ErpVendorOffer, mode: "new_vendor" | "vendor_refurbished") {
   const vendorOption = vendorOptionOf(offer, common.brand);
   const notes = offer.conditionNotes?.trim();
@@ -270,8 +291,8 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
     name: item.name.trim(),
     price: vendorOption.price,
     stock: [],
-    attributes: { condition: mode === "vendor_refurbished" ? "Vendor-refurbished" : "New · from a partner", ...common.attributes },
-    specs: mode === "vendor_refurbished" && notes ? [...common.specs, { label: "Vendor's description", value: notes.slice(0, 200) }] : common.specs,
+    attributes: { condition: mode === "vendor_refurbished" ? "Refurbished" : "New", ...common.attributes },
+    specs: mode === "vendor_refurbished" && notes ? [...common.specs, { label: "Condition", value: notes.slice(0, 200) }] : common.specs,
     vendorOption,
     warranty: vendorOption.warranty,
   };
@@ -279,7 +300,7 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
 
 export function listingsFor(item: ErpCommerceItem, ctx: ErpContext): unknown[] {
   const common = base(item, ctx);
-  const offer = usableOffer(item.vendorOffer);
+  const offer = usableOffer(item.vendorOffer ?? offerFromOption(item.vendorOption));
   if (item.productType === "refurbished") {
     // Refurbished stock the store can't show unit by unit (no serial, no test) isn't listed,
     // unless a vendor offers it: then it's sold as vendor-refurbished, with the vendor's description.

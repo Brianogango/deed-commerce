@@ -23,6 +23,8 @@ interface Props {
   subtotal: number;
   deliveryFee: number;
   readyLabel: string;
+  /** Something is ordered in: working days until it is all ready ("2–3"). */
+  readyIn?: string | null;
   locations: LocationOption[];
   icons: { check: ReactNode; shield: ReactNode; alert: ReactNode };
   /** Lipa Pole Pole is offered when the cart is a single laptop it can save for. */
@@ -41,7 +43,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, locations, icons, lppHref, payLater, t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
@@ -119,7 +121,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <span className="option-text">
                   <strong>{l.kind === "xpress" ? t.xpressCollect : t.shopCollect} · {t.free}</strong>
                   <span className="t-muted">
-                    {l.name} · {readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow}
+                    {l.name} · {readyIn ? t.readyInDays.replace("{d}", readyIn) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow}
                   </span>
                 </span>
               </label>
@@ -128,7 +130,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <input type="radio" name="choice" value="delivery" checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} />
               <span className="option-text">
                 <strong>{t.delivery} · {kes(deliveryFee)}</strong>
-                <span className="t-muted">{t.deliveryWhen}</span>
+                <span className="t-muted">{readyIn ? `Nairobi · ${t.readyInDays.replace("{d}", readyIn)}` : t.deliveryWhen}</span>
               </span>
             </label>
           </div>

@@ -42,8 +42,10 @@ export interface Availability {
   tone: AvailabilityTone;
   /** Deed holds it now and it can be collected today. */
   collectToday: boolean;
-  /** Can be ordered at all (from Deed or a partner). */
+  /** Can be ordered at all (from Deed's stock, or ordered in). */
   orderable: boolean;
+  /** No price to show: "Ask for a price" (an item normally ordered in that has no current price or stock). */
+  askForPrice?: boolean;
 }
 
 const LOW_STOCK = 3;
@@ -58,10 +60,10 @@ const AV = {
     onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
     onlyLeftShort: (n: number) => `Only ${n} left`,
     collectTodayN: (n: number) => `Collect today · ${n}`,
-    partner: (d: string) => `Order from our partner · ready in ${d} working days`,
-    toOrder: "Available to order",
-    unavailable: "Unavailable to order",
-    unavailableShort: "Unavailable",
+    orderIn: (d: string) => `Ready in ${d} working days`,
+    orderInShort: (d: string) => `Ready in ${d} days`,
+    ask: "Ask for a price",
+    askShort: "Ask for a price",
     out: "Out of stock",
   },
   sw: {
@@ -72,10 +74,10 @@ const AV = {
     onlyLeft: (n: number) => `Ipo kwa Deed · Zimebaki ${n} tu`,
     onlyLeftShort: (n: number) => `Zimebaki ${n} tu`,
     collectTodayN: (n: number) => `Chukua leo · ${n}`,
-    partner: (d: string) => `Agiza kutoka kwa mshirika wetu · tayari baada ya siku ${d} za kazi`,
-    toOrder: "Inapatikana kwa kuagiza",
-    unavailable: "Haipatikani kwa kuagiza",
-    unavailableShort: "Haipatikani",
+    orderIn: (d: string) => `Tayari baada ya siku ${d} za kazi`,
+    orderInShort: (d: string) => `Tayari baada ya siku ${d}`,
+    ask: "Uliza bei",
+    askShort: "Uliza bei",
     out: "Imeisha",
   },
 };
@@ -97,16 +99,49 @@ export function availability(p: Product, lang: L = "en"): Availability {
     return { label: t.inStock, short: t.collectTodayN(qty), tone: "success", collectToday: true, orderable: true };
   }
 
-  // Supplier stock is never labelled "In stock" (A1.4).
+  // Ordered in: a ready date, never "In stock" and never where it comes from (A1.4).
   const v = p.vendorOption;
   if (v?.orderable) {
-    return { label: t.partner(`${v.leadTimeDaysMin}–${v.leadTimeDaysMax}`), short: t.toOrder, tone: "muted", collectToday: false, orderable: true };
+    const d = readyRange(v);
+    return { label: t.orderIn(d), short: t.orderInShort(d), tone: "muted", collectToday: false, orderable: true };
   }
   if (v && !v.orderable) {
-    // A held vendor offer never sets a price (§4).
-    return { label: t.unavailable, short: t.unavailableShort, tone: "muted", collectToday: false, orderable: false };
+    // No current vendor price or stock: no price is shown (§4).
+    return { label: t.ask, short: t.askShort, tone: "muted", collectToday: false, orderable: false, askForPrice: true };
   }
   return { label: t.out, short: t.out, tone: "muted", collectToday: false, orderable: false };
+}
+
+const readyRange = (v: { leadTimeDaysMin: number; leadTimeDaysMax: number }) => (v.leadTimeDaysMin === v.leadTimeDaysMax ? `${v.leadTimeDaysMax}` : `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}`);
+
+/** At most this many of one item in a cart line. */
+export const MAX_LINE_QTY = 10;
+
+/** How many can be ordered in beyond Deed's own stock (0: none). */
+export function orderInQty(p: Product): number {
+  const v = p.vendorOption;
+  if (p.mode === "deed_renewed" || !v?.orderable) return 0;
+  return v.maxQty === null || v.maxQty === undefined ? MAX_LINE_QTY : Math.max(0, v.maxQty);
+}
+
+/** The most one cart line can hold: Deed's stock, then what can be ordered in. */
+export function maxOrderable(p: Product): number {
+  if (p.unit) return p.unit.available ? 1 : 0;
+  return Math.min(MAX_LINE_QTY, (p.mode === "new_stocked" ? totalStock(p) : 0) + orderInQty(p));
+}
+
+/** What `qty` costs: Deed's own stock first at today's price, the rest ordered in at the ordered-in price (as the ERP holds it). */
+export function priceForQuantity(p: Product, qty: number, now?: number): number {
+  const own = p.mode === "new_stocked" ? Math.min(totalStock(p), qty) : 0;
+  const rest = qty - own;
+  return own * currentPrice(p, now) + rest * (p.vendorOption?.orderable ? p.vendorOption.price : currentPrice(p, now));
+}
+
+/** Working days until `qty` is ready, when some of it is ordered in; null when it all comes from Deed's stock. */
+export function readyInDays(p: Product, qty: number): { min: number; max: number } | null {
+  const own = p.mode === "new_stocked" ? totalStock(p) : 0;
+  if (qty <= own || !p.vendorOption?.orderable) return null;
+  return { min: p.vendorOption.leadTimeDaysMin, max: p.vendorOption.leadTimeDaysMax };
 }
 
 export function isRenewed(p: Product): boolean {
@@ -121,7 +156,7 @@ export function conditionLabel(p: Product, lang: L = "en"): string {
     case "new_vendor":
       return lang === "sw" ? "Mpya" : "New";
     case "vendor_refurbished":
-      return lang === "sw" ? "Imerekebishwa na muuzaji" : "Vendor-refurbished";
+      return lang === "sw" ? "Imerekebishwa" : "Refurbished";
   }
 }
 
@@ -196,6 +231,8 @@ export interface ListingQuery {
   category?: string;
   sale: boolean;
   collectToday: boolean;
+  /** Ready in a few days (ordered in). With collectToday, both are shown. */
+  orderIn: boolean;
   min?: number;
   max?: number;
   sort: SortKey;
@@ -279,7 +316,7 @@ function positiveInt(v: string | string[] | undefined): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-const RESERVED = new Set(["category", "sale", "today", "min", "max", "sort", "brand", "q"]);
+const RESERVED = new Set(["category", "sale", "today", "order", "min", "max", "sort", "brand", "q"]);
 
 export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery {
   const attrs: Record<string, string[]> = {};
@@ -294,6 +331,7 @@ export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery
     category: list(params.category)[0],
     sale: list(params.sale)[0] === "1",
     collectToday: list(params.today)[0] === "1",
+    orderIn: list(params.order)[0] === "1",
     min: positiveInt(params.min),
     max: positiveInt(params.max),
     sort: sort && sort in SORTS ? (sort as SortKey) : "best",
@@ -306,7 +344,12 @@ export function applyListingQuery(products: Product[], q: ListingQuery, facets: 
   const filtered = products.filter((p) => {
     if (q.category && p.categorySlug !== q.category) return false;
     if (q.sale && !activeCampaign(p, now)) return false;
-    if (q.collectToday && !availability(p).collectToday) return false;
+    if (q.collectToday || q.orderIn) {
+      const a = availability(p);
+      const today = a.collectToday;
+      const later = a.orderable && !a.collectToday;
+      if (!((q.collectToday && today) || (q.orderIn && later))) return false;
+    }
     const price = currentPrice(p, now);
     if (q.min !== undefined && price < q.min) return false;
     if (q.max !== undefined && price > q.max) return false;

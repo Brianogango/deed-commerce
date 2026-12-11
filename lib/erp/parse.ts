@@ -224,6 +224,7 @@ function parseVendorOption(v: unknown, path: string): VendorOption | undefined {
     leadTimeDaysMax: num(o, "leadTimeDaysMax", path),
     warranty: parseWarranty(o.warranty, `${path}.warranty`),
     orderable: bool(o, "orderable", false),
+    maxQty: typeof o.maxQty === "number" && Number.isFinite(o.maxQty) && o.maxQty >= 0 ? Math.floor(o.maxQty) : null,
   };
 }
 

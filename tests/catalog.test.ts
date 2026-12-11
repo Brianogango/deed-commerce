@@ -24,15 +24,15 @@ describe("availability lines (§14.4)", () => {
     const base = structuredClone(mockProducts.find((p) => (p as Product).id === "p-epson-l3250")) as Record<string, unknown>;
     const p = parseProduct({ ...base, mode: "new_vendor", stock: [] });
     const a = availability(p);
-    expect(a.label).toMatch(/^Order from our partner/);
-    expect(a.label).not.toMatch(/in stock/i);
+    expect(a.label).toMatch(/^Ready in \d+(–\d+)? working days$/);
+    expect(a.label).not.toMatch(/in stock|partner/i);
     expect(a.collectToday).toBe(false);
   });
-  it("a held vendor offer is unavailable to order (§4)", () => {
+  it("with no current vendor price or stock, it is ask-for-a-price (§4)", () => {
     const base = structuredClone(mockProducts.find((p) => (p as Product).id === "p-epson-l3250")) as Record<string, unknown>;
     const vendorOption = { ...(base.vendorOption as object), orderable: false };
     const p = parseProduct({ ...base, mode: "new_vendor", stock: [], vendorOption });
-    expect(availability(p)).toMatchObject({ label: "Unavailable to order", orderable: false });
+    expect(availability(p)).toMatchObject({ label: "Ask for a price", orderable: false, askForPrice: true });
   });
 });
 

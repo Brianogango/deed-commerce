@@ -129,6 +129,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       <FilterGroup label={t.show} open>
         {campaign ? <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={onSale.length} /> : null}
         <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} />
+        <FilterOption variant={variant} href={href("order", query.orderIn ? null : "1")} checked={query.orderIn} label={t.readyInDays} />
       </FilterGroup>
       {conditionFacet ? facetGroup(conditionFacet, variant) : null}
       {brandGroup ? facetGroup(brandGroup, variant) : null}
@@ -158,6 +159,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const active: { key: string; label: string; href: string }[] = [
     ...(query.sale ? [{ key: "sale", label: t.onSale, href: href("sale", null) }] : []),
     ...(query.collectToday ? [{ key: "today", label: t.collectToday, href: href("today", null) }] : []),
+    ...(query.orderIn ? [{ key: "order", label: t.readyInDays, href: href("order", null) }] : []),
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),

@@ -119,14 +119,19 @@ export interface RenewedUnit {
   upgradeReadyDays: number;
 }
 
-/** The vendor choice shown second on a product page (§3). Phase 3. */
+/**
+ * Ordered in when Deed has none, or not enough (§3). The customer sees a ready
+ * date, never the vendor. Phase 3.
+ */
 export interface VendorOption {
   price: number;
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;
   warranty: Warranty;
-  /** A held offer never sets a price: the option shows "Unavailable to order" (§4). */
+  /** false: no current vendor price or stock, so "Ask for a price" and nothing can be ordered in (§4). */
   orderable: boolean;
+  /** How many can be ordered in; null or absent when the vendor didn't say. */
+  maxQty?: number | null;
 }
 
 export interface Rating {

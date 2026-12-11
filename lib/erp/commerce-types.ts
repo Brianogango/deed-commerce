@@ -31,6 +31,11 @@ export interface HoldLine {
   campaignId?: string;
   /** A Deed Care+ line: productId is the unit's listing id + "#care"; the plan extends that unit's warranty. */
   care?: { planId: string; extraMonths: number };
+  /**
+   * Ordered in (Deed had none or not enough): ready in these working days. A cart line can come back as
+   * two hold lines with the same productId, Deed's stock first, then this one.
+   */
+  sourced?: { leadTimeDaysMin: number; leadTimeDaysMax: number };
 }
 
 export interface Hold {

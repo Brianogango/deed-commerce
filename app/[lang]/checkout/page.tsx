@@ -86,6 +86,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           subtotal={cart.total}
           deliveryFee={DELIVERY_FEE}
           readyLabel={cart.readyLabel}
+          readyIn={cart.readyIn}
           locations={locations}
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
           t={t}

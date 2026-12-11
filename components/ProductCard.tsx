@@ -72,7 +72,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
         <div className="foot">
           <Price product={product} now={now} />
-          {CURRENT_PHASE >= 2 && avail.orderable && (product.mode === "deed_renewed" || product.mode === "new_stocked") ? (
+          {CURRENT_PHASE >= 2 && avail.orderable ? (
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
           ) : null}
         </div>

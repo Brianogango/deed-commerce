@@ -43,7 +43,7 @@ describe("vendor offers from the ERP", () => {
     const [p, ...rest] = listings(item({ vendorOffer: offer() }));
     expect(rest).toHaveLength(0);
     expect(p).toMatchObject({ id: ID, mode: "new_vendor", price: 46800, stock: [] });
-    expect(p!.vendorOption).toEqual({ price: 46800, leadTimeDaysMin: 3, leadTimeDaysMax: 5, orderable: true, warranty: { months: 12, provider: "manufacturer", providerName: "HP" } });
+    expect(p!.vendorOption).toEqual({ price: 46800, leadTimeDaysMin: 3, leadTimeDaysMax: 5, orderable: true, maxQty: null, warranty: { months: 12, provider: "manufacturer", providerName: "HP" } });
     expect(availability(p!).orderable).toBe(true);
     expect(availability(p!).collectToday).toBe(false);
   });
@@ -70,8 +70,8 @@ describe("vendor offers from the ERP", () => {
         vendorOffer: offer({ price: 24000, warrantyMonths: 3, warrantyProvider: "vendor", conditionNotes: "Light cosmetic wear" }),
       }),
     );
-    expect(p).toMatchObject({ mode: "vendor_refurbished", price: 24000, warranty: { months: 3, provider: "vendor", providerName: "Partner" } });
-    expect(p!.specs).toContainEqual({ label: "Vendor's description", value: "Light cosmetic wear" });
+    expect(p).toMatchObject({ mode: "vendor_refurbished", price: 24000, warranty: { months: 3, provider: "vendor", providerName: "Deed" } });
+    expect(p!.specs).toContainEqual({ label: "Condition", value: "Light cosmetic wear" });
     expect(p!.unit).toBeUndefined();
   });
 
@@ -85,5 +85,11 @@ describe("vendor offers from the ERP", () => {
     expect(listings(item({ vendorOffer: offer({ price: 0 }) }))[0]!.mode).toBe("new_stocked");
     expect(listings(item({ vendorOffer: offer({ leadTimeDaysMin: 5, leadTimeDaysMax: 2 }) }))[0]!.vendorOption).toBeUndefined();
     expect(listings(item({ productType: "refurbished", vendorOffer: null }))).toEqual([]);
+  });
+
+  it("reads the ERP's vendorOption as it sends it today, with how many can be ordered in", () => {
+    const [p] = listings(item({ vendorOffer: undefined, vendorOption: { price: 52000, leadTimeDaysMin: 2, leadTimeDaysMax: 3, orderable: true, warranty: { months: 12, provider: "manufacturer" }, mode: "new_vendor", maxQty: 6 } }));
+    expect(p).toMatchObject({ mode: "new_vendor", price: 52000, vendorOption: { orderable: true, maxQty: 6, leadTimeDaysMin: 2, leadTimeDaysMax: 3 } });
+    expect(JSON.stringify(p)).not.toMatch(/partner/i);
   });
 });

@@ -12,7 +12,7 @@ import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
-import { activeCampaign, availability, currentPrice, productHref, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, maxOrderable, productHref, totalStock } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
@@ -75,30 +75,20 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
     .map((id) => all.find((p) => p.id === id))
     .filter((p): p is Product => Boolean(p));
 
+  // One way to buy: Deed's stock when it has some (more than that is ordered in), otherwise ordered in with a ready date.
+  // The customer is never told where an ordered-in item comes from.
   const options: BuyOption[] = [];
-  const qty = totalStock(product);
-  if (product.mode === "new_stocked") {
+  const qty = product.mode === "new_stocked" ? totalStock(product) : 0;
+  const v = product.vendorOption;
+  if (qty > 0) {
     const where = product.stock.filter((s) => s.quantity > 0).map((s) => t.atLocation(s.quantity, s.locationName.split(",")[0]!));
-    options.push({
-      id: "stocked",
-      title: t.inStockAtDeed,
-      detail: qty > 0 ? t.collectTodayAt(where.join(", ")) : t.outAtDeed,
-      good: qty > 0,
-      price: currentPrice(product, now),
-      orderable: qty > 0,
-    });
+    options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.collectTodayAt(where.join(", ")), good: true, price: currentPrice(product, now), orderable: true });
+  } else if (v?.orderable) {
+    options.push({ id: "vendor", title: t.fromPartner, detail: t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
+  } else if (product.mode === "new_stocked" && !v) {
+    options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.outAtDeed, good: false, price: currentPrice(product, now), orderable: false });
   }
-  if (product.vendorOption) {
-    const v = product.vendorOption;
-    options.push({
-      id: "vendor",
-      title: t.fromPartner,
-      detail: v.orderable ? t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax) : t.unavailable,
-      good: false,
-      price: v.price,
-      orderable: v.orderable,
-    });
-  }
+  const askForPrice = Boolean(v && !v.orderable && qty === 0);
 
   const brandWarranty = product.warranty.providerName ?? product.brand;
   const condition = product.mode === "vendor_refurbished" ? t.vendorRefurbished : t.newSealedBox;
@@ -136,7 +126,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           </p>
           <h1 className="t-h1 pdp-title">{product.name}</h1>
           <div className="pdp-price">
-            <Price product={product} size={30} now={now} />
+            {!askForPrice && <span className="t-small t-muted">{t.includesVat}</span>}
             <span className="t-small t-muted">{t.includesVat}</span>
           </div>
           <KeySpecs product={product} />
@@ -149,22 +139,17 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             ]}
           />
 
-          {product.mode !== "new_stocked" && product.vendorOption?.orderable ? (
-            <div className="notice notice-info">
-              <Icon name="shield-halved" />
-              <span>{t.partnerNote}</span>
-            </div>
-          ) : null}
-
           <BuyOptions
             options={options}
             productId={product.id}
             productName={product.name}
             pageUrl={absoluteUrl(productHref(product))}
             whatsappNumber={site.whatsapp}
-            maxQuantity={Math.min(10, qty)}
+            maxQuantity={maxOrderable(product)}
+            stockQty={qty}
+            orderIn={v?.orderable ? { price: v.price, days: v.leadTimeDaysMin === v.leadTimeDaysMax ? `${v.leadTimeDaysMax}` : `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}` } : undefined}
+            askForPrice={askForPrice}
             commerce={CURRENT_PHASE >= 2}
-            reserveHref={CURRENT_PHASE >= 3 && product.vendorOption?.orderable ? `/reserve/${product.slug}` : undefined}
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
             t={d.buy}
           />

@@ -500,19 +500,19 @@ export const mockProducts: unknown[] = sampleProducts.map((p) => {
   return id in SAMPLE_SOLD ? { ...(p as object), soldLast7Days: SAMPLE_SOLD[id] } : p;
 });
 
-/** Partner listings (§3, Phase 3): no Deed stock; the vendor confirms before the customer pays. */
+/** Ordered-in listings: no Deed stock yet; the customer sees only "Ready in X–Y working days". */
 function partner(p: {
   id: string; slug: string; name: string; brand: string; brandSlug: string; departmentSlug: string; categorySlug: string; categoryName: string;
   mode: "new_vendor" | "vendor_refurbished"; price: number; min: number; max: number; orderable: boolean; warrantyMonths: number;
   keySpecs: string[]; attributes: Record<string, string>; specs: [string, string][]; description: string; worksWith?: string[];
 }) {
   const warranty = p.mode === "vendor_refurbished"
-    ? { months: p.warrantyMonths, provider: "vendor", providerName: "Partner", terms: "The partner's own warranty, handled through Deed." }
+    ? { months: p.warrantyMonths, provider: "vendor", providerName: "Deed", terms: "Claims are handled through Deed." }
     : { months: p.warrantyMonths, provider: "manufacturer", providerName: p.brand };
   return {
     id: p.id, slug: p.slug, mode: p.mode, name: p.name, brand: p.brand, brandSlug: p.brandSlug, departmentSlug: p.departmentSlug,
     categorySlug: p.categorySlug, categoryName: p.categoryName, description: p.description, keySpecs: p.keySpecs,
-    attributes: { condition: p.mode === "vendor_refurbished" ? "Vendor-refurbished" : "New · from a partner", ...p.attributes },
+    attributes: { condition: p.mode === "vendor_refurbished" ? "Refurbished" : "New", ...p.attributes },
     specs: p.specs.map(([label, value]) => ({ label, value })), inTheBox: [], price: p.price, stock: [],
     vendorOption: { price: p.price, leadTimeDaysMin: p.min, leadTimeDaysMax: p.max, warranty, orderable: p.orderable },
     warranty, images: [], worksWith: p.worksWith ?? [], addOnIds: [], updatedAt: iso(-5 * HOUR),
@@ -526,15 +526,15 @@ mockProducts.push(
     price: 46800, min: 3, max: 5, orderable: true, warrantyMonths: 12,
     keySpecs: ["Mono laser, 38 ppm", "Wi-Fi, Ethernet"], attributes: { "print type": "Laser" },
     specs: [["Print", "Mono laser, 38 ppm"], ["Duty cycle", "80,000 pages / month"], ["Connectivity", "Wi-Fi, Ethernet, USB"]],
-    description: "A fast, reliable mono laser printer for busy offices. Supplied by a partner; we confirm stock and price with you before you pay.",
+    description: "A fast, reliable mono laser printer for busy offices.",
   }),
   partner({
     id: "v-optiplex-7070", slug: "dell-optiplex-7070-sff-core-i5-vendor-refurbished", name: "Dell OptiPlex 7070 SFF — Core i5, 8 GB, 256 GB", brand: "Dell", brandSlug: "dell",
     departmentSlug: "desktops-monitors", categorySlug: "desktops", categoryName: "Desktops", mode: "vendor_refurbished",
     price: 24000, min: 2, max: 4, orderable: true, warrantyMonths: 3,
     keySpecs: ["Core i5 9th Gen", "Small form factor"], attributes: { processor: "Core i5" },
-    specs: [["Processor", "Intel Core i5-9500"], ["Memory", "8 GB"], ["Storage", "256 GB SSD"], ["Vendor's description", "Refurbished, light cosmetic wear"]],
-    description: "A compact office desktop refurbished by our partner, sold with the partner's own description and warranty. It has no Deed grade or unit passport.",
+    specs: [["Processor", "Intel Core i5-9500"], ["Memory", "8 GB"], ["Storage", "256 GB SSD"], ["Condition", "Refurbished, light cosmetic wear"]],
+    description: "A compact, refurbished office desktop.",
   }),
   partner({
     id: "v-apc-ups-1500", slug: "apc-back-ups-1500va", name: "APC Back-UPS 1500VA", brand: "APC", brandSlug: "apc",
@@ -542,7 +542,7 @@ mockProducts.push(
     price: 27500, min: 3, max: 5, orderable: false, warrantyMonths: 24,
     keySpecs: ["1500 VA, line interactive", "6 outlets"], attributes: { ports: "6 outlets" },
     specs: [["Capacity", "1500 VA / 900 W"], ["Type", "Line interactive"], ["Outlets", "6"]],
-    description: "Battery backup for a desktop, router and monitor. The partner's latest price is being reviewed, so it can't be ordered right now.",
+    description: "Battery backup for a desktop, router and monitor.",
   }),
 );
 
