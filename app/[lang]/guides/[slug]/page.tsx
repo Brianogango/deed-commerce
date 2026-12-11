@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { ProductGrid } from "@/components/ProductCard";
 import { getProducts } from "@/lib/erp/client";
 import { formatLongDate } from "@/lib/format";
+import { DEFAULT_SHARE_IMAGE } from "@/lib/i18n";
 import { GUIDES, guideBySlug } from "@/lib/guides/content";
 import { articleLd, faqLd } from "@/lib/structured-data";
 
@@ -20,7 +21,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/[lang]/guides/[slug]">): Promise<Metadata> {
   const g = guideBySlug((await params).slug);
   if (!g) return {};
-  return { title: g.title, description: g.description, alternates: { canonical: `/guides/${g.slug}` }, openGraph: { title: g.question, description: g.description, type: "article" } };
+  return { title: g.title, description: g.description, alternates: { canonical: `/guides/${g.slug}` }, openGraph: { title: g.question, description: g.description, type: "article", url: `/guides/${g.slug}`, siteName: "Deed Technologies", locale: "en_KE", images: [DEFAULT_SHARE_IMAGE], modifiedTime: g.updated } };
 }
 
 /** An answer page (Phase 4, §17): the answer first, then the detail, today's stock and an FAQ. */

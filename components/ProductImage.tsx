@@ -31,7 +31,12 @@ export function ProductImage({
   product: Product;
   index?: number;
   sizes: string;
-  priority?: boolean;
+  /**
+   * true: this is the page's main picture (largest paint), fetched first at high priority.
+   * "eager": on screen at load (first cards of a grid) but not the main picture: loaded straight away,
+   * at normal priority, so it doesn't compete with the main one on a slow phone connection.
+   */
+  priority?: boolean | "eager";
 }) {
   const img = displayImages(product)[index];
   if (!img) {
@@ -48,11 +53,11 @@ export function ProductImage({
     width: img.width,
     height: img.height,
     sizes,
-    priority,
+    ...(priority === true ? { priority: true, fetchPriority: "high" as const } : priority === "eager" ? { loading: "eager" as const } : {}),
     unoptimized: img.url.endsWith(".svg"),
     style: { width: "100%", height: "100%", objectFit: "contain" },
   });
-  if (priority && props.srcSet) preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes, fetchPriority: "high" });
+  if (priority === true) preload(props.src, { as: "image", fetchPriority: "high", ...(props.srcSet ? { imageSrcSet: props.srcSet, imageSizes: props.sizes } : {}) });
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} alt={props.alt} />;
 }

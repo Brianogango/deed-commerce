@@ -25,7 +25,7 @@ function storeOrigin(host: string): string | null {
 }
 
 /** Addresses that aren't store pages: left alone by the language rewrite. */
-const NOT_STORE = /^\/(?:sw(?:\/|$)|en(?:\/|$)|api\/|b(?:\/|$)|erp-portal\/|_next\/|feeds\/|brand\/|fonts\/|sample\/|standin\/|(?:llms\.txt|robots\.txt|sitemap\.xml|indexnow-key\.txt|icon\.png|apple-icon\.png|favicon\.ico)$)/;
+const NOT_STORE = /^\/(?:sw(?:\/|$)|en(?:\/|$)|api\/|b(?:\/|$)|erp-portal\/|_next\/|feeds\/|brand\/|fonts\/|sample\/|standin\/|(?:llms\.txt|robots\.txt|sitemap\.xml|indexnow-key\.txt|icon\.png|icons\.svg|apple-icon\.png|favicon\.ico)$)/;
 
 /**
  * Two jobs:
@@ -56,5 +56,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|brand/|fonts/|sample/|standin/|scenes/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|icons.svg|apple-icon.png|brand/|fonts/|sample/|standin/|scenes/).*)"],
 };

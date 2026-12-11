@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { LangProvider } from "@/components/LangProvider";
 import { RememberLang } from "@/components/RememberLang";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
-import { asLang, dict, LANGS } from "@/lib/i18n";
+import { asLang, DEFAULT_SHARE_IMAGE, dict, LANGS } from "@/lib/i18n";
 import { setRequestLang } from "@/lib/i18n/request";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
@@ -24,7 +24,8 @@ export async function generateMetadata({
   return {
     title: { default: t.title, template: "%s · Deed Technologies" },
     description: t.description,
-    openGraph: { locale: lang === "sw" ? "sw_KE" : "en_KE" },
+    // Pages that don't call pageMeta still get the full link preview (Next.js replaces openGraph whole, never merges it).
+    openGraph: { type: "website", siteName: "Deed Technologies", locale: lang === "sw" ? "sw_KE" : "en_KE", images: [DEFAULT_SHARE_IMAGE] },
     // Kiswahili pages are indexed only once translated (each translated page says so); see lib/i18n pageMeta.
     ...(lang === "sw" ? { robots: { index: false, follow: true } } : {}),
   };

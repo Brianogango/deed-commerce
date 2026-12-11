@@ -6,7 +6,7 @@ import type { CampaignPoster as Poster } from "@/lib/erp/client";
  * everything else gets the main image. Never cropped.
  */
 export function CampaignPoster({ image, phone, alt, sizes, className, priority }: { image: Poster; phone?: Poster; alt: string; sizes: string; className?: string; priority?: boolean }) {
-  const common = { alt, sizes, priority };
+  const common = { alt, sizes, ...(priority ? { priority: true, fetchPriority: "high" as const } : {}) };
   const { props } = getImageProps({ ...common, src: image.url, width: image.width, height: image.height });
   const small = phone ? getImageProps({ ...common, src: phone.url, width: phone.width, height: phone.height }).props : undefined;
   return (

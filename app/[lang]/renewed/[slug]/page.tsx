@@ -17,7 +17,7 @@ import { activeCampaign, availability, currentPrice, discountPct, productHref } 
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
-import { pageMeta } from "@/lib/i18n";
+import { pageMeta, productShareImage } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
 
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/renewed/[s
     description:
       (lang === "en" && product.seoDescription) ||
       t.renewed.metaDescription(product.name, pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(product.price)),
-    ...pageMeta(lang, productHref(product)),
+    ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
   };
 }
 

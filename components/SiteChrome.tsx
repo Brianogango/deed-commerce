@@ -111,7 +111,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       <HeaderNav
-        logo={<BrandImage src="/brand/deed-logo-color.png" alt="Deed Technologies" width={559} height={391} priority sizes="64px" />}
+        logo={<BrandImage src="/brand/deed-logo-color.png" alt="Deed Technologies" width={559} height={391} priority sizes="(max-width: 900px) 44px, 56px" />}
         departments={departments}
         links={links}
         offers={offers}
