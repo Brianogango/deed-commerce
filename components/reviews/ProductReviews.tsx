@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Stars } from "@/components/reviews/Stars";
 import type { Product } from "@/lib/erp/types";
 import { publishedReviews } from "@/lib/reviews";
@@ -53,11 +54,17 @@ export async function ProductReviews({ product }: { product: Product }) {
           </ul>
         </div>
       ) : (
-        <p className="t-body2 card" style={{ padding: 20 }}>
-          {sw
-            ? `Bado hakuna maoni. Ni wateja walionunua ${r.pooled ? model : "bidhaa hii"} kwa Deed tu wanaoweza kutoa maoni, baada ya kuipokea.`
-            : `No reviews yet. Only customers who bought ${r.pooled ? `a ${model}` : "this"} from Deed can review it, once they have it.`}
-        </p>
+        <div className="reviews-empty">
+          <span className="reviews-empty-icon" aria-hidden="true">
+            <Icon name="star-empty" />
+          </span>
+          <p className="t-body2">
+            <strong>{sw ? "Bado hakuna maoni." : "No reviews yet."}</strong>{" "}
+            {sw
+              ? `Ni wateja walionunua ${r.pooled ? model : "bidhaa hii"} kwa Deed tu wanaoweza kutoa maoni, baada ya kuipokea.`
+              : `Only customers who bought ${r.pooled ? `a ${model}` : "this"} from Deed can review it, once they have it.`}
+          </p>
+        </div>
       )}
     </section>
   );

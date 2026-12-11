@@ -21,6 +21,11 @@ export interface SpecSheet {
   more: Spec[];
   /** Description points that aren't key specs and aren't already in `more`, in the ERP's order. */
   features: string[];
+  /**
+   * The description to show as prose under "About this product", or null when it would only repeat
+   * the page: a spec list (already split into the rows above) or a line that is just the name and specs.
+   */
+  about: string | null;
 }
 
 const KINDS: { kind: KeySpecKind; label: string; labels: RegExp; text: RegExp }[] = [
@@ -40,12 +45,18 @@ export function descriptionPoints(text: string): string[] {
   const out: string[] = [];
   let depth = 0;
   let cur = "";
-  for (const ch of text.replace(/\s+/g, " ")) {
+  const flat = text.replace(/\s+/g, " ");
+  for (let i = 0; i < flat.length; i++) {
+    const ch = flat[i]!;
     if (ch === "(" || ch === "[") depth++;
     if (ch === ")" || ch === "]") depth = Math.max(0, depth - 1);
-    if (depth === 0 && (ch === "," || ch === ";" || ch === "\n")) {
+    // "HP OmniBook X 16 - Intel Core Ultra 7 256V -16GB RAM - 1TB SSD": a spaced dash separates points too
+    // (not "16-inch" or "60-144 Hz", which have no space before the dash).
+    const dash = ch === " " && (flat[i + 1] === "-" || flat[i + 1] === "–") && /\S/.test(flat[i + 2] === " " ? (flat[i + 3] ?? "") : (flat[i + 2] ?? ""));
+    if (depth === 0 && (ch === "," || ch === ";" || ch === "\n" || dash)) {
       out.push(cur);
       cur = "";
+      if (dash) i += flat[i + 2] === " " ? 2 : 1;
     } else cur += ch;
   }
   out.push(cur);
@@ -63,7 +74,7 @@ function dropLeadIn(point: string): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function specSheet(product: Pick<Product, "specs" | "description">): SpecSheet {
+export function specSheet(product: Pick<Product, "specs" | "description"> & { name?: string }): SpecSheet {
   const key: KeySpec[] = [];
   const usedLabels = new Set<string>();
   for (const k of KINDS) {
@@ -76,8 +87,10 @@ export function specSheet(product: Pick<Product, "specs" | "description">): Spec
 
   const features: string[] = [];
   const all = product.description ? descriptionPoints(product.description) : [];
-  // A short description is prose ("Quick business laptop with a full day of battery…"), not a spec list.
-  const points = all.length >= 2 ? all : [];
+  // A short description, or one written in sentences ("A new, sealed laptop. Manufacturer warranty…"),
+  // is prose, not a spec list.
+  const prose = all.length < 2 || /[.!?]\s+[A-Z]/.test(product.description ?? "");
+  const points = prose ? [] : all;
   points.forEach((raw, i) => {
     const point = i === 0 ? dropLeadIn(raw) : raw;
     if (/\bwarranty\b/i.test(point)) return; // the warranty tile says it, from the ERP's warranty field
@@ -93,5 +106,24 @@ export function specSheet(product: Pick<Product, "specs" | "description">): Spec
   key.sort((a, b) => KINDS.findIndex((k) => k.kind === a.kind) - KINDS.findIndex((k) => k.kind === b.kind));
 
   const more = product.specs.filter((s) => !usedLabels.has(s.label) && !SHOWN_ELSEWHERE.test(s.label.trim()));
-  return { key, more, features };
+  const about = product.description && prose && addsSomething(product.description, [product.name ?? "", ...key.map((k) => k.value), ...more.map((m) => m.value)]) ? product.description.trim() : null;
+  return { key, more, features, about };
+}
+
+/** "16 GB" and "16GB" are the same word here. */
+const words = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/(\d)\s+(gb|tb|mb|ghz|hz|w|in|inch)\b/g, "$1$2")
+    .split(/[^a-z0-9.]+/)
+    .map((w) => w.replace(/^\.+|\.+$/g, ""))
+    .filter((w) => w.length > 1);
+
+const FILLER = new Set(["with", "and", "the", "for", "ram", "memory", "storage", "display", "screen", "processor", "inch", "laptop", "new"]);
+
+/** True when the description says something the name and spec rows don't already say. */
+function addsSomething(description: string, shown: string[]): boolean {
+  const known = new Set(shown.flatMap(words));
+  const fresh = new Set(words(description).filter((w) => !known.has(w) && !FILLER.has(w)));
+  return fresh.size >= 4;
 }

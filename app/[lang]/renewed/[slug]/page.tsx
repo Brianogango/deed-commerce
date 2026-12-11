@@ -10,7 +10,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
-import { CompleteSetup, Gallery, KeySpecs, SpecsTable, WorksWith } from "@/components/ProductSections";
+import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
@@ -254,10 +254,10 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
       {/* The configurator already offers the ERP's add-ons for this unit; the setup adds the rest. */}
       <CompleteSetup product={product} all={all} now={now} exclude={addOns.map((a) => a.id)} />
 
-      <SpecsTable product={product} />
+      {/* The unit passport above says what's with this unit; the box list is for sealed products. */}
+      <DetailTabs details={<ProductDetails product={product} showBox={false} />} reviews={<ProductReviews product={product} />} />
 
       <WorksWith items={worksWith} now={now} />
-      <ProductReviews product={product} />
 
       {similar.length && avail.orderable ? (
         <section className="section" aria-labelledby="similar">
