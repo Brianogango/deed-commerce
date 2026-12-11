@@ -19,8 +19,8 @@ export function plainPath(p: string): string {
 }
 
 // ---- Who is signed in, and the cart count (fetched, so pages stay static) ----
-type Me = { signedIn: boolean; firstName: string | null; cartCount: number; bump: number };
-let me: Me = { signedIn: false, firstName: null, cartCount: 0, bump: 0 };
+type Me = { signedIn: boolean; firstName: string | null; cartCount: number; bump: number; business: { firstName: string | null } | null };
+let me: Me = { signedIn: false, firstName: null, cartCount: 0, bump: 0, business: null };
 const subs = new Set<() => void>();
 const set = (next: Partial<Me>) => {
   me = { ...me, ...next };
@@ -106,14 +106,28 @@ export function HeaderEffects({ commerce }: { commerce: boolean }) {
   return null;
 }
 
+const inPortal = (path: string) => path === "/b" || path.startsWith("/b/");
+
+/**
+ * Where the account link goes and what it says. In the business portal, or when
+ * only a Deed Business account is signed in, it is the business account.
+ */
+export function accountLink(m: Pick<Me, "signedIn" | "firstName" | "business">, path: string): { href: string; name: string | null; business: boolean } | null {
+  if (m.business && (inPortal(path) || !m.signedIn)) return { href: "/b", name: m.business.firstName, business: true };
+  if (m.signedIn) return { href: "/account", name: m.firstName, business: false };
+  return null;
+}
+
 /** Account, saved and cart in the top row. */
 export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string } }) {
   const m = useMe();
+  const acct = accountLink(m, plainPath(usePathname()));
+  const label = acct ? acct.name ?? t.account : t.signIn;
   return (
     <>
-      <Link className="hdr-act nav-account" href={m.signedIn ? "/account" : "/sign-in"} aria-label={m.signedIn ? `${t.yourAccount}${m.firstName ? `, ${m.firstName}` : ""}` : t.signIn}>
+      <Link className="hdr-act nav-account" href={acct?.href ?? "/sign-in"} aria-label={acct ? `${acct.business ? "Deed Business account" : t.yourAccount}${acct.name ? `, ${acct.name}` : ""}` : t.signIn}>
         {icons.user}
-        <span className="hdr-act-label">{m.signedIn ? m.firstName ?? t.account : t.signIn}</span>
+        <span className="hdr-act-label">{label}</span>
       </Link>
       <Link className="hdr-act nav-saved" href={m.signedIn ? "/account/saved" : "/sign-in?next=/account/saved"} aria-label={t.saved}>
         {icons.heart}
@@ -161,7 +175,7 @@ export function TabBar({ commerce, icons, t }: { commerce: boolean; icons: { hom
             </span>
             <span>{t.cart}</span>
           </Link>
-          <Link href={m.signedIn ? "/account" : "/sign-in"} className="tab" aria-current={cur(path.startsWith("/account"))}>
+          <Link href={accountLink(m, path)?.href ?? "/sign-in"} className="tab" aria-current={cur(path.startsWith("/account") || inPortal(path))}>
             {icons.user}
             <span>{t.account}</span>
           </Link>

@@ -45,3 +45,22 @@ describe("business portal inside the store", () => {
     expect(at("https://business.deed.africa/cart").headers.get("x-middleware-rewrite")).toBe("https://business.deed.africa/b/cart");
   });
 });
+
+describe("the shared header's account link", async () => {
+  const { accountLink } = await import("@/components/header/islands");
+  const biz = { firstName: "Achieng" };
+
+  it("shows the business account in the portal, not Sign in", () => {
+    expect(accountLink({ signedIn: false, firstName: null, business: biz }, "/b/requests")).toEqual({ href: "/b", name: "Achieng", business: true });
+    expect(accountLink({ signedIn: false, firstName: null, business: biz }, "/c/laptops")?.href).toBe("/b");
+  });
+
+  it("keeps the shop account on store pages when both are signed in", () => {
+    expect(accountLink({ signedIn: true, firstName: "Brian", business: biz }, "/cart")).toEqual({ href: "/account", name: "Brian", business: false });
+    expect(accountLink({ signedIn: true, firstName: "Brian", business: biz }, "/b")?.href).toBe("/b");
+  });
+
+  it("says Sign in when nobody is signed in", () => {
+    expect(accountLink({ signedIn: false, firstName: null, business: null }, "/b/sign-in")).toBeNull();
+  });
+});
