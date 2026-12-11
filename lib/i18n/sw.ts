@@ -323,6 +323,7 @@ export const sw: Dict = {
     whatYouGet: "Unachopata.",
     specs: "Vipimo",
     keySpecs: "Vipimo muhimu",
+    keyFeatures: "Sifa kuu",
     allSpecs: "Vipimo vyote",
     moreFeatures: "Viunganishi na vipengele",
     aboutProduct: "Kuhusu bidhaa hii",

@@ -10471,21 +10471,38 @@ body:has(.auth-checkout) .to-top {
 .key-specs {
   margin: 4px 0 2px;
 }
+.key-specs-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+}
+/* A plain bulleted list, like the reference shop: the values speak for themselves. */
 .key-specs dl {
-  margin: 8px 0 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overflow: hidden;
+  margin: 10px 0 0;
+  display: grid;
+  gap: 8px;
 }
 .key-specs dl > div {
-  display: grid;
-  grid-template-columns: 36px 120px minmax(0, 1fr);
-  align-items: center;
+  display: flex;
+  align-items: baseline;
   gap: 12px;
-  padding: 11px 16px;
+  min-width: 0;
 }
-.key-specs dl > div + div {
-  border-top: 1px solid var(--line);
+.key-specs dl > div::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  transform: translateY(-2px);
+}
+.key-specs dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--body-2);
 }
 .key-specs-icon {
   width: 36px;
@@ -10493,23 +10510,12 @@ body:has(.auth-checkout) .to-top {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: var(--cyan);
-  color: var(--navy);
+  background: var(--cyan-wash);
+  color: var(--cyan-text);
 }
 .key-specs-icon .icon {
   width: 16px;
   height: 16px;
-}
-.key-specs dt {
-  font-size: 14px;
-  color: var(--muted);
-}
-.key-specs dd {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--ink);
 }
 .key-specs-all {
   display: inline-flex;
@@ -10831,21 +10837,6 @@ body:has(.auth-checkout) .to-top {
   }
   .details-rows > div {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  }
-}
-@media (max-width: 600px) {
-  .key-specs dl > div {
-    grid-template-columns: 32px minmax(0, 1fr);
-    row-gap: 0;
-    padding: 10px 14px;
-  }
-  .key-specs-icon {
-    grid-row: span 2;
-    width: 32px;
-    height: 32px;
-  }
-  .key-specs dt {
-    font-size: 12px;
   }
 }
 

@@ -64,7 +64,7 @@ const KEY_ICON: Record<KeySpecKind, string> = {
   os: "compact-disc",
 };
 
-/** Key specs at the top of the product page: what a buyer compares first, one per line, then a link to the rest. */
+/** Key specs at the top of the product page: what a buyer compares first, as a short icon list, then a link to the rest. */
 export function KeySpecs({ product }: { product: Product }) {
   const sheet = specSheet(product);
   if (!sheet.key.length) return null;
@@ -72,15 +72,13 @@ export function KeySpecs({ product }: { product: Product }) {
   const extra = sheet.more.length + sheet.features.length;
   return (
     <div className="key-specs">
-      <p className="eyebrow">{t.keySpecs}</p>
+      <h2 className="key-specs-title">{t.keyFeatures}</h2>
       <dl>
         {sheet.key.map((k) => (
           <div key={k.kind}>
-            <span className="key-specs-icon" aria-hidden="true">
-              <Icon name={KEY_ICON[k.kind]} />
-            </span>
-            <dt>{k.label}</dt>
-            <dd>{k.value}</dd>
+            {/* The value says what it is ("8 GB DDR4", "15.6\" Full HD"); the label is for screen readers. */}
+            <dt className="visually-hidden">{k.label}</dt>
+            <dd title={k.label}>{k.value}</dd>
           </div>
         ))}
       </dl>
