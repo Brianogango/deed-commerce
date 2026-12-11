@@ -55,16 +55,7 @@ export function SummaryTiles({ tiles }: { tiles: { label: string; value: string 
   );
 }
 
-const KEY_ICON: Record<KeySpecKind, string> = {
-  processor: "microchip",
-  memory: "memory",
-  storage: "hard-drive",
-  display: "desktop",
-  graphics: "sliders",
-  os: "compact-disc",
-};
-
-/** Key specs at the top of the product page: what a buyer compares first, one per line, then a link to the rest. */
+/** Key specs at the top of the product page: what a buyer compares first, as a short icon list, then a link to the rest. */
 export function KeySpecs({ product }: { product: Product }) {
   const sheet = specSheet(product);
   if (!sheet.key.length) return null;
@@ -72,15 +63,13 @@ export function KeySpecs({ product }: { product: Product }) {
   const extra = sheet.more.length + sheet.features.length;
   return (
     <div className="key-specs">
-      <p className="eyebrow">{t.keySpecs}</p>
+      <h2 className="key-specs-title">{t.keyFeatures}</h2>
       <dl>
         {sheet.key.map((k) => (
           <div key={k.kind}>
-            <span className="key-specs-icon" aria-hidden="true">
-              <Icon name={KEY_ICON[k.kind]} />
-            </span>
-            <dt>{k.label}</dt>
-            <dd>{k.value}</dd>
+            {/* The value says what it is ("8 GB DDR4", "15.6\" Full HD"); the label is for screen readers. */}
+            <dt className="visually-hidden">{k.label}</dt>
+            <dd title={k.label}>{k.value}</dd>
           </div>
         ))}
       </dl>
@@ -95,13 +84,12 @@ export function KeySpecs({ product }: { product: Product }) {
 
 /**
  * Below the fold: the details a buyer checks before deciding (A1.8). On the left, what it is, what's in
- * the box and a person to ask; on the right, each key spec with what it means in plain words, then the
- * rest of the sheet. "About this product" shows only when the description says more than the rows do.
+ * the box and a person to ask; on the right, the specs the key features above don't show, as a bulleted list. "About this product" shows only when the description says more than the rows do.
  */
 export function ProductDetails({ product, showBox = true }: { product: Product; showBox?: boolean }) {
   const sheet = specSheet(product);
   const box = showBox ? product.inTheBox : [];
-  if (!sheet.key.length && !sheet.more.length && !sheet.features.length && !sheet.about && !box.length) return null;
+  if (!sheet.more.length && !sheet.features.length && !sheet.about && !box.length) return null;
   const t = dict(getRequestLang()).product;
   const model = product.name.split(" — ")[0]!;
   const ask = whatsappLink(t.askMessage(model, absoluteUrl(productHref(product))));
@@ -148,49 +136,22 @@ export function ProductDetails({ product, showBox = true }: { product: Product; 
       </div>
 
       <div className="details-main">
-        {sheet.key.length ? (
-          <dl className="details-key">
-            {sheet.key.map((k) => (
-              <div key={k.kind}>
-                <span className="key-specs-icon" aria-hidden="true">
-                  <Icon name={KEY_ICON[k.kind]} />
+        {/* What the key features at the top don't already say, as the same plain bulleted list. */}
+        {sheet.more.length || sheet.features.length ? (
+          <ul className="spec-bullets">
+            {sheet.more.map((x) => (
+              <li key={x.label}>
+                <span>
+                  <span className="spec-bullets-label">{x.label}:</span> {x.value}
                 </span>
-                <dt>{k.label}</dt>
-                <dd>
-                  <strong>{k.value}</strong>
-                  <span>{t.specHelp[k.kind]}</span>
-                </dd>
-              </div>
+              </li>
             ))}
-          </dl>
-        ) : null}
-
-        {sheet.more.length ? (
-          <>
-            <h3 className="details-label">{t.moreSpecs}</h3>
-            <dl className="details-rows">
-              {sheet.more.map((s) => (
-                <div key={s.label}>
-                  <dt>{s.label}</dt>
-                  <dd>{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        ) : null}
-
-        {sheet.features.length ? (
-          <>
-            <h3 className="details-label">{t.moreFeatures}</h3>
-            <ul className="specs-features">
-              {sheet.features.map((f) => (
-                <li key={f}>
-                  <Icon name="check" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </>
+            {sheet.features.map((f) => (
+              <li key={f}>
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
         ) : null}
 
         {sheet.about ? (

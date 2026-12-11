@@ -126,8 +126,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           </p>
           <h1 className="t-h1 pdp-title">{product.name}</h1>
           <div className="pdp-price">
+            <Price product={product} size={30} now={now} />
             {!askForPrice && <span className="t-small t-muted">{t.includesVat}</span>}
-            <span className="t-small t-muted">{t.includesVat}</span>
           </div>
           <KeySpecs product={product} />
 
