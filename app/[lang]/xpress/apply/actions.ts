@@ -58,6 +58,7 @@ async function submitInner(_prev: ApplyState, form: FormData): Promise<ApplyStat
     shopPhoto: s("shopPhoto", 40),
     ownerName: s("ownerName"),
     idNumber: s("idNumber", 20),
+    kraPinNumber: s("kraPinNumber", 20),
     email: s("email"),
     idFront: s("idFront", 40),
     idBack: s("idBack", 40),

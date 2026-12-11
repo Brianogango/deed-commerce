@@ -154,6 +154,11 @@ const SW: Record<string, string> = {
   "Add your business permit.": "Ongeza kibali chako cha biashara.",
   "Enter the M-Pesa number for payouts, like 0712 345 678.": "Weka namba ya M-Pesa ya kupokea malipo, kama 0712 345 678.",
   "Confirm the payout number with the code we send it.": "Thibitisha namba ya malipo kwa namba ya siri tunayoitumia.",
+  "Enter your KRA PIN as on the certificate, like A012345678Z.": "Weka KRA PIN yako kama ilivyo kwenye cheti, kama A012345678Z.",
+  "This is the same file as another document. Add a photo of the right document.": "Hii ni faili ileile ya hati nyingine. Ongeza picha ya hati sahihi.",
+  "This ID number is already on another application. If it's yours, contact us and we'll sort it out.": "Namba hii ya kitambulisho tayari iko kwenye maombi mengine. Ikiwa ni yako, wasiliana nasi tutalitatua.",
+  "We couldn't send your application. Check the details and try again.": "Hatukuweza kutuma maombi yako. Angalia maelezo na ujaribu tena.",
+  "That file is too small to read. Take a clearer, closer photo.": "Faili hiyo ni ndogo mno kusomeka. Piga picha iliyo wazi zaidi na karibu.",
   "We can't reach our system right now. Nothing was sent; try again in a few minutes.": "Hatuwezi kufikia mfumo wetu kwa sasa. Hakuna kilichotumwa; jaribu tena baada ya dakika chache.",
   // photo uploads
   "Sign in to add photos.": "Ingia ili kuongeza picha.",

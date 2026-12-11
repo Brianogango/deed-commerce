@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 import { db } from "./db";
 import { applicationStatus, type ApplicationStatus, SHOP_TYPES, type ShopType, submitApplication } from "./erp/agent-applications";
@@ -17,7 +17,7 @@ import { signedUploadUrl } from "./uploads";
  * hold: their sign-in number, or another number confirmed by an SMS code.
  */
 
-export type ApplyField = "shopName" | "location" | "hours" | "shopType" | "shopPhoto" | "ownerName" | "idNumber" | "email" | "idFront" | "idBack" | "kraPin" | "permit" | "payoutPhone" | "accept" | "form";
+export type ApplyField = "shopName" | "location" | "hours" | "shopType" | "shopPhoto" | "ownerName" | "idNumber" | "kraPinNumber" | "email" | "idFront" | "idBack" | "kraPin" | "permit" | "payoutPhone" | "accept" | "form";
 export type ApplyErrors = Partial<Record<ApplyField, string>>;
 
 const TOKEN_TTL_S = 30 * 60;
@@ -49,6 +49,7 @@ export interface ApplyInput {
   shopPhoto: string;
   ownerName: string;
   idNumber: string;
+  kraPinNumber: string;
   email: string;
   idFront: string;
   idBack: string;
@@ -57,6 +58,18 @@ export interface ApplyInput {
   payoutPhone: string;
   payoutToken: string;
   accept: boolean;
+}
+
+/** A KRA PIN: A (individual) or P (company), nine digits, then a letter, e.g. A012345678Z. */
+export function normaliseKraPin(raw: string): string | null {
+  const pin = raw.replace(/[\s-]+/g, "").toUpperCase();
+  return /^[AP]\d{9}[A-Z]$/.test(pin) ? pin : null;
+}
+
+/** Kenyan national ID numbers are 7 or 8 digits (older ones 6); never all one digit or a plain run. */
+export function plausibleIdNumber(id: string): boolean {
+  if (!/^\d{6,9}$/.test(id) || /^(\d)\1+$/.test(id)) return false;
+  return !"0123456789".includes(id) && !"9876543210".includes(id);
 }
 
 /** The customer's latest application and its status in the ERP. */
@@ -80,15 +93,27 @@ export async function applyToBeAgent(customer: { id: string; phone: string }, in
   if (hours.length < 3) e.hours = "Enter your opening hours, e.g. Mon–Sat 8:00–20:00.";
   if (!(SHOP_TYPES as readonly string[]).includes(input.shopType)) e.shopType = "Choose the kind of shop.";
   if (ownerName.length < 3) e.ownerName = "Enter your full name, as on your ID.";
-  if (!/^\d{6,9}$/.test(idNumber)) e.idNumber = "Enter your national ID number (digits only).";
+  if (!plausibleIdNumber(idNumber)) e.idNumber = "Enter your national ID number (digits only).";
+  const kraPin = normaliseKraPin(input.kraPinNumber);
+  if (!kraPin) e.kraPinNumber = "Enter your KRA PIN as on the certificate, like A012345678Z.";
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = "That email address doesn't look right.";
   if (!input.accept) e.accept = "Please read and accept the agent agreement.";
 
-  // Every photo and document must be one this customer uploaded for this purpose.
-  const owned = async (id: string, purpose: string) => Boolean(id) && (await db.upload.count({ where: { id, customerId: customer.id, purpose } })) === 1;
-  if (!(await owned(input.shopPhoto, "agent_shop"))) e.shopPhoto = "Add a photo of the shopfront.";
-  for (const [k, label] of [["idFront", "the front of your ID"], ["idBack", "the back of your ID"], ["kraPin", "your KRA PIN certificate"], ["permit", "your business permit"]] as const) {
-    if (!(await owned(input[k], "agent_kyc"))) e[k] = `Add ${label}.`;
+  // Every photo and document must be one this customer uploaded for this purpose,
+  // and each a different file: the same photo can't be sent as both sides of the ID.
+  const docs = [["shopPhoto", "agent_shop", "Add a photo of the shopfront."], ["idFront", "agent_kyc", "Add the front of your ID."], ["idBack", "agent_kyc", "Add the back of your ID."], ["kraPin", "agent_kyc", "Add your KRA PIN certificate."], ["permit", "agent_kyc", "Add your business permit."]] as const;
+  const seen = new Map<string, ApplyField>();
+  for (const [k, purpose, missing] of docs) {
+    const id = input[k];
+    const up = id ? await db.upload.findFirst({ where: { id, customerId: customer.id, purpose }, select: { bytes: true } }) : null;
+    if (!up) {
+      e[k] = missing;
+      continue;
+    }
+    const hash = createHash("sha256").update(up.bytes).digest("hex");
+    const first = seen.get(hash);
+    if (first) e[k] = "This is the same file as another document. Add a photo of the right document.";
+    else seen.set(hash, k);
   }
 
   const payout = normaliseKenyanPhone(input.payoutPhone);
@@ -107,14 +132,18 @@ export async function applyToBeAgent(customer: { id: string; phone: string }, in
     const lat = Number(input.lat);
     const lng = Number(input.lng);
     const pin = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 5 && lng > 33 && lng < 42 ? { lat, lng } : {};
-    const r = await submitApplication({
+    const sent = await submitApplication({
       applicantPhone: customer.phone,
-      owner: { name: ownerName, idNumber, email: email || undefined },
+      owner: { name: ownerName, idNumber, kraPin: kraPin!, email: email || undefined },
       shop: { name: shopName, location, ...pin, hours, type: input.shopType as ShopType, photoUrl: signedUploadUrl(input.shopPhoto) },
       documents: { idFront: signedUploadUrl(input.idFront), idBack: signedUploadUrl(input.idBack), kraPin: signedUploadUrl(input.kraPin), permit: signedUploadUrl(input.permit) },
       payoutPhone: payout!,
+      // What the store has proved, for the reviewer (A6.4).
+      checks: { phoneVerifiedBy: "sms_code", payoutVerifiedBy: payout === customer.phone ? "sign_in" : "sms_code" },
       acceptedTermsAt: new Date().toISOString(),
     });
+    if (!sent.ok) return { ok: false, errors: sent.field === "idNumber" ? { idNumber: sent.error } : { form: sent.error } };
+    const r = sent;
     await db.agentApplication.create({ data: { customerId: customer.id, erpApplicationId: r.applicationId, number: r.number } });
     await sendSms(customer.phone, `Deed Xpress: application ${r.number} received. We check documents within 2 working days, then call to book a shop visit. Follow it at ${absoluteUrl("/xpress/apply")}`);
     return { ok: true, number: r.number };
