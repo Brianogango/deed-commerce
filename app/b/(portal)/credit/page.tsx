@@ -7,14 +7,15 @@ import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { showMockControls } from "@/lib/business/test-site";
 import { nationalPhone } from "@/lib/phone";
-import { getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { erpReads, getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 /** Company credit: upfront until the third paid order, then an application Deed decides in the ERP. */
 export default async function CreditPage({ searchParams }: PageProps<"/b/credit">) {
   const s = await requireBiz("/b/credit");
   const { started } = await searchParams;
   const org = s.user.organisation;
-  const company = org.erpCompanyId && org.status === "active" ? await getCompany(org.erpCompanyId) : null;
+  const erp = erpReads();
+  const company = org.erpCompanyId && org.status === "active" ? await erp.read("company", getCompany(org.erpCompanyId), null) : null;
   const mayApply = can(s.user.roles, "pay") || can(s.user.roles, "admin");
   const app = company?.creditApplication;
   return (
@@ -22,7 +23,11 @@ export default async function CreditPage({ searchParams }: PageProps<"/b/credit"
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Company credit
       </h1>
-      {!company ? (
+      {erp.failed.length ? (
+        <p className="notice notice-warning" role="status">
+          We couldn&apos;t reach Deed&apos;s system just now, so your credit can&apos;t be shown. Refresh in a minute.
+        </p>
+      ) : !company ? (
         <p className="t-body2">Credit opens after Deed approves your organisation and you&apos;ve paid {PAID_ORDERS_FOR_CREDIT} orders upfront.</p>
       ) : !paysUpfront(company) ? (
         <section className="card stack-3" style={{ padding: 18 }}>

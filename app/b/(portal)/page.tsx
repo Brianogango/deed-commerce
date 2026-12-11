@@ -7,7 +7,7 @@ import type { RequestLine } from "@/lib/business/requests";
 import { currentStep, type RouteStep } from "@/lib/business/routing";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { erpReads, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
 
@@ -22,11 +22,13 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
   const { decided, reset } = await searchParams;
   const org = s.user.organisation;
   const linked = org.erpCompanyId;
+  // A slow or unreachable ERP leaves its figures out with a note, not an error page.
+  const erp = erpReads();
   const [company, devices, quotations, invoices, requests] = await Promise.all([
-    linked ? getCompany(linked) : null,
-    linked ? getDevices(linked) : [],
-    linked ? getQuotations(linked) : [],
-    linked ? getInvoices(linked) : [],
+    linked ? erp.read("company", getCompany(linked), null) : null,
+    linked ? erp.read("devices", getDevices(linked), []) : [],
+    linked ? erp.read("quotations", getQuotations(linked), []) : [],
+    linked ? erp.read("invoices", getInvoices(linked), []) : [],
     db.purchaseRequest.findMany({ where: { organisationId: org.id, state: { in: ["pending", "ordered"] } }, include: { requester: true }, orderBy: { createdAt: "desc" }, take: 6 }),
   ]);
   const toApprove = requests.filter((r) => r.state === "pending" && (r.route as unknown as RouteStep[])[currentStep(r.route as unknown as RouteStep[])]?.approverId === s.user.id);
@@ -34,6 +36,7 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
   const month = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
   const openInvoices = invoices.filter((i) => i.status !== "paid");
   const upfront = company ? paysUpfront(company) : true;
+  const missing = new Set(erp.failed);
   const isAdmin = s.user.roles.includes("admin");
   // Getting started: shown to administrators until the organisation has placed its first order.
   const [teamCount, inviteCount, everOrdered] = isAdmin
@@ -75,6 +78,11 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
           + New purchase request
         </Link>
       </div>
+      {missing.size ? (
+        <p className="notice notice-warning" role="status" style={{ marginBottom: 16 }}>
+          We couldn&apos;t reach Deed&apos;s system just now, so your credit, devices, quotations and statement may be missing below. Refresh in a minute.
+        </p>
+      ) : null}
       {isAdmin && steps.some((x) => !x.done) ? (
         <section className="card stack-3" style={{ padding: 18, marginBottom: 18 }} aria-labelledby="getting-started">
           <h2 className="t-h3" id="getting-started">
@@ -101,7 +109,13 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
           <p className="account-big">{toApprove.length}</p>
           <p className="t-small t-body2">{formatKes(toApprove.reduce((n, r) => n + r.total, 0))} waiting for you</p>
         </div>
-        {company && !upfront ? (
+        {missing.has("company") ? (
+          <div className="card biz-stat">
+            <p className="eyebrow card-eyebrow">Company credit</p>
+            <p className="account-big">—</p>
+            <p className="t-small t-muted">Not available right now</p>
+          </div>
+        ) : company && !upfront ? (
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Credit available</p>
             <p className="account-big">{k(company.creditLimit - company.creditUsed)}</p>
@@ -131,8 +145,8 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
         )}
         <div className="card biz-stat">
           <p className="eyebrow card-eyebrow">Under warranty</p>
-          <p className="account-big">{covered}</p>
-          <p className="t-small t-muted">{devices.filter((d) => /flicker|repair|fault/i.test(d.status)).length} need attention</p>
+          <p className="account-big">{missing.has("devices") ? "—" : covered}</p>
+          <p className="t-small t-muted">{missing.has("devices") ? "Not available right now" : `${devices.filter((d) => /flicker|repair|fault/i.test(d.status)).length} need attention`}</p>
         </div>
       </div>
       <div className="account-lists">

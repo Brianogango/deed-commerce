@@ -176,6 +176,27 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
 }
 
 /**
+ * An ERP read on a portal page that should still render when the ERP is slow or
+ * down: a timeout, a network error or a 5xx gives the fallback and records what
+ * was missed, so the page says so instead of crashing. Other errors still throw.
+ *
+ *   const erp = erpReads();
+ *   const company = await erp.read("company", getCompany(id), null);
+ *   if (erp.failed.length) …
+ */
+export function erpReads() {
+  const failed: string[] = [];
+  const read = <T, F = T>(what: string, p: Promise<T>, fallback: F): Promise<T | F> =>
+    p.catch((e) => {
+      if (!(e instanceof ErpCommerceError) || (e.status !== undefined && e.status < 500)) throw e;
+      console.warn(`[business] ${what} unavailable from the ERP: ${e.message}`);
+      failed.push(what);
+      return fallback;
+    });
+  return { read, failed };
+}
+
+/**
  * GET a list the ERP may not serve yet. The ERP grows these endpoints one at a time
  * (see docs/erp-api-contract.md); until one exists it answers 404, and the portal
  * shows an empty list instead of an error page.

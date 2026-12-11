@@ -3,7 +3,7 @@ import { requireBiz } from "@/lib/business/session";
 import Link from "next/link";
 
 import { PayInvoice } from "@/components/business/PayInvoice";
-import { getCompany, getInvoices, invoiceBalance, paysUpfront } from "@/lib/erp/business";
+import { erpReads, getCompany, getInvoices, invoiceBalance, paysUpfront } from "@/lib/erp/business";
 import { formatKes, KES_NUMBER } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
@@ -18,7 +18,8 @@ const d = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "num
 export default async function StatementsPage() {
   const s = await requireBiz("/b/statements");
   const id = s.user.organisation.erpCompanyId;
-  const [company, invoices] = await Promise.all([id ? getCompany(id) : null, id ? getInvoices(id) : []]);
+  const erp = erpReads();
+  const [company, invoices] = await Promise.all([id ? erp.read("company", getCompany(id), null) : null, id ? erp.read("invoices", getInvoices(id), []) : []]);
   const open = invoices.filter((i) => i.status !== "paid");
   const payer = can(s.user.roles, "pay");
   return (
@@ -26,6 +27,11 @@ export default async function StatementsPage() {
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Statements and credit
       </h1>
+      {erp.failed.length ? (
+        <p className="notice notice-warning" role="status" style={{ marginBottom: 16 }}>
+          We couldn&apos;t reach Deed&apos;s system just now, so your {erp.failed.includes("invoices") ? "invoices" : "credit figures"} can&apos;t be shown. Refresh in a minute.
+        </p>
+      ) : null}
       {company && paysUpfront(company) ? (
         <p className="notice notice-info" style={{ marginBottom: 16 }}>
           <span>
