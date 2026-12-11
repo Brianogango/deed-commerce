@@ -23,6 +23,7 @@ export const sw: Dict = {
     saved: "Vitu ulivyohifadhi na arifa za bei",
     yourAccount: "Akaunti yako",
     signIn: "Ingia",
+    businessPortal: "Lango la biashara",
     cartOne: "Kikapu, bidhaa 1",
     cartMany: "Kikapu, bidhaa {n}",
     shop: "Duka",

@@ -19,13 +19,13 @@ export const metadata: Metadata = { title: "Deed Business", robots: { index: fal
  * business.deed.africa (A4): purchasing for organisations, with requesters,
  * approvers, finance and IT administrators under one company account. It sits
  * inside the store's header and footer, with the company bar and portal menu below.
+ * The person's name and account link are in the store header, so they aren't repeated here.
  */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const s = await requireBiz("/b");
   const org = s.user.organisation;
   const pending = await db.purchaseRequest.findMany({ where: { organisationId: org.id, state: "pending" }, select: { route: true } });
   const mine = pending.filter((p) => (p.route as unknown as RouteStep[]).find((r) => r.status !== "approved")?.approverId === s.user.id).length;
-  const initials = s.user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const primaryRole = (s.user.roles.find((r) => r !== "requester") ?? "requester") as Role;
   const isAdmin = s.user.roles.includes("admin");
 
@@ -37,19 +37,7 @@ export default async function PortalLayout({ children }: { children: React.React
             <small>Deed Business</small>
             <strong>{org.name}</strong>
           </Link>
-          <span className="biz-user">
-            <Link href="/b/profile" className="t-small" title="My profile">
-              {s.user.name.split(" ")[0]?.[0]}. {s.user.name.split(" ").slice(-1)[0]} · {s.user.title ?? ROLE_LABEL[primaryRole]}
-            </Link>
-            <span className="biz-avatar" aria-hidden="true">
-              {initials}
-            </span>
-            <form action={signOutBusiness}>
-              <button type="submit" className="link-btn">
-                Sign out
-              </button>
-            </form>
-          </span>
+          <span className="t-small t-muted">{s.user.title ?? ROLE_LABEL[primaryRole]}</span>
         </div>
       </section>
       <div className="container biz-body">
@@ -68,6 +56,13 @@ export default async function PortalLayout({ children }: { children: React.React
             ...(isAdmin ? [{ href: "/b/settings", label: "Users and rules" }] : []),
             { href: "/b/profile", label: "My profile" },
           ]}
+          footer={
+            <form action={signOutBusiness}>
+              <button type="submit" className="biz-nav-out">
+                Sign out
+              </button>
+            </form>
+          }
         />
         <div className="biz-main">
           {org.status === "declined" ? (

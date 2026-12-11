@@ -5,8 +5,11 @@ import { usePathname } from "next/navigation";
 
 export function BizNav({
   items,
+  footer,
 }: {
   items: { href: string; label: string; badge?: number; external?: boolean }[];
+  /** Shown after the links, e.g. Sign out. */
+  footer?: React.ReactNode;
 }) {
   const path = usePathname();
   // Only the most specific match is current, so /b/requests/new doesn't also light up Requests.
@@ -32,6 +35,7 @@ export function BizNav({
             </li>
           );
         })}
+        {footer ? <li className="biz-nav-foot">{footer}</li> : null}
       </ul>
     </nav>
   );

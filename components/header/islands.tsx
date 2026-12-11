@@ -118,6 +118,18 @@ export function accountLink(m: Pick<Me, "signedIn" | "firstName" | "business">, 
   return null;
 }
 
+/** "For business": once a Deed Business user is signed in, it opens their portal instead. */
+export function BusinessLink({ href, label, portalLabel, icon }: { href: string; label: string; portalLabel: string; icon: ReactNode }) {
+  const m = useMe();
+  const path = plainPath(usePathname());
+  return (
+    <Link href={m.business ? "/b" : href} className="hdr-biz" aria-current={inPortal(path) || path === href ? "page" : undefined}>
+      {icon}
+      {m.business ? portalLabel : label}
+    </Link>
+  );
+}
+
 /** Account, saved and cart in the top row. */
 export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string } }) {
   const m = useMe();
