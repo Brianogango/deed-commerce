@@ -204,6 +204,26 @@ export function ProductDetails({ product, showBox = true }: { product: Product; 
   );
 }
 
+/**
+ * On a phone the details and the reviews share one place, as two tabs, so the page doesn't run on;
+ * on wider screens both show, one after the other. Plain radio buttons and CSS: no client code.
+ */
+export function DetailTabs({ details, reviews }: { details: React.ReactNode; reviews: React.ReactNode }) {
+  const t = dict(getRequestLang()).product;
+  return (
+    <div className="pdp-tabs">
+      <input type="radio" name="pdp-tab" id="pdp-tab-specs" className="pdp-tab-input" defaultChecked />
+      <input type="radio" name="pdp-tab" id="pdp-tab-reviews" className="pdp-tab-input" />
+      <div className="pdp-tab-bar">
+        <label htmlFor="pdp-tab-specs">{t.specs}</label>
+        <label htmlFor="pdp-tab-reviews">{t.reviewsTab}</label>
+      </div>
+      <div className="pdp-panel pdp-panel-specs">{details}</div>
+      <div className="pdp-panel pdp-panel-reviews">{reviews}</div>
+    </div>
+  );
+}
+
 /** "Works with" comes from the ERP's compatibility rules (A1.8). */
 const SLOT_ICONS: Record<string, string> = {
   bag: "briefcase",

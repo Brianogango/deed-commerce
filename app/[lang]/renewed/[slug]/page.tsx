@@ -10,7 +10,7 @@ import { SaveButton } from "@/components/SaveButton";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
-import { CompleteSetup, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
+import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
@@ -255,8 +255,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
       <CompleteSetup product={product} all={all} now={now} exclude={addOns.map((a) => a.id)} />
 
       {/* The unit passport above says what's with this unit; the box list is for sealed products. */}
-      <ProductDetails product={product} showBox={false} />
-      <ProductReviews product={product} />
+      <DetailTabs details={<ProductDetails product={product} showBox={false} />} reviews={<ProductReviews product={product} />} />
 
       <WorksWith items={worksWith} now={now} />
 

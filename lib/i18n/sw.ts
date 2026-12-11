@@ -334,6 +334,7 @@ export const sw: Dict = {
       graphics: "Hushughulikia video, kazi za michoro na michezo.",
       os: "Mfumo inaoanza nao.",
     } as Record<string, string>,
+    reviewsTab: "Maoni",
     moreSpecs: "Vipimo zaidi",
     moreFrom: (brand: string) => `Zaidi kutoka ${brand}`,
     askTitle: "Huna uhakika kama inakufaa?",

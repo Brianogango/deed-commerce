@@ -335,6 +335,7 @@ export const en = {
       graphics: "Handles video, design work and games.",
       os: "The system it starts up with.",
     } as Record<string, string>,
+    reviewsTab: "Reviews",
     moreSpecs: "More specifications",
     moreFrom: (brand: string) => `More from ${brand}`,
     askTitle: "Not sure it's the right one?",

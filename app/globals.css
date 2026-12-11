@@ -9824,6 +9824,81 @@ body:has(.auth-checkout) .to-top {
   scroll-margin-top: 120px;
 }
 
+/* Details and reviews as two tabs on a phone (DetailTabs); both shown on wider screens. */
+.pdp-tab-input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pdp-tab-bar {
+  display: none;
+}
+@media (max-width: 900px) {
+  .pdp-tabs {
+    margin-top: var(--section-gap);
+  }
+  .pdp-tab-bar {
+    position: sticky;
+    top: calc(var(--nav-h) + var(--nav-top));
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    padding: 4px;
+    border-radius: var(--r-pill);
+    background: var(--off-white);
+  }
+  .pdp-tab-bar label {
+    flex: 1;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-pill);
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  #pdp-tab-specs:checked ~ .pdp-tab-bar label[for="pdp-tab-specs"],
+  #pdp-tab-reviews:checked ~ .pdp-tab-bar label[for="pdp-tab-reviews"] {
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: 0 1px 3px rgba(23, 18, 58, 0.12);
+  }
+  #pdp-tab-specs:focus-visible ~ .pdp-tab-bar label[for="pdp-tab-specs"],
+  #pdp-tab-reviews:focus-visible ~ .pdp-tab-bar label[for="pdp-tab-reviews"] {
+    outline: 2px solid var(--cyan-text);
+    outline-offset: 2px;
+  }
+  .pdp-panel > .section {
+    margin-top: 0;
+  }
+  #pdp-tab-specs:checked ~ .pdp-panel-reviews,
+  #pdp-tab-reviews:checked ~ .pdp-panel-specs {
+    display: none;
+  }
+  /* The tab already says "Specifications" and "Reviews". */
+  .pdp-panel-specs .details-side > .eyebrow,
+  .pdp-panel-reviews #reviews-title {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  /* One tight list instead of a stack of cards. */
+  .details .details-key {
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  .details .details-key > div {
+    border: 0;
+    border-radius: 0;
+  }
+  .details .details-key > div + div {
+    border-top: 1px solid var(--line);
+  }
+}
+
 /* The details (ProductDetails): a short side column (what it is, what's in the box, who to ask), then each key
    spec with what it means. Label and value sit together, so the eye never crosses an empty row to pair them. */
 .details {
