@@ -7,7 +7,7 @@ import type { RequestLine } from "@/lib/business/requests";
 import { currentStep, type RouteStep } from "@/lib/business/routing";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { getBudgets, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
 
@@ -22,16 +22,14 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
   const { decided, reset } = await searchParams;
   const org = s.user.organisation;
   const linked = org.erpCompanyId;
-  const [company, budgets, devices, quotations, invoices, requests] = await Promise.all([
+  const [company, devices, quotations, invoices, requests] = await Promise.all([
     linked ? getCompany(linked) : null,
-    linked ? getBudgets(linked) : [],
     linked ? getDevices(linked) : [],
     linked ? getQuotations(linked) : [],
     linked ? getInvoices(linked) : [],
     db.purchaseRequest.findMany({ where: { organisationId: org.id, state: { in: ["pending", "ordered"] } }, include: { requester: true }, orderBy: { createdAt: "desc" }, take: 6 }),
   ]);
   const toApprove = requests.filter((r) => r.state === "pending" && (r.route as unknown as RouteStep[])[currentStep(r.route as unknown as RouteStep[])]?.approverId === s.user.id);
-  const ict = budgets.find((b) => b.department === "ICT");
   const covered = devices.filter((d) => d.warranty.status !== "expired").length;
   const month = new Date().toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Africa/Nairobi" });
   const openInvoices = invoices.filter((i) => i.status !== "paid");
@@ -62,14 +60,17 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
           Your password is changed. Any other devices were signed out.
         </p>
       ) : null}
-      <p className="eyebrow">
-        {month}
-        {company ? (upfront ? " · paying upfront" : ` · ${company.creditTermsDays}-day credit account`) : ""}
-      </p>
       <div className="biz-hello">
-        <h1 className="t-display">
-          {greeting()}, {s.user.name.split(" ")[0]}.
-        </h1>
+        {/* The company and role are the eyebrow above every portal page; the month and terms sit under the greeting. */}
+        <div>
+          <h1 className="t-display">
+            {greeting()}, {s.user.name.split(" ")[0]}.
+          </h1>
+          <p className="t-small t-muted biz-hello-sub">
+            {month}
+            {company ? (upfront ? " · paying upfront" : ` · ${company.creditTermsDays}-day credit account`) : ""}
+          </p>
+        </div>
         <Link href="/b/requests/new" className="btn btn-secondary">
           + New purchase request
         </Link>
@@ -128,20 +129,6 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
             </p>
           </div>
         )}
-        <div className="card biz-stat">
-          <p className="eyebrow card-eyebrow">ICT budget</p>
-          <p className="account-big">{ict ? `${Math.round((ict.spent / ict.budget) * 100)}%` : "—"}</p>
-          {ict ? (
-            <>
-              <div className="meter-track">
-                <span style={{ width: `${Math.min(100, Math.round((ict.spent / ict.budget) * 100))}%` }} />
-              </div>
-              <p className="t-small t-muted">
-                KES {k(ict.spent)} of {k(ict.budget)} this year
-              </p>
-            </>
-          ) : null}
-        </div>
         <div className="card biz-stat">
           <p className="eyebrow card-eyebrow">Under warranty</p>
           <p className="account-big">{covered}</p>

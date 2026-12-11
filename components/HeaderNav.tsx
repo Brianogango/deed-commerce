@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
+import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
 
 export interface NavDepartment {
   slug: string;
@@ -33,6 +33,7 @@ export interface NavText {
   savedShort: string;
   yourAccount: string;
   signIn: string;
+  businessPortal: string;
   cartOne: string;
   cartMany: string;
   whatsapp: string;
@@ -160,10 +161,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               </div>
             </div>
 
-            <Link href={business.href} className="hdr-biz">
-              {business.icon}
-              {business.label}
-            </Link>
+            <BusinessLink href={business.href} label={business.label} portalLabel={t.businessPortal} icon={business.icon} />
 
             <div className="nav-actions hdr-acts">
               <label htmlFor="site-search" className="btn btn-icon hdr-search-btn" aria-label={t.searchButton}>

@@ -149,6 +149,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           saved: t.saved,
           yourAccount: t.yourAccount,
           signIn: t.signIn,
+          businessPortal: t.businessPortal,
           cartOne: t.cartOne,
           cartMany: t.cartMany,
           whatsapp: t.whatsapp,

@@ -24,6 +24,7 @@ export const en = {
     saved: "Saved items and price alerts",
     yourAccount: "Your account",
     signIn: "Sign in",
+    businessPortal: "Business portal",
     cartOne: "Cart, 1 item",
     cartMany: "Cart, {n} items",
     shop: "Shop",

@@ -59,8 +59,8 @@ describe("approval routing (A4.8)", () => {
     expect(resolve("Managing Director", people, "x")!.id).toBe("md-new");
     expect(resolve("Department head", people, "dh")).toBeNull();
   });
-  it("adds Finance when the request is over the remaining budget", () => {
-    expect(buildRoute(rules, people, { total: 50_000, offCatalogue: false, overBudget: true, requesterId: "r" }).map((s) => s.position)).toEqual(["Department head", "Finance head"]);
+  it("routes by the approval rules alone: Deed doesn't see the company's budgets", () => {
+    expect(buildRoute(rules, people, { total: 50_000, offCatalogue: false, requesterId: "r" }).map((s) => s.position)).toEqual(["Department head"]);
   });
 });
 
