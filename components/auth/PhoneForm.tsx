@@ -4,8 +4,17 @@ import { useActionState } from "react";
 
 import { sendCode, type SignInState } from "@/app/[lang]/sign-in/actions";
 
-export function PhoneForm({ next, t }: { next: string; t?: { phone: string; sending: string; sendCode: string } }) {
-  const [state, action, pending] = useActionState<SignInState, FormData>(sendCode, {});
+export function PhoneForm({
+  next,
+  t,
+  action: submit = sendCode,
+}: {
+  next: string;
+  t?: { phone: string; sending: string; sendCode: string };
+  /** Another sender, e.g. a code to a new number. Defaults to the sign-in code. */
+  action?: (prev: SignInState, form: FormData) => Promise<SignInState>;
+}) {
+  const [state, action, pending] = useActionState<SignInState, FormData>(submit, {});
   return (
     <form action={action} className="stack-4" noValidate>
       <input type="hidden" name="next" value={next} />

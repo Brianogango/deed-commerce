@@ -22,7 +22,8 @@ const T = texts({
   en: {
     title: "Profile",
     details: "Your details",
-    signedIn: (p: string) => `Signed in with ${p}. To change your number, visit a Deed shop with your ID; warranties stay with the serial and receipt.`,
+    signedIn: (p: string) => `Signed in with ${p}.`,
+    securityLink: "Change your number, add a passkey or confirm your email ›",
     messages: "Message preferences ›",
     saved: "Saved items and price alerts ›",
     addresses: "Delivery addresses",
@@ -50,7 +51,8 @@ const T = texts({
   sw: {
     title: "Wasifu",
     details: "Taarifa zako",
-    signedIn: (p: string) => `Umeingia kwa ${p}. Kubadilisha namba yako, tembelea duka la Deed ukiwa na kitambulisho; dhamana zinabaki na namba ya siri ya kifaa na risiti.`,
+    signedIn: (p: string) => `Umeingia kwa ${p}.`,
+    securityLink: "Badilisha namba yako, ongeza passkey au thibitisha barua pepe ›",
     messages: "Mapendeleo ya ujumbe ›",
     saved: "Vitu ulivyohifadhi na arifa za bei ›",
     addresses: "Anwani za kupelekewa",
@@ -111,6 +113,9 @@ export default async function ProfilePage({ params }: PageProps<"/[lang]/account
             {t.details}
           </h2>
           <p className="t-small t-muted">{t.signedIn(maskPhone(c.phone))}</p>
+          <p className="t-small">
+            <Link href="/account/security">{t.securityLink}</Link>
+          </p>
           <p className="t-small">
             <Link href="/account/messages">{t.messages}</Link> · <Link href="/account/saved">{t.saved}</Link>
           </p>

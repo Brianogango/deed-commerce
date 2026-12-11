@@ -1,12 +1,12 @@
 "use server";
 
-import { getAgentByPhone, handOver, scanParcel } from "@/lib/agents";
+import { getAgentForCustomer, handOver, scanParcel } from "@/lib/agents";
 import { getSession } from "@/lib/auth/session";
 
 async function currentAgent() {
   const s = await getSession();
   if (!s) return null;
-  const agent = await getAgentByPhone(s.customer.phone);
+  const agent = await getAgentForCustomer(s.customer);
   return agent ? { agent, phone: s.customer.phone } : null;
 }
 

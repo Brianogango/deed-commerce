@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PasskeyButton } from "@/components/auth/PasskeyButton";
 import { PhoneForm } from "@/components/auth/PhoneForm";
 import { isCheckout, safeNext } from "@/lib/auth/request";
 import { getSession } from "@/lib/auth/session";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
+
+import { passkeyOptions, passkeySignIn } from "./actions";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/sign-in">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
@@ -28,6 +31,12 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
         <h1 className="t-h2">{checkout ? t.checkoutHeading : t.heading}</h1>
         <p className="t-small t-muted">{checkout ? t.checkoutSub : t.sub}</p>
         <PhoneForm next={next} t={{ phone: t.phone, sending: t.sending, sendCode: t.sendCode }} />
+        <p className="auth-or t-small t-muted">{t.or}</p>
+        <PasskeyButton getOptions={passkeyOptions} finish={passkeySignIn} next={next} t={{ label: t.passkey, waiting: t.passkeyWaiting, failed: t.passkeyFailed, unsupported: t.passkeyUnsupported }} />
+        <p className="t-small t-muted" style={{ marginTop: 4 }}>
+          {t.passkeyHint}{" "}
+          <Link href={`/sign-in/email?next=${encodeURIComponent(next)}`}>{t.useEmail}</Link>
+        </p>
         <p className="t-small t-muted">
           {t.terms} <Link href="/privacy">{t.privacy}</Link>.
         </p>

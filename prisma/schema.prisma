@@ -19,9 +19,18 @@ datasource db {
 
 model Customer {
   id                 String    @id @default(cuid())
-  /// E.164, e.g. +254712345678. Sign-in is by phone and SMS code.
+  /// E.164, e.g. +254712345678. One way to sign in (SMS code); the account itself is the id,
+  /// so the number can be changed safely (PhoneChange).
   phone              String    @unique
   email              String?
+  /// Set once a code sent to `email` was entered. Only a verified email can sign in or get alerts.
+  emailVerifiedAt    DateTime?
+  /// ERP agent (client) id, saved the first time a Deed Xpress agent signs in. The agent is
+  /// found by this id from then on, never by phone, so a recycled SIM can't reach the point.
+  erpAgentId         String?   @unique
+  /// Set when the owner tapped "Not you?" on a security alert, or staff locked the account.
+  /// SMS codes no longer sign in; a passkey, a verified email or staff at a shop do.
+  lockedAt           DateTime?
   firstName          String?
   lastName           String?
   /// For business invoices through eTIMS.
@@ -56,6 +65,88 @@ model Customer {
   tickets   SupportTicket[]
   agentApplications AgentApplication[]
   financing         FinancingApplication[]
+  passkeys          Passkey[]
+  phoneChanges      PhoneChange[]
+  securityLinks     SecurityLink[]
+}
+
+/// A passkey (WebAuthn credential): fingerprint, face or screen-lock sign-in on the customer's phone or computer.
+model Passkey {
+  id           String    @id @default(cuid())
+  customerId   String
+  customer     Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  /// base64url credential id.
+  credentialId String    @unique
+  publicKey    Bytes
+  counter      Int       @default(0)
+  transports   String[]
+  /// "Android phone", "iPhone", "Windows computer": from the browser that made it.
+  label        String
+  backedUp     Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime?
+
+  @@index([customerId])
+}
+
+/// One-time WebAuthn challenges: used once, within 5 minutes.
+model WebAuthnChallenge {
+  id         String   @id @default(cuid())
+  challenge  String   @unique
+  /// "register" (adding a passkey, customerId set) or "sign_in".
+  purpose    String
+  customerId String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+}
+
+/// Hashed one-time codes sent by email: 10-minute expiry, 5 tries, like SMS codes.
+model EmailCode {
+  id          String   @id @default(cuid())
+  email       String
+  codeHash    String
+  /// SIGN_IN, VERIFY (confirming an address), REAUTH (proving it's you), BUSINESS_PASSWORD_RESET, BUSINESS_EMAIL_CHANGE.
+  purpose     String
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  ip          String?
+  createdAt   DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+/// Every change of an account's phone number, by the customer or by staff after an ID check.
+model PhoneChange {
+  id         String   @id @default(cuid())
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  oldPhone   String
+  newPhone   String
+  /// self (verified in the account) or staff (at a Deed shop, from the ERP).
+  by         String
+  /// Staff name from the ERP, for staff changes.
+  staffName  String?
+  /// False until the ERP has the new number too (retried on the agent's next visit).
+  erpSynced  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([customerId, createdAt])
+  @@index([oldPhone])
+}
+
+/// "Not you?" links in security alerts. Opening one lets the owner lock the account.
+model SecurityLink {
+  id         String    @id @default(cuid())
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  /// phone_changed, new_device, email_changed, passkey_added.
+  kind       String
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
 }
 
 /// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
@@ -84,6 +175,12 @@ enum OtpPurpose {
   BUSINESS_SIGN_UP
   /// A business user resetting a forgotten password (§9).
   BUSINESS_PASSWORD_RESET
+  /// Proving a new number is yours before it replaces the old one on the account.
+  PHONE_CHANGE
+  /// Proving it's you (code to the current number) before a sensitive change.
+  REAUTH
+  /// A business user confirming a new mobile number.
+  BUSINESS_PHONE_CHANGE
 }
 
 model Session {
@@ -97,6 +194,10 @@ model Session {
   ip         String?
   /// False until the recycled-number check passes; then addresses, orders and warranties may be shown.
   fullAccess Boolean   @default(true)
+  /// How this session signed in: sms, passkey, email or staff.
+  method     String    @default("sms")
+  /// Last time the customer proved it's them in this session (sign-in counts). Sensitive changes need it within 10 minutes.
+  reauthAt   DateTime?
   expiresAt  DateTime
   revokedAt  DateTime?
   createdAt  DateTime  @default(now())

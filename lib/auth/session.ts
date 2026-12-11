@@ -36,7 +36,9 @@ export async function requireSession(next: string) {
   return s!;
 }
 
-export async function startSession(customerId: string, fullAccess: boolean, meta: { ip: string | null; userAgent: string | null }) {
+export type SignInMethod = "sms" | "passkey" | "email" | "staff";
+
+export async function startSession(customerId: string, fullAccess: boolean, meta: { ip: string | null; userAgent: string | null }, method: SignInMethod = "sms") {
   const jar = await cookies();
   const token = newToken();
   let deviceId = jar.get(DEVICE_COOKIE)?.value;
@@ -50,12 +52,20 @@ export async function startSession(customerId: string, fullAccess: boolean, meta
       tokenHash: hashToken(token),
       deviceId,
       fullAccess,
+      method,
+      // Signing in is proof it's you, for the next few minutes.
+      reauthAt: new Date(),
       ip: meta.ip,
       userAgent: meta.userAgent?.slice(0, 300) ?? null,
       expiresAt: new Date(Date.now() + SESSION_DAYS * 86_400_000),
     },
   });
   jar.set(SESSION_COOKIE, token, { httpOnly: true, secure: secure(), sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86_400 });
+  const customer = await db.customer.findUnique({ where: { id: customerId } });
+  if (customer) {
+    const { alertIfNewDevice } = await import("./security");
+    await alertIfNewDevice(customer, deviceId, meta.userAgent).catch((e) => console.warn(`[security] new-device check failed: ${(e as Error).message}`));
+  }
 }
 
 export async function endSession() {

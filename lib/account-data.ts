@@ -48,7 +48,7 @@ export async function defaultAddress(customerId: string) {
  */
 export async function exportCustomerData(customerId: string) {
   const where = { customerId };
-  const [customer, addresses, sessions, wishlist, orders, returns, reviews, tradeIns, plans, exchanges, support, quotes, financing, uploads] = await Promise.all([
+  const [customer, addresses, sessions, wishlist, orders, returns, reviews, tradeIns, plans, exchanges, support, quotes, financing, uploads, passkeys, phoneChanges] = await Promise.all([
     db.customer.findUnique({ where: { id: customerId } }),
     db.address.findMany({ where }),
     db.session.findMany({ where, select: { createdAt: true, lastSeenAt: true, expiresAt: true, revokedAt: true, userAgent: true } }),
@@ -63,6 +63,9 @@ export async function exportCustomerData(customerId: string) {
     db.quoteRequest.findMany({ where }),
     db.financingApplication.findMany({ where }),
     db.upload.findMany({ where, select: { id: true, createdAt: true } }),
+    // The device and dates only; the public key is no use to anyone.
+    db.passkey.findMany({ where, select: { label: true, createdAt: true, lastUsedAt: true } }),
+    db.phoneChange.findMany({ where, select: { oldPhone: true, newPhone: true, by: true, createdAt: true } }),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -70,6 +73,8 @@ export async function exportCustomerData(customerId: string) {
     customer,
     addresses,
     signIns: sessions,
+    passkeys,
+    phoneNumberChanges: phoneChanges,
     savedItems: wishlist,
     orders,
     returns,
@@ -100,6 +105,10 @@ export async function deleteCustomer(customerId: string) {
     db.cart.deleteMany({ where: { customerId } }),
     db.session.updateMany({ where: { customerId, revokedAt: null }, data: { revokedAt: now } }),
     db.review.updateMany({ where: { customerId }, data: { displayName: "A Deed customer" } }),
+    // Every way in goes: passkeys, alert links and the record of past numbers.
+    db.passkey.deleteMany({ where: { customerId } }),
+    db.securityLink.deleteMany({ where: { customerId } }),
+    db.phoneChange.deleteMany({ where: { customerId } }),
     db.customer.update({
       where: { id: customerId },
       data: {
@@ -114,6 +123,9 @@ export async function deleteCustomer(customerId: string) {
         marketingConsentAt: null,
         messagePrefs: Prisma.DbNull,
         verifiedAt: null,
+        emailVerifiedAt: null,
+        erpAgentId: null,
+        lockedAt: null,
       },
     }),
   ]);

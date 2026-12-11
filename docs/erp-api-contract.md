@@ -270,6 +270,16 @@ A licensed financing partner decides and lends; Deed never lends. The ERP holds 
 
 On a live site the store never texts a collection code itself and keeps no hand-over log; both are the ERP's. On the sample catalogue the store logs attempts in `HandoverAttempt` and texts the code through its own SMS provider.
 
+## Secure sign-in: accounts don't depend on the phone number (built in the ERP test branch)
+
+A store account is its own id; the phone is one way in, next to passkeys and a confirmed email. A customer can change their number (Sign-in and security: proof it's them, then a code to the new number; the old number gets a "Not you?" link). Agents are found by their ERP agent id after the first sign-in, so a recycled SIM never reaches a point.
+
+| Call | Purpose |
+| --- | --- |
+| `GET /agents/{id}` | The agent by id: the `GET /agents?phone=` fields plus `phone` (the number the ERP has, `+2547…`), or 404. The store keeps the agent area shut while `phone` differs from the account's number. |
+| `POST /customers/phone-change` | `{ oldPhone, newPhone, agentId?, by: self·staff, staffName? }` → `{ moved, agentMoved, payoutsHeldUntil? }`. The ERP moves individual contacts on the old number (phone or alternative phone) to the new one; with `agentId`, moves the agent and holds their payouts for 48 hours. Idempotent: nothing left on the old number is a success. The store sends it again on the agent's next visit if the ERP was down. |
+| webhook `customer.phone_moved` | `{ old_phone, new_phone, staff_name, agent_id? }`: lost phone. Staff checked the customer's ID at a Deed shop and moved them in the ERP (E-commerce → Xpress agents, or the contact). The store moves the account, signs everyone out, unlocks it and tells the new number (and the old one, without a lock link). |
+
 ## Account data still to agree
 
 - **In-store purchases and serials:** `GET /customers/{contactId}/orders` and `/devices` so A3.2 and A3.4 can show store and online purchases together. Today they show online orders.

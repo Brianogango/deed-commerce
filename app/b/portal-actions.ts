@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { hashToken, newToken } from "@/lib/auth/tokens";
+import { hashToken, maskPhone, newToken } from "@/lib/auth/tokens";
 import { createRequest, decide, routePreview } from "@/lib/business/requests";
 import { can, ROLES } from "@/lib/business/roles";
 import { routeSummary, type RouteStep } from "@/lib/business/routing";
@@ -13,8 +14,13 @@ import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/cr
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
 import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
+import { requestCode, verifyCode } from "@/lib/auth/otp";
+import { requestMeta } from "@/lib/auth/request";
+import { maskEmail, normaliseEmail, sendEmailQuietly } from "@/lib/email";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { absoluteUrl } from "@/lib/site";
+import { sendSms } from "@/lib/sms";
 import type { Prisma } from "@prisma/client";
 
 async function session() {
@@ -44,6 +50,8 @@ async function orNotYet<T>(run: () => Promise<T>): Promise<T | { error: string }
 export interface ActionState {
   error?: string;
   ok?: string;
+  /** A code was sent; the form asks for it next. */
+  needCode?: boolean;
 }
 
 export async function previewRoute(total: number, costCentre: string, offCatalogue = false) {
@@ -147,8 +155,10 @@ export async function inviteAction(_prev: ActionState, form: FormData): Promise<
     data: { organisationId: s.user.organisationId, email, roles, title: String(form.get("title") ?? "") || null, department: String(form.get("department") ?? "") || null, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + 7 * 86_400_000) },
   });
   revalidatePath("/b/settings");
-  // TODO(phase 3 ops): send by email once an email provider is chosen; until then the admin shares the link.
-  return { ok: absoluteUrl(`/b/invite/${token}`) };
+  // Emailed to them; the admin also gets the link, to share another way if it doesn't arrive.
+  const url = absoluteUrl(`/b/invite/${token}`);
+  await sendEmailQuietly({ to: email, subject: `${s.user.name} invited you to Deed Business`, text: `${s.user.name} invited you to buy for ${s.user.organisation.name} on Deed Business.\n\nSet up your account here (the link works for 7 days): ${url}` });
+  return { ok: url };
 }
 
 export async function addRuleAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -218,17 +228,82 @@ export async function resetLinkAction(userId: string): Promise<ActionState> {
 
 // ------------------------------------------------------------------ my profile
 
+const BIZ_PHONE = "deed_biz_new_phone";
+const BIZ_EMAIL = "deed_biz_new_email";
+const pendingCookie = { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax" as const, path: "/b", maxAge: 15 * 60 };
+
+/**
+ * Name and mobile number. A new number needs the password and then a code sent
+ * to that number, because reset codes go there; the user is told by email.
+ */
 export async function updateProfileAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const s = await session();
+  const jar = await cookies();
   const name = String(form.get("name") ?? "").trim().slice(0, 120);
-  const phone = normaliseKenyanPhone(String(form.get("phone") ?? ""));
   if (name.length < 2) return { error: "Enter your name." };
+
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  const pending = jar.get(BIZ_PHONE)?.value?.split("|");
+  if (code && pending?.[0] === s.user.id && pending[1]) {
+    const phone = pending[1];
+    const r = await verifyCode(phone, code, "BUSINESS_PHONE_CHANGE");
+    if (!r.ok) return { error: codeProblem(r), needCode: r.reason === "wrong" };
+    const old = s.user.phone;
+    await db.businessUser.update({ where: { id: s.user.id }, data: { name, phone } });
+    jar.delete({ name: BIZ_PHONE, path: "/b" });
+    if (old) await sendSms(old, `The mobile number on your Deed Business account was changed to ${maskPhone(phone)}. If this wasn't you, call Deed right away.`).catch(() => null);
+    await sendEmailQuietly({ to: s.user.email, subject: "Your Deed Business mobile number was changed", text: `The mobile number on your Deed Business account is now ${maskPhone(phone)}. Password reset codes go there from now on.\n\nIf this wasn't you, change your password and tell your administrator right away.` });
+    revalidatePath("/b", "layout");
+    return { ok: "Saved. Your new number is confirmed." };
+  }
+
+  const phone = normaliseKenyanPhone(String(form.get("phone") ?? ""));
   if (!phone) return { error: "Enter a Kenyan mobile number." };
-  // The phone is where reset codes go, so changing it needs the password.
-  if (phone !== s.user.phone && !verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "Enter your current password to change your phone." };
-  await db.businessUser.update({ where: { id: s.user.id }, data: { name, phone } });
-  revalidatePath("/b", "layout");
-  return { ok: "Saved." };
+  if (phone === s.user.phone) {
+    await db.businessUser.update({ where: { id: s.user.id }, data: { name } });
+    revalidatePath("/b", "layout");
+    return { ok: "Saved." };
+  }
+  // The phone is where reset codes go, so changing it needs the password and a code to the new number.
+  if (!verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "Enter your current password to change your phone." };
+  const r = await requestCode(phone, (await requestMeta()).ip, "BUSINESS_PHONE_CHANGE");
+  if (!r.ok) return { error: "Too many codes for this number. Try again in a few minutes." };
+  jar.set(BIZ_PHONE, `${s.user.id}|${phone}`, pendingCookie);
+  return { ok: `We texted a code to ${maskPhone(phone)}. Enter it to confirm the new number.`, needCode: true };
+}
+
+/**
+ * The work email you sign in with. Needs the password, then a code sent to the new
+ * address. The old address and the phone are told, and other devices signed out.
+ */
+export async function changeEmailAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const s = await session();
+  const jar = await cookies();
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  const pending = jar.get(BIZ_EMAIL)?.value?.split("|");
+  if (code && pending?.[0] === s.user.id && pending[1]) {
+    const email = pending[1];
+    const r = await verifyEmailCode(email, code, "BUSINESS_EMAIL_CHANGE");
+    if (!r.ok) return { error: codeProblem(r), needCode: r.reason === "wrong" };
+    if (await db.businessUser.findUnique({ where: { email } })) return { error: "That email already has a Deed Business account." };
+    const old = s.user.email;
+    await db.businessUser.update({ where: { id: s.user.id }, data: { email } });
+    await db.businessSession.updateMany({ where: { userId: s.user.id, id: { not: s.id }, revokedAt: null }, data: { revokedAt: new Date() } });
+    jar.delete({ name: BIZ_EMAIL, path: "/b" });
+    await sendEmailQuietly({ to: old, subject: "Your Deed Business sign-in email was changed", text: `Your Deed Business account now signs in with ${maskEmail(email)}, not this address. Other devices were signed out.\n\nIf this wasn't you, tell your administrator right away.` });
+    if (s.user.phone) await sendSms(s.user.phone, `Your Deed Business sign-in email was changed to ${maskEmail(email)}. If this wasn't you, tell your administrator right away.`).catch(() => null);
+    revalidatePath("/b", "layout");
+    return { ok: `Done. Sign in with ${email} from now on.` };
+  }
+  const email = normaliseEmail(form.get("email"));
+  if (!email) return { error: "Enter your new work email." };
+  if (email === s.user.email) return { error: "That's already your sign-in email." };
+  if (!verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "Your current password didn't match." };
+  if (await db.businessUser.findUnique({ where: { email } })) return { error: "That email already has a Deed Business account." };
+  const r = await requestEmailCode(email, (await requestMeta()).ip, "BUSINESS_EMAIL_CHANGE");
+  if (!r.ok) return { error: "Too many codes for this email. Try again in a few minutes." };
+  jar.set(BIZ_EMAIL, `${s.user.id}|${email}`, pendingCookie);
+  return { ok: `We emailed a code to ${email}. Enter it to confirm.`, needCode: true };
 }
 
 export async function changePasswordAction(_prev: ActionState, form: FormData): Promise<ActionState> {

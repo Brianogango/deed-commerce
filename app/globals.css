@@ -3723,6 +3723,19 @@ main {
 .auth-card h1 {
   font-size: 30px;
 }
+/* "or" between the phone form and the passkey button. */
+.auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.auth-or::before,
+.auth-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
 .auth-alt {
   display: flex;
   flex-direction: column;

@@ -24,6 +24,8 @@ import { applyFinancingState } from "@/lib/financing";
 import { isRepairState } from "@/lib/erp/repairs";
 import { notifyReply } from "@/lib/support";
 import { notifyApplicationStatus } from "@/lib/agent-apply";
+import { applyStaffPhoneMove } from "@/lib/auth/security";
+import { normaliseKenyanPhone } from "@/lib/phone";
 import { revalidateStore } from "@/lib/revalidate";
 import { applyCompanyStatus } from "@/lib/business/organisation";
 import { isCompanyStatus } from "@/lib/erp/business";
@@ -188,6 +190,20 @@ export async function POST(request: Request) {
         const d = (event.data ?? {}) as Record<string, unknown>;
         if (typeof d.application_id !== "string" || !isApplicationState(d.state)) return false;
         return notifyApplicationStatus(d.application_id, d.state);
+      });
+    case "customer.phone_moved":
+      // Lost phone: staff checked ID at a Deed shop and moved the customer (or agent) to a new number in the ERP.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        const oldPhone = normaliseKenyanPhone(String(d.old_phone ?? ""));
+        const newPhone = normaliseKenyanPhone(String(d.new_phone ?? ""));
+        if (!oldPhone || !newPhone) return false;
+        return applyStaffPhoneMove({
+          oldPhone,
+          newPhone,
+          staffName: typeof d.staff_name === "string" ? d.staff_name.slice(0, 80) : null,
+          agentId: typeof d.agent_id === "string" ? d.agent_id.slice(0, 80) : null,
+        });
       });
     case "financing.status_changed":
       // The pay-later partner decided, or paid Deed (A3.8): the order moves only on the partner's authorised settlement.

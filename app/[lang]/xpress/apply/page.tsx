@@ -6,7 +6,7 @@ import { ApplyForm } from "@/components/agent/ApplyForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Icon } from "@/components/Icon";
 import { myApplication } from "@/lib/agent-apply";
-import { getAgentByPhone } from "@/lib/agents";
+import { getAgentForCustomer } from "@/lib/agents";
 import { getSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
 import { SHOP_TYPES } from "@/lib/erp/agent-applications";
@@ -171,7 +171,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
   const t = T[lang];
   const sp = await searchParams;
   const session = await getSession();
-  const agent = session ? await getAgentByPhone(session.customer.phone).catch(() => null) : null;
+  const agent = session ? await getAgentForCustomer(session.customer).catch(() => null) : null;
   const application = session && !agent?.approved ? await myApplication(session.customerId) : null;
   const status = application?.status;
   const mock = isMockMode() && process.env.SITE_ENV !== "production";
