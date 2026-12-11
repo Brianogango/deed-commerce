@@ -7884,6 +7884,259 @@ html:has(.drawer:popover-open) .tab-shop {
     display: none;
   }
 }
+/* Signed-out apply card: a navy invitation with a gentle glow. */
+.apply-invite {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 32px;
+  border: 0;
+  background: linear-gradient(155deg, #2a1d63 0%, var(--navy) 60%);
+  color: var(--white);
+  box-shadow:
+    0 0 0 8px rgba(0, 174, 239, 0.12),
+    0 30px 60px -30px rgba(32, 22, 77, 0.6);
+}
+.apply-invite::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -120px;
+  right: -120px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 174, 239, 0.45), transparent 65%);
+  animation: apply-glow 7s ease-in-out infinite alternate;
+}
+.apply-invite-body {
+  display: grid;
+  gap: 14px;
+}
+.apply-invite-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+  color: #5fd0f7;
+}
+.apply-invite-title {
+  margin: 0;
+  color: var(--white);
+  font-size: clamp(26px, 2.6vw, 34px);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+}
+.apply-invite-text {
+  margin: 0;
+  color: #d6d3ec;
+  line-height: 1.5;
+}
+.apply-invite-steps {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  position: relative;
+}
+/* A line that fills left to right behind the four numbers. */
+.apply-invite-steps::before,
+.apply-invite-steps::after {
+  content: "";
+  position: absolute;
+  top: 15px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.15);
+}
+.apply-invite-steps::after {
+  right: auto;
+  width: 75%;
+  background: var(--cyan);
+  transform-origin: left;
+  animation: apply-fill 3.2s ease-in-out infinite;
+}
+.apply-invite-steps li {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: #d6d3ec;
+}
+.apply-invite-steps span {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #2f2370;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  color: var(--white);
+  font-weight: 800;
+  animation: apply-step 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.8s);
+}
+.apply-invite-cta {
+  position: relative;
+  overflow: hidden;
+  margin-top: 6px;
+}
+/* A light sweep across the button every few seconds. */
+.apply-invite-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: apply-sheen 4s ease-in-out 1.2s infinite;
+}
+@keyframes apply-sheen {
+  0% {
+    transform: translateX(-100%);
+  }
+  35%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+.apply-invite-cta .icon {
+  transition: transform 240ms var(--spring);
+}
+.apply-invite-cta:hover .icon {
+  transform: translateX(4px);
+}
+@keyframes apply-glow {
+  to {
+    transform: translate(-60px, 40px) scale(1.15);
+  }
+}
+@keyframes apply-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  75%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+@keyframes apply-step {
+  0%,
+  22% {
+    background: var(--cyan);
+    border-color: var(--cyan);
+  }
+  32%,
+  100% {
+    background: #2f2370;
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+}
+
+/* Gentle hover lift and a pulse on the first step. */
+.apply-journey li,
+.apply-needs {
+  transition:
+    transform 280ms var(--spring),
+    box-shadow 280ms var(--spring);
+}
+.apply-journey li:hover,
+.apply-perks li:hover {
+  transform: translateY(-4px);
+}
+.apply-perks li {
+  transition:
+    transform 280ms var(--spring),
+    box-shadow 240ms var(--spring),
+    border-color 200ms;
+}
+.apply-perk-icon {
+  transition: transform 320ms var(--spring);
+}
+.apply-perks li:hover .apply-perk-icon {
+  transform: rotate(-8deg) scale(1.08);
+}
+.apply-journey li:first-child .apply-journey-icon {
+  animation: apply-pulse 2.4s ease-out infinite;
+}
+@keyframes apply-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 174, 239, 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 14px rgba(0, 174, 239, 0);
+  }
+}
+
+/* Sections rise into view as you scroll, where the browser supports scroll timelines. */
+@supports (animation-timeline: view()) {
+  .apply-perks li,
+  .apply-journey li,
+  .apply-needs,
+  .apply-card,
+  .apply-band .lp-head,
+  .apply-layout .split-copy > .t-h2 {
+    animation: apply-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  .apply-perks li:nth-child(2),
+  .apply-journey li:nth-child(2) {
+    animation-range: entry 8% entry 78%;
+  }
+  .apply-perks li:nth-child(3),
+  .apply-journey li:nth-child(3) {
+    animation-range: entry 16% entry 86%;
+  }
+  .apply-perks li:nth-child(4),
+  .apply-journey li:nth-child(4) {
+    animation-range: entry 24% entry 94%;
+  }
+}
+@keyframes apply-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+@media (max-width: 600px) {
+  .apply-invite {
+    padding: 24px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apply-invite::before,
+  .apply-invite-cta::after,
+  .apply-invite-steps::after,
+  .apply-invite-steps span,
+  .apply-journey li:first-child .apply-journey-icon,
+  .apply-perks li,
+  .apply-journey li,
+  .apply-needs,
+  .apply-card,
+  .apply-band .lp-head,
+  .apply-layout .split-copy > .t-h2 {
+    animation: none !important;
+  }
+  .apply-journey li:hover,
+  .apply-perks li:hover,
+  .apply-perks li:hover .apply-perk-icon {
+    transform: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .apply-chip,
   .apply-payout {

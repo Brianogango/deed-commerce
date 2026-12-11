@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -70,6 +71,7 @@ const T = texts({
     chatMsg: "Hi Deed, I'd like to know more about becoming a Deed Xpress agent.",
     signIn: "Sign in with your phone to apply",
     startTitle: "Start your application",
+    formSteps: ["Sign in", "Your shop", "About you", "Documents"],
     signInText: "Sign in with your phone number, then fill in your shop details and upload your documents.",
     already: "You're already a Deed Xpress agent.",
     openApp: "Open the agent app ›",
@@ -136,6 +138,7 @@ const T = texts({
     chatMsg: "Habari Deed, ningependa kujua zaidi kuhusu kuwa wakala wa Deed Xpress.",
     signIn: "Ingia kwa simu yako ili kuomba",
     startTitle: "Anza maombi yako",
+    formSteps: ["Ingia", "Duka lako", "Kuhusu wewe", "Hati"],
     signInText: "Ingia kwa namba yako ya simu, kisha jaza maelezo ya duka lako na upakie hati zako.",
     already: "Tayari wewe ni wakala wa Deed Xpress.",
     openApp: "Fungua programu ya wakala ›",
@@ -313,22 +316,30 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
                 </li>
               ))}
             </ul>
-            <p className="t-small t-muted">
-              <Icon name="clock" /> {t.time}
-            </p>
           </div>
           <a href={whatsappLink(t.chatMsg)} className="apply-chat text-link" target="_blank" rel="noopener noreferrer">
             <Icon name="whatsapp" />
             {t.chat}
           </a>
         </div>
-        <div className="card apply-card">
+        <div className={`card apply-card${session ? "" : " apply-invite"}`}>
           {!session ? (
-            <div className="stack-4">
-              <h3 className="t-h2">{t.startTitle}</h3>
-              <p className="t-body2">{t.signInText}</p>
-              <Link href="/sign-in?next=/xpress/apply" className="btn btn-secondary btn-lg btn-block">
-                {t.signIn}
+            <div className="apply-invite-body">
+              <p className="apply-invite-time">
+                <Icon name="clock" /> {t.time}
+              </p>
+              <h3 className="apply-invite-title">{t.startTitle}</h3>
+              <p className="apply-invite-text">{t.signInText}</p>
+              <ol className="apply-invite-steps" aria-label={t.howEyebrow}>
+                {t.formSteps.map((f, i) => (
+                  <li key={f} style={{ "--i": i } as CSSProperties}>
+                    <span>{i + 1}</span>
+                    {f}
+                  </li>
+                ))}
+              </ol>
+              <Link href="/sign-in?next=/xpress/apply" className="btn btn-primary btn-lg btn-block apply-invite-cta">
+                {t.signIn} <Icon name="arrow-right" />
               </Link>
             </div>
           ) : agent?.approved ? (
