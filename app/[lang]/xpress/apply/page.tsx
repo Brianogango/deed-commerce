@@ -10,6 +10,7 @@ import { getSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
 import { SHOP_TYPES } from "@/lib/erp/agent-applications";
 import { formatDate, formatWeekdayTime } from "@/lib/format";
+import { whatsappLink } from "@/lib/site";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -24,8 +25,19 @@ const T = texts({
     crumbXpress: "Deed Xpress",
     crumb: "Become an agent",
     h1: "Become a Deed Xpress agent.",
-    sub: "Hold Deed parcels for customers and sell from the Deed catalogue. You earn KES 100 per collection plus 1.5% of each sale, paid weekly to your verified M-Pesa number. You never handle Deed's money.",
-    need: "You'll need: a shop with regular hours, your national ID, your KRA PIN certificate and business permit. It takes about 10 minutes.",
+    sub: "Turn your shop into a Deed Xpress point. Hold Deed parcels for customers and sell from the Deed catalogue, with earnings paid weekly to your verified M-Pesa number. You never handle Deed's money.",
+    howTitle: "How joining works",
+    applyStep: "Apply online",
+    earn: [
+      { big: "KES 100", small: "for every parcel collected" },
+      { big: "1.5%", small: "of every sale you make" },
+      { big: "Weekly", small: "paid to your M-Pesa" },
+    ],
+    needTitle: "What you'll need",
+    needs: ["A shop with regular hours", "Your national ID", "Your KRA PIN certificate", "Your business permit"],
+    time: "Applying takes about 10 minutes.",
+    chat: "Questions first? Chat with us on WhatsApp",
+    chatMsg: "Hi Deed, I'd like to know more about becoming a Deed Xpress agent.",
     signIn: "Sign in with your phone to apply",
     already: "You're already a Deed Xpress agent.",
     openApp: "Open the agent app ›",
@@ -47,8 +59,19 @@ const T = texts({
     crumbXpress: "Deed Xpress",
     crumb: "Kuwa wakala",
     h1: "Kuwa wakala wa Deed Xpress.",
-    sub: "Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed. Unapata KES 100 kwa kila uchukuaji pamoja na 1.5% ya kila mauzo, zinalipwa kila wiki kwa namba yako ya M-Pesa iliyothibitishwa. Hushiki pesa za Deed kamwe.",
-    need: "Utahitaji: duka lenye saa za kawaida, kitambulisho chako cha taifa, cheti cha KRA PIN na kibali cha biashara. Inachukua takriban dakika 10.",
+    sub: "Geuza duka lako kuwa kituo cha Deed Xpress. Hifadhi vifurushi vya Deed kwa wateja na uuze kutoka katalogi ya Deed, mapato yakilipwa kila wiki kwa namba yako ya M-Pesa iliyothibitishwa. Hushiki pesa za Deed kamwe.",
+    howTitle: "Jinsi ya kujiunga",
+    applyStep: "Omba mtandaoni",
+    earn: [
+      { big: "KES 100", small: "kwa kila kifurushi kinachochukuliwa" },
+      { big: "1.5%", small: "ya kila mauzo unayofanya" },
+      { big: "Kila wiki", small: "malipo kwa M-Pesa yako" },
+    ],
+    needTitle: "Utahitaji",
+    needs: ["Duka lenye saa za kawaida", "Kitambulisho chako cha taifa", "Cheti chako cha KRA PIN", "Kibali chako cha biashara"],
+    time: "Kuomba kunachukua takriban dakika 10.",
+    chat: "Una maswali kwanza? Ongea nasi kwenye WhatsApp",
+    chatMsg: "Habari Deed, ningependa kujua zaidi kuhusu kuwa wakala wa Deed Xpress.",
     signIn: "Ingia kwa simu yako ili kuomba",
     already: "Tayari wewe ni wakala wa Deed Xpress.",
     openApp: "Fungua programu ya wakala ›",
@@ -102,13 +125,52 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
           <p className="eyebrow">Deed Xpress</p>
           <h1 className="t-h1">{t.h1}</h1>
           <p className="hero-sub">{t.sub}</p>
-          <p className="t-small t-muted">{t.need}</p>
+          <ul className="apply-earn">
+            {t.earn.map((e) => (
+              <li key={e.big}>
+                <strong>{e.big}</strong>
+                <span>{e.small}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="apply-needs">
+            <h2 className="t-h3">{t.needTitle}</h2>
+            <ul>
+              {t.needs.map((n) => (
+                <li key={n}>
+                  <Icon name="check" />
+                  {n}
+                </li>
+              ))}
+            </ul>
+            <p className="t-small t-muted">
+              <Icon name="clock" /> {t.time}
+            </p>
+          </div>
+          <a href={whatsappLink(t.chatMsg)} className="apply-chat text-link" target="_blank" rel="noopener noreferrer">
+            <Icon name="whatsapp" />
+            {t.chat}
+          </a>
         </div>
         <div className="card apply-card">
           {!session ? (
-            <Link href="/sign-in?next=/xpress/apply" className="btn btn-secondary btn-lg btn-block">
-              {t.signIn}
-            </Link>
+            <div className="stack-3">
+              <h2 className="t-h2">{t.howTitle}</h2>
+              <ol className="status-steps">
+                {steps.map((s, i) => (
+                  <li key={s.name}>
+                    <span className="status-dot">{i + 1}</span>
+                    <span>
+                      <strong>{i === 0 ? t.applyStep : s.name}</strong>
+                      <span className="t-small t-muted">{i === 0 ? t.time : s.note}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <Link href="/sign-in?next=/xpress/apply" className="btn btn-secondary btn-lg btn-block">
+                {t.signIn}
+              </Link>
+            </div>
           ) : agent?.approved ? (
             <div className="stack-3">
               <p className="notice notice-success">
