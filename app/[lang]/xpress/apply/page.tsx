@@ -55,6 +55,7 @@ const T = texts({
     howEyebrow: "How joining works",
     howTitle: "From application to your first parcel.",
     applyStep: "Apply online",
+    stepN: (n: number) => `Step ${n}`,
     applyEyebrow: "Apply",
     applyTitle: "Ready to start?",
     earn: [
@@ -120,6 +121,7 @@ const T = texts({
     howEyebrow: "Jinsi ya kujiunga",
     howTitle: "Kutoka maombi hadi kifurushi chako cha kwanza.",
     applyStep: "Omba mtandaoni",
+    stepN: (n: number) => `Hatua ${n}`,
     applyEyebrow: "Omba",
     applyTitle: "Uko tayari kuanza?",
     earn: [
@@ -155,6 +157,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/xpress/app
   const { lang } = await pageLang(params);
   return { title: T[lang].title, description: T[lang].description, ...pageMeta(lang, "/xpress/apply") };
 }
+
+const STEP_ICONS = ["user-plus", "file-lines", "store", "graduation-cap"];
 
 const ORDER = ["submitted", "documents_checked", "visit_booked", "training", "approved"];
 
@@ -270,18 +274,21 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
         </ul>
       </section>
 
-      <section className="section" aria-labelledby="apply-how">
+      <section className="section apply-band" aria-labelledby="apply-how">
         <div className="lp-head">
           <p className="eyebrow">{t.howEyebrow}</p>
           <h2 className="t-h2" id="apply-how">
             {t.howTitle}
           </h2>
         </div>
-        <ol className="lp-steps apply-steps">
+        <ol className="apply-journey">
           {steps.map((st, i) => (
             <li key={st.name}>
-              <span className="lp-step-n" aria-hidden="true">
-                {i + 1}
+              <span className="apply-journey-top">
+                <span className="apply-journey-icon" aria-hidden="true">
+                  <Icon name={STEP_ICONS[i] ?? "check"} />
+                </span>
+                <span className="apply-journey-n">{t.stepN(i + 1)}</span>
               </span>
               <strong>{i === 0 ? t.applyStep : st.name}</strong>
               <span>{i === 0 ? t.time : `${st.note.charAt(0).toUpperCase()}${st.note.slice(1)}.`}</span>

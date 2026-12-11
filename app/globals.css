@@ -7659,32 +7659,143 @@ html:has(.drawer:popover-open) .tab-shop {
   letter-spacing: -0.02em;
   color: var(--ink);
 }
+.apply-perks li {
+  position: relative;
+  overflow: hidden;
+}
+/* Each perk gets its own accent: a coloured tile and a soft glow in the corner. */
+.apply-perks li {
+  --accent: var(--cyan);
+  --accent-bg: rgba(0, 174, 239, 0.12);
+}
+.apply-perks li:nth-child(2) {
+  --accent: var(--success);
+  --accent-bg: var(--success-bg);
+}
+.apply-perks li:nth-child(3) {
+  --accent: var(--navy);
+  --accent-bg: rgba(32, 22, 77, 0.08);
+}
+.apply-perks li:nth-child(4) {
+  --accent: #c77700;
+  --accent-bg: #fdf1dc;
+}
+.apply-perks li::before {
+  content: "";
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: var(--accent-bg);
+  opacity: 0.7;
+  z-index: 0;
+}
+.apply-perks li > * {
+  position: relative;
+}
 .apply-perk-icon {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: var(--white);
+  box-shadow: 0 12px 24px -12px var(--accent);
+}
+.apply-perk-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+/* How joining works: a tinted band with a journey of white cards. */
+.apply-band {
+  padding: 48px;
+  border-radius: var(--r-banner);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(0, 174, 239, 0.16), transparent 45%),
+    linear-gradient(180deg, #eef8fd, var(--off-white));
+}
+.apply-journey {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s4);
+  counter-reset: none;
+}
+.apply-journey li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px;
+  border-radius: var(--r-card);
+  background: var(--white);
+  box-shadow: 0 14px 30px -22px rgba(32, 22, 77, 0.45);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--body-2);
+}
+.apply-journey li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 46px;
+  right: -16px;
+  width: 16px;
+  height: 2px;
+  background: var(--cyan);
+}
+.apply-journey strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.apply-journey-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.apply-journey-icon {
   width: 48px;
   height: 48px;
   display: grid;
   place-items: center;
-  margin-bottom: 10px;
-  border-radius: 14px;
-  background: linear-gradient(150deg, rgba(0, 174, 239, 0.18), rgba(0, 174, 239, 0.06));
-  color: var(--navy);
+  border-radius: 50%;
+  background: var(--navy);
+  color: #5fd0f7;
 }
-.apply-perk-icon .icon {
+.apply-journey-icon .icon {
   width: 20px;
   height: 20px;
 }
-.lp-steps.apply-steps {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.apply-journey-n {
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: rgba(0, 174, 239, 0.12);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.apply-journey li:first-child .apply-journey-icon {
+  background: var(--cyan);
+  color: var(--white);
 }
 .section.apply-layout {
   margin-top: var(--section-gap);
 }
 @media (max-width: 1100px) {
   .apply-perks,
-  .lp-steps.apply-steps {
+  .apply-journey {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lp-steps.apply-steps li::after {
+  .apply-journey li::after {
     display: none;
   }
 }
@@ -7729,42 +7840,48 @@ html:has(.drawer:popover-open) .tab-shop {
     font-size: 12px;
   }
 }
+@media (max-width: 900px) {
+  .apply-band {
+    padding: 28px 18px;
+    border-radius: var(--r-card);
+  }
+}
 @media (max-width: 600px) {
   .apply-perks,
-  .lp-steps.apply-steps {
+  .apply-journey {
     grid-template-columns: 1fr;
     gap: var(--s3);
   }
   .apply-perks li {
     display: grid;
-    grid-template-columns: 44px 1fr;
+    grid-template-columns: 48px 1fr;
     column-gap: 14px;
     row-gap: 2px;
     padding: 18px;
   }
   .apply-perk-icon {
     grid-row: span 2;
-    width: 44px;
-    height: 44px;
+    width: 48px;
+    height: 48px;
     margin: 0;
   }
   .apply-perks strong,
-  .lp-steps.apply-steps strong {
+  .apply-journey strong {
     font-size: 16px;
   }
-  .lp-steps.apply-steps li {
+  .apply-journey li {
     display: grid;
-    grid-template-columns: 36px 1fr;
+    grid-template-columns: 48px 1fr;
     column-gap: 14px;
     row-gap: 2px;
-    padding: 18px;
+    padding: 16px;
   }
-  .lp-steps.apply-steps .lp-step-n {
+  .apply-journey-top {
     grid-row: span 2;
-    width: 36px;
-    height: 36px;
     margin: 0;
-    font-size: 15px;
+  }
+  .apply-journey-n {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
