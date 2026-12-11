@@ -5725,32 +5725,36 @@ body:has(.agent-app) .tabbar {
 }
 
 /* ------------------------------------------------------------ business portal (A4) */
-body:has(.biz-app) .site-footer,
-body:has(.biz-app) .footer-trust,
-body:has(.biz-app) .campaign-bar,
-body:has(.biz-app) .nav-wrap,
-body:has(.biz-app) .sample-bar,
-body:has(.biz-app) .tabbar {
-  display: none;
+/* The portal sits inside the store's header and footer; below the header, a slim company bar. */
+.biz-auth {
+  padding-top: var(--s5);
+  padding-bottom: var(--s8);
 }
-.biz-auth-head {
-  padding-top: 18px;
-  padding-bottom: 18px;
+.biz-bar {
+  margin-top: calc(-1 * var(--s4));
+  border-bottom: 1px solid var(--line);
+  background: var(--off-white);
+}
+.biz-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
 }
 .biz-brand {
   display: inline-flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
   color: var(--ink);
   text-decoration: none !important;
 }
-.biz-brand > span {
-  display: flex;
-  flex-direction: column;
-  padding-left: 12px;
-  border-left: 1px solid var(--line);
-  line-height: 1.15;
-  font-size: 15px;
+.biz-brand strong {
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .biz-brand small {
   font-size: 11px;
@@ -5792,17 +5796,6 @@ body:has(.biz-app) .tabbar {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
-}
-.biz-head {
-  border-bottom: 1px solid var(--line);
-  background: var(--white);
-}
-.biz-head-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 68px;
 }
 .biz-user {
   display: inline-flex;

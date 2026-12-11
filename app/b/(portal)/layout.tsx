@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
+import { BizShell } from "@/components/business/BizShell";
 import { BizNav } from "@/components/business/BizNav";
 import { MockApproveOrg } from "@/components/business/MockApproveOrg";
 import { ResubmitOrg } from "@/components/business/ProfileForms";
@@ -17,7 +17,8 @@ export const metadata: Metadata = { title: "Deed Business", robots: { index: fal
 
 /**
  * business.deed.africa (A4): purchasing for organisations, with requesters,
- * approvers, finance and IT administrators under one company account.
+ * approvers, finance and IT administrators under one company account. It sits
+ * inside the store's header and footer, with the company bar and portal menu below.
  */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
   const s = await requireBiz("/b");
@@ -29,15 +30,12 @@ export default async function PortalLayout({ children }: { children: React.React
   const isAdmin = s.user.roles.includes("admin");
 
   return (
-    <div className="biz-app">
-      <header className="biz-head">
-        <div className="container biz-head-row">
+    <BizShell>
+      <section className="biz-bar" aria-label="Your business account">
+        <div className="container biz-bar-row">
           <Link href="/b" className="biz-brand">
-            <Image src="/brand/deed-mark-navy.png" alt="Deed" width={559} height={329} sizes="56px" style={{ height: 26, width: "auto" }} />
-            <span>
-              <strong>{org.name}</strong>
-              <small>Deed business</small>
-            </span>
+            <small>Deed Business</small>
+            <strong>{org.name}</strong>
           </Link>
           <span className="biz-user">
             <Link href="/b/profile" className="t-small" title="My profile">
@@ -53,7 +51,7 @@ export default async function PortalLayout({ children }: { children: React.React
             </form>
           </span>
         </div>
-      </header>
+      </section>
       <div className="container biz-body">
         <BizNav
           items={[
@@ -71,7 +69,7 @@ export default async function PortalLayout({ children }: { children: React.React
             { href: "/b/profile", label: "My profile" },
           ]}
         />
-        <main className="biz-main">
+        <div className="biz-main">
           {org.status === "declined" ? (
             <section className="card stack-3" style={{ padding: 24 }}>
               <h1 className="t-h2">Deed couldn&apos;t approve {org.name}</h1>
@@ -94,8 +92,8 @@ export default async function PortalLayout({ children }: { children: React.React
               {children}
             </>
           )}
-        </main>
+        </div>
       </div>
-    </div>
+    </BizShell>
   );
 }
