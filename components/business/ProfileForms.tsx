@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-import { type ActionState, addAddressAction, saveDocEmailsAction, applyCreditAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
+import { type ActionState, addAddressAction, saveDocEmailsAction, applyCreditAction, changeEmailAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
 
 function Msg({ s }: { s: ActionState }) {
   if (s.error)
@@ -20,7 +20,7 @@ function Msg({ s }: { s: ActionState }) {
   return null;
 }
 
-/** My profile: name and phone. The phone is where password reset codes go. */
+/** My profile: name and phone. The phone is where password reset codes go, so a new one is confirmed with a code. */
 export function ProfileForm({ name, phone }: { name: string; phone: string }) {
   const [s, action, pending] = useActionState<ActionState, FormData>(updateProfileAction, {});
   return (
@@ -34,16 +34,55 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
         </div>
         <div className="field">
           <label htmlFor="phone">Mobile number</label>
-          <input id="phone" name="phone" type="tel" defaultValue={phone} autoComplete="tel" placeholder="0712 345 678" />
+          <input id="phone" name="phone" type="tel" defaultValue={phone} autoComplete="tel" placeholder="0712 345 678" readOnly={s.needCode} />
           <span className="hint">Password reset codes go here</span>
         </div>
       </div>
-      <div className="field">
-        <label htmlFor="pw-confirm">Current password (only to change your phone)</label>
-        <input id="pw-confirm" name="password" type="password" autoComplete="current-password" />
+      {s.needCode ? (
+        <div className="field">
+          <label htmlFor="phone-code">Code from the SMS</label>
+          <input id="phone-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus />
+        </div>
+      ) : (
+        <div className="field">
+          <label htmlFor="pw-confirm">Current password (only to change your phone)</label>
+          <input id="pw-confirm" name="password" type="password" autoComplete="current-password" />
+        </div>
+      )}
+      <button type="submit" className="btn btn-secondary" disabled={pending}>
+        {pending ? "Saving…" : s.needCode ? "Confirm number" : "Save"}
+      </button>
+    </form>
+  );
+}
+
+/** The work email you sign in with: password, then a code to the new address. */
+export function EmailForm({ email }: { email: string }) {
+  const [s, action, pending] = useActionState<ActionState, FormData>(changeEmailAction, {});
+  return (
+    <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
+      <h2 className="t-h3">Sign-in email</h2>
+      <p className="t-small t-muted">You sign in with {email}. Password resets and alerts go there too.</p>
+      <Msg s={s} />
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="new-email">New work email</label>
+          <input id="new-email" name="email" type="email" autoComplete="email" readOnly={s.needCode} />
+        </div>
+        {s.needCode ? (
+          <div className="field">
+            <label htmlFor="email-code">Code from the email</label>
+            <input id="email-code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus />
+          </div>
+        ) : (
+          <div className="field">
+            <label htmlFor="email-pw">Current password</label>
+            <input id="email-pw" name="password" type="password" autoComplete="current-password" />
+          </div>
+        )}
       </div>
       <button type="submit" className="btn btn-secondary" disabled={pending}>
-        {pending ? "Saving…" : "Save"}
+        {pending ? "Saving…" : s.needCode ? "Confirm email" : "Change email"}
       </button>
     </form>
   );

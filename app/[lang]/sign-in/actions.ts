@@ -4,7 +4,13 @@ import { actionLang, translateMessage } from "@/lib/i18n/messages";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import type { AuthenticationResponseJSON, PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/server";
+
+import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
+import { signInOptions, verifyPasskey } from "@/lib/auth/passkeys";
+import { resendPhoneChanges, unlockOnStrongSignIn } from "@/lib/auth/security";
+import { normaliseEmail } from "@/lib/email";
 import { requestMeta, safeNext } from "@/lib/auth/request";
 import { endSession, getSession, RECYCLED_AFTER_MS, startSession } from "@/lib/auth/session";
 import { mergeGuestCart } from "@/lib/cart";
@@ -12,6 +18,8 @@ import { db } from "@/lib/db";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
 const PENDING_PHONE = "deed_signin_phone";
+const PENDING_EMAIL = "deed_signin_email";
+const LOCKED = "This account is locked for your safety. Sign in with your passkey or your confirmed email, or visit a Deed shop with your ID.";
 
 export interface SignInState {
   error?: string;
@@ -59,6 +67,8 @@ export async function checkCode(_prev: SignInState, form: FormData): Promise<Sig
 
   // Signing up creates a store account only; the ERP contact is created or matched at first purchase (§9).
   const existing = await db.customer.findUnique({ where: { phone } });
+  // "Not you?" was tapped on an alert: an SMS code alone can't open this account until the owner proves it's them.
+  if (existing?.lockedAt) return { error: translateMessage(LOCKED, await actionLang()) };
   const now = Date.now();
   const longGap = Boolean(existing?.lastActiveAt && now - existing.lastActiveAt.getTime() >= RECYCLED_AFTER_MS);
   const customer = existing
@@ -74,6 +84,59 @@ export async function checkCode(_prev: SignInState, form: FormData): Promise<Sig
   redirect(next);
 }
 
+/** After a passkey or email sign-in: the same steps as after an SMS code. */
+async function finishStrongSignIn(customerId: string, method: "passkey" | "email", next: string): Promise<string> {
+  const customer = await db.customer.update({ where: { id: customerId }, data: { lastActiveAt: new Date() } });
+  await unlockOnStrongSignIn(customer);
+  // A passkey or confirmed email is proof it's the owner, so a long gap doesn't hide history.
+  await startSession(customer.id, true, await requestMeta(), method);
+  await mergeGuestCart(customer.id);
+  await resendPhoneChanges(customer.id).catch(() => false);
+  return customer.firstName ? next : `/sign-in/welcome?next=${encodeURIComponent(next)}`;
+}
+
+/** Passkey sign-in, step 1: a challenge for the phone or computer to sign. */
+export async function passkeyOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
+  return signInOptions();
+}
+
+/** Step 2: the signed answer. Returns where to go, or what went wrong. */
+export async function passkeySignIn(response: AuthenticationResponseJSON, rawNext: string): Promise<{ ok: true; to: string } | { ok: false; error: string }> {
+  const next = safeNext(rawNext);
+  const r = await verifyPasskey(response, "sign_in");
+  if (!r.ok) return { ok: false, error: translateMessage(r.error, await actionLang()) ?? r.error };
+  return { ok: true, to: await finishStrongSignIn(r.customerId, "passkey", next) };
+}
+
+/** Email sign-in, step 1. Only a confirmed email signs in; the answer is the same either way, so addresses can't be tested. */
+export async function sendEmailCode(_prev: SignInState, form: FormData): Promise<SignInState> {
+  const next = safeNext(form.get("next"));
+  const email = normaliseEmail(form.get("email"));
+  if (!email) return { error: translateMessage("That email address doesn't look right.", await actionLang()), phone: String(form.get("email") ?? "") };
+  const { ip } = await requestMeta();
+  const owner = await db.customer.findFirst({ where: { email, emailVerifiedAt: { not: null } }, select: { id: true } });
+  if (owner) {
+    const r = await requestEmailCode(email, ip, "SIGN_IN");
+    if (!r.ok) return { error: translateMessage(`Too many codes for this email. Try again in ${minutesUntil(r.retryAt)} minutes.`, await actionLang()), phone: email };
+  }
+  (await cookies()).set(PENDING_EMAIL, email, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 15 * 60 });
+  redirect(`/sign-in/email/code?next=${encodeURIComponent(next)}`);
+}
+
+export async function checkEmailCode(_prev: SignInState, form: FormData): Promise<SignInState> {
+  const next = safeNext(form.get("next"));
+  const jar = await cookies();
+  const email = jar.get(PENDING_EMAIL)?.value;
+  if (!email) redirect(`/sign-in/email?next=${encodeURIComponent(next)}`);
+  const code = String(form.get("code") ?? "").replace(/\D/g, "");
+  const owner = await db.customer.findFirst({ where: { email, emailVerifiedAt: { not: null } }, select: { id: true } });
+  if (!owner) return { error: translateMessage("That code isn't right. Check the email address, or sign in with your phone number.", await actionLang()) };
+  const r = await verifyEmailCode(email, code, "SIGN_IN");
+  if (!r.ok) return { error: translateMessage(codeProblem(r), await actionLang()) };
+  jar.delete(PENDING_EMAIL);
+  redirect(await finishStrongSignIn(owner.id, "email", next));
+}
+
 export interface WelcomeState {
   error?: string;
 }
@@ -87,7 +150,13 @@ export async function saveWelcome(_prev: WelcomeState, form: FormData): Promise<
   if (name.length < 2) return { error: translateMessage("Tell us your name, as it should appear on receipts.", await actionLang()) };
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: translateMessage("That email address doesn't look right.", await actionLang()) };
   const [firstName, ...rest] = name.split(" ");
-  await db.customer.update({ where: { id: session.customerId }, data: { firstName, lastName: rest.join(" ") || null, email: email || null } });
+  const current = session.customer;
+  const lower = email.toLowerCase();
+  // A confirmed email signs in and gets security alerts, so it only changes through Sign-in and security.
+  if (current.emailVerifiedAt && current.email && lower !== current.email) {
+    return { error: translateMessage("Your email is confirmed and used to sign in. Change it under Sign-in and security.", await actionLang()) };
+  }
+  await db.customer.update({ where: { id: session.customerId }, data: { firstName, lastName: rest.join(" ") || null, email: lower || null } });
   redirect(next);
 }
 

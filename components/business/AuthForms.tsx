@@ -342,11 +342,11 @@ function NewPassword({ label = "Choose a password", autoFocus }: { label?: strin
   );
 }
 
-function SmsCode({ s, pending, autoFocus, ready }: { s: FormState; pending: boolean; autoFocus?: boolean; ready?: (f: HTMLFormElement) => boolean }) {
+function SmsCode({ s, pending, autoFocus, ready, label = "6-digit code from the SMS" }: { s: FormState; pending: boolean; autoFocus?: boolean; ready?: (f: HTMLFormElement) => boolean; label?: string }) {
   return (
     <div className="field">
-      <span className="label">6-digit code from the SMS</span>
-      <OtpBoxes legend="6-digit code from the SMS" pending={pending} result={s} error={s.error} autoFocus={autoFocus} ready={ready} />
+      <span className="label">{label}</span>
+      <OtpBoxes legend={label} pending={pending} result={s} error={s.error} autoFocus={autoFocus} ready={ready} />
     </div>
   );
 }
@@ -400,7 +400,7 @@ export function ResetCodeForm() {
     <form action={action} className="stack-3" noValidate>
       <Err s={s} />
       <NewPassword label="New password" autoFocus />
-      <SmsCode s={s} pending={pending} autoFocus={false} ready={passwordReady} />
+      <SmsCode s={s} pending={pending} autoFocus={false} ready={passwordReady} label="6-digit code from the email or SMS" />
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Saving…" : "Save and sign in"}
       </button>

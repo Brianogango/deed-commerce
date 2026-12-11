@@ -11,13 +11,16 @@ export const PHONE_LIMIT = { count: 3, windowMs: 15 * 60_000 };
 export const IP_LIMIT = { count: 10, windowMs: 60 * 60_000 };
 export const RESEND_AFTER_MS = 45_000;
 
-export type OtpPurpose = "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER" | "BUSINESS_SIGN_UP" | "BUSINESS_PASSWORD_RESET";
+export type OtpPurpose = "SIGN_IN" | "RECYCLED_NUMBER_CHECK" | "PAYOUT_NUMBER" | "BUSINESS_SIGN_UP" | "BUSINESS_PASSWORD_RESET" | "PHONE_CHANGE" | "REAUTH" | "BUSINESS_PHONE_CHANGE";
 
 const SMS_TEXT: Record<OtpPurpose, (code: string) => string> = {
   SIGN_IN: (c) => `${c} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`,
   RECYCLED_NUMBER_CHECK: (c) => `${c} is your Deed sign-in code. It expires in 10 minutes. Deed staff will never ask for it.`,
   PAYOUT_NUMBER: (c) => `${c} confirms this number for Deed Xpress agent payouts. It expires in 10 minutes. Deed staff will never ask for it.`,
   BUSINESS_SIGN_UP: (c) => `${c} confirms your phone for your Deed Business registration. It expires in 10 minutes. Deed staff will never ask for it.`,
+  PHONE_CHANGE: (c) => `${c} confirms this as the new number on your Deed account. It expires in 10 minutes. Deed staff will never ask for it.`,
+  REAUTH: (c) => `${c} is your Deed security code, to change a setting on your account. It expires in 10 minutes. If this isn't you, don't share it.`,
+  BUSINESS_PHONE_CHANGE: (c) => `${c} confirms this number for your Deed Business account. It expires in 10 minutes. Deed staff will never ask for it.`,
   BUSINESS_PASSWORD_RESET: (c) => `${c} resets your Deed Business password. It expires in 10 minutes. If you didn't ask for this, ignore it. Deed staff will never ask for it.`,
 };
 

@@ -1,25 +1,28 @@
 import "server-only";
 
+import { codeProblem, requestEmailCode, verifyEmailCode } from "../auth/email-codes";
 import { requestCode, verifyCode } from "../auth/otp";
 import { hashToken, newToken } from "../auth/tokens";
 import { db } from "../db";
+import { sendEmailQuietly } from "../email";
 import { absoluteUrl } from "../site";
 import { hashPassword, passwordProblem } from "./crypto";
 
 /**
- * Forgotten passwords (§9). A user with a phone on file gets an SMS code; anyone
- * else asks their administrator for a reset link (there's no email provider yet).
+ * Forgotten passwords (§9). A code goes to the work email, and by SMS too when
+ * a phone is on file; either code works. An administrator can also make a link.
  * A reset never skips the authenticator: approvers, finance and administrators
  * still enter their code after signing in.
  */
 
 const LINK_TTL_MS = 24 * 3_600_000;
 
-/** Sends a code if the email belongs to an active user with a phone. Says nothing about whether it did. */
+/** Sends codes if the email belongs to an active user. Says nothing about whether it did. */
 export async function requestPasswordReset(email: string, ip: string | null): Promise<void> {
   const user = await db.businessUser.findUnique({ where: { email: email.trim().toLowerCase() } });
-  if (!user?.active || !user.phone) return;
-  await requestCode(user.phone, ip, "BUSINESS_PASSWORD_RESET");
+  if (!user?.active) return;
+  await requestEmailCode(user.email, ip, "BUSINESS_PASSWORD_RESET");
+  if (user.phone) await requestCode(user.phone, ip, "BUSINESS_PASSWORD_RESET");
 }
 
 async function setPassword(userId: string, password: string) {
@@ -32,12 +35,19 @@ export type ResetResult = { ok: true; userId: string } | { ok: false; error: str
 
 export async function resetWithCode(email: string, code: string, password: string): Promise<ResetResult> {
   const user = await db.businessUser.findUnique({ where: { email: email.trim().toLowerCase() } });
-  if (!user?.active || !user.phone) return { ok: false, error: "That code didn't match. Send a new code." };
+  if (!user?.active) return { ok: false, error: "That code didn't match. Send a new code." };
   const pw = passwordProblem(password);
   if (pw) return { ok: false, error: pw };
-  const check = await verifyCode(user.phone, code.replace(/\D/g, "").slice(0, 6), "BUSINESS_PASSWORD_RESET");
-  if (!check.ok) return { ok: false, error: check.reason === "wrong" ? `That code didn't match. ${check.triesLeft} ${check.triesLeft === 1 ? "try" : "tries"} left.` : "That code has expired. Send a new code." };
+  const digits = code.replace(/\D/g, "").slice(0, 6);
+  // The emailed code, or the texted one: whichever arrived.
+  let check = await verifyEmailCode(user.email, digits, "BUSINESS_PASSWORD_RESET");
+  if (!check.ok && user.phone) {
+    const sms = await verifyCode(user.phone, digits, "BUSINESS_PASSWORD_RESET");
+    if (sms.ok || check.reason === "expired") check = sms;
+  }
+  if (!check.ok) return { ok: false, error: codeProblem(check) };
   await setPassword(user.id, password);
+  await sendEmailQuietly({ to: user.email, subject: "Your Deed Business password was reset", text: "Your Deed Business password was just reset and other devices were signed out.\n\nIf this wasn't you, tell your administrator right away." });
   return { ok: true, userId: user.id };
 }
 

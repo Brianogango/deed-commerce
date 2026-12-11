@@ -3,6 +3,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 
 import { db } from "./db";
+import { erpAgentById } from "./erp/accounts";
 import { erpAgentByPhone, erpHandOver, erpNewCollectionCode, erpParcels, erpScanParcel } from "./erp/agents";
 import { getLocations, isMockMode } from "./erp/client";
 import { mockAdvanceOrder } from "./erp/commerce";
@@ -63,18 +64,64 @@ function shortName(name: string): string {
   return last ? `${first} ${last[0]}.` : (first ?? "Customer");
 }
 
-export async function getAgentByPhone(phone: string): Promise<Agent | null> {
-  if (!isMockMode()) {
-    const a = await erpAgentByPhone(phone);
+const MOCK_AGENT_ID = "agent-sample-a";
+
+function fromErp(a: { agentId: string; name: string; firstName: string; pointId: string | null; pointName: string | null; pointAddress: string | null; approved: boolean; joinedAt: string }): Agent {
+  // No point yet: the agent signs in but can't receive parcels or sell until staff set one up.
+  return { agentId: a.agentId, name: a.name, firstName: a.firstName, pointId: a.pointId ?? "", pointName: a.pointName ?? "Your point", pointAddress: a.pointAddress ?? "", approved: a.approved && Boolean(a.pointId), joinedAt: new Date(a.joinedAt) };
+}
+
+/**
+ * The Deed Xpress agent behind a store account. The first time an agent signs in
+ * they're found by phone and the ERP agent id is saved on the account; from then
+ * on they're found by that id. So:
+ * - an agent who changes their number (Sign-in and security) keeps their point;
+ * - a recycled SIM gets a new, empty store account and never the agent's point,
+ *   and if the ERP has a different number for the agent than this account, the
+ *   agent area stays shut until the two agree.
+ */
+export async function getAgentForCustomer(customer: { id: string; phone: string; erpAgentId: string | null }): Promise<Agent | null> {
+  if (customer.erpAgentId) {
+    if (isMockMode()) return customer.erpAgentId === MOCK_AGENT_ID ? mockAgent() : null;
+    let a = await erpAgentById(customer.erpAgentId);
     if (!a) return null;
-    // No point yet: the agent signs in but can't receive parcels or sell until staff set one up.
-    return { agentId: a.agentId, name: a.name, firstName: a.firstName, pointId: a.pointId ?? "", pointName: a.pointName ?? "Your point", pointAddress: a.pointAddress ?? "", approved: a.approved && Boolean(a.pointId), joinedAt: new Date(a.joinedAt) };
+    if (a.phone && a.phone !== customer.phone) {
+      // The number was changed here while the ERP was unreachable: send it again, then look once more.
+      const { resendPhoneChanges } = await import("./auth/security");
+      if (await resendPhoneChanges(customer.id).catch(() => false)) a = await erpAgentById(customer.erpAgentId);
+      if (!a || (a.phone && a.phone !== customer.phone)) {
+        console.warn(`[agents] agent ${customer.erpAgentId}: the ERP has a different number than store account ${customer.id}; agent area closed`);
+        return null;
+      }
+    }
+    return fromErp(a);
   }
-  if (phone !== MOCK_AGENT_PHONE) return null;
+  const agent = await getAgentByPhone(customer.phone);
+  if (!agent) return null;
+  // Already saved on another account: that account is the agent's (they changed number, or this SIM was recycled).
+  const holder = await db.customer.findUnique({ where: { erpAgentId: agent.agentId }, select: { id: true } });
+  if (holder && holder.id !== customer.id) {
+    console.warn(`[agents] agent ${agent.agentId} belongs to store account ${holder.id}, not ${customer.id}; agent area closed`);
+    return null;
+  }
+  if (!holder) await db.customer.update({ where: { id: customer.id }, data: { erpAgentId: agent.agentId } });
+  return agent;
+}
+
+async function mockAgent(): Promise<Agent | null> {
   const point = (await getLocations()).find((l) => l.kind === "xpress");
   if (!point) return null;
   // Sample agent activated five days ago, so one required course is close to due.
-  return { agentId: "agent-sample-a", name: "Joseph Mwangi", firstName: "Joseph", pointId: point.id, pointName: point.name, pointAddress: point.address, approved: true, joinedAt: new Date(Date.now() - 5 * 86_400_000) };
+  return { agentId: MOCK_AGENT_ID, name: "Joseph Mwangi", firstName: "Joseph", pointId: point.id, pointName: point.name, pointAddress: point.address, approved: true, joinedAt: new Date(Date.now() - 5 * 86_400_000) };
+}
+
+/** By phone only: the first sign-in of an agent, and the sign-up page. Use getAgentForCustomer for a signed-in account. */
+export async function getAgentByPhone(phone: string): Promise<Agent | null> {
+  if (!isMockMode()) {
+    const a = await erpAgentByPhone(phone);
+    return a ? fromErp(a) : null;
+  }
+  return phone === MOCK_AGENT_PHONE ? mockAgent() : null;
 }
 
 export async function listParcels(agent: Agent): Promise<Parcel[]> {

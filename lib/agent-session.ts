@@ -1,11 +1,15 @@
 import "server-only";
 
-import { getAgentByPhone } from "./agents";
+import { getAgentForCustomer } from "./agents";
 import { requireSession } from "./auth/session";
 
-/** Agents sign in with their phone and an SMS code, like customers (§9), and must be a registered agent in the ERP. */
+/**
+ * Agents sign in like customers (phone and SMS code, a passkey or email) and must
+ * be a registered agent in the ERP. The agent is found by the ERP agent id saved
+ * on the account, not by the phone number (lib/agents.ts, getAgentForCustomer).
+ */
 export async function requireAgent(next: string) {
   const session = await requireSession(next);
-  const agent = await getAgentByPhone(session.customer.phone);
+  const agent = await getAgentForCustomer(session.customer);
   return { session, agent };
 }

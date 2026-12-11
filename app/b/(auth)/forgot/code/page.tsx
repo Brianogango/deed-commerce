@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { ResetCodeForm } from "@/components/business/AuthForms";
 import { db } from "@/lib/db";
+import { devLastEmailCode } from "@/lib/email";
 import { devLastCode } from "@/lib/sms";
 import { SignInAside } from "@/components/business/RegisterAside";
 
@@ -14,7 +15,7 @@ export default async function ForgotCodePage() {
   let dev: string | undefined;
   if (process.env.SITE_ENV !== "production") {
     const u = await db.businessUser.findUnique({ where: { email }, select: { phone: true } });
-    dev = u?.phone ? devLastCode(u.phone) : undefined;
+    dev = devLastEmailCode(email) ?? (u?.phone ? devLastCode(u.phone) : undefined);
   }
   return (
     <div className="reg-layout">
@@ -24,10 +25,10 @@ export default async function ForgotCodePage() {
           ‹ Use another email
         </Link>
         <h2 className="t-h2">Enter the code</h2>
-        <p className="t-small t-muted">If {email} has an account with a mobile number, we&apos;ve texted it a code. It expires in 10 minutes.</p>
+        <p className="t-small t-muted">If {email} has an account, we&apos;ve emailed it a code, and texted the same kind of code to its mobile number if one is on file. Either works. Codes expire in 10 minutes.</p>
         <ResetCodeForm />
         <p className="t-small t-muted">
-          No SMS? <Link href="/b/forgot">Send another</Link>, or ask your administrator for a reset link.
+          Nothing arrived? Check your spam folder, <Link href="/b/forgot">send another</Link>, or ask your administrator for a reset link.
         </p>
         {dev ? <p className="t-small t-muted">Test site: the code is {dev}</p> : null}
       </div>

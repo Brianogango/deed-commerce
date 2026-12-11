@@ -4,6 +4,7 @@ import { AgentDenied } from "@/components/AgentDenied";
 import { Icon } from "@/components/Icon";
 import { agentEarnings, GOLD_BADGE_COLLECTIONS } from "@/lib/agent-app";
 import { COLLECTION_FEE, listParcels } from "@/lib/agents";
+import { db } from "@/lib/db";
 import { requireAgent } from "@/lib/agent-session";
 import { getLocations } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
@@ -13,7 +14,7 @@ import { hoursOn, nairobiNow } from "@/lib/hours";
 export default async function AgentHome() {
   const { session, agent } = await requireAgent("/xpress/app");
   if (!agent) return <AgentDenied />;
-  const [parcels, e, locations] = await Promise.all([listParcels(agent), agentEarnings(agent, session.customer.phone), getLocations()]);
+  const [parcels, e, locations, passkeys] = await Promise.all([listParcels(agent), agentEarnings(agent, session.customer.phone), getLocations(), db.passkey.count({ where: { customerId: session.customerId } })]);
   const earnings = { totalKes: e.month.total, collections: e.month.collections, salesKes: e.month.salesKes };
   const payDay = e.nextPayout.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
   const point = locations.find((l) => l.id === agent.pointId);
@@ -32,6 +33,12 @@ export default async function AgentHome() {
         <h1 className="t-display">Habari, {agent.firstName}.</h1>
         {agent.approved ? <span className="stock stock-success">Point approved · shown at checkout</span> : null}
       </div>
+      {!passkeys ? (
+        <p className="notice notice-warning">
+          <strong>Protect your point and payouts.</strong> Add a passkey so only your phone can open this account, even if someone gets your SIM.{" "}
+          <Link href="/account/security">Add a passkey ›</Link>
+        </p>
+      ) : null}
       <div className="agent-grid">
         <section className="card earn-card" aria-labelledby="earned">
           <p className="eyebrow" id="earned">

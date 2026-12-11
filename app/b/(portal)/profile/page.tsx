@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-import { PasswordForm, ProfileForm } from "@/components/business/ProfileForms";
+import { EmailForm, PasswordForm, ProfileForm } from "@/components/business/ProfileForms";
 import { ROLE_LABEL, type Role } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { nationalPhone } from "@/lib/phone";
 
-/** My profile: name, phone, password and the authenticator (§9). */
+/** My profile: name, phone, sign-in email, password and the authenticator (§9). */
 export default async function ProfilePage() {
   const s = await requireBiz("/b/profile");
   const u = s.user;
@@ -15,10 +15,11 @@ export default async function ProfilePage() {
         My profile
       </h1>
       <p className="t-small t-muted" style={{ marginBottom: 16 }}>
-        {u.email} · {u.title ?? "No position"} · {u.roles.map((r) => ROLE_LABEL[r as Role] ?? r).join(", ")}. Your administrator changes your email, position and roles.
+        {u.email} · {u.title ?? "No position"} · {u.roles.map((r) => ROLE_LABEL[r as Role] ?? r).join(", ")}. Your administrator changes your position and roles.
       </p>
       <div className="stack-3">
         <ProfileForm name={u.name} phone={u.phone ? nationalPhone(u.phone) : ""} />
+        <EmailForm email={u.email} />
         <PasswordForm />
         <section className="card stack-3" style={{ padding: 18 }}>
           <h2 className="t-h3">Authenticator app</h2>
