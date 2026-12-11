@@ -55,15 +55,6 @@ export function SummaryTiles({ tiles }: { tiles: { label: string; value: string 
   );
 }
 
-const KEY_ICON: Record<KeySpecKind, string> = {
-  processor: "microchip",
-  memory: "memory",
-  storage: "hard-drive",
-  display: "desktop",
-  graphics: "sliders",
-  os: "compact-disc",
-};
-
 /** Key specs at the top of the product page: what a buyer compares first, as a short icon list, then a link to the rest. */
 export function KeySpecs({ product }: { product: Product }) {
   const sheet = specSheet(product);
@@ -93,8 +84,7 @@ export function KeySpecs({ product }: { product: Product }) {
 
 /**
  * Below the fold: the details a buyer checks before deciding (A1.8). On the left, what it is, what's in
- * the box and a person to ask; on the right, each key spec with what it means in plain words, then the
- * rest of the sheet. "About this product" shows only when the description says more than the rows do.
+ * the box and a person to ask; on the right, every spec as a simple bulleted list. "About this product" shows only when the description says more than the rows do.
  */
 export function ProductDetails({ product, showBox = true }: { product: Product; showBox?: boolean }) {
   const sheet = specSheet(product);
@@ -146,49 +136,22 @@ export function ProductDetails({ product, showBox = true }: { product: Product; 
       </div>
 
       <div className="details-main">
-        {sheet.key.length ? (
-          <dl className="details-key">
-            {sheet.key.map((k) => (
-              <div key={k.kind}>
-                <span className="key-specs-icon" aria-hidden="true">
-                  <Icon name={KEY_ICON[k.kind]} />
+        {/* One plain bulleted list, like the key features at the top: specs first, then the other points. */}
+        {sheet.key.length || sheet.more.length || sheet.features.length ? (
+          <ul className="spec-bullets">
+            {[...sheet.key, ...sheet.more].map((x) => (
+              <li key={x.label}>
+                <span>
+                  <span className="spec-bullets-label">{x.label}:</span> {x.value}
                 </span>
-                <dt>{k.label}</dt>
-                <dd>
-                  <strong>{k.value}</strong>
-                  <span>{t.specHelp[k.kind]}</span>
-                </dd>
-              </div>
+              </li>
             ))}
-          </dl>
-        ) : null}
-
-        {sheet.more.length ? (
-          <>
-            <h3 className="details-label">{t.moreSpecs}</h3>
-            <dl className="details-rows">
-              {sheet.more.map((s) => (
-                <div key={s.label}>
-                  <dt>{s.label}</dt>
-                  <dd>{s.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </>
-        ) : null}
-
-        {sheet.features.length ? (
-          <>
-            <h3 className="details-label">{t.moreFeatures}</h3>
-            <ul className="specs-features">
-              {sheet.features.map((f) => (
-                <li key={f}>
-                  <Icon name="check" />
-                  {f}
-                </li>
-              ))}
-            </ul>
-          </>
+            {sheet.features.map((f) => (
+              <li key={f}>
+                <span>{f}</span>
+              </li>
+            ))}
+          </ul>
         ) : null}
 
         {sheet.about ? (
