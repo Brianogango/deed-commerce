@@ -1,4 +1,4 @@
-import { activeCampaign } from "@/lib/catalog";
+import { activeCampaign, availability } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { getRequestLang } from "@/lib/i18n/request";
@@ -7,6 +7,16 @@ import { getRequestLang } from "@/lib/i18n/request";
 export function Price({ product, size, now }: { product: Product; size?: number; now?: number }) {
   const c = activeCampaign(product, now);
   const sw = getRequestLang() === "sw";
+  // Normally ordered in, but no vendor has a current price or stock: no price is shown (§4).
+  if (availability(product).askForPrice) {
+    return (
+      <span className="price-stack">
+        <span className="price price-ask" style={size ? { fontSize: Math.round(size * 0.7) } : { fontSize: 15, color: "var(--muted)" }}>
+          {sw ? "Uliza bei" : "Ask for a price"}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="price-stack" style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
       <span className="price" style={size ? { fontSize: size } : undefined}>

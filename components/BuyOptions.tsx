@@ -30,6 +30,9 @@ export interface BuyText {
   reserveShort: string;
   orderWhatsapp: string;
   reserveNote: string;
+  /** "{own} ready today, {rest} in {days} working days" */
+  splitReady: string;
+  askPrice: string;
   added: string;
   viewCart: string;
   buyThis: string;
@@ -44,23 +47,25 @@ interface Props {
   productName: string;
   pageUrl: string;
   whatsappNumber: string;
+  /** Deed's stock, then what can be ordered in. */
   maxQuantity: number;
+  /** Deed's own stock; more than this is ordered in. */
+  stockQty: number;
+  /** Can be ordered in: at this price, ready in these working days ("2–3"). */
+  orderIn?: { price: number; days: string };
+  /** No current price: ask on WhatsApp. */
+  askForPrice?: boolean;
   commerce: boolean;
-  /** Phase 3: partner items are reserved, then paid once Deed confirms (A2.8). */
-  reserveHref?: string;
   icons: { whatsapp: ReactNode; cart: ReactNode };
 }
 
 /**
- * The same model, stocked and vendor-sourced (§3): two choices on one page.
- * The stocked option comes first and is pre-selected; the vendor option shows
- * its own price and lead time. They never share a price.
- *
- * Phase 2: the stocked option goes in the cart and is paid by M-Pesa. A
- * partner item is confirmed before payment (A2.8, Phase 3), so until then it
- * is ordered on WhatsApp.
+ * How to buy (§3): Deed's stock when it has some, otherwise ordered in with a
+ * ready date. Either way it goes in the cart and is paid at checkout. More
+ * than Deed holds is ordered in for the rest, shown as "2 ready today, 3 in
+ * 2–3 working days". The customer is never told where an item comes from.
  */
-export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, commerce, reserveHref, icons, t }: Props) {
+export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, stockQty, orderIn, askForPrice, commerce, icons, t }: Props) {
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
@@ -73,10 +78,14 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   }, [added]);
 
   const chosen = options.find((o) => o.id === selected);
-  const viaCart = commerce && chosen?.id === "stocked";
-  const viaReserve = commerce && chosen?.id === "vendor" && chosen.orderable && reserveHref;
-  const message = chosen ? [t.orderMessage, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : "";
+  const viaCart = commerce && Boolean(chosen?.orderable);
+  const message = chosen ? [t.orderMessage, productName, `${chosen.title} · KES ${KES.format(chosen.price)}`, pageUrl].join("\n") : [t.orderMessage, productName, pageUrl].join("\n");
   const wa = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  // Deed's stock first at its price; the rest ordered in.
+  const own = chosen?.id === "stocked" ? Math.min(stockQty, qty) : 0;
+  const rest = qty - own;
+  const total = chosen ? own * chosen.price + rest * (orderIn?.price ?? chosen.price) : 0;
+  const split = chosen?.id === "stocked" && rest > 0 && orderIn ? t.splitReady.replace("{own}", String(own)).replace("{rest}", String(rest)).replace("{days}", orderIn.days) : null;
 
   return (
     <div className="buy-options">
@@ -96,7 +105,11 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
         </fieldset>
       ) : null}
 
-      {!chosen ? (
+      {!chosen && askForPrice ? (
+        <a className="btn btn-primary btn-lg btn-block" href={wa} rel="noopener">
+          {icons.whatsapp} {t.askPrice}
+        </a>
+      ) : !chosen || !chosen.orderable ? (
         <button type="button" className="btn btn-lg btn-block" disabled>
           {t.outOfStock}
         </button>
@@ -120,16 +133,12 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
             {icons.cart} {adding ? t.adding : t.addToCart}
           </button>
         </form>
-      ) : viaReserve ? (
-        <a className="btn btn-primary btn-lg btn-block" href={reserveHref}>
-          {t.reserve}
-        </a>
       ) : (
         <a className="btn btn-primary btn-lg btn-block" href={wa} rel="noopener">
           {icons.whatsapp} {t.orderWhatsapp}
         </a>
       )}
-      {viaReserve ? <p className="t-small t-muted">{t.reserveNote}</p> : null}
+      {split ? <p className="t-small t-muted">{split}</p> : null}
       {viaCart ? (
         <p className="t-small t-muted" role="status">
           {added.status === "added" ? (
@@ -142,20 +151,16 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
         </p>
       ) : null}
 
-      {chosen ? (
+      {chosen?.orderable ? (
         <div className="buy-bar" role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
-            <span className="price">KES {KES.format(chosen.price * (viaCart ? qty : 1))}</span>
-            <span>{chosen.id === "stocked" ? t.collectToday : chosen.detail.split(" · ")[0]}</span>
+            <span className="price">KES {KES.format(viaCart ? total : chosen.price)}</span>
+            <span>{split ?? (chosen.id === "stocked" ? t.collectToday : chosen.detail.split(" · ")[0])}</span>
           </div>
           {viaCart ? (
             <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
               {t.buyMpesa}
             </button>
-          ) : viaReserve ? (
-            <a className="btn btn-primary" href={reserveHref}>
-              {t.reserveShort}
-            </a>
           ) : (
             <a className="btn btn-primary" href={wa} rel="noopener">
               {icons.whatsapp} {t.orderWhatsapp}

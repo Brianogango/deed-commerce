@@ -79,6 +79,18 @@ async function newOrderNumber(): Promise<string> {
   return `DC-${Date.now().toString().slice(-7)}`;
 }
 
+/** `days` working days (Monday to Friday) after `from`. */
+export function addWorkingDays(from: Date, days: number): Date {
+  const d = new Date(from);
+  let left = Math.max(0, Math.floor(days));
+  while (left > 0) {
+    d.setDate(d.getDate() + 1);
+    const wd = d.getDay();
+    if (wd !== 0 && wd !== 6) left -= 1;
+  }
+  return d;
+}
+
 export async function placeOrder(customerId: string, input: CheckoutInput): Promise<PlaceOrderResult> {
   const errors = validateCheckout(input);
   if (Object.keys(errors).length) return { ok: false, errors };
@@ -144,6 +156,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   const agentLink = cartRow?.agentLinkId ? await db.agentPaymentLink.findUnique({ where: { id: cartRow.agentLinkId } }) : null;
   const name = fullName(customer) || "Deed customer";
   const upgraded = lines.some((l) => l.upgrades.length);
+  const orderedIn = Math.max(0, ...hold.lines.map((h) => h.sourced?.leadTimeDaysMax ?? 0));
 
   const order = await db.order.create({
     data: {
@@ -167,34 +180,38 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       holdExpiresAt: new Date(hold.expiresAt),
       idempotencyKey,
       agentCode: agentLink?.agentId,
-      readyAt: upgraded ? new Date(Date.now() + 86_400_000) : null,
+      // Something ordered in: ready after the slowest vendor's working days; an upgrade: tomorrow.
+      readyAt: orderedIn ? addWorkingDays(new Date(), orderedIn) : upgraded ? new Date(Date.now() + 86_400_000) : null,
       items: {
-        create: lines.map((l) => {
-          const hl = hold.lines.find((h) => h.productId === l.product.id)!;
+        // One item per hold line: a cart line can be part from Deed's stock and part ordered in.
+        create: lines.flatMap((l) => {
+          const held = hold.lines.filter((h) => h.productId === l.product.id && !h.care);
           // The ERP's Deed Care+ line for this unit is kept with it, so the items add up to the hold.
           const careLine = hold.lines.find((h) => h.care && h.productId === `${l.product.id}#care`);
-          const unitPrice = hl.unitPrice + (careLine?.unitPrice ?? 0);
-          return {
-            erpProductId: l.product.id,
-            erpUnitId: l.product.unit?.unitId,
-            serialMasked: l.product.unit?.passport.serialMasked,
-            sellingMode: l.product.mode === "deed_renewed" ? "DEED_RENEWED" : "NEW_STOCKED",
-            name: l.product.unit ? `${l.product.name.split(" — ")[0]} · Grade ${l.product.unit.passport.grade}` : l.product.name,
-            productPath: productHref(l.product),
-            imageUrl: l.product.images[0]?.url,
-            keySpecs: l.product.unit ? l.product.name.split(" — ")[1] : l.product.keySpecs.join(" · "),
-            upgradeOptionIds: l.upgradeOptionIds,
-            quantity: hl.quantity,
-            unitPrice,
-            lineTotal: unitPrice * hl.quantity,
-            campaignId: hl.campaignId,
-            // Deed Care+ extends the Deed warranty to the plan's total months.
-            warrantyMonths: l.care?.months ?? l.product.warranty.months,
-            warrantyProvider: l.product.warranty.provider,
-          };
+          return held.map((hl, i) => {
+            const unitPrice = hl.unitPrice + (i === 0 ? (careLine?.unitPrice ?? 0) : 0);
+            return {
+              erpProductId: l.product.id,
+              erpUnitId: l.product.unit?.unitId,
+              serialMasked: l.product.unit?.passport.serialMasked,
+              sellingMode: hl.sourced ? (l.product.mode === "vendor_refurbished" ? "VENDOR_REFURBISHED" as const : "NEW_VENDOR" as const) : l.product.mode === "deed_renewed" ? "DEED_RENEWED" as const : "NEW_STOCKED" as const,
+              name: l.product.unit ? `${l.product.name.split(" — ")[0]} · Grade ${l.product.unit.passport.grade}` : l.product.name,
+              productPath: productHref(l.product),
+              imageUrl: l.product.images[0]?.url,
+              keySpecs: l.product.unit ? l.product.name.split(" — ")[1] : l.product.keySpecs.join(" · "),
+              upgradeOptionIds: l.upgradeOptionIds,
+              quantity: hl.quantity,
+              unitPrice,
+              lineTotal: unitPrice * hl.quantity,
+              campaignId: hl.campaignId,
+              // Deed Care+ extends the Deed warranty to the plan's total months.
+              warrantyMonths: l.care?.months ?? (hl.sourced ? l.product.vendorOption?.warranty.months : undefined) ?? l.product.warranty.months,
+              warrantyProvider: hl.sourced ? (l.product.vendorOption?.warranty.provider ?? l.product.warranty.provider) : l.product.warranty.provider,
+            };
+          });
         }),
       },
-      events: { create: { state: "AWAITING_PAYMENT", note: "Order created; items held while you pay", occurredAt: new Date() } },
+      events: { create: { state: "AWAITING_PAYMENT", note: orderedIn ? `Order created; ready in ${orderedIn} working days once paid` : "Order created; items held while you pay", occurredAt: new Date() } },
     },
   });
 

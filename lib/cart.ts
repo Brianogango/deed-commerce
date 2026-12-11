@@ -3,7 +3,7 @@ import "server-only";
 import type { SellingMode } from "@prisma/client";
 import { cookies } from "next/headers";
 
-import { activeCampaign, availability, currentPrice, productHref, totalStock } from "./catalog";
+import { activeCampaign, availability, currentPrice, maxOrderable, priceForQuantity, productHref, readyInDays } from "./catalog";
 import { getProduct } from "./erp/client";
 import type { Product } from "./erp/types";
 import { getSession } from "./auth/session";
@@ -53,9 +53,6 @@ export async function addToCart(input: { productId: string; upgradeOptionIds?: s
   if (!product) return { ok: false, message: "That item is no longer on the store." };
   const avail = availability(product);
   if (!avail.orderable) return { ok: false, message: "That item is no longer available." };
-  if (product.mode === "new_vendor" || product.mode === "vendor_refurbished") {
-    return { ok: false, message: "Partner items are confirmed with you before payment. Ask us on WhatsApp for now." };
-  }
 
   const valid = new Set(product.unit?.upgrades.flatMap((g) => g.options.filter((o) => !o.included).map((o) => o.id)) ?? []);
   const upgrades = (input.upgradeOptionIds ?? []).filter((x) => valid.has(x));
@@ -74,8 +71,8 @@ export async function addToCart(input: { productId: string; upgradeOptionIds?: s
     if (existing) await db.cartItem.update({ where: { id: existing.id }, data: { upgradeOptionIds: upgrades, priceSeen } });
     else await db.cartItem.create({ data: { cartId: cart.id, erpProductId: product.id, erpUnitId: unitId, upgradeOptionIds: upgrades, sellingMode: MODE[product.mode], quantity: 1, priceSeen } });
   } else {
-    const stock = totalStock(product);
-    const want = Math.min(MAX_QTY, stock, (existing?.quantity ?? 0) + Math.max(1, input.quantity ?? 1));
+    // Deed's stock first, then what can be ordered in.
+    const want = Math.min(MAX_QTY, maxOrderable(product), (existing?.quantity ?? 0) + Math.max(1, input.quantity ?? 1));
     if (existing) await db.cartItem.update({ where: { id: existing.id }, data: { quantity: want, priceSeen } });
     else await db.cartItem.create({ data: { cartId: cart.id, erpProductId: product.id, upgradeOptionIds: [], sellingMode: MODE[product.mode], quantity: want, priceSeen } });
   }
@@ -94,7 +91,7 @@ export async function setQuantity(itemId: string, quantity: number) {
   }
   if (item.erpUnitId) return;
   const product = await getProduct(item.erpProductId);
-  const max = Math.min(MAX_QTY, product ? totalStock(product) : MAX_QTY);
+  const max = Math.min(MAX_QTY, product ? maxOrderable(product) : MAX_QTY);
   await db.cartItem.update({ where: { id: item.id }, data: { quantity: Math.min(max, quantity) } });
 }
 
@@ -151,6 +148,8 @@ export interface CartLine {
   priceSeen: number;
   available: boolean;
   maxQuantity: number;
+  /** Some of this line is ordered in: ready in these working days. */
+  readyIn?: { min: number; max: number } | null;
 }
 
 export interface CartView {
@@ -163,11 +162,13 @@ export interface CartView {
   savings: { campaignName: string; amount: number }[];
   total: number;
   readyLabel: string;
+  /** Something is ordered in: "2–3" (working days until all of it is ready). */
+  readyIn: string | null;
 }
 
 export async function loadCart(): Promise<CartView> {
   const cart = await findCart(false);
-  const empty: CartView = { cartId: null, lines: [], removed: 0, itemCount: 0, subtotalBeforeDeals: 0, savings: [], total: 0, readyLabel: "" };
+  const empty: CartView = { cartId: null, lines: [], removed: 0, itemCount: 0, subtotalBeforeDeals: 0, savings: [], total: 0, readyLabel: "", readyIn: null };
   if (!cart) return empty;
   const items = await db.cartItem.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" } });
   const lines: CartLine[] = [];
@@ -186,7 +187,9 @@ export async function loadCart(): Promise<CartView> {
     const extra = picked.reduce((n, o) => n + o.priceDelta, 0);
     const campaign = activeCampaign(product);
     const unitPrice = currentPrice(product) + extra;
-    const qty = product.unit ? 1 : item.quantity;
+    const qty = product.unit ? 1 : Math.min(item.quantity, Math.max(1, maxOrderable(product)));
+    // Deed's stock at its price, anything ordered in at the ordered-in price (the ERP holds it the same way).
+    const lineTotal = product.unit ? unitPrice : priceForQuantity(product, qty);
     lines.push({
       itemId: item.id,
       product,
@@ -198,10 +201,11 @@ export async function loadCart(): Promise<CartView> {
       unitPrice,
       referencePrice: campaign ? campaign.referencePrice + extra : undefined,
       campaignName: campaign?.campaignName,
-      lineTotal: unitPrice * qty,
+      lineTotal,
       priceSeen: item.priceSeen,
       available: availability(product).orderable,
-      maxQuantity: product.unit ? 1 : Math.min(MAX_QTY, totalStock(product)),
+      maxQuantity: product.unit ? 1 : Math.min(MAX_QTY, maxOrderable(product)),
+      readyIn: product.unit ? null : readyInDays(product, qty),
     });
   }
   const live = lines.filter((l) => l.available);
@@ -210,6 +214,8 @@ export async function loadCart(): Promise<CartView> {
   const total = live.reduce((n, l) => n + l.lineTotal, 0);
   const savings = [...savingsMap.entries()].map(([campaignName, amount]) => ({ campaignName, amount }));
   const upgraded = live.some((l) => l.upgrades.length);
+  const readyMax = Math.max(0, ...live.map((l) => l.readyIn?.max ?? 0));
+  const readyMin = Math.max(0, ...live.map((l) => l.readyIn?.min ?? 0));
   return {
     cartId: cart.id,
     lines,
@@ -218,6 +224,7 @@ export async function loadCart(): Promise<CartView> {
     subtotalBeforeDeals: total + savings.reduce((n, s) => n + s.amount, 0),
     savings,
     total,
-    readyLabel: upgraded ? "Ready tomorrow · after the upgrade" : "Collect today",
+    readyIn: readyMax ? (readyMin === readyMax ? `${readyMax}` : `${readyMin}–${readyMax}`) : null,
+    readyLabel: readyMax ? `Ready in ${readyMin === readyMax ? readyMax : `${readyMin}–${readyMax}`} working days` : upgraded ? "Ready tomorrow · after the upgrade" : "Collect today",
   };
 }

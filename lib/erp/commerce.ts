@@ -237,9 +237,19 @@ const mock = {
           continue;
         }
       } else {
-        const qty = p.stock.reduce((n, s) => n + s.quantity, 0);
-        if (qty < l.quantity) {
-          unavailable.push(l.productId);
+        // Like the ERP: Deed's stock first, the rest ordered in from a vendor when one has it.
+        const qty = p.mode === "new_stocked" ? p.stock.reduce((n, s) => n + s.quantity, 0) : 0;
+        const fromStock = Math.min(qty, l.quantity);
+        const rest = l.quantity - fromStock;
+        const v = p.vendorOption;
+        if (rest > 0) {
+          if (!v?.orderable || (v.maxQty != null && rest > v.maxQty)) {
+            unavailable.push(l.productId);
+            continue;
+          }
+          const base = currentPrice(p, now);
+          if (fromStock > 0) lines.push({ productId: p.id, quantity: fromStock, unitPrice: base, referencePrice: p.campaign && base !== p.price ? p.price : undefined, campaignId: base !== p.price ? p.campaign?.campaignId : undefined });
+          lines.push({ productId: p.id, quantity: rest, unitPrice: v.price, sourced: { leadTimeDaysMin: v.leadTimeDaysMin, leadTimeDaysMax: v.leadTimeDaysMax } });
           continue;
         }
       }
