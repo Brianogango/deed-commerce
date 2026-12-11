@@ -14,6 +14,7 @@ const MAX_PDF_BYTES = 3 * 1024 * 1024;
 const TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const PURPOSES = ["trade_in", "return", "agent_shop", "agent_kyc"];
 const PER_DAY = 40;
+const MIN_DOC_BYTES = 12 * 1024;
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
   const isWebp = bytes.subarray(8, 12).toString() === "WEBP";
   const isPdf = pdfAllowed && bytes.subarray(0, 5).toString() === "%PDF-";
   if (!(isJpeg || isPng || isWebp || isPdf)) return Response.json({ error: translateMessage("That file isn't a photo.", await actionLang()) }, { status: 415 });
+  // A shopfront or ID photo this small can't be read by the reviewer (a thumbnail or a blank picture).
+  if ((purpose === "agent_kyc" || purpose === "agent_shop") && bytes.length < MIN_DOC_BYTES) return Response.json({ error: translateMessage("That file is too small to read. Take a clearer, closer photo.", await actionLang()) }, { status: 422 });
   const up = await db.upload.create({ data: { customerId: session.customerId, contentType: file.type, bytes, size: bytes.length, purpose } });
   return Response.json({ id: up.id });
 }

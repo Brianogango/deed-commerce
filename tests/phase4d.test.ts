@@ -124,7 +124,9 @@ describe("with the database", () => {
   });
 
   it("agent application: documents must be the applicant's own; payouts only to a proved number; one at a time", async () => {
-    const up = async (who: string, purpose: string) => (await db.upload.create({ data: { customerId: who, contentType: "image/jpeg", bytes: Buffer.from([0xff, 0xd8, 0xff]), size: 3, purpose } })).id;
+    let n = 0;
+    // Each upload a different picture, as real ones are.
+    const up = async (who: string, purpose: string, bytes = Buffer.from([0xff, 0xd8, 0xff, ++n])) => (await db.upload.create({ data: { customerId: who, contentType: "image/jpeg", bytes, size: bytes.length, purpose } })).id;
     const base = {
       shopName: "Mwiki Mobile & Accessories",
       location: "Mwiki Rd, Kasarani",
@@ -132,7 +134,8 @@ describe("with the database", () => {
       shopType: "phones",
       shopPhoto: await up(customer.id, "agent_shop"),
       ownerName: "Achieng Otieno",
-      idNumber: "23456789",
+      idNumber: "28456791",
+      kraPinNumber: "a012 345 678z",
       email: "",
       idFront: await up(customer.id, "agent_kyc"),
       idBack: await up(customer.id, "agent_kyc"),
@@ -145,6 +148,12 @@ describe("with the database", () => {
     };
     const first = await applyToBeAgent(customer, base);
     expect(first).toMatchObject({ ok: false, errors: { permit: expect.any(String), payoutPhone: expect.any(String) } });
+    // A KRA PIN that isn't one, an ID that's a plain run, and the same photo for both sides of the ID are refused.
+    const same = Buffer.from([0xff, 0xd8, 0xff, 0x42]);
+    const sameFile = { idFront: await up(customer.id, "agent_kyc", same), idBack: await up(customer.id, "agent_kyc", same) };
+    const bad = await applyToBeAgent(customer, { ...base, ...sameFile, kraPinNumber: "12345", idNumber: "12345678" });
+    expect(bad).toMatchObject({ ok: false, errors: { kraPinNumber: expect.any(String), idNumber: expect.any(String), idBack: expect.stringContaining("same file") } });
+    expect(bad.ok === false && bad.errors.idFront).toBeFalsy();
     const ok = await applyToBeAgent(customer, { ...base, permit: await up(customer.id, "agent_kyc"), payoutToken: payoutToken(customer.id, "+254733000999") });
     expect(ok).toMatchObject({ ok: true, number: expect.stringMatching(/^XA-/) });
     expect(sms.at(-1)).toMatchObject({ to: phone, text: expect.stringContaining("received") });
@@ -156,5 +165,8 @@ describe("with the database", () => {
     await notifyApplicationStatus(ref.erpApplicationId, next.state);
     expect(sms.at(-1)!.text).toContain("documents");
     expect((await myApplication(customer.id))!.status!.state).toBe("documents_checked");
+    // Another person can't apply with the same ID number.
+    const theirs = { ...base, shopPhoto: await up(other.id, "agent_shop"), idFront: await up(other.id, "agent_kyc"), idBack: await up(other.id, "agent_kyc"), kraPin: await up(other.id, "agent_kyc"), permit: await up(other.id, "agent_kyc"), payoutPhone: other.phone };
+    expect(await applyToBeAgent(other, theirs)).toMatchObject({ ok: false, errors: { idNumber: expect.stringContaining("already on another application") } });
   });
 });

@@ -29,6 +29,8 @@ const T = texts({
     back: "‹ Back",
     ownerName: "Full name, as on your ID",
     idNumber: "National ID number",
+    kraPinNumber: "KRA PIN",
+    kraPinHint: "as on your KRA PIN certificate, like A012345678Z",
     email: "Email (optional)",
     signedInAs: (p: string) => `We'll call you on ${p}, the number you signed in with.`,
     idFront: "National ID · front",
@@ -70,6 +72,8 @@ const T = texts({
     back: "‹ Rudi",
     ownerName: "Jina kamili, kama lilivyo kwenye kitambulisho",
     idNumber: "Namba ya kitambulisho cha taifa",
+    kraPinNumber: "KRA PIN",
+    kraPinHint: "kama ilivyo kwenye cheti chako cha KRA PIN, kama A012345678Z",
     email: "Barua pepe (si lazima)",
     signedInAs: (p: string) => `Tutakupigia kwa ${p}, namba uliyoingia nayo.`,
     idFront: "Kitambulisho · mbele",
@@ -101,7 +105,7 @@ export function ApplyForm({ phone, phoneDisplay, types }: { phone: string; phone
   const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null);
   const [pinMsg, setPinMsg] = useState<string | null>(null);
   const [shopPhoto, setShopPhoto] = useState(0);
-  const [owner, setOwner] = useState({ name: "", id: "" });
+  const [owner, setOwner] = useState({ name: "", id: "", kra: "" });
   const [docs, setDocs] = useState({ idFront: 0, idBack: 0, kraPin: 0, permit: 0 });
   const [payout, setPayout] = useState(phoneDisplay);
   const [token, setToken] = useState<string | null>(null);
@@ -114,7 +118,7 @@ export function ApplyForm({ phone, phoneDisplay, types }: { phone: string; phone
   const errors = Object.values(state.errors).filter(Boolean);
 
   const step1 = shop.name.trim().length >= 2 && shop.location.trim().length >= 3 && shop.hours.trim().length >= 3 && Boolean(shop.type) && shopPhoto > 0;
-  const step2 = owner.name.trim().length >= 3 && /^\d{6,9}$/.test(owner.id.replace(/\s/g, ""));
+  const step2 = owner.name.trim().length >= 3 && /^\d{6,9}$/.test(owner.id.replace(/\s/g, "")) && /^[AP]\d{9}[A-Z]$/.test(owner.kra.replace(/[\s-]/g, ""));
   const step3 = Object.values(docs).every((n) => n > 0) && verified;
 
   return (
@@ -205,6 +209,11 @@ export function ApplyForm({ phone, phoneDisplay, types }: { phone: string; phone
         <div className="field">
           <label htmlFor="idNumber">{t.idNumber}</label>
           <input id="idNumber" name="idNumber" inputMode="numeric" value={owner.id} onChange={(e) => setOwner({ ...owner, id: e.target.value.replace(/[^\d\s]/g, "") })} maxLength={12} />
+        </div>
+        <div className="field">
+          <label htmlFor="kraPinNumber">{t.kraPinNumber}</label>
+          <input id="kraPinNumber" name="kraPinNumber" value={owner.kra} onChange={(e) => setOwner({ ...owner, kra: e.target.value.toUpperCase().replace(/[^A-Z0-9\s-]/g, "") })} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={14} aria-describedby="kraPinHint" />
+          <span id="kraPinHint" className="hint">{t.kraPinHint}</span>
         </div>
         <div className="field">
           <label htmlFor="email">{t.email}</label>
