@@ -5,6 +5,7 @@ import { getMenu, getProducts } from "@/lib/erp/client";
 import { GUIDES } from "@/lib/guides/content";
 import { isTranslated, localePath } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/site";
+import { isStandin } from "@/lib/standin";
 
 export const revalidate = 3600;
 
@@ -45,7 +46,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const p of products) {
     // A sold renewed unit's page stays up (it shows similar units) but leaves the sitemap.
     if (p.mode === "deed_renewed" && !availability(p).orderable) continue;
-    pages.push({ url: absoluteUrl(productHref(p)), lastModified: new Date(p.updatedAt), changeFrequency: "daily", priority: 0.7 });
+    // The product's own photos (not illustrations), so they can show in Google Images and Shopping.
+    const images = p.images.filter((i) => !isStandin(i)).map((i) => (/^https?:\/\//.test(i.url) ? i.url : absoluteUrl(i.url)));
+    pages.push({ url: absoluteUrl(productHref(p)), lastModified: new Date(p.updatedAt), changeFrequency: "daily", priority: 0.7, ...(images.length ? { images } : {}) });
   }
   // Kiswahili (Phase 4): translated pages also live under /sw, and both copies point at each other.
   const out: MetadataRoute.Sitemap = [];

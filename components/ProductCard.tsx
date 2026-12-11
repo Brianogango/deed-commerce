@@ -42,7 +42,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
   return (
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
       <div className="well">
-        <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority} />
+        <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority ? "eager" : undefined} />
         {deal ? <span className="deal-pill card-deal">−{discountPct(deal)}%</span> : null}
         <span className={`card-tag${product.mode === "vendor_refurbished" ? " is-outline" : ""}`} title={tagLabel}>
           <Icon name={tagIcon} />

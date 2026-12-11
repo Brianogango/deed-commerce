@@ -17,7 +17,7 @@ import {
 } from "@/lib/catalog";
 import type { MenuCategory, Product } from "@/lib/erp/types";
 import { formatKes, formatTimeLeft } from "@/lib/format";
-import { dict } from "@/lib/i18n";
+import { dict, localePath } from "@/lib/i18n";
 import { getRequestLang } from "@/lib/i18n/request";
 import { itemListLd } from "@/lib/structured-data";
 
@@ -314,7 +314,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           )}
         </div>
       </div>
-      <JsonLd data={itemListLd(results.slice(0, 30))} />
+      <JsonLd data={itemListLd(results.slice(0, 30), (path) => localePath(lang, path))} />
     </div>
   );
 }

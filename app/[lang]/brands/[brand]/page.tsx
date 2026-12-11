@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
-import { pageMeta } from "@/lib/i18n";
+import { localePath, pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { ProductGrid } from "@/components/ProductCard";
 import { sortProducts } from "@/lib/catalog";
@@ -43,7 +43,7 @@ function matches(p: Product, show: Show): boolean {
 
 /** One brand's range across conditions and categories (A1.11). */
 export default async function BrandPage({ params, searchParams }: PageProps<"/[lang]/brands/[brand]">) {
-  const { t: d } = await pageLang(params);
+  const { lang, t: d } = await pageLang(params);
   const t = d.pages;
   const { brand } = await params;
   const { name, products } = await load(brand);
@@ -84,7 +84,7 @@ export default async function BrandPage({ params, searchParams }: PageProps<"/[l
         </nav>
       ) : null}
       <ProductGrid products={shown} now={now} />
-      <JsonLd data={itemListLd(shown)} />
+      <JsonLd data={itemListLd(shown, (path) => localePath(lang, path))} />
     </div>
   );
 }

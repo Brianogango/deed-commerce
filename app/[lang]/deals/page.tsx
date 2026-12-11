@@ -9,7 +9,7 @@ import { activeCampaign, liveCampaign, sortProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { itemListLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
-import { type Lang, pageMeta } from "@/lib/i18n";
+import { type Lang, localePath, pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
 export const revalidate = 3600;
@@ -72,7 +72,7 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
         <Countdown endsAt={campaign.endsAt} initialNow={now} label={t.endsIn} aria={t.endsInLabel} />
       </header>
       <ProductGrid products={deals} now={now} />
-      <JsonLd data={itemListLd(deals)} />
+      <JsonLd data={itemListLd(deals, (path) => localePath(lang, path))} />
     </div>
   );
 }

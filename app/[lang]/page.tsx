@@ -4,11 +4,12 @@ import { CampaignPoster } from "@/components/CampaignPoster";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
+import { JsonLd } from "@/components/JsonLd";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
-import { getHomeSlides, getLiveCampaigns, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
+import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
@@ -18,6 +19,7 @@ import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
 import { CURRENT_PHASE } from "@/lib/site";
 import { isStandin } from "@/lib/standin";
+import { storesLd } from "@/lib/structured-data";
 
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.
 export const revalidate = 3600;
@@ -33,8 +35,9 @@ const QUICK_PICKS = [
 
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">) {
-  const { lang } = await pageLang(params);
-  return pageMeta(lang, "/");
+  const { lang, t } = await pageLang(params);
+  // The home title already names the shop, so it skips the "· Deed Technologies" template.
+  return { title: { absolute: t.meta.title }, ...pageMeta(lang, "/") };
 }
 
 /** Products with their own photo first: they sell the page better than an illustration. */
@@ -99,7 +102,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns, erpSlides] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang)]);
+  const [products, menu, campaigns, erpSlides, locations] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang), getLocations().catch(() => [])]);
   const sellable = products.filter((p) => availability(p).orderable);
 
   // The live campaign the ERP placed on the home page, and its best deal (one with a poster first).
@@ -279,6 +282,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <h1 className="visually-hidden">{t.h1}</h1>
+      {storesLd(locations).length ? <JsonLd data={storesLd(locations)} /> : null}
 
       {/* ------------------------------------------------ carousel (A1.2): offers, set in the ERP */}
       <div className="container home-carousel">
@@ -438,7 +442,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <li key={x.key}>
               <Link href={x.href} className="home-setup" prefetch={false}>
                 <span className="home-setup-art" aria-hidden="true">
-                  <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 90vw, 300px" />
+                  <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
                 </span>
                 <span className="home-setup-text">
                   <strong>{t.setups[x.key].title}</strong>

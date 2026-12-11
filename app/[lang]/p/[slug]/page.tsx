@@ -17,7 +17,7 @@ import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
-import { type Dict, pageMeta } from "@/lib/i18n";
+import { pageMeta, productShareImage, type Dict } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
 
@@ -34,7 +34,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/p/[slug]">
   return {
     title: product.seoTitle ?? product.name,
     description: (lang === "en" && product.seoDescription) || t.product.metaDescription(product.name, product.description, formatKes(currentPrice(product))),
-    ...pageMeta(lang, productHref(product)),
+    ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
   };
 }
 

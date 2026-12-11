@@ -1,6 +1,13 @@
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
-import type { Product } from "./erp/types";
+import type { Location, Product } from "./erp/types";
 import { absoluteUrl, site } from "./site";
+
+const DELIVERY_FEE = Number(process.env.DELIVERY_FEE_NAIROBI ?? 350);
+
+/** ERP photos can be full addresses (ERP or CDN) or paths on this site; structured data needs full ones. */
+function fullUrl(url: string): string {
+  return /^https?:\/\//.test(url) ? url : absoluteUrl(url);
+}
 
 /**
  * schema.org structured data (§17): Organization, WebSite, Product and Offer
@@ -19,6 +26,7 @@ export function organizationLd(): Json {
     url: site.url,
     logo: absoluteUrl("/brand/deed-logo-navy.png"),
     email: site.email,
+    contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: `+${site.whatsapp}`, email: site.email, areaServed: "KE", availableLanguage: ["en", "sw"] },
     areaServed: { "@type": "Country", name: "Kenya" },
     sameAs: [`https://www.instagram.com/${site.social.instagram}`, `https://www.tiktok.com/@${site.social.tiktok}`],
   };
@@ -86,10 +94,13 @@ export function productLd(p: Product, now?: number): Json {
     hasMerchantReturnPolicy: returnPolicy(),
     shippingDetails: {
       "@type": "OfferShippingDetails",
+      // Google needs a rate and a transit time for shipping details to count. Nairobi's flat delivery fee (orders.ts).
+      shippingRate: { "@type": "MonetaryAmount", value: DELIVERY_FEE, currency: "KES" },
       shippingDestination: { "@type": "DefinedRegion", addressCountry: "KE" },
       deliveryTime: {
         "@type": "ShippingDeliveryTime",
         handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: avail.collectToday ? 1 : 5, unitCode: "DAY" },
+        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
       },
     },
   };
@@ -124,7 +135,7 @@ export function productLd(p: Product, now?: number): Json {
       },
     ],
   };
-  if (p.images.length) ld.image = p.images.map((i) => i.url);
+  if (p.images.length) ld.image = p.images.map((i) => fullUrl(i.url));
   if (p.rating) ld.aggregateRating = { "@type": "AggregateRating", ratingValue: p.rating.average, reviewCount: p.rating.count };
   if (p.unit) {
     const pp = p.unit.passport;
@@ -151,12 +162,67 @@ export function serviceLd(name: string, description: string, path: string): Json
   };
 }
 
-export function itemListLd(products: Product[]): Json {
+/** `href` turns a product's path into this page's language (Kiswahili lists link to the /sw pages). */
+export function itemListLd(products: Product[], href: (path: string) => string = (path) => path): Json {
   return {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(productHref(p)), name: p.name })),
+    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: absoluteUrl(href(productHref(p))), name: p.name })),
   };
+}
+
+const DAY: Record<string, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
+const WEEK = Object.values(DAY);
+
+/** "Mon–Fri" / "08:30–18:30" into schema.org opening hours; "Closed" and anything unreadable are left out. */
+export function openingHoursLd(hours: Location["hours"]): Json[] {
+  const out: Json[] = [];
+  for (const h of hours) {
+    const time = h.hours.match(/^\s*(\d{1,2})[:.](\d{2})\s*[–-]\s*(\d{1,2})[:.](\d{2})\s*$/);
+    if (!time) continue;
+    const days: string[] = [];
+    for (const part of h.days.split(/\s*,\s*/)) {
+      const [a, b] = part.split(/\s*[–-]\s*/).map((d) => DAY[d.trim().slice(0, 3).toLowerCase()]);
+      if (!a) continue;
+      if (!b) days.push(a);
+      else for (let i = WEEK.indexOf(a); ; i = (i + 1) % 7) {
+        days.push(WEEK[i]!);
+        if (WEEK[i] === b || days.length >= 7) break;
+      }
+    }
+    if (!days.length) continue;
+    const [, oh = "", om = "", ch = "", cm = ""] = time;
+    out.push({ "@type": "OpeningHoursSpecification", dayOfWeek: days, opens: `${oh.padStart(2, "0")}:${om}`, closes: `${ch.padStart(2, "0")}:${cm}` });
+  }
+  return out;
+}
+
+/**
+ * The shops customers can walk into, as local businesses (Google Maps and "near me" searches). Only shops whose
+ * address and map pin are set: a point listed by name only (STORE_LOCATIONS not filled in) or the warehouse is left out.
+ */
+export function storesLd(locations: Location[]): Json[] {
+  return locations
+    .filter((l) => l.kind === "shop" && !/warehouse/i.test(`${l.id} ${l.name}`) && l.lat !== 0 && l.lng !== 0 && l.address.trim() !== l.town.trim())
+    .map((l) => ({
+      "@context": "https://schema.org",
+      "@type": "ComputerStore",
+      "@id": absoluteUrl(`/#store-${l.id}`),
+      name: `${site.name}, ${l.name}`,
+      url: site.url,
+      image: absoluteUrl("/brand/og.png"),
+      logo: absoluteUrl("/brand/deed-logo-navy.png"),
+      telephone: `+${site.whatsapp}`,
+      email: site.email,
+      priceRange: "KES",
+      currenciesAccepted: "KES",
+      paymentAccepted: "M-Pesa, card, cash",
+      address: { "@type": "PostalAddress", streetAddress: l.address, addressLocality: l.town, addressCountry: "KE" },
+      geo: { "@type": "GeoCoordinates", latitude: l.lat, longitude: l.lng },
+      hasMap: `https://www.google.com/maps/search/?api=1&query=${l.lat},${l.lng}`,
+      openingHoursSpecification: openingHoursLd(l.hours),
+      parentOrganization: { "@id": absoluteUrl("/#organization") },
+    }));
 }
 
 /** Answer pages and buying guides (Phase 4): Article with real modified dates, plus their FAQ. */

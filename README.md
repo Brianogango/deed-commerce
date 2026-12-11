@@ -22,7 +22,8 @@ Shopper ──► deed-commerce (Next.js on Vercel, own Postgres) ◄──► d
 | Deals, search with removable interpretation chips | `app/[lang]/deals`, `app/[lang]/search` | A1.6, A1.12 |
 | IT services and business quote requests → ERP CRM (`POST /leads`) | `app/[lang]/services`, `app/[lang]/business`, `app/actions.ts` | §11, §13, A1.14 |
 | Help centre, grade guide, not found, ERP-unreachable state | `app/[lang]/help`, `app/not-found.tsx`, `app/[lang]/error.tsx` | A1.19, A1.20 |
-| Structured data, sitemap, robots, `/llms.txt` | `lib/structured-data.ts`, `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt` | §17 |
+| Structured data (Organization, WebSite, Product with delivery rate and returns, shops as local businesses with hours and map pin, breadcrumbs, lists), link previews on every page (product photo when it has one), sitemap with product photos, robots, `/llms.txt` | `lib/structured-data.ts`, `lib/i18n/index.ts` (`pageMeta`), `app/sitemap.ts`, `app/robots.ts`, `app/llms.txt` | §17 |
+| Icons drawn once in a cached sprite (`/icons.svg`), so pages carry no icon drawings | `components/Icon.tsx`, `app/icons.svg/route.ts` | §14.4, §17 |
 | ERP client, whitelist parsers, signed revalidation webhook | `lib/erp/*`, `app/api/webhooks/erp` | §2, §10, §11 |
 | Store database schema (used from Phase 2) | `prisma/schema.prisma` | §12 |
 

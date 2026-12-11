@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import {
   faArrowLeft,
@@ -64,9 +66,14 @@ import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@f
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
 
 /**
- * Font Awesome 6 Free, rendered as inline SVG on the server: only the icons
- * listed here are bundled and no icon script reaches the browser (§14.4, §17).
+ * Font Awesome 6 Free. Only the icons listed here are bundled and no icon script reaches the browser (§14.4, §17).
  * Solid by default; regular for account, heart and chat.
+ *
+ * Speed (§17): every icon's drawing lives once in /icons.svg, a sprite the phone downloads once and keeps; a page
+ * only says which one to show (<use href="/icons.svg?v=…#name">). Drawing each icon inline put ~160 copies of 30
+ * drawings in the home page, twice over (HTML and the page data), on every visit. The ?v= part changes when the
+ * icon set does, so a phone never keeps a stale sprite. (A <link rel="preload"> for it isn't used: browsers
+ * fetch <use> sprites in a mode a preload can't match, so it would download twice.)
  */
 const ICONS = {
   "arrow-left": faArrowLeft,
@@ -142,10 +149,23 @@ export function isIconName(name: string): name is IconName {
   return name in ICONS;
 }
 
-export function Icon({ name, className, title }: { name: IconName | string; className?: string; title?: string }) {
-  const def = isIconName(name) ? ICONS[name] : ICONS.store;
+function symbol(name: string, def: IconDefinition): string {
   const [width, height, , , path] = def.icon;
-  const paths = Array.isArray(path) ? path : [path];
+  const paths = (Array.isArray(path) ? path : [path]).map((d) => `<path d="${d}" fill="currentColor"/>`).join("");
+  return `<symbol id="${name}" viewBox="0 0 ${width} ${height}">${paths}</symbol>`;
+}
+
+/** The sprite served at /icons.svg (app/icons.svg/route.ts). */
+export const ICON_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg">${Object.entries(ICONS)
+  .map(([name, def]) => symbol(name, def))
+  .join("")}</svg>`;
+
+/** Changes whenever an icon is added or changed, so browsers fetch the new sprite. */
+export const ICON_SPRITE_URL = `/icons.svg?v=${createHash("sha256").update(ICON_SPRITE).digest("hex").slice(0, 10)}`;
+
+export function Icon({ name, className, title }: { name: IconName | string; className?: string; title?: string }) {
+  const key: IconName = isIconName(name) ? name : "store";
+  const [width, height] = ICONS[key].icon;
   return (
     <svg
       className={`icon${className ? ` ${className}` : ""}`}
@@ -155,9 +175,7 @@ export function Icon({ name, className, title }: { name: IconName | string; clas
       focusable="false"
     >
       {title ? <title>{title}</title> : null}
-      {paths.map((d, i) => (
-        <path key={i} d={d} fill="currentColor" />
-      ))}
+      <use href={`${ICON_SPRITE_URL}#${key}`} />
     </svg>
   );
 }

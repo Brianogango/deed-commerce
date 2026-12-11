@@ -12,7 +12,8 @@ export function HomePhoto({ photo, sizes, className, priority }: { photo: Photo;
     width: photo.width,
     height: photo.height,
     sizes,
-    priority,
+    // A priority photo is the page's main picture: fetched first, at high priority.
+    ...(priority ? { priority: true, fetchPriority: "high" as const } : {}),
     style: { width: "100%", height: "100%", objectFit: "cover", objectPosition: photo.focus },
   });
   // eslint-disable-next-line @next/next/no-img-element
