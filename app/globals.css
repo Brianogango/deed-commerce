@@ -26,8 +26,8 @@
   /* Brand */
   --navy: #20164d;
   --cyan: #00aeef;
-  /* Cyan as text: darkened from #007db5 so links pass 4.5:1 on every surface (white, off-white, cyan wash, line). */
-  --cyan-text: #006d9d;
+  /* One brand blue everywhere, exactly the logo's (no darker or lighter shades), as Brian asked. */
+  --cyan-text: var(--cyan);
   /* Rating stars only (not a status or brand colour). */
   --star: #f5a524;
   /* Offers use the company navy too (no separate campaign black). */
@@ -49,7 +49,6 @@
   --warning-bg: #fdf3e2;
   --error: #b42318;
   --error-bg: #fdecea;
-  --cyan-wash: #e8f7fd;
 
   /* Layout */
   --page: 1240px;
@@ -402,7 +401,8 @@ main {
   color: var(--navy);
 }
 .btn-light:hover {
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
 }
 .btn-danger {
   background: var(--white);
@@ -1065,8 +1065,8 @@ main {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .mega-dept .dept-icon .icon {
   width: 14px;
@@ -1325,8 +1325,8 @@ main {
   align-items: center;
   justify-content: center;
   border-radius: var(--r-pill);
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .footer-trust-icon .icon {
   width: 20px;
@@ -1597,7 +1597,8 @@ main {
   margin-top: 2px;
 }
 .notice-info {
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   color: var(--ink);
 }
 .notice-info .icon {
@@ -2032,7 +2033,8 @@ main {
   transition: background-color 200ms, transform var(--spring-ms) var(--spring);
 }
 .home-cat:hover {
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
 }
 .home-cat:active {
   transform: scale(0.98);
@@ -2133,8 +2135,8 @@ main {
   width: 48px;
   height: 48px;
   border-radius: 14px;
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .home-way-icon .icon {
   width: 22px;
@@ -3569,7 +3571,8 @@ main {
   gap: 10px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   font-size: 15px;
   margin: 14px 0;
 }
@@ -4227,7 +4230,8 @@ main {
   align-items: center;
   padding: 22px;
   border-radius: var(--r-card);
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   border: 1px solid var(--line);
 }
 .phone-art {
@@ -4737,12 +4741,12 @@ main {
     transform: scale(0.985);
   }
   .account-nav-link[aria-current="page"] {
-    background: var(--cyan-wash);
+    background: var(--cyan);
     color: var(--navy);
     font-weight: 700;
   }
   .account-nav-link[aria-current="page"] .icon {
-    color: var(--cyan-text);
+    color: var(--navy);
   }
   .account-nav-signout {
     display: block;
@@ -4758,7 +4762,8 @@ main {
   gap: var(--s5);
   padding: 22px 26px;
   margin-bottom: var(--s4);
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   color: var(--ink);
   text-decoration: none !important;
   transition: box-shadow 200ms;
@@ -4871,8 +4876,8 @@ main {
   color: var(--success);
 }
 .tone-info {
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .tone-warning {
   background: var(--warning-bg);
@@ -4976,8 +4981,8 @@ main {
   margin-left: var(--s2);
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
   font-size: 12px;
   font-weight: 700;
   vertical-align: 2px;
@@ -5327,7 +5332,8 @@ body:has(.agent-app) .nav-wrap {
 }
 .earn-card {
   padding: 24px;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -5800,7 +5806,8 @@ body:has(.agent-app) .tabbar {
   gap: 6px;
 }
 .biz-stat.is-lead {
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
 }
 .req-row {
   display: grid !important;
@@ -6504,7 +6511,8 @@ body:has(.agent-app) .tabbar {
   margin: 18px 0 8px;
   padding: 20px 22px;
   border-radius: 20px;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   border: 1px solid var(--line);
 }
 .answer-box p:last-child {
@@ -7715,7 +7723,8 @@ html:has(.drawer:popover-open) .tab-shop {
   max-width: 92%;
   padding: 14px 16px;
   border-radius: 14px;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   font-size: 14px;
 }
 .ai-person p {
@@ -7838,7 +7847,8 @@ html:has(.drawer:popover-open) .tab-shop {
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--r-control);
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
   font-size: 14px;
 }
 .ai-help .icon {
@@ -8176,8 +8186,8 @@ body:has(.nav-secure) .footer-legal {
 }
 .pdp-tag-inline.grade-a {
   border-color: transparent;
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .pdp-features h2 {
   margin: 0 0 6px;
@@ -9727,8 +9737,8 @@ body:has(.auth-checkout) .to-top {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: var(--cyan-wash);
-  color: var(--cyan-text);
+  background: var(--cyan);
+  color: var(--navy);
 }
 .key-specs-icon .icon {
   width: 16px;
@@ -10180,7 +10190,8 @@ body:has(.auth-checkout) .to-top {
 }
 .bench-tile.grade-a {
   border-color: transparent;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
 }
 .bench-tile dt {
   font-size: 12px;
@@ -11028,7 +11039,8 @@ body:has(.auth-checkout) .to-top {
   gap: 12px;
   padding: 12px 14px;
   border-radius: 14px;
-  background: var(--cyan-wash);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
 }
 .pay-wait > span:last-child {
   display: flex;
