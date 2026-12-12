@@ -100,7 +100,8 @@ describe("approving needs a verified second factor (§18.4 done-when)", () => {
     const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "p-dell-p2422h", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "New desks" });
     expect(r.ok).toBe(true);
     const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId } });
-    expect(req.total).toBe(2 * 25_900);
+    // Store prices: the monitor at its price on the store (no contract prices).
+    expect(req.total).toBe(2 * 27_500);
     // Numbering is per organisation, so every organisation starts at PR-0401.
     expect(req.number).toBe("PR-0401");
 
@@ -116,19 +117,29 @@ describe("approving needs a verified second factor (§18.4 done-when)", () => {
   });
 
   it("requesters can't approve, and nobody approves their own request", async () => {
-    const own = await createRequest(await sessionFor("dh", true), { lines: [{ productId: "acc-usbc-dock", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Spare" });
+    const own = await createRequest(await sessionFor("dh", true), { lines: [{ productId: "p-logitech-m185", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Spare" });
     // The only Department head is the requester, so no approver can be resolved.
     expect(own.ok).toBe(false);
-    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "acc-usbc-dock", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Dock" });
+    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "p-logitech-m185", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Dock" });
     expect(r.ok).toBe(true);
     const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId, state: "pending" } });
     expect(await decide(await sessionFor("req", true), req.id, "approve")).toMatchObject({ ok: false });
   });
 
   it("two requests submitted at once get different numbers", async () => {
-    const input = { lines: [{ productId: "acc-sleeve-14", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Sleeve" };
+    const input = { lines: [{ productId: "p-sleeve-14", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Sleeve" };
     const [a, b] = await Promise.all([createRequest(await sessionFor("req", false), input), createRequest(await sessionFor("req", false), input)]);
     expect(a.ok && b.ok).toBe(true);
     expect(a.ok && b.ok && a.number !== b.number).toBe(true);
+  });
+
+  it("a company that wants VAT invoices gets 16% VAT on store prices, and the order carries it", async () => {
+    await db.organisation.update({ where: { id: orgId }, data: { vatInvoices: true } });
+    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "p-dell-p2422h", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Monitors with VAT" });
+    await db.organisation.update({ where: { id: orgId }, data: { vatInvoices: false } });
+    expect(r.ok).toBe(true);
+    const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId, reason: "Monitors with VAT" } });
+    expect(req.vatAmount).toBe(8_800);
+    expect(req.total).toBe(55_000 + 8_800);
   });
 });

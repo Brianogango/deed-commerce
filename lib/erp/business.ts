@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 
 import { isMockMode } from "./client";
 import { ErpCommerceError } from "./commerce";
+import { isRepairState, type Repair } from "./repairs";
 
 /**
  * Business portal data from the ERP (A4). Figures come from the ERP: credit from
@@ -81,20 +82,6 @@ export interface PayInstructions {
 
 /** A company with no credit line pays each order upfront. */
 export const paysUpfront = (c: Pick<Company, "creditLimit">) => c.creditLimit <= 0;
-export interface CatalogueItem {
-  productId: string;
-  name: string;
-  category: string;
-  listPrice: number;
-  contractPrice: number;
-  validTo: string;
-}
-export interface Budget {
-  costCentre: string;
-  department: string;
-  budget: number;
-  spent: number;
-}
 export interface Quotation {
   number: string;
   forText: string;
@@ -123,6 +110,8 @@ export interface Invoice {
   /** What is still owed (older ERP releases leave it out: then the total). */
   balance?: number;
   status: "open" | "paid" | "overdue";
+  /** KRA eTIMS: the control unit's invoice number, once the ERP sent the invoice to KRA. */
+  etims?: { invoiceNumber: string; controlUnit: string | null };
 }
 export type InvoicePaymentStatus = "pending" | "booked" | "failed" | "cancelled" | "expired";
 export interface InvoicePayment {
@@ -240,7 +229,9 @@ interface MockBiz {
   accepted?: Set<string>;
   /** Test site: what has been paid on each invoice ("companyId:number"), and the prompts. */
   paid?: Map<string, number>;
-  prompts?: Map<string, InvoicePayment & { companyId: string; polls: number }>;
+  prompts?: Map<string, InvoicePayment & { companyId: string; polls: number; orderNumber?: string }>;
+  /** Test site: bulk repair collections asked for on Devices. */
+  repairRequests?: Map<string, CompanyRepairs["requests"]>;
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
@@ -251,17 +242,6 @@ const MOCK_KNOWN_COMPANIES: Record<string, { companyId: string; name: string; re
   P051111111K: { companyId: "co_known_kilimo", name: "Kilimo Fresh Limited", registrationNumber: "PVT-2019/88", address: "Kilimo House, Mombasa Road, Nairobi" },
 };
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
-
-const CATALOGUE: CatalogueItem[] = [
-  { productId: "r-t14g1-x8p", name: "ThinkPad T14 · i5 · 16 GB · Grade A", category: "Laptops", listPrice: 41000, contractPrice: 37500, validTo: "2027-03-31" },
-  { productId: "r-830g8-9qd", name: "EliteBook 840 G8 · i5 · 16 GB · Grade A", category: "Laptops", listPrice: 42000, contractPrice: 39000, validTo: "2027-03-31" },
-  { productId: "p-hp-250-g9", name: "HP 250 G9 · i5 · 8 GB · new", category: "Laptops", listPrice: 39500, contractPrice: 37900, validTo: "2027-03-31" },
-  { productId: "p-dell-p2422h", name: "Dell P2422H 24\" monitor", category: "Monitors", listPrice: 27500, contractPrice: 25900, validTo: "2027-03-31" },
-  { productId: "acc-usbc-dock", name: "USB-C dock", category: "Accessories", listPrice: 9200, contractPrice: 8400, validTo: "2027-03-31" },
-  { productId: "acc-sleeve-14", name: "Laptop sleeve 14\"", category: "Accessories", listPrice: 1800, contractPrice: 1500, validTo: "2027-03-31" },
-  { productId: "v-hp-m404dw", name: "HP LaserJet Pro M404dw", category: "Printing", listPrice: 46800, contractPrice: 44500, validTo: "2027-03-31" },
-  { productId: "p-epson-103-black", name: "Epson 103 black ink", category: "Printing", listPrice: 1200, contractPrice: 1050, validTo: "2027-03-31" },
-];
 
 function companyFor(id: string): Company {
   let c = mock.companies.get(id);
@@ -341,22 +321,6 @@ export async function getCompany(id: string): Promise<Company> {
   return { ...c, creditUsed: c.creditUsed + own.filter((o) => o.status !== "delivered").reduce((n, o) => n + o.total, 0) };
 }
 
-export async function getCatalogue(id: string): Promise<CatalogueItem[]> {
-  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/catalogue`);
-  return CATALOGUE;
-}
-
-export async function getBudgets(id: string): Promise<Budget[]> {
-  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/budgets`);
-  const spentBy = (cc: string) => (mock.orders.get(id) ?? []).filter((o) => o.items.includes(`[${cc}]`)).reduce((n, o) => n + o.total, 0);
-  return [
-    { costCentre: "FIN-01", department: "Finance", budget: 1_200_000, spent: 864_000 + spentBy("FIN-01") },
-    { costCentre: "ICT-01", department: "ICT", budget: 2_500_000, spent: 1_450_000 + spentBy("ICT-01") },
-    { costCentre: "PRJ-01", department: "Projects", budget: 800_000, spent: 728_000 + spentBy("PRJ-01") },
-    { costCentre: "HR-01", department: "HR", budget: 400_000, spent: 96_000 + spentBy("HR-01") },
-  ];
-}
-
 export async function getQuotations(id: string): Promise<Quotation[]> {
   if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/quotations`);
   const accepted = (q: Quotation): Quotation => (mock.accepted?.has(`${id}:${q.number}`) ? { ...q, status: "accepted" } : q);
@@ -411,6 +375,8 @@ export interface OrderInput {
   lpo?: string;
   /** Accepting a quotation Deed sent: the ERP turns that quotation into the order, at its prices. */
   quotationNumber?: string;
+  /** The company wants VAT invoices: 16% VAT, included in total. The ERP puts it on the order and its invoice. */
+  vat?: { rate: number; amount: number };
 }
 
 /**
@@ -476,6 +442,42 @@ export async function getInvoices(id: string): Promise<Invoice[]> {
 }
 
 /**
+ * Pay an upfront order (its proforma) by M-Pesa, in full: when it is paid the
+ * ERP issues the order's invoice, books the payment and confirms the order.
+ * Poll invoicePaymentStatus with the paymentRef, as for an invoice.
+ */
+export async function payOrderByMpesa(id: string, orderNumber: string, phone: string): Promise<{ paymentRef: string; amount: number; invoiceNumber: string }> {
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/orders/${encodeURIComponent(orderNumber)}/mpesa`, { phone });
+  const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber && x.status === "awaiting_payment");
+  if (!o?.payment) throw new ErpRefusal("Not awaiting payment", 409, "This order isn't waiting for payment.");
+  const paymentRef = `PAY-${randomBytes(4).toString("hex").toUpperCase()}`;
+  const invoiceNumber = `INV-T-${o.orderNumber.slice(-4)}`;
+  (mock.prompts ??= new Map()).set(paymentRef, { paymentRef, invoiceNumber, amount: o.payment.amount, status: "pending", companyId: id, polls: 0, orderNumber });
+  return { paymentRef, amount: o.payment.amount, invoiceNumber };
+}
+
+/**
+ * GET /companies/{id}/invoices/{number}/pdf: the tax invoice as the ERP prints it.
+ * Null when the ERP doesn't know it (or, on a test site, there is no ERP to print it).
+ */
+export async function getInvoicePdf(id: string, invoiceNumber: string): Promise<{ filename: string; body: ArrayBuffer } | null> {
+  if (isMockMode()) return null;
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const path = `/companies/${encodeURIComponent(id)}/invoices/${encodeURIComponent(invoiceNumber)}/pdf`;
+  const res = await fetch(`${base}/api/public/v1/commerce${path}`, {
+    headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}`, Accept: "application/pdf" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  }).catch((e) => {
+    throw new ErpCommerceError(`ERP request failed: GET ${path} (${(e as Error).message})`);
+  });
+  if (res.status === 404) return null;
+  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) throw new ErpCommerceError(`ERP returned ${res.status} for GET ${path}`, res.status);
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1];
+  return { filename: name && /^[\w.\-]+$/.test(name) ? name : `Invoice-${invoiceNumber.replace(/[^\w-]+/g, "-")}.pdf`, body: await res.arrayBuffer() };
+}
+
+/**
  * Pay an open invoice by M-Pesa: the ERP sends the prompt to `phone` (the account
  * is the invoice number). Leave out `amount` to pay the balance. Then ask
  * invoicePaymentStatus until it is no longer pending.
@@ -508,10 +510,13 @@ export async function invoicePaymentStatus(id: string, paymentRef: string): Prom
   if (p.status === "pending" && ++p.polls >= 3) {
     p.status = "booked";
     p.mpesaReceipt = `TEST${paymentRef.slice(-6)}`;
-    const key = `${id}:${p.invoiceNumber}`;
-    (mock.paid ??= new Map()).set(key, (mock.paid.get(key) ?? 0) + p.amount);
+    if (p.orderNumber) mockMarkPaid(id, p.orderNumber);
+    else {
+      const key = `${id}:${p.invoiceNumber}`;
+      (mock.paid ??= new Map()).set(key, (mock.paid.get(key) ?? 0) + p.amount);
+    }
   }
-  const { companyId: _c, polls: _p, ...out } = p;
+  const { companyId: _c, polls: _p, orderNumber: _o, ...out } = p;
   return out;
 }
 
@@ -532,9 +537,41 @@ export async function getDevices(id: string): Promise<Device[]> {
 }
 
 /** One repair request for several devices; the workshop calls `contact` to arrange one collection. */
+export interface CompanyRepairs {
+  /** The workshop's jobs for the company's devices, newest first. */
+  jobs: Repair[];
+  /** Collection requests from Devices that the workshop hasn't closed yet. */
+  requests: { number: string; subject: string; state: "open" | "answered"; at: string }[];
+}
+
+/** GET /companies/{id}/repairs: the company's repairs, read live (never stored here). */
+export async function getCompanyRepairs(id: string): Promise<CompanyRepairs> {
+  if (!isMockMode()) {
+    try {
+      const r = await call<Partial<CompanyRepairs>>("GET", `/companies/${encodeURIComponent(id)}/repairs`);
+      return { jobs: (Array.isArray(r?.jobs) ? r.jobs : []).filter((j) => j && typeof j.number === "string" && isRepairState(j.state)), requests: Array.isArray(r?.requests) ? r.requests : [] };
+    } catch (e) {
+      // An ERP that only takes bookings (POST) answers 404 or 405 for the list.
+      if (e instanceof ErpCommerceError && (e.status === 404 || e.status === 405)) return { jobs: [], requests: [] };
+      throw e;
+    }
+  }
+  if (isFreshMockCompany(id)) return { jobs: [], requests: (mock.repairRequests ??= new Map()).get(id) ?? [] };
+  return {
+    jobs: [
+      { repairId: "rp1", number: "REP-2026-00412", device: "HP EliteBook 840 G8", serialMasked: "5CG•••7Q", reported: "Won't charge", state: "quote_ready", quote: 6500, updatedAt: iso(-1) },
+      { repairId: "rp2", number: "REP-2026-00398", device: "Lenovo ThinkPad T14", serialMasked: "PF2•••K1", reported: "Cracked screen", state: "in_repair", quote: 14200, updatedAt: iso(-3) },
+      { repairId: "rp3", number: "REP-2026-00301", device: "Dell Latitude 5490", serialMasked: "8XL•••22", state: "collected", quote: 3500, updatedAt: iso(-30) },
+    ],
+    requests: (mock.repairRequests ??= new Map()).get(id) ?? [],
+  };
+}
+
 export async function bookBulkRepair(id: string, serialRefs: string[], note: string, contact: { name: string; phone: string }): Promise<{ repairRef: string }> {
   if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note, contactName: contact.name, contactPhone: contact.phone });
-  return { repairRef: `REP-${new Date().getFullYear()}-${String(100 + Math.floor(Math.random() * 900)).padStart(5, "0")}` };
+  const repairRef = `T-${String(1000 + Math.floor(Math.random() * 9000))}`;
+  (mock.repairRequests ??= new Map()).set(id, [{ number: repairRef, subject: `Bulk repair: ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}`, state: "open", at: new Date().toISOString() }, ...((mock.repairRequests ??= new Map()).get(id) ?? [])]);
+  return { repairRef };
 }
 
 function isFreshMockCompany(id: string) {

@@ -85,6 +85,10 @@ export default async function StatementsPage() {
               <tr key={i.number}>
                 <td>
                   <strong>{i.number}</strong>
+                  {i.etims ? <span className="t-small t-muted" style={{ display: "block" }}>eTIMS {i.etims.invoiceNumber}</span> : null}
+                  <a className="t-small" style={{ display: "block" }} href={`/b/statements/${encodeURIComponent(i.number)}/pdf`} download>
+                    Download PDF
+                  </a>
                 </td>
                 <td>{d(i.date)}</td>
                 <td>{d(i.due)}</td>

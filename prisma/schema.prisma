@@ -759,6 +759,8 @@ model Organisation {
   /// Who gets invoices, quotations, order updates and the monthly statement by
   /// email (the ERP sends them). Empty: the company email Deed holds.
   docEmails          String[] @default([])
+  /// The company wants VAT invoices: 16% VAT is added to the ex-VAT prices of each order (not to a quotation, which Deed prices).
+  vatInvoices        Boolean  @default(false)
   createdAt          DateTime @default(now())
 
   @@index([kraPin])
@@ -902,6 +904,8 @@ model PurchaseRequest {
   /// [{ productId, name, quantity, unitPrice }] at contract prices.
   lines           Json
   total           Int
+  /// VAT added at 16% because the company wants VAT invoices; included in total. 0 when none.
+  vatAmount       Int          @default(0)
   /// pending → approved → ordered → delivered, or declined.
   state           String       @default("pending")
   /// [{ position, status: waiting|approved|declined|asked, by?, at?, note? }]
