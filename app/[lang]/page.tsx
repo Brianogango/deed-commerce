@@ -442,7 +442,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </div>
 
       {/* ------------------------------------------------ popular searches and why Deed, as one band under the offers */}
-      <div className="container hm-strip look-a">
+      <div className="container hm-strip">
         <nav className="hm-picks" aria-label={t.popular}>
           <p className="hm-picks-title">{t.popular}</p>
           <ul className="hm-picks-list">
