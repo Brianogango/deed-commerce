@@ -9,6 +9,7 @@ import { AlreadyRegisteredError, registerCompany } from "../erp/business";
 import { normaliseKenyanPhone } from "../phone";
 import { hashPassword, passwordProblem } from "./crypto";
 import { DEFAULT_RULES } from "./routing";
+import { PHONE_TAKEN, phoneTaken } from "./phone-owner";
 
 /**
  * Registering an organisation (A1.14) takes two steps: the details, then the SMS
@@ -49,6 +50,7 @@ async function problem(v: SignupDetails, phone: string | null): Promise<string |
   if (await db.businessUser.findUnique({ where: { email: v.email } })) return "That email already has a business account. Sign in instead.";
   // One account per company: a declined registration may apply again.
   if (await db.organisation.findFirst({ where: { kraPin: v.kraPin, status: { not: "declined" } } })) return ALREADY_REGISTERED;
+  if (await phoneTaken(phone)) return PHONE_TAKEN;
   return null;
 }
 

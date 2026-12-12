@@ -84,6 +84,12 @@ describe("Deed tells the portal when things change", () => {
     expect(await applyOrderChange({ company_id: "co_nobody", order_number: "X", status: "delivered" })).toBe(false);
     expect((await getOrders(companyId)).length).toBeGreaterThan(0);
   });
+  it("follows the order when Sales confirms it under a new SO/ number", async () => {
+    const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId, quotationNumber: "Q-1182" } });
+    const old = req.orderNumber!;
+    expect(await applyOrderChange({ company_id: companyId, order_number: "SO/2027/0001", previous_number: old, status: "delivered", previous: "preparing" })).toBe(true);
+    expect((await db.purchaseRequest.findUniqueOrThrow({ where: { id: req.id } })).orderNumber).toBe("SO/2027/0001");
+  });
   it("an order Deed placed for them texts the administrators", async () => {
     const adminPhone = (await db.businessUser.findUniqueOrThrow({ where: { id: ids.admin } })).phone!;
     await applyOrderChange({ company_id: companyId, order_number: "SO-PHONE-1", status: "preparing" });

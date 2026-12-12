@@ -19,6 +19,7 @@ import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
 import { maskEmail, normaliseEmail, sendEmailQuietly } from "@/lib/email";
 import { normaliseKenyanPhone } from "@/lib/phone";
+import { PHONE_TAKEN, phoneTaken } from "@/lib/business/phone-owner";
 import { absoluteUrl } from "@/lib/site";
 import { sendSms } from "@/lib/sms";
 import type { Prisma } from "@prisma/client";
@@ -100,7 +101,19 @@ export async function rfqAction(_prev: ActionState, form: FormData): Promise<Act
   const text = String(form.get("text") ?? "").trim();
   if (text.length < 5) return { error: "Describe what you need." };
   if (!s.user.organisation.erpCompanyId) return { error: "Your organisation isn't linked yet." };
-  const q = await orNotYet(() => createRfq(s.user.organisation.erpCompanyId!, text));
+  const deliverTo = String(form.get("deliverTo") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  const neededBy = String(form.get("neededBy") ?? "").trim();
+  if (neededBy && (!/^\d{4}-\d{2}-\d{2}$/.test(neededBy) || neededBy < new Date().toISOString().slice(0, 10))) return { error: "Pick a needed-by date from today on." };
+  const q = await orNotYet(() =>
+    createRfq(s.user.organisation.erpCompanyId!, {
+      text: text.slice(0, 2000),
+      contactName: s.user.name ?? undefined,
+      contactEmail: s.user.email ?? undefined,
+      contactPhone: s.user.phone ?? undefined,
+      deliverTo: deliverTo || undefined,
+      neededBy: neededBy || undefined,
+    }),
+  );
   if ("error" in q) return { error: q.error };
   // So the person who asked hears when Deed sends the price.
   await db.businessRfq.create({ data: { organisationId: s.user.organisationId, number: q.number, requesterId: s.user.id, text: text.slice(0, 500) } }).catch(() => {});
@@ -246,6 +259,7 @@ export async function updateProfileAction(_prev: ActionState, form: FormData): P
   const pending = jar.get(BIZ_PHONE)?.value?.split("|");
   if (code && pending?.[0] === s.user.id && pending[1]) {
     const phone = pending[1];
+    if (await phoneTaken(phone, s.user.id)) return { error: PHONE_TAKEN };
     const r = await verifyCode(phone, code, "BUSINESS_PHONE_CHANGE");
     if (!r.ok) return { error: codeProblem(r), needCode: r.reason === "wrong" };
     const old = s.user.phone;
@@ -264,6 +278,7 @@ export async function updateProfileAction(_prev: ActionState, form: FormData): P
     revalidatePath("/b", "layout");
     return { ok: "Saved." };
   }
+  if (await phoneTaken(phone, s.user.id)) return { error: PHONE_TAKEN };
   // The phone is where reset codes go, so changing it needs the password and a code to the new number.
   if (!verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "Enter your current password to change your phone." };
   const r = await requestCode(phone, (await requestMeta()).ip, "BUSINESS_PHONE_CHANGE");

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { getQuotations } from "@/lib/erp/business";
+import { erpReads, getQuotations } from "@/lib/erp/business";
 import { KES_NUMBER } from "@/lib/format";
 import { portalLink } from "@/lib/site";
 
@@ -14,8 +14,9 @@ const LABEL = { ready: "Ready", revised: "Revised", accepted: "Accepted", expire
 export default async function QuotationsPage() {
   const s = await requireBiz("/b/quotations");
   const id = s.user.organisation.erpCompanyId;
+  const erp = erpReads();
   const [quotes, inApproval] = await Promise.all([
-    id ? getQuotations(id) : [],
+    id ? erp.read("quotations", getQuotations(id), []) : [],
     db.purchaseRequest.findMany({ where: { organisationId: s.user.organisationId, quotationNumber: { not: null }, state: { in: ["pending", "ordered", "delivered"] } }, select: { quotationNumber: true, number: true, state: true } }),
   ]);
   const requestFor = new Map(inApproval.map((r) => [r.quotationNumber!, r]));
@@ -25,6 +26,11 @@ export default async function QuotationsPage() {
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Quotations
       </h1>
+      {erp.failed.length ? (
+        <p className="notice notice-warning" role="status" style={{ marginBottom: 16 }}>
+          We couldn&apos;t reach Deed&apos;s system just now, so your quotations can&apos;t be shown. Refresh in a minute.
+        </p>
+      ) : null}
       <div className="biz-two">
         <div className="table-wrap">
           <table className="table">
@@ -78,7 +84,6 @@ export default async function QuotationsPage() {
           <p className="t-small t-body2" style={{ marginTop: 6 }}>
             Press Accept on a ready quotation. It goes through your approval rules like any purchase request; when the last approver agrees, Deed turns it into your order at the quoted prices. Attach an LPO under Orders.
           </p>
-          {!portalLink("/") ? <p className="t-small t-muted" style={{ marginTop: 8 }}>The ERP portal link isn&apos;t configured on this site yet.</p> : null}
         </aside>
       </div>
     </>
