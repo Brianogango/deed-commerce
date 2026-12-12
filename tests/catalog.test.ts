@@ -98,6 +98,12 @@ describe("renewed units share one card per model", () => {
     expect(modelKey(unit("e6", 1, "A", 90, "HP EliteBook 840 G8"))).not.toBe(modelKey(base));
   });
 
+  it("gives each configuration its own canonical page: the 32 GB unit doesn't point to the 16 GB one", async () => {
+    const { modelPage } = await import("@/lib/catalog");
+    expect(modelPage(list[4]!, list, 0).id).toBe("p830~d4");
+    expect(modelPage(list[0]!, list, 0).id).toBe("p830~c3");
+  });
+
   it("lists the other units of the same model for the product page", async () => {
     const { siblingUnits } = await import("@/lib/catalog");
     expect(siblingUnits(list[0]!, list, 0).map((p) => p.id)).toEqual(["p830~d4", "p830~c3", "p830~b2"]);

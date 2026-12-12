@@ -33,16 +33,16 @@ describe("technician on the bench record", () => {
   });
 });
 
-describe("one search-engine page per renewed model", () => {
-  it("points every unit of a model at the unit its listing card shows", async () => {
+describe("one search-engine page per renewed model and configuration", () => {
+  it("points every unit at the best-value unit of its own configuration, never at another memory or storage", async () => {
     const { getProducts } = await import("@/lib/erp/client");
-    const { modelKey, modelPage, oneCardPerModel, availability } = await import("@/lib/catalog");
+    const { configKey, modelPage, oneCardPerModel, availability } = await import("@/lib/catalog");
     const all = await getProducts();
     const units = all.filter((p) => p.mode === "deed_renewed" && availability(p).orderable);
     for (const u of units) {
       const page = modelPage(u, all);
-      expect(modelKey(page)).toBe(modelKey(u));
-      const card = oneCardPerModel(units.filter((x) => modelKey(x) === modelKey(u)))[0]!;
+      expect(configKey(page)).toBe(configKey(u));
+      const card = oneCardPerModel(units.filter((x) => configKey(x) === configKey(u)))[0]!;
       expect(page.id).toBe(card.id);
     }
     const newItem = all.find((p) => p.mode === "new_stocked")!;

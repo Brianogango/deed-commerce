@@ -41,7 +41,7 @@ export function processorGeneration(text: string): string | undefined {
   if ((m = s.match(/core\s*ultra\s*[3579]\s*-?\s*(\d)\d\d[a-z]?\b/))) return `Series ${m[1]}`;
   if ((m = s.match(/(\d{1,2})\s*(?:st|nd|rd|th)\s*gen(?:eration)?\b/))) return ordinalGen(Number(m[1]));
   if ((m = s.match(/\bgen(?:eration)?\s*(\d{1,2})\b/))) return ordinalGen(Number(m[1]));
-  if ((m = s.match(/\bi[3579]\s*-?\s*(\d{4,5})[a-z]*\b/))) {
+  if ((m = s.match(/\bi[3579]\s*-?\s*(\d{4,5})(?:[a-z]\w*)?\b/))) {
     const model = m[1]!;
     return ordinalGen(model.length === 5 || model.startsWith("1") ? Number(model.slice(0, 2)) : Number(model[0]));
   }
@@ -162,4 +162,38 @@ export function productFacetValues(attributes: Record<string, string>): Record<s
 
 export function facetLabel(id: string, key: string): string {
   return FACET_DEFS[id]?.label ?? key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+/**
+ * Processor, memory, storage and screen read from a product's name and key specs, for listings whose spec
+ * sheet is empty: "HP EliteBook 830 G8 — Core i5, 16 GB, 512 GB", "HP EliteBook 830 G8 i5 11th Gen 8GB RAM
+ * 256GB SSD" or "… 16/512". A size next to SSD, HDD or NVMe, or of 120 GB and more, is storage; a smaller one memory.
+ */
+export function specsFromName(p: { name: string; keySpecs: string[] }): Partial<Record<"processor" | "memory" | "storage" | "screen", string>> {
+  const out: Partial<Record<"processor" | "memory" | "storage" | "screen", string>> = {};
+  const text = [p.name, ...p.keySpecs].join(" · ");
+  const fam = processorFamily(text);
+  if (fam) {
+    const gen = processorGeneration(text);
+    out.processor = gen ? `${fam}, ${gen}` : fam;
+  }
+  for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*(gb|tb)\b([^,·|/—–\d]{0,14})/gi)) {
+    const n = Number(m[1]);
+    const unit = m[2]!.toLowerCase();
+    const after = (m[3] ?? "").toLowerCase();
+    const isStorage = unit === "tb" || /ssd|hdd|nvme|emmc|m\.2|storage|disk/.test(after) || n >= 120;
+    if (isStorage) out.storage ??= storageSize(`${m[1]} ${m[2]}${after}`);
+    else if (/ram|ddr|memory/.test(after) || n <= 64) out.memory ??= memorySize(`${m[1]} GB`);
+  }
+  // "16/512" or "8GB/256GB" shorthand.
+  if (!out.memory || !out.storage) {
+    const pair = text.match(/\b(4|8|12|16|24|32|64)\s*(?:gb)?\s*\/\s*(128|256|512|1000|1024|2048|1|2)\s*(gb|tb)?\b/i);
+    if (pair) {
+      out.memory ??= `${pair[1]} GB`;
+      const big = Number(pair[2]);
+      out.storage ??= storageSize(`${pair[2]} ${pair[3] ?? (big <= 2 ? "TB" : "GB")}`);
+    }
+  }
+  out.screen = screenSize(text);
+  return out;
 }
