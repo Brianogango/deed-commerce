@@ -390,7 +390,7 @@ export const en = {
     copyLink: "Copy link",
     gradeWords: { A: "like new", B: "light marks", C: "visible wear" } as Record<string, string>,
     metaTitle: (name: string, g: string) => `${name} · Renewed, Grade ${g}`,
-    metaDescription: (name: string, g: string, b: number, s: number, passed: number, total: number, price: string) => `Tested renewed ${name}, Grade ${g}. Battery ${b}%, SSD ${s}%, ${passed} of ${total} checks passed. ${price} with a 6-month Deed warranty.`,
+    metaDescription: (name: string, g: string, b: number, s: number | null, passed: number, total: number, price: string) => `Tested renewed ${name}, Grade ${g}. Battery ${b}%${s != null ? `, SSD ${s}%` : ""}, ${passed} of ${total} checks passed. ${price} with a 6-month Deed warranty.`,
     grade: "Grade",
     caption: (serial: string) => `Photos of this exact laptop, serial ${serial}, taken after testing.`,
     renewed: "Renewed",

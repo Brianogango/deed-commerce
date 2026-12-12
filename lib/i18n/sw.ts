@@ -389,7 +389,7 @@ export const sw: Dict = {
     copyLink: "Nakili kiungo",
     gradeWords: { A: "kama mpya", B: "alama ndogo", C: "uchakavu unaoonekana" },
     metaTitle: (name, g) => `${name} · Iliyopimwa upya, Daraja ${g}`,
-    metaDescription: (name, g, b, s, passed, total, price) => `${name} iliyopimwa upya, Daraja ${g}. Betri ${b}%, SSD ${s}%, ukaguzi ${passed} kati ya ${total} umepita. ${price} pamoja na dhamana ya Deed ya miezi 6.`,
+    metaDescription: (name, g, b, s, passed, total, price) => `${name} iliyopimwa upya, Daraja ${g}. Betri ${b}%${s != null ? `, SSD ${s}%` : ""}, ukaguzi ${passed} kati ya ${total} umepita. ${price} pamoja na dhamana ya Deed ya miezi 6.`,
     grade: "Daraja",
     caption: (serial) => `Picha za laptop hii hii, namba ya siri ${serial}, zilizopigwa baada ya majaribio.`,
     renewed: "Iliyopimwa upya",

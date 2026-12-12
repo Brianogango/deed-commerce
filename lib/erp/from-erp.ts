@@ -253,9 +253,12 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
   };
 }
 
-/** True when a unit has the bench-test evidence the store shows. */
+/**
+ * True when a unit has the bench-test evidence the store shows. Storage health is optional on the
+ * ERP's bench (most tests leave it blank), so a unit without it is listed and simply doesn't show it.
+ */
 export function isListableUnit(u: ErpCommerceUnit): boolean {
-  return Boolean(u.grade) && Number.isFinite(Number(u.batteryHealth)) && Number.isFinite(Number(u.storageHealth)) && Number(u.price) > 0;
+  return Boolean(u.grade) && Number.isFinite(Number(u.batteryHealth)) && Number(u.price) > 0;
 }
 
 /**
@@ -354,7 +357,7 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
         testedAt: u.testedAt ?? item.updatedAt,
         technician: u.technician?.trim() || "Deed workshop",
         batteryHealthPct: Number(u.batteryHealth),
-        storageHealthPct: Number(u.storageHealth),
+        storageHealthPct: u.storageHealth == null || !Number.isFinite(Number(u.storageHealth)) ? null : Number(u.storageHealth),
         cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
         checks: (u.checks ?? []).filter((c) => c.result === "pass" || c.result === "fail").map((c) => ({ name: c.label, passed: c.result === "pass" })),
       },

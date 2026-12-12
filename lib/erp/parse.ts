@@ -175,7 +175,7 @@ function parsePassport(v: unknown, path: string): UnitPassport {
     technician: str(o, "technician", path),
     batteryHealthPct: num(o, "batteryHealthPct", path),
     batteryRuntimeMinutes: optNum(o, "batteryRuntimeMinutes"),
-    storageHealthPct: num(o, "storageHealthPct", path),
+    storageHealthPct: optNum(o, "storageHealthPct") ?? null,
     cosmeticNotes: optStr(o, "cosmeticNotes") ?? "",
     checks: arr(o.checks, `${path}.checks`).map((c, i) => parseCheck(c, `${path}.checks[${i}]`)),
   };

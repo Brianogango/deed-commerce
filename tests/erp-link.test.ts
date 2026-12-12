@@ -53,6 +53,8 @@ const units = [
   { unitId: "ser-1", serial: "••7F2", location: "shop", price: 36500, grade: "A", batteryHealth: 91, storageHealth: 98, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }, { label: "Webcam", result: "pass" }, { label: "Fingerprint", result: "na" }], cosmeticNotes: ["Light scuff on lid"], testedAt: "2026-11-24T08:00:00.000Z", specs: "Core i5, 16 GB, 512 GB", accessories: ["Charger"] },
   // Not bench-tested yet: not listed.
   { unitId: "ser-2", serial: "••9K1", location: "warehouse", price: 37500, grade: null, batteryHealth: null, storageHealth: null, checksPassed: 0, checksTotal: 0, checks: [], cosmeticNotes: [], testedAt: null, specs: null, accessories: [] },
+  // Tested without a storage health figure (optional on the bench): listed, without one.
+  { unitId: "ser-3", serial: "••4M8", location: "warehouse", price: 35500, grade: "B", batteryHealth: 69, storageHealth: null, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }], cosmeticNotes: [], testedAt: "2026-11-25T08:00:00.000Z", specs: null, accessories: [] },
 ];
 const hp = {
   id: HP,
@@ -118,9 +120,10 @@ describe("the store reads the Deed ERP's catalogue", () => {
   it("follows the ERP's pages; one listing per tested unit; new products with stock per collection point", async () => {
     const products = await getProducts();
     expect(calls.some((c) => c.url.includes("page=2"))).toBe(true);
-    expect(products.map((p) => p.id).sort()).toEqual([HP, `${THINKPAD}~ser-1`].sort());
+    expect(products.map((p) => p.id).sort()).toEqual([HP, `${THINKPAD}~ser-1`, `${THINKPAD}~ser-3`].sort());
+    expect(products.find((p) => p.id === `${THINKPAD}~ser-3`)!.unit!.passport).toMatchObject({ grade: "B", batteryHealthPct: 69, storageHealthPct: null });
 
-    const unit = products.find((p) => p.mode === "deed_renewed")!;
+    const unit = products.find((p) => p.id === `${THINKPAD}~ser-1`)!;
     expect(unit).toMatchObject({ name: "Lenovo ThinkPad T480 — Core i5, 16 GB, 512 GB", price: 36500, brand: "Lenovo", departmentSlug: "laptops", categorySlug: "refurbished-laptops", warranty: { months: 6, provider: "deed" } });
     expect(unit.unit).toMatchObject({ unitId: "ser-1", locationId: "shop", available: true, passport: { serialMasked: "••7F2", grade: "A", batteryHealthPct: 91, storageHealthPct: 98, cosmeticNotes: "Light scuff on lid" } });
     expect(unit.unit!.passport.checks).toEqual([{ name: "Keyboard", passed: true }, { name: "Webcam", passed: true }]);
@@ -156,7 +159,7 @@ describe("the store reads the Deed ERP's catalogue", () => {
     calls.length = 0;
     tooMany = 1;
     const [a, b] = await Promise.all([getProducts(), getProducts()]);
-    expect(a.length).toBe(2);
+    expect(a.length).toBe(3);
     expect(b.map((p) => p.id)).toEqual(a.map((p) => p.id));
     const firstPage = calls.filter((c) => c.url.includes("/products?") && c.url.includes("page=1"));
     expect(firstPage).toHaveLength(2); // one refused, one answered; the second getProducts() didn't ask again

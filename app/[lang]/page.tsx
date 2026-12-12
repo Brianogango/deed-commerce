@@ -488,10 +488,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   <dt>{t.battery}</dt>
                   <dd>{t.health(freshUnit.unit.passport.batteryHealthPct)}</dd>
                 </div>
-                <div>
-                  <dt>{t.ssd}</dt>
-                  <dd>{t.health(freshUnit.unit.passport.storageHealthPct)}</dd>
-                </div>
+                {freshUnit.unit.passport.storageHealthPct != null ? (
+                  <div>
+                    <dt>{t.ssd}</dt>
+                    <dd>{t.health(freshUnit.unit.passport.storageHealthPct)}</dd>
+                  </div>
+                ) : null}
                 <div>
                   <dt>{t.checks}</dt>
                   <dd>{t.passed(freshUnit.unit.passport.checks.filter((c) => c.passed).length, freshUnit.unit.passport.checks.length)}</dd>
