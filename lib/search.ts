@@ -93,7 +93,8 @@ export function haystack(p: Product): string {
 
 /** Shop words and the names products are usually listed under. Matched against names and categories only. */
 const SYNONYMS: Record<string, string[]> = {
-  cctv: ["camera", "dvr", "nvr", "surveillance", "security"],
+  // Not "security": that is also antivirus ("Kaspersky Internet Security").
+  cctv: ["camera", "dvr", "nvr", "surveillance"],
   camera: ["cctv", "webcam"],
   router: ["mesh", "access point", "wifi system"],
   notebook: ["laptop"],
@@ -118,6 +119,8 @@ const PART_WORDS = [
   "battery", "charger", "adapter", "ink", "toner", "cartridge", "drum", "ribbon", "bottle", "sleeve", "bag", "backpack",
   "stand", "keyboard", "screen", "panel", "memory", "ram", "sodimm", "ssd", "hdd", "cable", "case", "cover", "skin",
   "hinge", "fan", "dock", "docking", "mouse", "replacement", "spare", "part", "protector", "cleaning", "paper", "lens",
+  "motherboard", "mainboard", "board", "lcd", "assembly", "bezel", "palmrest", "palm rest", "heatsink", "speaker", "touchpad",
+  "connector", "flex", "caddy", "bracket", "housing", "jack", "pin",
 ];
 const PART_RE = new RegExp(`\\b(${PART_WORDS.join("|")})s?\\b`);
 
@@ -209,7 +212,8 @@ function intentDepartments(terms: string[], items: Indexed[]): Set<string> {
     for (const it of items) {
       const dept = it.p.departmentSlug.replace(/-/g, " ");
       const cat = normalize(it.p.categoryName);
-      if (new RegExp(`\\b${s}`).test(dept) || new RegExp(`\\b${s}s?\\b`).test(cat)) out.add(it.p.departmentSlug);
+      // A category named after a model ("EliteBook batteries") doesn't make its parts what the shopper is after.
+      if (new RegExp(`\\b${s}`).test(dept) || (new RegExp(`\\b${s}s?\\b`).test(cat) && !PART_RE.test(cat))) out.add(it.p.departmentSlug);
     }
   }
   return out;
@@ -245,7 +249,7 @@ export function runSearch(products: Product[], raw: string, now?: number): Searc
   const intents = intentDepartments(known, items);
   const asksForPart = known.some((t) => PART_RE.test(singular(t)) || PART_RE.test(t));
 
-  const scored: { p: Product; score: number }[] = [];
+  const scored: { p: Product; score: number; part: boolean }[] = [];
   for (const it of items) {
     if (maxPrice && currentPrice(it.p, now) > maxPrice) continue;
     let score = 0;
@@ -264,15 +268,18 @@ export function runSearch(products: Product[], raw: string, now?: number): Searc
     if (allInName) score += 6;
     if (intents.has(it.p.departmentSlug)) score += 20;
     // The main product above its parts: a battery for an EliteBook ranks under the EliteBooks.
+    const part = !asksForPart && (PART_RE.test(it.name) || (it.p.departmentSlug === "parts-accessories" && !intents.has("parts-accessories")));
     if (!asksForPart && PART_RE.test(it.name)) score -= 18;
-    if (!asksForPart && it.p.departmentSlug === "parts-accessories" && !intents.has("parts-accessories")) score -= 6;
-    scored.push({ p: it.p, score });
+    if (part) score -= 6;
+    scored.push({ p: it.p, score, part });
   }
 
   // Ties keep the store's "best value" order: deals, collect today, rating.
   const bestOrder = new Map(sortProducts(scored.map((s) => s.p), "best", now).map((p, i) => [p.id, i]));
   const sellable = (p: Product) => (availability(p).orderable ? 0 : 1);
-  scored.sort((a, b) => sellable(a.p) - sellable(b.p) || b.score - a.score || bestOrder.get(a.p.id)! - bestOrder.get(b.p.id)!);
+  // Main products first, then parts and supplies; within each, what can be bought before what is sold out, so
+  // "printer" with every printer sold out still shows printers (to be told when they're back) before ink.
+  scored.sort((a, b) => Number(a.part) - Number(b.part) || sellable(a.p) - sellable(b.p) || b.score - a.score || bestOrder.get(a.p.id)! - bestOrder.get(b.p.id)!);
   return { interpretation: { ...interpretation, terms }, results: scored.map((s) => s.p), corrected };
 }
 

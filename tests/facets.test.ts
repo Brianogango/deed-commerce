@@ -112,3 +112,14 @@ describe("filters that follow each other (A1.4)", () => {
     expect(brandFacet(list).values.map((v) => v.value)).toEqual(["HP"]);
   });
 });
+
+describe("specs from a product's name (compare)", async () => {
+  const { specsFromName } = await import("@/lib/facets");
+  it.each([
+    ["HP EliteBook 830 G8 — Core i5, 16 GB, 512 GB", "Core i5", "16 GB", "512 GB"],
+    ["HP EliteBook 830 G8 i5 11th Gen 8GB RAM 256GB SSD", "Core i5, 11th Gen", "8 GB", "256 GB SSD"],
+    ["HP EliteBook 830 G8 Core i5-1145G7 16/512", "Core i5, 11th Gen", "16 GB", "512 GB"],
+  ])("%s", (name, processor, memory, storage) => {
+    expect(specsFromName({ name, keySpecs: [] })).toMatchObject({ processor, memory, storage });
+  });
+});

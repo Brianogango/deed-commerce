@@ -130,7 +130,14 @@ export function AutoRow({ id, className, reverse, children }: { id: string; clas
     arrows.forEach((a) => a.addEventListener("click", pauseAWhile));
     const io = new IntersectionObserver(([e]) => (visible = Boolean(e?.isIntersecting)));
     io.observe(el);
-    const ro = new ResizeObserver(measure);
+    // Card widths can settle after the first paint (fonts, the grid): measure again and put a whole card back
+    // at the left edge, so a row never starts with its first card cut off.
+    const ro = new ResizeObserver(() => {
+      measure();
+      if (moveStart) return;
+      const step = stepOf();
+      if (step > 0) el.scrollLeft = pos = Math.round(el.scrollLeft / step) * step;
+    });
     ro.observe(el);
     return () => {
       cancelAnimationFrame(frame);

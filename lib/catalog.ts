@@ -357,7 +357,8 @@ function positiveInt(v: string | string[] | undefined): number | undefined {
 
 const RESERVED = new Set(["category", "sale", "today", "order", "min", "max", "sort", "brand", "q", "sold"]);
 
-export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery {
+/** `showSoldByDefault`: search shows sold-out matches (after the rest) unless the shopper hides them (sold=0). */
+export function parseListingQuery(params: Params, facets: Facet[], showSoldByDefault = false): ListingQuery {
   const attrs: Record<string, string[]> = {};
   for (const f of facets) {
     if (RESERVED.has(f.id)) continue;
@@ -375,7 +376,7 @@ export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery
     sale: list(params.sale)[0] === "1",
     collectToday: list(params.today)[0] === "1",
     orderIn: list(params.order)[0] === "1",
-    soldOut: list(params.sold)[0] === "1",
+    soldOut: showSoldByDefault ? list(params.sold)[0] !== "0" : list(params.sold)[0] === "1",
     min,
     max,
     sort: sort && sort in SORTS ? (sort as SortKey) : "best",
@@ -419,10 +420,7 @@ function matchesQuery(p: Product, q: ListingQuery, now: number | undefined, skip
 export function applyListingQuery(products: Product[], q: ListingQuery, facets: Facet[], now?: number, keepOrder = false): Product[] {
   void facets;
   const filtered = products.filter((p) => matchesQuery(p, q, now));
-  if (keepOrder && q.sort === "best") {
-    const sellable = (p: Product) => (availability(p).orderable ? 0 : 1);
-    return filtered.map((p, i) => ({ p, i })).sort((a, b) => sellable(a.p) - sellable(b.p) || a.i - b.i).map((x) => x.p);
-  }
+  if (keepOrder && q.sort === "best") return filtered;
   return sortProducts(filtered, q.sort, now);
 }
 
@@ -582,6 +580,11 @@ export function oneCardPerModel(products: Product[], now?: number): Product[] {
   return out;
 }
 
+/** Model and exact configuration (memory, storage …): one search-engine page per configuration. */
+export function configKey(p: Product): string {
+  return `${modelKey(p)}|${configLabel(p).toLowerCase().replace(/\s+/g, "")}`;
+}
+
 /** A unit's configuration, for telling the options of one model apart: "Core i5 · 16 GB · 512 GB". */
 export function configLabel(p: Product): string {
   const tail = p.name.split(/\s+[—–]\s+/).slice(1).join(", ");
@@ -590,14 +593,16 @@ export function configLabel(p: Product): string {
 }
 
 /**
- * The page that stands for a renewed model in search engines: the unit its listing card shows
- * (best value today). Every unit page of that model points to it as canonical, so search engines
- * see one page per model instead of near-copies; a model with no unit for sale keeps its own pages.
+ * The page that stands for a renewed model and configuration in search engines: its best-value unit
+ * today. Every unit page of that configuration points to it as canonical, so search engines see one
+ * page per configuration (the 16 GB and 32 GB ZBook each keep one) instead of near-copies; a
+ * configuration with no unit for sale keeps its own pages.
  */
 export function modelPage(product: Product, all: Product[], now?: number): Product {
   if (product.mode !== "deed_renewed") return product;
-  const key = modelKey(product);
-  const forSale = all.filter((p) => p.mode === "deed_renewed" && modelKey(p) === key && availability(p).orderable);
+  // By exact configuration, not model alone: the 32 GB ZBook is a different thing to search for than the 16 GB one.
+  const key = configKey(product);
+  const forSale = all.filter((p) => p.mode === "deed_renewed" && configKey(p) === key && availability(p).orderable);
   return oneCardPerModel(forSale, now)[0] ?? product;
 }
 
@@ -606,4 +611,21 @@ export function siblingUnits(product: Product, all: Product[], now?: number): Pr
   if (product.mode !== "deed_renewed") return [];
   const k = modelKey(product);
   return all.filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available && modelKey(p) === k).sort(byUnitChoice(now));
+}
+
+/**
+ * ERP names run on with specs after a dash ("HP Omen 16 - Gaming Laptop 16 - am0073dx - ...").
+ * The card shows the model, the part before the first dash, when that reads as a name (two words or more); the specs line
+ * and the product page carry the rest.
+ */
+export function modelName(name: string): string {
+  const parts = name.split(/\s+[-–—|]\s+/);
+  const head = parts[0]!.trim();
+  // A short variant with no numbers ("Epson 103 Ink Bottle - Cyan", "… - Black") is what tells the item apart
+  // from its neighbours: it stays. Spec lists ("— Core i5, 8 GB, 256 GB") are what the card's spec line shows.
+  const tail = parts.slice(1).join(" ").trim();
+  if (tail && !/\d/.test(tail) && tail.split(/\s+/).length <= 3) return name;
+  // A model reads as words: at least two with letters in them ("HP Omen 16"), never sizes alone ('15.6" 30').
+  const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
+  return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
 }

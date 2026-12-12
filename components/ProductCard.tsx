@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { hasBrand } from "@/lib/erp/from-erp";
 
-import { activeCampaign, availability, conditionLabel, discountPct, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, conditionLabel, discountPct, modelName, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { getRequestLang } from "@/lib/i18n/request";
 
@@ -86,6 +86,11 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           <Price product={product} now={now} />
           {CURRENT_PHASE >= 2 && avail.orderable ? (
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
+          ) : CURRENT_PHASE >= 2 && !avail.askForPrice ? (
+            // Sold out: Notify me lives on the product page (one SMS when it's back); the card leads there.
+            <Link href={`${productHref(product)}#notify`} className="card-notify" prefetch={false}>
+              <Icon name="bell" /> {sw ? "Nijulishe" : "Notify me"}
+            </Link>
           ) : null}
         </div>
         <div className="card-meta">
@@ -97,22 +102,8 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
   );
 }
 
-/**
- * ERP names run on with specs after a dash ("HP Omen 16 - Gaming Laptop 16 - am0073dx - ...").
- * The card shows the model, the part before the first dash, when that reads as a name (two words or more); the specs line
- * and the product page carry the rest.
- */
-export function cardName(name: string): string {
-  const parts = name.split(/\s+[-–—|]\s+/);
-  const head = parts[0]!.trim();
-  // A short variant with no numbers ("Epson 103 Ink Bottle - Cyan", "… - Black") is what tells the item apart
-  // from its neighbours: it stays. Spec lists ("— Core i5, 8 GB, 256 GB") are what the card's spec line shows.
-  const tail = parts.slice(1).join(" ").trim();
-  if (tail && !/\d/.test(tail) && tail.split(/\s+/).length <= 3) return name;
-  // A model reads as words: at least two with letters in them ("HP Omen 16"), never sizes alone ('15.6" 30').
-  const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
-  return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
-}
+/** Kept for callers: the short name lists use (lib/catalog.ts modelName). */
+export const cardName = modelName;
 
 export function ProductGrid({ products, now }: { products: Product[]; now?: number }) {
   return (

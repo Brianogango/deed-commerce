@@ -7,7 +7,7 @@ import { CompareAdd } from "@/components/compare/CompareAdd";
 import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, availability, conditionLabel, currentPrice, discountPct, modelKey, productHref } from "@/lib/catalog";
 import { getProduct, getProducts } from "@/lib/erp/client";
-import { memorySize, processorFamily, processorGeneration, screenSize, storageSize } from "@/lib/facets";
+import { specsFromName as fromName } from "@/lib/facets";
 import { whatsappLink } from "@/lib/site";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
@@ -130,13 +130,24 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
     { key: "storage", label: t.storage, find: (p: Product) => fromName(p).storage },
     { key: "screen", label: t.screen, find: (p: Product) => fromName(p).screen },
   ];
-  const specOf = (p: Product, key: string) =>
-    p.specs.find((s) => s.label.toLowerCase() === key)?.value ?? Object.entries(p.attributes).find(([k]) => k.toLowerCase() === key)?.[1];
+  // The ERP's labels vary ("CPU", "RAM", "SSD"), and a blank is sometimes typed as "-" or "N/A": those count as missing.
+  const ALIASES: Record<string, string[]> = {
+    processor: ["processor", "cpu", "chip", "processor type"],
+    memory: ["memory", "ram", "memory size", "ram size"],
+    storage: ["storage", "ssd", "hdd", "hard disk", "hard drive", "disk", "storage capacity"],
+    screen: ["screen", "screen size", "display", "display size"],
+  };
+  const real = (v: string | undefined) => (v && !/^\s*(-+|—|–|n\/?a|none|null|unknown|tbc|\?)?\s*$/i.test(v) ? v.trim() : undefined);
+  const specOf = (p: Product, key: string) => {
+    const names = ALIASES[key] ?? [key];
+    const hit = (label: string) => names.includes(label.toLowerCase().trim());
+    return real(p.specs.find((s) => hit(s.label) && real(s.value))?.value) ?? real(Object.entries(p.attributes).find(([k, v]) => hit(k.replace(/[-_]/g, " ")) && real(v))?.[1]);
+  };
   const mainRows = MAIN.flatMap((m) => {
     const vals = products.map((p) => specOf(p, m.key) ?? m.find(p) ?? "—");
     return vals.every((v) => v === "—") ? [] : [{ label: m.label, keys: vals, cells: vals }];
   });
-  const specLabels = [...new Set(products.flatMap((p) => p.specs.map((s) => s.label)))].filter((l) => !MAIN.some((m) => m.key === l.toLowerCase()));
+  const specLabels = [...new Set(products.flatMap((p) => p.specs.map((s) => s.label)))].filter((l) => !Object.values(ALIASES).some((names) => names.includes(l.toLowerCase().trim())));
   const renewed = products.some((p) => p.unit);
   const rows: { label: string; cells: React.ReactNode[]; keys: string[] }[] = [
     {
@@ -277,25 +288,4 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
       </div>
     </div>
   );
-}
-
-/** Processor, memory, storage and screen read from a product's name, for listings whose spec sheet is empty. */
-function fromName(p: Product): Partial<Record<"processor" | "memory" | "storage" | "screen", string>> {
-  const out: Partial<Record<"processor" | "memory" | "storage" | "screen", string>> = {};
-  const fam = processorFamily(p.name);
-  if (fam) {
-    const gen = processorGeneration(p.name);
-    out.processor = gen ? `${fam}, ${gen}` : fam;
-  }
-  // Each part of the name on its own: "16 GB" is memory, "512 GB SSD" or "1 TB" storage.
-  for (const part of p.name.split(/\s+[—–-]\s+|,|·|\//)) {
-    const s = part.trim();
-    if (!/\d\s*(gb|tb)/i.test(s)) continue;
-    const size = storageSize(s);
-    const gb = Number(s.match(/(\d+(?:\.\d+)?)\s*gb/i)?.[1] ?? NaN);
-    if (/ssd|hdd|nvme|emmc|tb/i.test(s) || gb >= 120) out.storage ??= size;
-    else out.memory ??= memorySize(s);
-  }
-  out.screen = screenSize(p.name);
-  return out;
 }
