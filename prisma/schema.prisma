@@ -44,8 +44,10 @@ model Customer {
   marketingConsentAt DateTime?
   /// Message preferences by topic and channel (A3.11), e.g. { repairs: ["sms","email"] }. Unset = defaults.
   messagePrefs       Json?
-  /// ERP contact id. Set at first purchase (created or matched by phone), never at sign-up (§9).
-  erpContactId       String?   @unique
+  /// ERP contact id, set at sign-up once the name is known (lib/erp-contact.ts): the ERP matches by
+  /// phone, then email, or adds the customer to Contacts. Sent again later if the ERP was unreachable.
+  /// Not unique: an account opened with a phone and one opened with an email can be the same contact.
+  erpContactId       String?
   /// Recycled-number check (§9): last time this number was seen active.
   lastActiveAt       DateTime?
   /// Set when the recycled-number check has passed on this account's current device.
@@ -71,6 +73,8 @@ model Customer {
   passkeys          Passkey[]
   phoneChanges      PhoneChange[]
   securityLinks     SecurityLink[]
+
+  @@index([erpContactId])
 }
 
 /// A passkey (WebAuthn credential): fingerprint, face or screen-lock sign-in on the customer's phone or computer.

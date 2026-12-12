@@ -173,6 +173,8 @@ export async function changePhone(opts: { customerId: string; newPhone: string; 
   if (!oldPhone) {
     await db.customer.update({ where: { id: customer.id }, data: { phone: opts.newPhone, lastActiveAt: now } });
     await smsQuietly(opts.newPhone, `This number is now on your Deed account. You can sign in with it too.`);
+    // The ERP contact made at sign-up gets the phone.
+    (await import("../erp-contact")).syncErpContactLater(customer.id);
     return { ok: true };
   }
   await db.$transaction([
