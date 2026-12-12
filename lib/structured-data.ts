@@ -142,7 +142,7 @@ export function productLd(p: Product, now?: number): Json {
     (ld.additionalProperty as Json[]).push(
       { "@type": "PropertyValue", name: "Deed grade", value: pp.grade },
       { "@type": "PropertyValue", name: "Battery health", value: `${pp.batteryHealthPct}%` },
-      { "@type": "PropertyValue", name: "Storage health", value: `${pp.storageHealthPct}%` },
+      ...(pp.storageHealthPct != null ? [{ "@type": "PropertyValue", name: "Storage health", value: `${pp.storageHealthPct}%` }] : []),
       { "@type": "PropertyValue", name: "Checks passed", value: `${pp.checks.filter((c) => c.passed).length} of ${pp.checks.length}` },
       { "@type": "PropertyValue", name: "Serial (masked)", value: pp.serialMasked },
     );

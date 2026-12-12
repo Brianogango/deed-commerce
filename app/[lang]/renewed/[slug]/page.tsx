@@ -121,12 +121,14 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                   {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
                 </dd>
               </div>
-              <div className="bench-tile">
-                <dt>{t.benchStorage}</dt>
-                <dd>
-                  <strong>{pp.storageHealthPct}%</strong>
-                </dd>
-              </div>
+              {pp.storageHealthPct != null ? (
+                <div className="bench-tile">
+                  <dt>{t.benchStorage}</dt>
+                  <dd>
+                    <strong>{pp.storageHealthPct}%</strong>
+                  </dd>
+                </div>
+              ) : null}
               <div className="bench-tile">
                 <dt>{t.benchChecks}</dt>
                 <dd>

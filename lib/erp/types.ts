@@ -76,7 +76,8 @@ export interface UnitPassport {
   technician: string;
   batteryHealthPct: number;
   batteryRuntimeMinutes?: number;
-  storageHealthPct: number;
+  /** Null when the bench did not record it (the ERP asks for it but does not require it). */
+  storageHealthPct: number | null;
   cosmeticNotes: string;
   checks: PassportCheck[];
 }
