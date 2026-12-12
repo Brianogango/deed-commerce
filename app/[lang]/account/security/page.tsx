@@ -44,6 +44,8 @@ const T = texts({
     addedOk: "Passkey added. Use it next time you sign in.",
     devices: "Where you're signed in ›",
     donePhone: "Your number is changed. We texted your old number and other devices were signed out.",
+    doneAdded: "Your phone number is added. You can sign in with it too.",
+    doneJoined: "That number already had a Deed account, so you're now signed in to it. Your email (or Google) signs in to this account from now on.",
     doneEmail: "Your email is confirmed.",
     lostTitle: "Lost your phone?",
     lostNote: "Sign in with your passkey or confirmed email and change your number here. No passkey or email? Visit a Deed shop with your ID and staff will move your account to your new number.",
@@ -74,6 +76,8 @@ const T = texts({
     addedOk: "Passkey imeongezwa. Itumie utakapoingia tena.",
     devices: "Ulipoingia ›",
     donePhone: "Namba yako imebadilishwa. Tumetuma SMS kwa namba yako ya zamani na vifaa vingine vimetolewa.",
+    doneAdded: "Namba yako ya simu imeongezwa. Unaweza pia kuingia nayo.",
+    doneJoined: "Namba hiyo tayari ilikuwa na akaunti ya Deed, kwa hivyo sasa umeingia ndani yake. Barua pepe yako (au Google) inaingia kwenye akaunti hii kuanzia sasa.",
     doneEmail: "Barua pepe yako imethibitishwa.",
     lostTitle: "Umepoteza simu?",
     lostNote: "Ingia kwa passkey au barua pepe iliyothibitishwa kisha ubadilishe namba hapa. Huna passkey wala barua pepe? Tembelea duka la Deed ukiwa na kitambulisho na wafanyakazi watahamisha akaunti yako kwenye namba mpya.",
@@ -104,6 +108,8 @@ export default async function SecurityPage({ params, searchParams }: PageProps<"
         {t.intro}
       </p>
       {sp.done === "phone" ? <p className="notice notice-success">{t.donePhone}</p> : null}
+      {sp.done === "added" ? <p className="notice notice-success">{t.doneAdded}</p> : null}
+      {sp.done === "joined" ? <p className="notice notice-success">{t.doneJoined}</p> : null}
       {sp.done === "email" ? <p className="notice notice-success">{t.doneEmail}</p> : null}
       <div className="profile-grid">
         <section className="card profile-card" aria-labelledby="sec-phone">

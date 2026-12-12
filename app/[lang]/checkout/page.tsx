@@ -9,7 +9,8 @@ import { getSession } from "@/lib/auth/session";
 import { maskEmail } from "@/lib/email";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
-import { getDeliveryRates, getLocations } from "@/lib/erp/client";
+import { googleAvailable } from "@/lib/auth/google";
+import { getDeliveryRates, getLocations, isMockMode } from "@/lib/erp/client";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
@@ -100,6 +101,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           phoneMasked={c?.phone ? maskPhone(c.phone) : c?.email ? maskEmail(c.email) : ""}
           defaultMpesaPhone={c?.phone ? nationalPhone(c.phone) : ""}
           needsPhone={Boolean(c && !c.phone)}
+          googleOn={googleAvailable()}
+          testSite={!isMockMode() && process.env.SITE_ENV !== "production"}
           defaultName={session?.fullAccess && c ? fullName(c) : ""}
           guestSignInHref={session ? undefined : `/sign-in?next=${encodeURIComponent(here)}`}
           savedAddress={saved ?? undefined}

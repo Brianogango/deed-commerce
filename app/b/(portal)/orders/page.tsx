@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import { MockMarkPaid } from "@/components/business/MockApproveOrg";
+import { PayInvoice } from "@/components/business/PayInvoice";
 import { AttachLpo } from "@/components/business/PortalControls";
+import { can } from "@/lib/business/roles";
+import { nationalPhone } from "@/lib/phone";
 import { showMockControls } from "@/lib/business/test-site";
 import { requireBiz } from "@/lib/business/session";
 import { getOrders } from "@/lib/erp/business";
@@ -17,6 +20,7 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
   const sel = (await searchParams).order;
   const selected = orders.find((o) => o.orderNumber === sel) ?? orders.find((o) => o.evidence);
   const toPay = orders.filter((o) => o.status === "awaiting_payment" && o.payment);
+  const payer = can(s.user.roles, "pay");
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
   return (
     <>
@@ -43,7 +47,17 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
                 </li>
               ) : null}
             </ul>
-            <p className="t-small t-muted">Payments are matched automatically; the order moves to Preparing here when it lands. Your eTIMS tax invoice follows on delivery.</p>
+            {payer ? (
+              <div className="stack-3">
+                <p className="t-body2">
+                  <strong>Pay now by M-Pesa</strong>
+                </p>
+                <PayInvoice order invoiceNumber={o.orderNumber} balance={p.amount} phone={s.user.phone ? nationalPhone(s.user.phone) : ""} />
+              </div>
+            ) : null}
+            <p className="t-small t-muted">
+              Paid by M-Pesa prompt, the order moves to Preparing here by itself and the invoice is emailed. A paybill or bank payment is matched by Deed&apos;s accounts team first, so it can take until the next working day.
+            </p>
             {showMockControls() ? <MockMarkPaid orderNumber={o.orderNumber} /> : null}
           </section>
         );

@@ -129,8 +129,11 @@ export async function alertIfNewDevice(customer: Pick<Customer, "id" | "phone" |
 
 export type ChangePhoneResult = { ok: true } | { ok: false; error: string };
 
-/** True when an account holds nothing: a number that signed in once and never bought or saved anything. */
-async function isEmptyAccount(customerId: string): Promise<boolean> {
+/**
+ * True when an account holds nothing: a number that signed in once and never bought or saved anything.
+ * With `ignoreEmail`, an account opened by email or Google that holds nothing else counts as empty too.
+ */
+export async function isEmptyAccount(customerId: string, ignoreEmail = false): Promise<boolean> {
   const c = await db.customer.findUnique({
     where: { id: customerId },
     select: {
@@ -139,7 +142,7 @@ async function isEmptyAccount(customerId: string): Promise<boolean> {
       _count: { select: { orders: true, addresses: true, plans: true, tradeIns: true, returns: true, tickets: true, agentApplications: true, financing: true, passkeys: true, quotes: true, exchanges: true, reviews: true } },
     },
   });
-  if (!c || c.erpAgentId || c.emailVerifiedAt) return false;
+  if (!c || c.erpAgentId || (c.emailVerifiedAt && !ignoreEmail)) return false;
   return Object.values(c._count).every((n) => n === 0);
 }
 
@@ -238,4 +241,38 @@ export async function applyStaffPhoneMove(d: { oldPhone: string; newPhone: strin
   const r = await changePhone({ customerId: customer.id, newPhone: d.newPhone, by: "staff", staffName: d.staffName, erpAlreadyMoved: true });
   if (!r.ok) console.warn(`[security] staff move for account ${customer.id} not applied: ${r.error}`);
   return r.ok;
+}
+
+export type JoinResult = { ok: true; customerId: string } | { ok: false; error: string };
+
+/**
+ * The customer proved both their email (or Google) and a number that already has a Deed account:
+ * when the email account holds nothing yet, its sign-in moves onto the number's account, so they
+ * keep their orders and can sign in either way. The email account is left empty, not deleted.
+ * When both hold orders or saved details, nothing moves.
+ */
+export async function joinPhoneAccount(fromCustomerId: string, phone: string): Promise<JoinResult> {
+  const [from, to] = await Promise.all([db.customer.findUnique({ where: { id: fromCustomerId } }), db.customer.findUnique({ where: { phone } })]);
+  if (!from || !to || from.id === to.id) return { ok: false, error: "Unknown account." };
+  if (!(await isEmptyAccount(from.id, true))) {
+    return { ok: false, error: "This number already has its own Deed account with orders or saved details. Sign in with the number instead, or visit a Deed shop with your ID and we'll combine them." };
+  }
+  const email = from.emailVerifiedAt && from.email ? from.email : null;
+  const takeEmail = Boolean(email && !to.emailVerifiedAt);
+  const now = new Date();
+  await db.$transaction([
+    db.customer.update({ where: { id: from.id }, data: { email: null, emailVerifiedAt: null, googleSub: null } }),
+    db.session.updateMany({ where: { customerId: from.id, revokedAt: null }, data: { revokedAt: now } }),
+    db.customer.update({
+      where: { id: to.id },
+      data: {
+        lastActiveAt: now,
+        ...(takeEmail ? { email, emailVerifiedAt: from.emailVerifiedAt } : {}),
+        ...(from.googleSub && !to.googleSub ? { googleSub: from.googleSub } : {}),
+        ...(!to.firstName && from.firstName ? { firstName: from.firstName, lastName: from.lastName } : {}),
+      },
+    }),
+  ]);
+  if (takeEmail) await alertFactorAdded(to, "email_changed", email!, to.email);
+  return { ok: true, customerId: to.id };
 }
