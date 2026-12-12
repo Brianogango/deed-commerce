@@ -14,6 +14,8 @@ import { db } from "@/lib/db";
 import { addCompanyContact, lookupCompany } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { PHONE_TAKEN, phoneTaken } from "@/lib/business/phone-owner";
+import { BACKUP_COOKIE, issueBackupCodes, redeemBackupCode } from "@/lib/business/backup-codes";
+import { sendEmailQuietly } from "@/lib/email";
 
 export interface FormState {
   error?: string;
@@ -36,7 +38,9 @@ export type LookupResult =
   | { state: "busy" }
   | { state: "on_portal"; name: string | null }
   | { state: "known"; name: string; registrationNumber: string | null; address: string | null }
-  | { state: "new" };
+  | { state: "new"; kraName?: string }
+  | { state: "kra_not_found" }
+  | { state: "kra_inactive"; name: string | null };
 
 // Lookups per IP in a 10-minute window: enough to fix a typo, not to walk the KRA PIN space.
 const LOOKUP_LIMIT = 20;
@@ -57,7 +61,11 @@ export async function lookupCompanyAction(kraPinRaw: string): Promise<LookupResu
   if (await db.organisation.findFirst({ where: { kraPin, status: { not: "declined" } }, select: { id: true } })) return { state: "on_portal", name: null };
   try {
     const r = await lookupCompany(kraPin);
-    if (!r.found) return { state: "new" };
+    if (!r.found) {
+      if (r.kra?.status === "not_found") return { state: "kra_not_found" };
+      if (r.kra?.status === "inactive") return { state: "kra_inactive", name: r.kra.name };
+      return r.kra?.name ? { state: "new", kraName: r.kra.name } : { state: "new" };
+    }
     if (r.onPortal) return { state: "on_portal", name: r.name };
     return { state: "known", name: r.name, registrationNumber: r.registrationNumber, address: r.address };
   } catch {
@@ -170,7 +178,47 @@ export async function confirmTotpSetup(_prev: FormState, form: FormData): Promis
   }
   await db.businessUser.update({ where: { id: s.user.id }, data: { totpSecretEnc: encryptSecret(secret), totpEnabledAt: new Date() } });
   await db.businessSession.update({ where: { id: s.id }, data: { mfaVerifiedAt: new Date() } });
-  redirect(next);
+  // Backup codes for the day the phone is lost, shown once on the next page.
+  await showBackupCodes(s.user.id, await issueBackupCodes(s.user.id));
+  redirect(`/b/security/backup-codes?next=${encodeURIComponent(next)}`);
+}
+
+async function showBackupCodes(userId: string, codes: string[]) {
+  (await cookies()).set(BACKUP_COOKIE, encryptSecret(JSON.stringify({ u: userId, c: codes })), { ...cookieOpts(15), path: "/b/security" });
+}
+
+/** "I've saved them": the codes stop being shown. */
+export async function finishBackupCodes(form: FormData): Promise<void> {
+  (await cookies()).delete({ name: BACKUP_COOKIE, path: "/b/security" });
+  redirect(safeNext(form.get("next"), "/b"));
+}
+
+/** My profile → new backup codes. Needs the password; the old codes stop working. */
+export async function renewBackupCodes(_prev: FormState, form: FormData): Promise<FormState> {
+  const s = await getBizSession();
+  if (!s) redirect("/b/sign-in");
+  if (!s.user.totpEnabledAt || !s.mfaVerifiedAt) return { error: "Turn on your authenticator app first." };
+  if (!verifyPassword(String(form.get("password") ?? ""), s.user.passwordHash)) return { error: "That password doesn't match." };
+  await showBackupCodes(s.user.id, await issueBackupCodes(s.user.id));
+  await sendEmailQuietly({ to: s.user.email, subject: "New Deed Business backup codes", text: "You made new backup codes for your Deed Business authenticator. The old ones no longer work.\n\nIf this wasn't you, change your password and tell your administrator right away." });
+  redirect("/b/security/backup-codes?next=/b/profile");
+}
+
+/** Lost or flat phone: one backup code instead of the 6-digit code. Each works once. */
+export async function verifyBackupCode(_prev: FormState, form: FormData): Promise<FormState> {
+  const s = await getBizSession();
+  const next = safeNext(form.get("next"), "/b");
+  if (!s) redirect("/b/sign-in");
+  if (!s.user.totpEnabledAt) redirect(`/b/security/setup?next=${encodeURIComponent(next)}`);
+  const left = await redeemBackupCode(s.user.id, str(form, "backupCode", 30));
+  if (left === null) return { error: "That backup code didn't match, or it was already used." };
+  await db.businessSession.update({ where: { id: s.id }, data: { mfaVerifiedAt: new Date() } });
+  await sendEmailQuietly({
+    to: s.user.email,
+    subject: "A Deed Business backup code was used",
+    text: `Someone signed in to your Deed Business account with a backup code. ${left} ${left === 1 ? "code is" : "codes are"} left.\n\nIf this wasn't you, change your password and tell your administrator right away. Make new codes from My profile.`,
+  });
+  redirect(left <= 2 ? "/b/profile?backup=low" : next);
 }
 
 export async function verifySecondFactor(_prev: FormState, form: FormData): Promise<FormState> {

@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { OtpBoxes } from "@/components/auth/OtpBoxes";
 
-import { acceptInvite, confirmRegistration, type LookupResult, lookupCompanyAction, confirmTotpSetup, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
+import { acceptInvite, confirmRegistration, type LookupResult, lookupCompanyAction, confirmTotpSetup, renewBackupCodes, verifyBackupCode, forgotPassword, type FormState, registerOrganisation, resetPasswordWithCode, resetPasswordWithLink, signInBusiness, verifySecondFactor } from "@/app/b/auth-actions";
 
 function Err({ s }: { s: FormState }) {
   return s.error ? (
@@ -106,7 +106,8 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
       setLookup(r);
       setEditing(false);
       if (r.state === "known") setCompany({ name: r.name, registrationNumber: r.registrationNumber ?? "", address: r.address ?? "" });
-      if (r.state === "new") setCompany({ name: "", registrationNumber: "", address: "" });
+      // KRA's registered name, when the ERP's PIN check gave one: the legal name to start from.
+      if (r.state === "new") setCompany({ name: r.kraName ?? "", registrationNumber: "", address: "" });
     });
   };
   const looksWrong = kraPin.trim().length === 11 && !pinOk;
@@ -186,7 +187,13 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
               </div>
             </div>
           ) : null}
-          {lookup?.state === "new" ? <p className="t-small t-body2 reg-reveal">New to Deed. Tell us about the company.</p> : null}
+          {lookup?.state === "new" ? (
+            <p className="t-small t-body2 reg-reveal">{lookup.kraName ? `New to Deed. KRA has this PIN registered to ${lookup.kraName}.` : "New to Deed. Tell us about the company."}</p>
+          ) : null}
+          {lookup?.state === "kra_not_found" ? <p className="notice notice-error reg-reveal">KRA doesn&apos;t recognise that PIN. Check it against the company&apos;s KRA PIN certificate.</p> : null}
+          {lookup?.state === "kra_inactive" ? (
+            <p className="notice notice-error reg-reveal">KRA lists {lookup.name ? `${lookup.name}'s` : "that"} PIN as inactive. Sort it out with KRA, or call Deed.</p>
+          ) : null}
         </div>
 
         <div className="stack-3" hidden={!showCompanyFields}>
@@ -303,6 +310,42 @@ export function CodeEntry({ kind, next, secret, children }: { kind: "setup" | "v
       </div>
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? "Checking…" : kind === "setup" ? "Turn on and continue" : "Continue"}
+      </button>
+    </form>
+  );
+}
+
+/** Signing in without the phone: one of the backup codes shown when the authenticator was turned on. */
+export function BackupCodeEntry({ next }: { next: string }) {
+  const [s, action, pending] = useActionState<FormState, FormData>(verifyBackupCode, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <input type="hidden" name="next" value={next} />
+      <Err s={s} />
+      <div className="field">
+        <label htmlFor="backupCode">Backup code</label>
+        <input id="backupCode" name="backupCode" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-23456" />
+        <span className="hint">Each code works once</span>
+      </div>
+      <button type="submit" className="btn btn-outline btn-block" disabled={pending}>
+        {pending ? "Checking…" : "Use backup code"}
+      </button>
+    </form>
+  );
+}
+
+/** My profile: new backup codes, after the password. */
+export function RenewBackupCodesForm() {
+  const [s, action, pending] = useActionState<FormState, FormData>(renewBackupCodes, {});
+  return (
+    <form action={action} className="stack-3" noValidate>
+      <Err s={s} />
+      <div className="field">
+        <label htmlFor="backupPassword">Your password</label>
+        <input id="backupPassword" name="password" type="password" autoComplete="current-password" />
+      </div>
+      <button type="submit" className="btn btn-outline" disabled={pending}>
+        {pending ? "Making codes…" : "Make new backup codes"}
       </button>
     </form>
   );

@@ -815,6 +815,9 @@ model BusinessUser {
   failedLogins   Int          @default(0)
   lockedUntil    DateTime?
   lastLoginAt    DateTime?
+  /// One-time authenticator backup codes, stored only as SHA-256 hashes. A used code leaves the list.
+  backupCodes    String[]     @default([])
+  backupCodesAt  DateTime?
   createdAt      DateTime     @default(now())
 
   sessions BusinessSession[]
