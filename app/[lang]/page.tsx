@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CampaignPoster } from "@/components/CampaignPoster";
+import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
@@ -11,9 +12,9 @@ import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
-import type { Product } from "@/lib/erp/types";
+import type { MenuDepartment, Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
-import { departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
+import { departmentKey, departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
@@ -24,14 +25,10 @@ import { storesLd } from "@/lib/structured-data";
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.
 export const revalidate = 3600;
 
-const QUICK_PICKS = [
-  { key: "students", icon: "laptop", href: "/search?q=laptop+under+35k" },
-  { key: "work", icon: "building", href: "/c/laptops?sort=best&condition=Renewed+%C2%B7+Grade+A" },
-  { key: "under30", icon: "tag", href: "/c/laptops?max=30000" },
-  { key: "i7", icon: "memory", href: "/search?q=core+i7" },
-  { key: "gb16", icon: "memory", href: "/c/laptops?memory=16+GB" },
-  { key: "today", icon: "store", href: "/c/laptops?today=1" },
-] as const;
+/** Under this, an item is a small extra: the "Small extras" shelf, picked up on the way to the till. */
+const EXTRAS_MAX = 5000;
+/** Products on each department aisle. */
+const AISLE_SIZE = 8;
 
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">) {
@@ -67,9 +64,9 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
   );
 }
 
-function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote> }) {
+function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string }) {
   if (!products.length) return null;
-  const id = href.replace(/[^a-z0-9]+/gi, "-");
+  const id = sid ?? href.replace(/[^a-z0-9]+/gi, "-");
   return (
     <section className="section container home-shelf" aria-labelledby={`shelf-${id}`}>
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
@@ -79,6 +76,101 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes }: { eyeb
         ))}
       </div>
     </section>
+  );
+}
+
+/**
+ * One department as an aisle: its scene photo with a headline and "from" price on the left, its
+ * busiest categories as chips and a row of its products on the right. Every product department
+ * gets one, so the home page walks the shopper past printers, CCTV and accessories, not only laptops.
+ */
+function Aisle({ dept, headline, from, products, now, labels }: { dept: MenuDepartment; headline: string; from?: number; products: Product[]; now: number; labels: { from: string; shopAll: string } }) {
+  if (!products.length) return null;
+  const href = departmentHref(dept.slug, dept.kind);
+  const scene = departmentPhoto(dept.slug, dept.name);
+  const cats = [...dept.categories].filter((c) => c.count > 0).sort((a, b) => b.count - a.count).slice(0, 5);
+  return (
+    <section className="section container hm-aisle" aria-labelledby={`aisle-${dept.slug}`}>
+      <div className="hm-aisle-grid">
+        <Link href={href} className="hm-aisle-banner" prefetch={false}>
+          {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 100vw, 320px" className="hm-aisle-photo" /> : null}
+          <span className="hm-aisle-copy">
+            <span className="eyebrow">{dept.name}</span>
+            <strong className="hm-aisle-title" id={`aisle-${dept.slug}`}>
+              {headline}
+            </strong>
+            {dept.blurb ? <span className="hm-aisle-text">{dept.blurb}</span> : null}
+            {from ? (
+              <span className="hm-aisle-from">
+                {labels.from} <strong>{formatKes(from)}</strong>
+              </span>
+            ) : null}
+            <span className="btn btn-light hm-aisle-go">
+              {labels.shopAll} <Icon name="arrow-right" />
+            </span>
+          </span>
+        </Link>
+        <div className="hm-aisle-main">
+          <div className="hm-aisle-bar">
+            {cats.length > 1 ? (
+              <nav className="chips chips-scroll hm-aisle-cats" aria-label={dept.name}>
+                {cats.map((c) => (
+                  <Link key={c.slug} href={`${href}?category=${encodeURIComponent(c.slug)}`} className="chip chip-sm" prefetch={false}>
+                    {c.name}
+                  </Link>
+                ))}
+              </nav>
+            ) : (
+              <span />
+            )}
+            {products.length > 4 ? <ShelfArrows target={`aisle-list-${dept.slug}`} prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} /> : null}
+          </div>
+          <div className="shelf hm-aisle-shelf" id={`aisle-list-${dept.slug}`}>
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} now={now} prefetch={false} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A smaller department as a card: its photo and headline, its top three products as short rows, and a link to the rest. */
+function DeptCard({ dept, headline, products, now, shopAll }: { dept: MenuDepartment; headline: string; products: Product[]; now: number; shopAll: string }) {
+  const href = departmentHref(dept.slug, dept.kind);
+  const scene = departmentPhoto(dept.slug, dept.name);
+  return (
+    <li className="hm-dept">
+      <Link href={href} className="hm-dept-head" prefetch={false}>
+        <span className="hm-dept-art" aria-hidden="true">
+          {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 90vw, 400px" /> : <Icon name={dept.icon} />}
+        </span>
+        <span className="eyebrow">{dept.name}</span>
+        <strong className="hm-dept-title">{headline}</strong>
+      </Link>
+      <ul className="home-mini-list">
+        {products.slice(0, 3).map((p) => (
+          <li key={p.id}>
+            <Link href={productHref(p)} className="home-mini" prefetch={false}>
+              <span className="home-mini-img" aria-hidden="true">
+                <ProductImage product={p} sizes="64px" />
+              </span>
+              <span className="home-mini-text">
+                <span className="home-mini-name">{p.name.split(" — ")[0]}</span>
+                <span className="home-mini-line t-muted">
+                  <strong>{formatKes(currentPrice(p, now))}</strong>
+                  {p.keySpecs[0] ?? p.categoryName}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <Link href={href} className="text-link hm-dept-all" prefetch={false}>
+        {shopAll} <Icon name="arrow-right" />
+      </Link>
+    </li>
   );
 }
 
@@ -263,9 +355,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       byPhoto(a, b) ||
       totalStock(b) - totalStock(a),
   );
-  // Fewer than three laptops left after the deals shelf: the row takes the best of everything instead.
-  const fastLaptops = take(ranked.filter(isLaptop), 8);
-  const fast = fastLaptops.length ? fastLaptops : take(ranked, 8);
+  // The best of everything, not only laptops; at most three laptops, so toner, routers and cameras get seen too.
+  let laptopsInFast = 0;
+  const fast = take(
+    ranked.filter((p) => !isLaptop(p) || laptopsInFast++ < 3),
+    8,
+  );
   const notes = new Map<string, CardNote>();
   for (const p of fast) {
     const left = p.mode === "new_stocked" ? totalStock(p) : 0;
@@ -274,6 +369,53 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     else if (p.rating) notes.set(p.id, { text: t.reasonRated(p.rating.average.toFixed(1), p.rating.count), tone: "info" });
   }
 
+
+  // ------------------------------------------------ the aisles: every product department, busiest first
+  // Each takes products not shown above first, then tops up from its own department, so a small
+  // department still fills its row. Laptops have their own sections (deals, by need, selling fast).
+  const inDept = (slug: string) => sortProducts(sellable.filter((p) => p.departmentSlug === slug), "best", now);
+  const fromPrice = (list: Product[]) => (list.length ? Math.min(...list.map((p) => currentPrice(p, now))) : undefined);
+  const aisles = menu.departments
+    .filter((d) => d.kind === "products" && departmentKey(d.slug, d.name) !== "laptops")
+    .map((d) => ({ dept: d, all: inDept(d.slug) }))
+    .filter((a) => a.all.length)
+    .sort((a, b) => b.all.length - a.all.length)
+    .map(({ dept, all }) => {
+      const fresh = take(all, AISLE_SIZE, 0);
+      const products = [...fresh, ...all.filter((p) => !fresh.includes(p))].slice(0, AISLE_SIZE);
+      const key = departmentKey(dept.slug, dept.name);
+      return { dept, products, count: all.length, from: fromPrice(all), headline: (key && t.aisleHeadlines[key]) || dept.name };
+    });
+
+  // Departments with a full row of products get an aisle; the rest share a grid of department cards.
+  const fullAisles = aisles.filter((a) => a.count >= 4);
+  const deptCards = aisles.filter((a) => a.count < 4);
+  const aisleNode = (a: (typeof aisles)[number]) => (
+    <Aisle key={a.dept.slug} dept={a.dept} headline={a.headline} from={a.from} products={a.products} now={now} labels={{ from: t.aisleFrom, shopAll: t.aisleShopAll(a.count) }} />
+  );
+
+  // Small extras: things under KES 5,000 that go with what's in the cart (mice, bags, toner, RAM, licences).
+  const extrasAll = sortProducts(
+    sellable.filter((p) => !isLaptop(p) && currentPrice(p, now) <= EXTRAS_MAX),
+    "best",
+    now,
+  );
+  const extras = extrasAll.slice(0, 10);
+  // "See more" goes to the department most of them are in, priced under the line.
+  const extrasDept = [...extrasAll.reduce((m, p) => m.set(p.departmentSlug, (m.get(p.departmentSlug) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0];
+
+  // Popular searches: laptops under 30k, then the busiest category of every product department.
+  const picks = [
+    { key: "under30", label: t.quick.under30, icon: "laptop", href: "/c/laptops?max=30000" },
+    ...menu.departments
+      .filter((d) => d.kind === "products")
+      .flatMap((d) => {
+        const c = [...d.categories].filter((x) => x.count > 0).sort((a, b) => b.count - a.count)[0];
+        return c ? [{ key: `${d.slug}-${c.slug}`, label: c.name, icon: d.icon, href: `${departmentHref(d.slug, d.kind)}?category=${encodeURIComponent(c.slug)}` }] : [];
+      }),
+    { key: "today", label: t.quick.today, icon: "store", href: "/c/laptops?today=1" },
+  ];
+  const fromByDept = new Map(menu.departments.map((d) => [d.slug, fromPrice(sellable.filter((p) => p.departmentSlug === d.slug))]));
 
   // One photo per department for its tile: the best-selling stocked product with a real photo.
   const tilePhoto = new Map<string, Product>();
@@ -296,10 +438,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       <nav className="container home-picks" aria-label={t.popular}>
         <div className="chips chips-scroll">
-          {QUICK_PICKS.map((q) => (
+          {picks.map((q) => (
             <Link key={q.key} href={q.href} className="chip" prefetch={false}>
               <Icon name={q.icon} />
-              {t.quick[q.key]}
+              {q.label}
             </Link>
           ))}
         </div>
@@ -332,12 +474,18 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   </span>
                   <strong>{d.name}</strong>
                   <span className="t-small t-muted">{d.kind === "services" ? dict.chrome.requestQuote : dict.chrome.inStockCount(d.count)}</span>
+                  {fromByDept.get(d.slug) ? <span className="hm-cat-from">{t.catFrom(formatKes(fromByDept.get(d.slug)!))}</span> : null}
                 </Link>
               </li>
             );
           })}
         </ul>
       </section>
+
+      {/* ------------------------------------------------ for a returning shopper: what they looked at last time (kept in their browser) */}
+      <div className="container hm-recent">
+        <RecentlyViewed title={t.pickUp} />
+      </div>
 
       {/* ------------------------------------------------ offers first */}
       {deals.length ? (
@@ -384,6 +532,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {/* ------------------------------------------------ the first aisle (the busiest department after laptops) */}
+      {fullAisles.slice(0, 1).map(aisleNode)}
+
       {/* ------------------------------------------------ the photo panel: the live sale, or else trade-in / new laptops */}
       {(() => {
         const sale = campaign && bannerDeals.length ? campaign : undefined;
@@ -420,8 +571,37 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         );
       })()}
 
-      {/* ------------------------------------------------ what's selling, and why */}
-      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/c/laptops?sort=best" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
+      {fullAisles.slice(1, 2).map(aisleNode)}
+
+      {/* ------------------------------------------------ what's selling, and why (every department) */}
+      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
+
+      {/* ------------------------------------------------ small extras: the things picked up on the way to the till */}
+      {extras.length >= 3 ? (
+        <Shelf
+          eyebrow={t.extrasEyebrow(formatKes(EXTRAS_MAX))}
+          title={t.extrasTitle}
+          href={extrasDept ? `/c/${extrasDept}?max=${EXTRAS_MAX}` : "/deals"}
+          linkLabel={t.extrasAll}
+          products={extras}
+          now={now}
+        />
+      ) : null}
+
+      {/* ------------------------------------------------ the rest of the store, one aisle per department */}
+      {fullAisles.slice(2).map(aisleNode)}
+
+      {/* ------------------------------------------------ smaller departments, side by side */}
+      {deptCards.length ? (
+        <section className="section container" aria-labelledby="more-depts">
+          <SectionHead id="more-depts" eyebrow={t.deptMoreEyebrow} title={t.deptMoreTitle} />
+          <ul className="hm-depts">
+            {deptCards.map((a) => (
+              <DeptCard key={a.dept.slug} dept={a.dept} headline={a.headline} products={a.products} now={now} shopAll={t.aisleShopAll(a.count)} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {/* ------------------------------------------------ business, as a full-width photo banner */}
       <section className="section container home-trio cols-1">

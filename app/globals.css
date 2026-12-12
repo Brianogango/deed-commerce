@@ -12172,3 +12172,246 @@ body:has(.auth-checkout) .to-top {
     height: 96px;
   }
 }
+
+/* ------------------------------------------------------------ home: department aisles, "from" prices, recently viewed */
+.hm-cat-from {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cyan-text);
+}
+.hm-recent:has(.recent) {
+  margin-top: var(--section-gap);
+}
+.hm-aisle-grid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: stretch;
+}
+.hm-aisle-banner {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 420px;
+  border-radius: var(--r-card);
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--white);
+  text-decoration: none !important;
+  transition: transform var(--press), box-shadow 240ms var(--spring);
+}
+.hm-aisle-banner:hover {
+  box-shadow: var(--shadow-hover);
+}
+.hm-aisle-banner:active {
+  transform: scale(0.99);
+}
+.hm-aisle-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  transition: transform 600ms var(--spring);
+}
+.hm-aisle-banner:hover .hm-aisle-photo {
+  transform: scale(1.04);
+}
+/* Navy from the bottom, so the white text reads on any photo. */
+.hm-aisle-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(32, 22, 77, 0.05) 0%, rgba(32, 22, 77, 0.55) 38%, rgba(32, 22, 77, 0.96) 72%);
+}
+.hm-aisle-copy {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+}
+.hm-aisle-copy .eyebrow {
+  color: #5fd0f7;
+}
+.hm-aisle-title {
+  font-size: 26px;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+.hm-aisle-text {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d6d3ec;
+}
+.hm-aisle-from {
+  font-size: 13px;
+  color: #d6d3ec;
+}
+.hm-aisle-from strong {
+  font-size: 18px;
+  color: var(--white);
+}
+.hm-aisle-go {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.hm-aisle-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+}
+.hm-aisle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 40px;
+}
+.hm-aisle-cats {
+  min-width: 0;
+  flex: 1;
+}
+.hm-aisle-bar .shelf-arrows {
+  flex: none;
+}
+/* Four cards across beside the banner. */
+.hm-aisle-shelf {
+  grid-auto-columns: minmax(230px, calc((100% - 3 * var(--s4)) / 4));
+}
+@media (max-width: 1100px) {
+  .hm-aisle-grid {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .hm-aisle-shelf {
+    grid-auto-columns: minmax(200px, calc((100% - 2 * var(--s4)) / 3));
+  }
+}
+@media (max-width: 900px) {
+  .hm-aisle-grid {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+  }
+  .hm-aisle-banner {
+    min-height: 220px;
+  }
+  .hm-aisle-copy {
+    padding: 20px;
+    gap: 6px;
+  }
+  .hm-aisle-title {
+    font-size: 23px;
+  }
+  .hm-aisle-text {
+    display: none;
+  }
+  /* The chips scroll edge to edge; the shelf is swiped, so no arrows. */
+  .hm-aisle-bar .shelf-arrows {
+    display: none;
+  }
+  .hm-aisle-cats {
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+  }
+  .hm-aisle-shelf {
+    grid-auto-columns: 46%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-aisle-photo,
+  .hm-aisle-banner {
+    transition: none;
+  }
+  .hm-aisle-banner:hover .hm-aisle-photo {
+    transform: none;
+  }
+}
+.hm-depts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--s5);
+}
+.hm-dept {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px 18px;
+  border: 1px solid #edf0f5;
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.hm-dept-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--ink);
+  text-decoration: none !important;
+}
+.hm-dept-art {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  margin: -14px -18px 10px;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  overflow: hidden;
+  background: var(--off-white);
+  color: var(--cyan-text);
+}
+.hm-dept-art img {
+  transition: transform 600ms var(--spring);
+}
+.hm-dept-head:hover .hm-dept-art img {
+  transform: scale(1.04);
+}
+.hm-dept-art .icon {
+  width: 40px;
+  height: 40px;
+}
+.hm-dept-title {
+  font-size: 20px;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.hm-dept-head:hover .hm-dept-title {
+  text-decoration: underline;
+}
+.hm-dept .home-mini-list {
+  margin: 8px 0 12px;
+}
+.hm-dept .home-mini-line strong {
+  color: var(--ink);
+}
+.hm-dept-all {
+  margin-top: auto;
+  align-self: flex-start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm-dept-art img {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  /* Swiped sideways on a phone, so the page doesn't become five cards tall. */
+  .hm-depts {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    gap: var(--s3);
+  }
+  .hm-depts::-webkit-scrollbar {
+    display: none;
+  }
+  .hm-dept {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+  .hm-aisle-banner::after {
+    background: linear-gradient(180deg, rgba(32, 22, 77, 0.35) 0%, rgba(32, 22, 77, 0.9) 60%, rgba(32, 22, 77, 0.97) 100%);
+  }
+}
