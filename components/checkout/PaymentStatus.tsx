@@ -19,9 +19,15 @@ interface Props {
   holdStartedAt: string;
   mock: boolean;
   collectLine: string;
+  /** "We've texted a confirmation to 07••…" (sent when the payment is booked). */
+  confirmLine?: string;
+  /** The payment receipt PDF (app/api/orders/[number]/receipt). */
+  receiptHref?: string;
+  /** What was bought, for the receipt on the success screen. */
+  items?: { name: string; quantity: number; lineTotal: number; image: string | null }[];
   /** Where "Pay again" leads: checkout for cart orders, the pay page for confirm-then-pay. */
   retryHref?: string;
-  icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode; card?: ReactNode };
+  icons: { check: ReactNode; xmark: ReactNode; clock: ReactNode; shield: ReactNode; card?: ReactNode; download?: ReactNode };
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["payment"], string>;
 }
 
@@ -39,7 +45,7 @@ function remaining(expiresAt: string | null, now: number) {
  * polls the store, which asks the ERP. Success uses the receipt motion, never
  * a confetti burst.
  */
-export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, retryHref = "/checkout", icons, t }: Props) {
+export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, confirmLine, receiptHref, items = [], retryHref = "/checkout", icons, t }: Props) {
   const [s, setS] = useState<Status>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
@@ -93,28 +99,79 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
   if (paid || s.state === "PAID_NEEDS_RESOLUTION") {
     return (
       <div className="outcome receipt-in" role="status">
-        <span className="outcome-mark ok">{icons.check}</span>
+        <span className="success-mark" aria-hidden="true">
+          <svg viewBox="0 0 80 80">
+            <circle className="success-ring" cx="40" cy="40" r="36" />
+            <path className="success-tick" d="M24 41.5l10.5 10.5L57 29.5" />
+          </svg>
+        </span>
         <h1 className="t-h1">{s.state === "PAID_NEEDS_RESOLUTION" ? t.received : t.paid}</h1>
         <p className="t-small t-muted">{s.payment?.receipt ? `M-Pesa ${s.payment.receipt} · ${t.bookedBy}` : s.payment?.cardSummary ? `${s.payment.cardSummary} · ${t.bookedBy}` : t.booked}</p>
+        {confirmLine ? (
+          <p className="confirm-sent">
+            {icons.check}
+            <span>{confirmLine}</span>
+          </p>
+        ) : null}
         {s.state === "PAID_NEEDS_RESOLUTION" ? (
           <p className="notice notice-warning">{t.lateNote}</p>
         ) : null}
-        <dl className="outcome-rows card">
-          <div>
-            <dt>{t.order}</dt>
-            <dd>{number}</dd>
-          </div>
-          <div>
-            <dt>{t.invoice}</dt>
-            <dd>{t.issuing}</dd>
-          </div>
-          <div>
-            <dt>{t.collect}</dt>
-            <dd>{collectLine}</dd>
-          </div>
-        </dl>
-        <Link href={`/orders/${number}`} className="btn btn-secondary btn-lg btn-block">
-          {t.seePass}
+        <div className="receipt-card card">
+          {items.length ? (
+            <>
+              <p className="field-legend">{t.youBought}</p>
+              <ul className="receipt-items">
+                {items.map((i, n) => (
+                  <li key={`${i.name}-${n}`} style={{ animationDelay: `${180 + n * 70}ms` }}>
+                    {i.image ? (
+                      <span className="mini-well">
+                        <img src={i.image} alt="" />
+                      </span>
+                    ) : (
+                      <span className="receipt-dot" aria-hidden="true" />
+                    )}
+                    <span className="receipt-name">
+                      {i.quantity > 1 ? `${i.quantity} × ` : ""}
+                      {i.name}
+                    </span>
+                    <span className="receipt-price">KES {KES.format(i.lineTotal)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="receipt-total">
+                <span>{t.paidTotal}</span>
+                <strong>KES {KES.format(total)}</strong>
+              </div>
+            </>
+          ) : null}
+          <dl className="outcome-rows">
+            <div>
+              <dt>{t.order}</dt>
+              <dd>{number}</dd>
+            </div>
+            <div>
+              <dt>{t.invoice}</dt>
+              <dd>{t.issuing}</dd>
+            </div>
+            <div>
+              <dt>{t.collect}</dt>
+              <dd>{collectLine}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className="success-actions">
+          {receiptHref ? (
+            <a href={receiptHref} className="btn btn-secondary btn-lg" download>
+              {icons.download}
+              {t.downloadReceipt}
+            </a>
+          ) : null}
+          <Link href={`/orders/${number}`} className="btn btn-primary btn-lg">
+            {t.seePass}
+          </Link>
+        </div>
+        <Link href="/" className="text-link">
+          {t.keepShopping}
         </Link>
       </div>
     );
