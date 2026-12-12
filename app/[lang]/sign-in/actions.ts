@@ -14,6 +14,7 @@ import { normaliseEmail } from "@/lib/email";
 import { requestMeta, safeNext } from "@/lib/auth/request";
 import { endSession, getSession, RECYCLED_AFTER_MS, startSession } from "@/lib/auth/session";
 import { mergeGuestCart } from "@/lib/cart";
+import { syncErpContactLater } from "@/lib/erp-contact";
 import { db } from "@/lib/db";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
@@ -81,6 +82,7 @@ export async function checkCode(_prev: SignInState, form: FormData): Promise<Sig
   await mergeGuestCart(customer.id);
   jar.delete(PENDING_PHONE);
 
+  if (customer.firstName && !customer.erpContactId) syncErpContactLater(customer.id);
   if (longGap) redirect(`/account/verify?next=${encodeURIComponent(next)}`);
   if (!customer.firstName) redirect(`/sign-in/welcome?next=${encodeURIComponent(next)}`);
   redirect(next);
@@ -149,6 +151,8 @@ export async function saveWelcome(_prev: WelcomeState, form: FormData): Promise<
     return { error: translateMessage("Your email is confirmed and used to sign in. Change it under Sign-in and security.", await actionLang()) };
   }
   await db.customer.update({ where: { id: session.customerId }, data: { firstName, lastName: rest.join(" ") || null, email: lower || null } });
+  // The name is known now: into the ERP's Contacts (matched by phone or email, never doubled).
+  syncErpContactLater(session.customerId);
   redirect(next);
 }
 
