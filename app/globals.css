@@ -12824,10 +12824,22 @@ body:has(.auth-checkout) .to-top {
 .hm-cats .section-head {
   margin-bottom: var(--s6);
 }
-.hm-catrow + .hm-catrow {
+.hm-cats .section-actions .text-link {
+  white-space: nowrap;
+}
+.hm-catblock + .hm-catblock {
   margin-top: var(--s7);
   padding-top: var(--s7);
   border-top: 1px solid var(--line);
+}
+/* Two small lines side by side, half the width each, with two cards across. */
+.hm-catblock.is-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s6);
+}
+.hm-catrow-shelf.is-half {
+  grid-auto-columns: minmax(200px, calc((100% - var(--s4)) / 2));
 }
 .hm-catrow-head {
   display: flex;
@@ -12915,9 +12927,17 @@ body:has(.auth-checkout) .to-top {
   .hm-cats-band {
     padding: var(--s7) 0;
   }
-  .hm-catrow + .hm-catrow {
+  .hm-catblock + .hm-catblock {
     margin-top: var(--s6);
     padding-top: var(--s6);
+  }
+  /* On a phone the pair stacks: each line gets the full width again. */
+  .hm-catblock.is-pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
+  }
+  .hm-catrow-shelf.is-half {
+    grid-auto-columns: 46%;
   }
   .hm-catrow-icon {
     width: 40px;

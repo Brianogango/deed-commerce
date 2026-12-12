@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 
 import { AutoRow, ShelfPause } from "@/components/AutoRow";
 import { CampaignPoster } from "@/components/CampaignPoster";
@@ -100,7 +101,7 @@ const LINE_ICONS: Record<string, string> = {
  * One line in "Shop by category": an icon tile, the line's name and how many products it has, "See all",
  * then a row of the store's product cards that moves by itself, with arrows on either side.
  */
-function CategoryRow({ line, name, icon, featured, now, reverse, t }: { line: HomeLine; name: string; icon: string; featured: boolean; now: number; reverse: boolean; t: { count: (n: number) => string; seeAll: string; featured: string } }) {
+function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { line: HomeLine; name: string; icon: string; featured: boolean; now: number; reverse: boolean; half?: boolean; t: { count: (n: number) => string; seeAll: string; featured: string } }) {
   const id = `cat-${line.key.replace(/[^a-z0-9]+/gi, "-")}`;
   return (
     <section className="hm-catrow" aria-labelledby={id}>
@@ -120,12 +121,12 @@ function CategoryRow({ line, name, icon, featured, now, reverse, t }: { line: Ho
         </Link>
       </div>
       <div className="hm-catrow-body">
-        <AutoRow id={`${id}-list`} className="shelf hm-catrow-shelf" reverse={reverse}>
+        <AutoRow id={`${id}-list`} className={`shelf hm-catrow-shelf${half ? " is-half" : ""}`} reverse={reverse}>
           {line.products.slice(0, ROW_SIZE).map((p) => (
             <ProductCard key={p.id} product={p} now={now} prefetch={false} />
           ))}
         </AutoRow>
-        {line.products.length > 4 ? <ShelfArrows target={`${id}-list`} prevIcon={<Icon name="arrow-left" />} nextIcon={<Icon name="arrow-right" />} /> : null}
+        {line.products.length > (half ? 2 : 4) ? <ShelfArrows target={`${id}-list`} prevIcon={<Icon name="arrow-left" />} nextIcon={<Icon name="arrow-right" />} /> : null}
       </div>
     </section>
   );
@@ -407,6 +408,59 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     );
   })();
 
+  // ------------------------------------------------ shop by category, spread down the page
+  // Two lines with only a card or two share one row (half each), so no row is mostly empty. The rows come
+  // in groups of two, and a photo section sits between groups (laptops by need right after the laptops),
+  // so the page alternates pictures and products instead of piling the pictures at the bottom.
+  const blocks: HomeLine[][] = [];
+  for (const l of lines) {
+    const prev = blocks[blocks.length - 1];
+    const small = l.products.length <= 2;
+    if (small && prev?.length === 1 && prev[0]!.products.length <= 2) prev.push(l);
+    else blocks.push([l]);
+  }
+  const catChunks: HomeLine[][][] = [];
+  for (let i = 0; i < blocks.length; i += 2) catChunks.push(blocks.slice(i, i + 2));
+  const bizNode = (
+    <section className="section container home-trio cols-1">
+      <Link href="/business" className="home-biz" prefetch={false}>
+        <HomePhoto photo={PANEL_PHOTOS.business} sizes="100vw" className="home-biz-photo" />
+        <span className="eyebrow">{t.bizEyebrow}</span>
+        <strong className="home-biz-title">{t.bizTitle}</strong>
+        <span className="home-biz-text">{t.bizText}</span>
+        <span className="btn btn-light home-biz-go">{t.bizCta}</span>
+      </Link>
+    </section>
+  );
+  const setupsNode = (
+    <section className="section container" aria-labelledby="setups">
+      <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
+      <ul className="home-setups">
+        {SETUPS.map((x) => (
+          <li key={x.key}>
+            <Link href={x.href} className="home-setup" prefetch={false}>
+              <span className="home-setup-art" aria-hidden="true">
+                <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
+              </span>
+              <span className="home-setup-text">
+                <strong>{t.setups[x.key].title}</strong>
+                <span>{t.setups[x.key].line}</span>
+              </span>
+              <span className="home-setup-go" aria-hidden="true">
+                <Icon name="arrow-right" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const laptopsChunk = catChunks.findIndex((c) => c.some((b) => b.some((l) => l.key === "laptops")));
+  const breakList: React.ReactNode[] = [salePanel, setupsNode, bizNode];
+  const breaks: React.ReactNode[] = [];
+  for (let ci = 0; ci < Math.max(catChunks.length, 1); ci++) breaks.push(ci === laptopsChunk || (laptopsChunk < 0 && ci === 0) ? needsNode : breakList.shift());
+  breaks.push(...breakList);
+
   return (
     <>
       <h1 className="visually-hidden">{t.h1}</h1>
@@ -475,79 +529,55 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         />
       )}
 
-      {/* ------------------------------------------------ shop by category: every line, a moving row each */}
-      {lines.length ? (
-        <div className="hm-cats-band">
-          <section className="section container hm-cats" aria-labelledby="shop-by-category">
-            <div className="section-head">
-              <div>
-                <h2 className="t-h2" id="shop-by-category">
-                  {t.catsTitle}
-                </h2>
-                <p className="hm-cats-sub">{t.catsSub}</p>
-              </div>
-              <span className="section-actions">
-                <Link href="/search" className="text-link" prefetch={false}>
-                  {t.catsViewAll} <Icon name="arrow-right" />
-                </Link>
-                <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} />
-              </span>
-            </div>
-            {lines.map((l, i) => (
-              <CategoryRow
-                key={l.key}
-                line={l}
-                name={l.name ?? t.lines[l.key] ?? l.key}
-                icon={LINE_ICONS[l.key] ?? menu.departments.find((d) => d.slug === l.departmentSlug)?.icon ?? "box-open"}
-                featured={l === featuredLine && dealsIn(l) > 0}
-                now={now}
-                reverse={i % 2 === 1}
-                t={{ count: t.catsCount, seeAll: t.catsSeeAll, featured: t.catsFeatured }}
-              />
-            ))}
-          </section>
-        </div>
-      ) : null}
-
-      {needsNode}
-      {salePanel}
+      {/* ------------------------------------------------ shop by category: every line, a moving row each, with photo sections in between */}
+      {catChunks.map((chunk, ci) => (
+        <Fragment key={ci}>
+          <div className="hm-cats-band">
+            <section className="section container hm-cats" {...(ci === 0 ? { "aria-labelledby": "shop-by-category" } : { "aria-label": t.catsTitle })}>
+              {ci === 0 ? (
+                <div className="section-head">
+                  <div>
+                    <h2 className="t-h2" id="shop-by-category">
+                      {t.catsTitle}
+                    </h2>
+                    <p className="hm-cats-sub">{t.catsSub}</p>
+                  </div>
+                  <span className="section-actions">
+                    <Link href="/search" className="text-link" prefetch={false}>
+                      {t.catsViewAll} <Icon name="arrow-right" />
+                    </Link>
+                    <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} />
+                  </span>
+                </div>
+              ) : null}
+              {chunk.map((block) => (
+                <div key={block.map((l) => l.key).join("+")} className={`hm-catblock${block.length > 1 ? " is-pair" : ""}`}>
+                  {block.map((l) => (
+                    <CategoryRow
+                      key={l.key}
+                      line={l}
+                      name={l.name ?? t.lines[l.key] ?? l.key}
+                      icon={LINE_ICONS[l.key] ?? menu.departments.find((d) => d.slug === l.departmentSlug)?.icon ?? "box-open"}
+                      featured={l === featuredLine && dealsIn(l) > 0}
+                      now={now}
+                      reverse={lines.indexOf(l) % 2 === 1}
+                      half={block.length > 1}
+                      t={{ count: t.catsCount, seeAll: t.catsSeeAll, featured: t.catsFeatured }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </section>
+          </div>
+          {breaks[ci] ?? null}
+        </Fragment>
+      ))}
+      {breaks.slice(catChunks.length).map((b, i) => (
+        <Fragment key={i}>{b}</Fragment>
+      ))}
 
       {/* ------------------------------------------------ what's selling, and why (every department) */}
       <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} reverse />
-
-      {/* ------------------------------------------------ business, as a full-width photo banner */}
-      <section className="section container home-trio cols-1">
-        <Link href="/business" className="home-biz" prefetch={false}>
-          <HomePhoto photo={PANEL_PHOTOS.business} sizes="100vw" className="home-biz-photo" />
-          <span className="eyebrow">{t.bizEyebrow}</span>
-          <strong className="home-biz-title">{t.bizTitle}</strong>
-          <span className="home-biz-text">{t.bizText}</span>
-          <span className="btn btn-light home-biz-go">{t.bizCta}</span>
-        </Link>
-      </section>
-
-      {/* ------------------------------------------------ workspace ideas: a photo for each setup */}
-      <section className="section container" aria-labelledby="setups">
-        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
-        <ul className="home-setups">
-          {SETUPS.map((x) => (
-            <li key={x.key}>
-              <Link href={x.href} className="home-setup" prefetch={false}>
-                <span className="home-setup-art" aria-hidden="true">
-                  <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
-                </span>
-                <span className="home-setup-text">
-                  <strong>{t.setups[x.key].title}</strong>
-                  <span>{t.setups[x.key].line}</span>
-                </span>
-                <span className="home-setup-go" aria-hidden="true">
-                  <Icon name="arrow-right" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (
