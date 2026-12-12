@@ -12,6 +12,7 @@ import { asLang, type Lang, LANG_COOKIE } from "./config";
  */
 const SW: Record<string, string> = {
   // checkout validation (lib/orders)
+  "This number already has its own Deed account with orders or saved details. Sign in with the number instead, or visit a Deed shop with your ID and we'll combine them.": "Namba hii tayari ina akaunti yake ya Deed yenye oda au maelezo yaliyohifadhiwa. Ingia kwa namba hiyo badala yake, au tembelea duka la Deed na kitambulisho chako tuziunganishe.",
   "Choose your delivery area.": "Chagua eneo la kuletewa.",
   "We no longer deliver to that area online. Choose another, or collect instead.": "Hatuleti tena eneo hilo mtandaoni. Chagua jingine, au uchukue mwenyewe.",
   "We can't load delivery areas right now. Collect instead, or try again shortly.": "Hatuwezi kupakia maeneo ya kuletewa sasa hivi. Chukua mwenyewe, au jaribu tena baadaye.",
