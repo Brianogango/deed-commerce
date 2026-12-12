@@ -321,6 +321,19 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     );
   });
 
+  // The tabs under the carousel: a small picture and a second line for each slide.
+  const slideProducts = slides.map((s) => slideProduct(s.productId, sellable, (x) => currentPrice(x, now)));
+  const slideThumbs = slides.map((s, i) => {
+    const p = slideProducts[i];
+    if (p) return <ProductImage product={p} sizes="56px" />;
+    if (s.image) return <CampaignPoster image={s.image} alt="" sizes="56px" className="hc-thumb-poster" />;
+    return <Icon name={/trade/i.test(s.link) ? "recycle" : /lipa|plan/i.test(s.link) ? "piggy-bank" : /business|xpress/i.test(s.link) ? "store" : "tag"} />;
+  });
+  const slideSubs = slides.map((s, i) => {
+    const p = slideProducts[i];
+    return p ? formatKes(currentPrice(p, now)) : s.button ?? t.slideButton;
+  });
+
   // ------------------------------------------------ each product once across the shelves
   // (the carousel rotates, so its products still appear below: the deals shelf always shows the deals)
   // A renewed model counts once: its units share one card (oneCardPerModel).
@@ -436,6 +449,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <HeroCarousel
           slides={slideNodes}
           labels={slides.map((s) => s.label)}
+          thumbs={slideThumbs}
+          subs={slideSubs}
           t={{ region: t.carousel, prev: t.prevSlide, next: t.nextSlide, slideOf: t.slideOf, pause: t.pauseSlides, play: t.playSlides }}
           icons={{ prev: <Icon name="chevron-left" />, next: <Icon name="chevron-right" />, pause: <Icon name="pause" />, play: <Icon name="play" /> }}
         />
