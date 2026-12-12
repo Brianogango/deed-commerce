@@ -13436,3 +13436,567 @@ body:has(.auth-checkout) .to-top {
     animation-duration: 2.4s;
   }
 }
+
+/* ------------------------------------------------------------ premium checkout: editable order, "Forgot something?", motion */
+/* Steps arrive one after another, once; the step being filled in lights up. */
+@media (prefers-reduced-motion: no-preference) {
+  .checkout-steps > .step,
+  .checkout-summary {
+    animation: rise-in 520ms var(--spring) both;
+  }
+  .checkout-steps > .step:nth-of-type(2) {
+    animation-delay: 60ms;
+  }
+  .checkout-steps > .step:nth-of-type(3) {
+    animation-delay: 120ms;
+  }
+  .checkout-steps > .step:nth-of-type(4) {
+    animation-delay: 180ms;
+  }
+  .checkout-summary {
+    animation-delay: 90ms;
+  }
+}
+.step {
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+.step:focus-within:not(.is-active) {
+  border-color: rgba(0, 174, 239, 0.55);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.1);
+}
+
+/* The order, editable in place. */
+.basket-title {
+  margin: 0;
+}
+.basket-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.basket-line {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 240ms ease,
+    opacity 200ms ease;
+}
+.basket-line + .basket-line .basket-line-inner {
+  border-top: 1px solid var(--line);
+}
+.basket-line-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 0;
+}
+.basket-line.is-leaving {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.basket-line.is-leaving .basket-line-inner {
+  padding-block: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .basket-line.is-new {
+    animation: basket-in 560ms var(--spring) both;
+  }
+  .basket-line.is-new .basket-line-inner {
+    animation: basket-flash 1400ms ease-out;
+  }
+}
+@keyframes basket-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+@keyframes basket-flash {
+  0%,
+  30% {
+    background: rgba(0, 174, 239, 0.1);
+  }
+  100% {
+    background: transparent;
+  }
+}
+.basket-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.basket-name {
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  line-height: 1.3;
+}
+.basket-name:hover {
+  text-decoration: underline;
+}
+.basket-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: 6px;
+}
+.basket-price {
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.qty-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--white);
+}
+.qty-pill button,
+.basket-remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--navy);
+  cursor: pointer;
+  transition:
+    background var(--press),
+    transform var(--press);
+}
+.qty-pill button:hover:not(:disabled),
+.basket-remove:hover {
+  background: var(--off-white);
+}
+.qty-pill button:active:not(:disabled),
+.basket-remove:active {
+  transform: scale(0.88);
+}
+.qty-pill button:disabled {
+  color: var(--line);
+  cursor: not-allowed;
+}
+.qty-pill .icon,
+.basket-remove .icon {
+  width: 12px;
+  height: 12px;
+}
+.basket-remove {
+  color: var(--muted);
+}
+.qty-value {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qty-value {
+    animation: count-roll 300ms var(--spring);
+  }
+}
+.basket-updating {
+  margin: 4px 0 0;
+}
+/* Pay waits while a change to the order is being saved (the store checks the total again anyway). */
+.checkout-page:has(.basket[aria-busy="true"]) button[type="submit"] {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+/* Amounts that count to their new value. */
+.kes {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kes-bump {
+    animation: kes-bump 520ms ease-out;
+  }
+}
+@keyframes kes-bump {
+  0% {
+    color: var(--cyan-text);
+  }
+  100% {
+    color: inherit;
+  }
+}
+
+/* "Forgot something?" */
+.aside-forgot {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+}
+.forgot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+}
+.forgot-head h2 {
+  margin: 0;
+}
+.forgot-head p {
+  margin: 2px 0 0;
+}
+.forgot-search {
+  position: relative;
+}
+.forgot-search > .icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.forgot-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px 0 38px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--off-white);
+  font: inherit;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease;
+}
+.forgot-search input:focus {
+  outline: none;
+  border-color: var(--cyan);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.12);
+}
+.forgot .field-legend {
+  margin: 0;
+}
+.forgot-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.forgot-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .forgot-item {
+    animation: rise-in 360ms var(--spring) both;
+  }
+  .forgot-item:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .forgot-item:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .forgot-item:nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+}
+.forgot-item .mini-well img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.forgot-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.forgot-text a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.forgot-text a:hover {
+  text-decoration: underline;
+}
+.add-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1.5px solid var(--navy);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform var(--press);
+}
+.add-chip .icon {
+  width: 11px;
+  height: 11px;
+}
+.add-chip:hover:not(:disabled) {
+  background: var(--navy);
+  color: var(--white);
+}
+.add-chip:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.add-chip:disabled {
+  cursor: default;
+}
+.add-chip.is-added {
+  border-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .add-chip.is-added .icon {
+    animation: receipt-mark 420ms var(--spring);
+  }
+}
+
+/* Phones: the order at the top opens to edit it, with "Forgot something?" under it. */
+.order-peek .basket {
+  margin-top: var(--s2);
+}
+.order-peek .forgot {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.peek-edit {
+  margin-left: auto;
+  color: var(--cyan-text);
+  font-weight: 700;
+}
+.order-peek[open] .peek-edit {
+  visibility: hidden;
+}
+@media (max-width: 900px) {
+  .order-peek summary > span:last-child {
+    font-weight: 700;
+  }
+  .order-peek summary > .if-collect,
+  .order-peek summary > .if-delivery {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .aside-forgot {
+    display: none;
+  }
+}
+
+/* Pay button: a soft sheen on hover, a spinner while the items are held. */
+.pay-btn {
+  position: relative;
+  overflow: hidden;
+}
+.pay-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  translate: -100% 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pay-btn:hover:not(:disabled)::after {
+    transition: translate 700ms ease;
+    translate: 100% 0;
+  }
+}
+.btn-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: page-spin 700ms linear infinite;
+}
+
+/* Paid: the tick draws itself, the receipt rises, the items follow one by one. */
+.success-mark {
+  width: 88px;
+  height: 88px;
+  display: block;
+}
+.success-mark svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.success-ring {
+  fill: var(--cyan);
+  stroke: var(--cyan);
+  stroke-width: 4;
+  transform-origin: center;
+}
+.success-tick {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 50;
+  stroke-dashoffset: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .success-ring {
+    animation: success-ring 560ms var(--spring) both;
+  }
+  .success-tick {
+    animation: success-tick 420ms 280ms ease-out both;
+  }
+  .success-mark {
+    animation: success-halo 1100ms 300ms ease-out both;
+    border-radius: 50%;
+  }
+  .receipt-items li {
+    animation: rise-in 420ms var(--spring) both;
+  }
+  .confirm-sent {
+    animation: rise-in 420ms 520ms var(--spring) both;
+  }
+}
+@keyframes success-ring {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes success-tick {
+  from {
+    stroke-dashoffset: 50;
+  }
+}
+@keyframes success-halo {
+  from {
+    box-shadow: 0 0 0 0 rgba(0, 174, 239, 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 26px rgba(0, 174, 239, 0);
+  }
+}
+.confirm-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+.confirm-sent .icon {
+  width: 12px;
+  flex: none;
+}
+.receipt-card {
+  width: 100%;
+  padding: 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.receipt-card .outcome-rows {
+  padding: 0;
+}
+.receipt-card .field-legend {
+  margin: 0;
+}
+.receipt-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.receipt-items li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+.receipt-items .mini-well img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.receipt-name {
+  font-weight: 600;
+}
+.receipt-price {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.receipt-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 0 4px;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.receipt-total strong {
+  font-size: 20px;
+}
+.success-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+  width: 100%;
+}
+.success-actions .btn {
+  gap: 8px;
+}
+.success-actions .icon {
+  width: 14px;
+}
+@media (max-width: 480px) {
+  .success-actions {
+    grid-template-columns: 1fr;
+  }
+}
+.receipt-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 4px;
+  border-radius: 50%;
+  background: var(--cyan);
+}

@@ -295,7 +295,7 @@ export interface Suggestions {
   query: string;
   corrected?: string;
   categories: { name: string; href: string; count: number }[];
-  products: { id: string; name: string; href: string; price: number; image?: string; note: string }[];
+  products: { id: string; name: string; href: string; price: number; image?: string; note: string; /** One exact item, orderable: can go straight into the cart (checkout's "Forgot something?"). */ addable: boolean }[];
 }
 
 /**
@@ -351,6 +351,7 @@ export function suggest(products: Product[], departments: MenuDepartment[], raw:
       price: currentPrice(p, now),
       image: p.images[0]?.url,
       note: p.configsOfModel ? `${p.configsOfModel} options` : p.unitsOfModel && p.unitsOfModel > 1 ? `${p.unitsOfModel} units` : conditionLabel(p),
+      addable: !p.configsOfModel && !(p.unitsOfModel && p.unitsOfModel > 1) && availability(p).orderable,
     }));
   return out;
 }
