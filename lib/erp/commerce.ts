@@ -117,6 +117,15 @@ export async function requestMpesaPayment(input: { erpOrderId: string; orderNumb
 }
 
 /**
+ * Card payments are switched on once a card provider is set up (its hosted page
+ * listed in CARD_PROVIDER_HOSTS). Test sites on the sample catalogue have a
+ * stand-in card page, so card is on there. Until then card shows "Coming soon".
+ */
+export function cardSwitchedOn(): boolean {
+  return isMockMode() || (process.env.CARD_PROVIDER_HOSTS ?? "").split(",").some((h) => h.trim());
+}
+
+/**
  * The provider's hosted page must be https on a host we expect, so a bad or
  * tampered ERP reply can never send a customer somewhere else (§6).
  */

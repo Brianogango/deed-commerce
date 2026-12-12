@@ -9,6 +9,7 @@ interface LocationOption {
   id: string;
   name: string;
   address: string;
+  town: string;
   hours: string;
   kind: "shop" | "xpress";
 }
@@ -26,11 +27,22 @@ interface Props {
   /** Something is ordered in: working days until it is all ready ("2–3"). */
   readyIn?: string | null;
   locations: LocationOption[];
-  icons: { check: ReactNode; shield: ReactNode; alert: ReactNode };
+  /** A Deed Xpress point picked on the map (?point=): Xpress is chosen with it. */
+  initialPointId?: string;
+  icons: { check: ReactNode; shield: ReactNode; alert: ReactNode; shop: ReactNode; point: ReactNode; truck: ReactNode };
   /** Lipa Pole Pole is offered when the cart is a single laptop it can save for. */
   lppHref?: string;
   /** Pay later (A3.8): offered only when a licensed partner accepts this basket. */
   payLater?: { partnerId: string; partnerName: string };
+  /** Without a partner for this basket: why Financing can't be picked ("Coming soon"). */
+  financingNote?: string;
+  /** Not signed in: the guest gives a name and M-Pesa number here; card and financing need a sign-in. */
+  guestSignInHref?: string;
+  /** False until a card provider is set up: Card shows "Coming soon". */
+  cardOn?: boolean;
+  /** Chosen on the cart. */
+  initialFulfilment?: "collect" | "delivery";
+  initialMethod?: "mpesa" | "card" | "paylater";
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
@@ -43,17 +55,28 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
-  const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
-  const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
+  const shops = locations.filter((l) => l.kind === "shop");
+  const points = locations.filter((l) => l.kind === "xpress");
+  const startPoint = points.find((p) => p.id === initialPointId);
+  const [mode, setMode] = useState<"shop" | "xpress" | "delivery">(initialFulfilment === "delivery" ? "delivery" : startPoint || !shops.length ? "xpress" : "shop");
+  const fulfilment = mode === "delivery" ? "delivery" : "collect";
+  const [shopId, setShopId] = useState(shops[0]?.id ?? "");
+  const [pointId, setPointId] = useState(startPoint?.id ?? (points.length === 1 ? points[0]!.id : ""));
+  const [pointQuery, setPointQuery] = useState("");
+  const [collectorWho, setCollectorWho] = useState<"me" | "other">("me");
+  const locationId = mode === "shop" ? shopId : mode === "xpress" ? pointId : "";
+  const q = pointQuery.trim().toLowerCase();
+  const shownPoints = q ? points.filter((p) => `${p.name} ${p.address} ${p.town}`.toLowerCase().includes(q)) : points;
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
-  const [method, setMethod] = useState<"mpesa" | "card" | "paylater">("mpesa");
+  const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
+  const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
   const total = state.newTotal ?? subtotal + fee;
-  const loc = locations.find((l) => l.id === locationId);
+  const ready = readyIn ? t.readyInDays.replace("{d}", readyIn) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
   const formRef = useRef<HTMLFormElement>(null);
 
   // Submitting through onSubmit, not the form action alone, so React does not
@@ -95,87 +118,191 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
         </div>
       ) : null}
 
-      <section className="step is-done" aria-labelledby="step-phone">
-        <span className="step-num">{icons.check}</span>
-        <h2 id="step-phone">{t.yourPhone}</h2>
-        <span className="step-summary">{phoneMasked} · {t.verified}</span>
+      <section className={`step${guest ? "" : " is-done"}`} aria-labelledby="step-you">
+        <span className="step-num">{guest ? "1" : icons.check}</span>
+        <h2 id="step-you">{t.yourDetails}</h2>
+        {guest ? (
+          <a className="step-summary text-link" href={guestSignInHref}>
+            {t.haveAccount}
+          </a>
+        ) : (
+          <span className="step-summary">
+            {phoneMasked} · {t.verified}
+          </span>
+        )}
+        <div className="step-body">
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="contactName">{t.yourName}</label>
+              <input id="contactName" name="contactName" defaultValue={defaultName} autoComplete="name" required {...inv("contactName")} />
+              {err("contactName")}
+            </div>
+            {guest ? (
+              <div className="field">
+                <label htmlFor="guestPhone">{t.guestPhone}</label>
+                <input id="guestPhone" name="guestPhone" type="tel" inputMode="tel" placeholder="0712 345 678" autoComplete="tel" required {...inv("mpesaPhone")} />
+                {err("mpesaPhone")}
+              </div>
+            ) : null}
+            <div className={`field${guest ? " full" : ""}`}>
+              <label htmlFor="email">{t.email}</label>
+              <input id="email" name="email" type="email" defaultValue={email} autoComplete="email" {...inv("email")} />
+              {err("email")}
+            </div>
+          </div>
+          {guest ? <p className="t-small t-muted">{t.guestNote}</p> : null}
+        </div>
       </section>
 
       <section className="step" aria-labelledby="step-get">
         <span className="step-num">2</span>
         <h2 id="step-get">{t.howGet}</h2>
         <div className="step-body">
-          <div className="option-cards" role="radiogroup" aria-label={t.collectOrDeliver}>
-            {locations.map((l) => (
-              <label key={l.id} className="option-card">
-                <input
-                  type="radio"
-                  name="choice"
-                  value={l.id}
-                  checked={fulfilment === "collect" && locationId === l.id}
-                  onChange={() => {
-                    setFulfilment("collect");
-                    setLocationId(l.id);
-                  }}
-                />
-                <span className="option-text">
-                  <strong>{l.kind === "xpress" ? t.xpressCollect : t.shopCollect} · {t.free}</strong>
-                  <span className="t-muted">
-                    {l.name} · {readyIn ? t.readyInDays.replace("{d}", readyIn) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow}
-                  </span>
-                </span>
+          <div className="segments get-modes" role="radiogroup" aria-label={t.collectOrDeliver}>
+            {shops.length ? (
+              <label className="segment">
+                <input type="radio" name="choice" value="shop" checked={mode === "shop"} onChange={() => setMode("shop")} />
+                <span className="segment-label">{icons.shop} {t.modeShop}</span>
+                <span className="segment-delta">{t.modeShopHint}</span>
               </label>
-            ))}
-            <label className="option-card">
-              <input type="radio" name="choice" value="delivery" checked={fulfilment === "delivery"} onChange={() => setFulfilment("delivery")} />
-              <span className="option-text">
-                <strong>{t.delivery} · {kes(deliveryFee)}</strong>
-                <span className="t-muted">{readyIn ? `Nairobi · ${t.readyInDays.replace("{d}", readyIn)}` : t.deliveryWhen}</span>
-              </span>
+            ) : null}
+            {points.length ? (
+              <label className="segment">
+                <input type="radio" name="choice" value="xpress" checked={mode === "xpress"} onChange={() => setMode("xpress")} />
+                <span className="segment-label">{icons.point} {t.modeXpress}</span>
+                <span className="segment-delta">{t.modeXpressHint}</span>
+              </label>
+            ) : null}
+            <label className="segment">
+              <input type="radio" name="choice" value="delivery" checked={mode === "delivery"} onChange={() => setMode("delivery")} />
+              <span className="segment-label">{icons.truck} {t.delivery}</span>
+              <span className="segment-delta">{kes(deliveryFee)} · {t.modeDeliveryHint}</span>
             </label>
           </div>
           <input type="hidden" name="fulfilment" value={fulfilment} />
-          <input type="hidden" name="locationId" value={fulfilment === "collect" ? locationId : ""} />
-          {err("locationId")}
-          {fulfilment === "collect" && loc ? (
-            <p className="t-small t-muted">
-              {loc.address} · {loc.hours}
-            </p>
+          <input type="hidden" name="locationId" value={locationId} />
+
+          {mode === "shop" ? (
+            <fieldset className="option-cards">
+              {shops.length > 1 ? <legend className="field-legend">{t.chooseShop}</legend> : null}
+              {shops.map((l) => (
+                <label key={l.id} className="option-card">
+                  <input type="radio" name="shop" value={l.id} checked={shopId === l.id} onChange={() => setShopId(l.id)} />
+                  <span className="option-text">
+                    <strong>{l.name}</strong>
+                    <span className="t-muted">{l.address}</span>
+                    <span className="t-muted">{l.hours}</span>
+                    <span className="t-cyan">{ready}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
           ) : null}
-          {fulfilment === "delivery" ? (
-            <div className="form-grid">
-              <div className="field">
-                <label htmlFor="recipient">{t.rider}</label>
-                <input id="recipient" name="recipient" defaultValue={savedAddress?.recipient ?? defaultName} autoComplete="name" {...inv("recipient")} />
-                {err("recipient")}
+
+          {mode === "xpress" ? (
+            <fieldset className="point-picker">
+              <legend className="field-legend">{t.choosePoint}</legend>
+              {points.length > 4 ? (
+                <div className="field">
+                  <label htmlFor="pointSearch" className="visually-hidden">{t.findPoint}</label>
+                  <input id="pointSearch" type="search" value={pointQuery} onChange={(ev) => setPointQuery(ev.target.value)} placeholder={t.findPoint} autoComplete="off" />
+                  <span className="t-small t-muted" aria-live="polite">{t.pointsFound.replace("{n}", String(shownPoints.length))}</span>
+                </div>
+              ) : null}
+              <div className="option-cards point-list">
+                {shownPoints.map((l) => (
+                  <label key={l.id} className="option-card">
+                    <input type="radio" name="point" value={l.id} checked={pointId === l.id} onChange={() => setPointId(l.id)} />
+                    <span className="option-text">
+                      <strong>{l.name}</strong>
+                      <span className="t-muted">{l.address} · {l.town}</span>
+                      <span className="t-muted">{l.hours}</span>
+                    </span>
+                  </label>
+                ))}
+                {!shownPoints.length ? <p className="t-small t-muted">{t.noPoints}</p> : null}
               </div>
-              <div className="field">
-                <label htmlFor="addressPhone">{t.theirPhone}</label>
-                <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={savedAddress ? nationalPhone(savedAddress.phone) : defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
-                {err("phone")}
+              <a href="/xpress" className="text-link t-small">{t.seeMap}</a>
+            </fieldset>
+          ) : null}
+          {err("locationId")}
+
+          {mode !== "delivery" ? (
+            <fieldset className="collector">
+              <legend className="field-legend">{t.whoCollects}</legend>
+              <div className="segments" style={{ gridTemplateColumns: "1fr 1fr" }} role="radiogroup">
+                <label className="segment">
+                  <input type="radio" name="collectorWho" value="me" checked={collectorWho === "me"} onChange={() => setCollectorWho("me")} />
+                  <span className="segment-label">{t.me}</span>
+                </label>
+                <label className="segment">
+                  <input type="radio" name="collectorWho" value="other" checked={collectorWho === "other"} onChange={() => setCollectorWho("other")} />
+                  <span className="segment-label">{t.someoneElse}</span>
+                </label>
               </div>
-              <div className="field">
-                <label htmlFor="county">{t.county}</label>
-                <select id="county" name="county" defaultValue="Nairobi" {...inv("county")}>
-                  <option>Nairobi</option>
-                </select>
-                {err("county")}
+              {collectorWho === "other" ? (
+                <div className="form-grid">
+                  <div className="field">
+                    <label htmlFor="collectorName">{t.collectorName}</label>
+                    <input id="collectorName" name="collectorName" autoComplete="off" {...inv("collectorName")} />
+                    {err("collectorName")}
+                  </div>
+                  <div className="field">
+                    <label htmlFor="collectorPhone">{t.collectorPhone}</label>
+                    <input id="collectorPhone" name="collectorPhone" type="tel" inputMode="tel" placeholder="0712 345 678" autoComplete="off" {...inv("collectorPhone")} />
+                    {err("collectorPhone")}
+                  </div>
+                </div>
+              ) : null}
+              <p className="t-small t-muted">{collectorWho === "other" ? t.collectNoteOther : t.collectNote}</p>
+            </fieldset>
+          ) : null}
+
+          {mode === "delivery" ? (
+            <>
+              <p className="t-small t-muted">{t.deliveryArea}{readyIn ? ` ${t.readyInDays.replace("{d}", readyIn)}.` : ""}</p>
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="recipient">{t.rider}</label>
+                  <input id="recipient" name="recipient" defaultValue={savedAddress?.recipient ?? defaultName} autoComplete="name" {...inv("recipient")} />
+                  {err("recipient")}
+                </div>
+                <div className="field">
+                  <label htmlFor="addressPhone">{t.theirPhone}</label>
+                  <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={savedAddress ? nationalPhone(savedAddress.phone) : defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
+                  {err("phone")}
+                </div>
+                <div className="field">
+                  <label htmlFor="county">{t.county}</label>
+                  <select id="county" name="county" defaultValue="Nairobi" {...inv("county")}>
+                    <option>Nairobi</option>
+                  </select>
+                  {err("county")}
+                </div>
+                <div className="field">
+                  <label htmlFor="town">{t.town}</label>
+                  <input id="town" name="town" defaultValue={savedAddress?.town} placeholder={t.townHint} autoComplete="address-level2" {...inv("town")} />
+                  {err("town")}
+                </div>
+                <div className="field full">
+                  <label htmlFor="street">{t.street}</label>
+                  <input id="street" name="street" defaultValue={savedAddress?.street} autoComplete="address-line1" {...inv("street")} />
+                  {err("street")}
+                </div>
+                <div className="field full">
+                  <label htmlFor="building">{t.building}</label>
+                  <input id="building" name="building" placeholder={t.buildingHint} autoComplete="address-line2" />
+                </div>
+                <div className="field full">
+                  <label htmlFor="landmark">{t.landmark}</label>
+                  <input id="landmark" name="landmark" defaultValue={savedAddress?.landmark ?? undefined} placeholder={t.landmarkHint} />
+                </div>
+                <div className="field full">
+                  <label htmlFor="instructions">{t.instructions}</label>
+                  <textarea id="instructions" name="instructions" rows={2} maxLength={300} placeholder={t.instructionsHint} />
+                </div>
               </div>
-              <div className="field">
-                <label htmlFor="town">{t.town}</label>
-                <input id="town" name="town" defaultValue={savedAddress?.town} placeholder={t.townHint} {...inv("town")} />
-                {err("town")}
-              </div>
-              <div className="field full">
-                <label htmlFor="street">{t.street}</label>
-                <input id="street" name="street" defaultValue={savedAddress?.street} autoComplete="street-address" {...inv("street")} />
-                {err("street")}
-              </div>
-              <div className="field full">
-                <label htmlFor="landmark">{t.landmark}</label>
-                <input id="landmark" name="landmark" defaultValue={savedAddress?.landmark ?? undefined} placeholder={t.landmarkHint} />
-              </div>
-            </div>
+            </>
           ) : null}
         </div>
       </section>
@@ -210,11 +337,6 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               </div>
             </div>
           ) : null}
-          <div className="field">
-            <label htmlFor="email">{t.email}</label>
-            <input id="email" name="email" type="email" defaultValue={email} autoComplete="email" {...inv("email")} />
-            {err("email")}
-          </div>
         </div>
       </section>
 
@@ -235,21 +357,28 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <span className="segment-delta">{t.lppHint}</span>
               </a>
             ) : null}
-            <label className="segment">
-              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} />
+            <label className={`segment${cardOn && !guest ? "" : " is-soon"}`}>
+              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn || guest} />
               <span className="segment-label">{t.card}</span>
-              <span className="segment-delta">{t.cardHint}</span>
+              <span className="segment-delta">{!cardOn ? t.financingSoon : guest ? t.signInToUse : t.cardHint}</span>
             </label>
-            {payLater ? (
+            {payLater && !guest ? (
               <label className="segment">
                 <input type="radio" name="method" value="paylater" checked={method === "paylater"} onChange={() => setMethod("paylater")} />
                 <span className="segment-label">{t.payLater}</span>
                 <span className="segment-delta">{partner(t.payLaterHint)}</span>
               </label>
+            ) : financingNote || guest ? (
+              <label className="segment is-soon">
+                <input type="radio" name="method" value="paylater" disabled />
+                <span className="segment-label">{t.payLater}</span>
+                <span className="segment-delta">{financingNote ?? t.signInToUse}</span>
+              </label>
             ) : null}
           </div>
           {method === "paylater" && payLater ? <input type="hidden" name="partnerId" value={payLater.partnerId} /> : null}
-          {method === "mpesa" ? (
+          {method === "mpesa" && guest ? <p className="t-small t-muted">{t.guestPrompt}</p> : null}
+          {method === "mpesa" && !guest ? (
             <div className="field">
               <label htmlFor="mpesaPhone">{t.mpesaNumber}</label>
               <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("mpesaPhone")} />

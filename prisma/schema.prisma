@@ -338,6 +338,14 @@ model Order {
   collectionPointId String?
   /// Snapshot of the delivery address at the time of the order.
   deliveryAddress   Json?
+  /// Someone else collecting for the customer: the name the point checks on their ID, and their phone.
+  collectorName     String?
+  collectorPhone    String?
+  /// Paid without signing in (guest checkout): the customer is found or created by the M-Pesa number,
+  /// and the order is reached by a signed link or the browser that placed it, not the account.
+  guestCheckout     Boolean    @default(false)
+  /// The cart the order came from, so a guest's cart is emptied once it's paid.
+  cartId            String?
   contactName       String
   contactPhone      String
   contactEmail      String?

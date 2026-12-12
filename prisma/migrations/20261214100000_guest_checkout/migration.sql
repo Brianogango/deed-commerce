@@ -1,0 +1,2 @@
+ALTER TABLE "Order" ADD COLUMN "guestCheckout" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN "cartId" TEXT;

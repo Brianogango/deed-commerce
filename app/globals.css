@@ -12682,3 +12682,114 @@ body:has(.auth-checkout) .to-top {
     background: linear-gradient(180deg, rgba(32, 22, 77, 0.35) 0%, rgba(32, 22, 77, 0.9) 60%, rgba(32, 22, 77, 0.97) 100%);
   }
 }
+
+/* Cart: pickup or delivery, and how to pay, chosen before checkout. Totals and the
+   button follow the choice with :has(), so no client code is needed. */
+.cart-choice {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  min-width: 0;
+}
+.cart-choice legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  font-weight: 700;
+  color: var(--ink);
+}
+.cart-choice p {
+  margin: 0;
+}
+.cart-segments {
+  grid-template-columns: 1fr 1fr;
+}
+.cart-segments .segment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cart-segments .segment-label .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan-text);
+}
+.cart-pay {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.cart-pay .segment {
+  text-align: center;
+}
+.segment.is-soon .segment-delta {
+  font-weight: 700;
+  color: var(--body-2);
+}
+.cart-page:not(:has(input[name="get"][value="delivery"]:checked)) .if-delivery,
+.cart-page:has(input[name="get"][value="delivery"]:checked) .if-pickup {
+  display: none;
+}
+.cart-page:not(:has(input[name="pay"][value="card"]:checked)) .if-card,
+.cart-page:not(:has(input[name="pay"][value="financing"]:checked)) .if-financing,
+.cart-page:has(input[name="pay"]:is([value="card"], [value="financing"]):checked) .if-mpesa {
+  display: none;
+}
+@media (max-width: 380px) {
+  .cart-pay {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Checkout: shop, Deed Xpress point or delivery, then the details that choice needs. */
+.get-modes {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.get-modes .segment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.get-modes .segment-label .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan-text);
+}
+.get-modes .segment {
+  text-align: center;
+}
+.field-legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  font-weight: 700;
+  color: var(--ink);
+}
+.point-picker,
+.collector {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.point-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.collector p {
+  margin: 0;
+}
+.checkout-steps textarea {
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .get-modes {
+    grid-template-columns: 1fr;
+  }
+  .get-modes .segment {
+    min-height: 52px;
+  }
+}

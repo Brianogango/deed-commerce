@@ -23,6 +23,11 @@ function otpSecret(): string {
   return "development-only-otp-secret";
 }
 
+/** A short signature for links and cookies that grant access to one thing (e.g. a guest's order). */
+export function signValue(value: string): string {
+  return createHmac("sha256", otpSecret()).update(`sign:${value}`).digest("base64url").slice(0, 24);
+}
+
 export function hashCode(phone: string, code: string): string {
   return createHmac("sha256", otpSecret()).update(`${phone}:${code}`).digest("hex");
 }

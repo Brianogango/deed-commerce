@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { PaymentStatus } from "@/components/checkout/PaymentStatus";
 import { Icon } from "@/components/Icon";
 import { requireSession } from "@/lib/auth/session";
+import { orderAccess } from "@/lib/guest-checkout";
 import { maskPhone } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
 import { getLocations, isMockMode } from "@/lib/erp/client";
@@ -17,11 +18,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/checkout/s
   return { title: t.payment.metaTitle, ...pageMeta(lang, `/checkout/status/${(await params).number}`), robots: { index: false } };
 }
 
-export default async function PaymentPage({ params }: PageProps<"/[lang]/checkout/status/[number]">) {
+export default async function PaymentPage({ params, searchParams }: PageProps<"/[lang]/checkout/status/[number]">) {
   const { lang, t } = await pageLang(params);
   const { number } = await params;
-  const session = await requireSession(`/checkout/status/${number}`);
-  const order = await db.order.findFirst({ where: { number, customerId: session.customerId }, include: { payments: { orderBy: { createdAt: "desc" } } } });
+  const k = (await searchParams).k;
+  // The signed-in owner, or the guest who placed it (this browser, or the link with its key).
+  const access = (await orderAccess(number, typeof k === "string" ? k : null)) ?? { customerId: (await requireSession(`/checkout/status/${number}`)).customerId };
+  const order = await db.order.findFirst({ where: { number, customerId: access.customerId }, include: { payments: { orderBy: { createdAt: "desc" } } } });
   if (!order) notFound();
   // Pay later: the partner's application and the deposit have their own page (A3.8).
   if (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } })) redirect(`/account/financing?order=${order.number}`);

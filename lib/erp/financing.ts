@@ -57,6 +57,21 @@ export function partnerUrlAllowed(url: string): boolean {
   }
 }
 
+/**
+ * Financing is switched on once a licensed partner is signed up, which is when
+ * its application site is listed in FINANCING_PARTNER_HOSTS. Until then the
+ * cart and checkout show Financing as "Coming soon" and no order can use it.
+ */
+export function financingSwitchedOn(): boolean {
+  return (process.env.FINANCING_PARTNER_HOSTS ?? "").split(",").some((h) => h.trim());
+}
+
+/** The partners that accept this basket, or none while financing is switched off. */
+export async function financingFor(input: { lines: { productId: string; quantity: number }[]; total: number }): Promise<FinancingOffer | undefined> {
+  if (!financingSwitchedOn()) return undefined;
+  return (await getFinancingOffers(input).catch(() => []))[0];
+}
+
 export async function getFinancingOffers(input: { lines: { productId: string; quantity: number }[]; total: number }): Promise<FinancingOffer[]> {
   if (!isMockMode()) {
     const r = await erpCall<unknown[] | null>("POST", "/financing/offers", input).catch(() => null);

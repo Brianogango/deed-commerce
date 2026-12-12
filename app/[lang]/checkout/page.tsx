@@ -5,11 +5,12 @@ import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
-import { requireSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { getLocations } from "@/lib/erp/client";
-import { getFinancingOffers } from "@/lib/erp/financing";
+import { cardSwitchedOn } from "@/lib/erp/commerce";
+import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
@@ -21,11 +22,21 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">
   return { title: t.checkout.metaTitle, ...pageMeta(lang, "/checkout"), robots: { index: false } };
 }
 
-/** Checkout (A2.4, A2.5). Requires a verified phone; every step that touches money waits for the ERP. */
+/** Checkout (A2.4, A2.5). Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts); every step that touches money waits for the ERP. */
 export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/checkout">) {
   const { lang, t: d } = await pageLang(params);
   const t = d.checkout;
-  const session = await requireSession("/checkout");
+  // Pickup or delivery and the payment method chosen on the cart (?get=, ?pay=) survive the sign-in.
+  const sp = await searchParams;
+  const get = sp.get === "delivery" ? "delivery" : "collect";
+  const pay = sp.pay === "card" ? "card" : sp.pay === "financing" ? "paylater" : "mpesa";
+  const choices = new URLSearchParams();
+  if (typeof sp.get === "string") choices.set("get", sp.get);
+  if (typeof sp.pay === "string") choices.set("pay", sp.pay);
+  if (typeof sp.point === "string") choices.set("point", sp.point);
+  const here = `/checkout${choices.size ? `?${choices}` : ""}`;
+  // Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts).
+  const session = await getSession();
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
@@ -35,18 +46,20 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     name: l.name,
     address: l.address,
     kind: l.kind,
+    town: l.town,
     hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
   }));
-  const point = (await searchParams).point;
+  const point = sp.point;
   if (typeof point === "string") {
     const i = locations.findIndex((l) => l.id === point);
     if (i > 0) locations.unshift(...locations.splice(i, 1));
   }
   // Pay later only where a licensed partner accepts this basket (A2.4, A3.8).
-  const offer = (await getFinancingOffers({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }).catch(() => []))[0];
-  const c = session.customer;
-  // Saved addresses only past the recycled-number check (§9).
-  const saved = session.fullAccess ? await defaultAddress(c.id) : null;
+  // Financing shows "Coming soon" until a partner is signed up.
+  const offer = await financingFor({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total });
+  const c = session?.customer;
+  // Saved addresses only past the recycled-number check (§9); never for a guest.
+  const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
   return (
     <div className="container checkout-page">
@@ -78,19 +91,25 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           </ul>
         </details>
         <CheckoutForm
-          phoneMasked={maskPhone(c.phone)}
-          defaultMpesaPhone={nationalPhone(c.phone)}
-          defaultName={session.fullAccess ? fullName(c) : ""}
+          phoneMasked={c ? maskPhone(c.phone) : ""}
+          defaultMpesaPhone={c ? nationalPhone(c.phone) : ""}
+          defaultName={session?.fullAccess && c ? fullName(c) : ""}
+          guestSignInHref={session ? undefined : `/sign-in?next=${encodeURIComponent(here)}`}
           savedAddress={saved ?? undefined}
-          email={session.fullAccess ? (c.email ?? undefined) : undefined}
+          email={session?.fullAccess ? (c?.email ?? undefined) : undefined}
           subtotal={cart.total}
           deliveryFee={DELIVERY_FEE}
           readyLabel={cart.readyLabel}
           readyIn={cart.readyIn}
           locations={locations}
-          icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
+          icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" />, shop: <Icon name="store" />, point: <Icon name="location-dot" />, truck: <Icon name="truck-fast" /> }}
           t={t}
           payLater={offer ? { partnerId: offer.partnerId, partnerName: offer.partnerName } : undefined}
+          financingNote={offer ? undefined : financingSwitchedOn() ? t.financingNotHere : t.financingSoon}
+          initialFulfilment={get}
+          initialPointId={typeof point === "string" ? point : undefined}
+          cardOn={cardSwitchedOn()}
+          initialMethod={!session || (pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>
