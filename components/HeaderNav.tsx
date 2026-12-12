@@ -103,7 +103,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <div className="hdr-cols">
       {d.groups.map((g) => (
         <div key={g.name} className="hdr-grp">
-          <h3>{g.name}</h3>
+          <p className="hdr-h">{g.name}</p>
           {g.links.map((c) => (
             <Link key={c.href} href={c.href}>
               {c.name} <span>{c.count}</span>
@@ -212,7 +212,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                               <span className="chev">{icons.chevRight}</span>
                             </Link>
                             <div className="mega-panel">
-                              <h2>{d.name}</h2>
+                              <p className="hdr-title">{d.name}</p>
                               <p className="t-small t-muted">
                                 {d.blurb}
                                 {d.countLabel ? ` · ${d.countLabel}` : ""}
@@ -240,7 +240,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                   <div className="hdr-panel" role="region" aria-label={d.name}>
                     <div className="container hdr-panel-in">
                       <div className="hdr-intro">
-                        <h2>{d.name}</h2>
+                        <p className="hdr-title">{d.name}</p>
                         {d.blurb ? <p>{d.blurb}</p> : null}
                         <Link href={d.href} className="text-link">
                           {t.seeAll.replace("{name}", d.name)} {icons.arrow}

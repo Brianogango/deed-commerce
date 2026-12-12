@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasBrand } from "@/lib/erp/from-erp";
 
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
@@ -19,7 +20,8 @@ import { relatedTo, setupFor } from "@/lib/recommend";
 
 export function Gallery({ product, badge, caption }: { product: Product; badge?: React.ReactNode; caption?: string }) {
   const images = displayImages(product);
-  const indexes = images.map((_, i) => i);
+  // No photo and no fitting illustration: one "photo coming soon" panel.
+  const indexes = images.length ? images.map((_, i) => i) : [0];
   return (
     <div className="gallery">
       <GalleryViewer
@@ -101,9 +103,11 @@ export function ProductDetails({ product, showBox = true }: { product: Product; 
           {t.details}
         </h2>
         <p className="t-body2 t-muted details-intro">{t.specsIntro(model)}</p>
-        <Link href={`/brands/${product.brandSlug}`} className="text-link">
-          {t.moreFrom(product.brand)} <Icon name="chevron-right" />
-        </Link>
+        {hasBrand(product) ? (
+          <Link href={`/brands/${product.brandSlug}`} className="text-link">
+            {t.moreFrom(product.brand)} <Icon name="chevron-right" />
+          </Link>
+        ) : null}
 
         {box.length ? (
           <div className="details-box">

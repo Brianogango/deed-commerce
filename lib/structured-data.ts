@@ -1,4 +1,5 @@
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
+import { hasBrand } from "@/lib/erp/from-erp";
 import type { Location, Product } from "./erp/types";
 import { absoluteUrl, site } from "./site";
 
@@ -120,7 +121,7 @@ export function productLd(p: Product, now?: number): Json {
     "@id": `${url}#product`,
     name: p.name,
     description: p.description || p.seoDescription,
-    brand: { "@type": "Brand", name: p.brand },
+    ...(hasBrand(p) ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     category: p.categoryName,
     sku: p.id,
     url,

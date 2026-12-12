@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
@@ -52,7 +53,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
       </div>
       <div className="body">
         <div className="card-top">
-          <span className="brand">{product.brand}</span>
+          {hasBrand(product) ? <span className="brand">{product.brand}</span> : <span />}
           {product.rating ? (
             <span className="rating">
               <Icon name="star" />
@@ -81,7 +82,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <div className="card-meta">
           <span>{sw ? "Pamoja na VAT" : "VAT included"}</span>
-          <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
+          <span className={`stock stock-${avail.collectToday ? "success" : avail.tone}`}>{avail.short}</span>
         </div>
       </div>
     </article>
@@ -90,12 +91,14 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
 
 /**
  * ERP names run on with specs after a dash ("HP Omen 16 - Gaming Laptop 16 - am0073dx - ...").
- * The card shows the model, the part before the first dash, when that reads as a name; the specs line
+ * The card shows the model, the part before the first dash, when that reads as a name (two words or more); the specs line
  * and the product page carry the rest.
  */
 export function cardName(name: string): string {
   const head = name.split(/\s+[-–—|]\s+/)[0]!.trim();
-  return head !== name.trim() && head.length >= 6 && /\s/.test(head) ? head : name;
+  // A model reads as words: at least two with letters in them ("HP Omen 16"), never sizes alone ('15.6" 30').
+  const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
+  return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
 }
 
 export function ProductGrid({ products, now }: { products: Product[]; now?: number }) {

@@ -15,10 +15,11 @@ describe("availability lines (§14.4)", () => {
   it("renewed unit sold → not orderable", () => {
     expect(availability(byId("r-t14g1-x8p")).orderable).toBe(false);
   });
-  it("three or fewer → amber 'Only N left'", () => {
+  it("three or fewer → 'Only N left' on the product page, never on the card", () => {
     const a = availability(byId("p-samsung-870-1tb"));
     expect(a.tone).toBe("warning");
-    expect(a.short).toBe("Only 3 left");
+    expect(a.label).toBe("In stock at Deed · Only 3 left");
+    expect(a.short).toBe("Collect today");
   });
   it("supplier stock is never labelled in stock", () => {
     const base = structuredClone(mockProducts.find((p) => (p as Product).id === "p-epson-l3250")) as Record<string, unknown>;

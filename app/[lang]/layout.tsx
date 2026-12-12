@@ -8,6 +8,7 @@ import { RememberLang } from "@/components/RememberLang";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { asLang, DEFAULT_SHARE_IMAGE, dict, LANGS } from "@/lib/i18n";
 import { setRequestLang } from "@/lib/i18n/request";
+import { assertLaunchSettings } from "@/lib/site";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
@@ -36,6 +37,8 @@ export default async function LangLayout({
   children,
   params,
 }: LayoutProps<"/[lang]">) {
+  // The live site refuses a placeholder phone number or a localhost address (lib/site.ts).
+  assertLaunchSettings();
   const lang = asLang((await params).lang);
   setRequestLang(lang);
   return (

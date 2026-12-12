@@ -218,15 +218,44 @@ export function erpFacets(raw: unknown): Record<string, string> | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
-function brandOf(item: ErpCommerceItem): string {
+/**
+ * Makers the store recognises at the start of a product name, by the lower-case first word (or two),
+ * and the product lines that name their maker ("ThinkPad T480" is a Lenovo).
+ */
+const KNOWN_BRANDS: Record<string, string> = Object.fromEntries(
+  [
+    "HP", "Dell", "Lenovo", "Apple", "Acer", "Asus", "Microsoft", "Samsung", "Toshiba", "Fujitsu", "MSI", "Huawei", "Xiaomi", "Gigabyte",
+    "Epson", "Canon", "Brother", "Kyocera", "Ricoh", "Xerox", "Sharp", "Pantum", "Zebra",
+    "Hikvision", "Dahua", "Ezviz", "Uniview", "Imou",
+    "TP-Link", "Tenda", "Ubiquiti", "MikroTik", "Cisco", "Netgear", "D-Link", "Ruijie", "Reyee", "Mercusys", "Grandstream", "Yealink", "Aruba", "Starlink", "Fortinet", "Sophos",
+    "APC", "Eaton", "Mecer", "Vertiv",
+    "Logitech", "Kingston", "SanDisk", "Seagate", "WD", "Crucial", "Transcend", "Lexar", "ADATA", "Samsung", "Intel", "AMD", "Nvidia", "Corsair",
+    "Kaspersky", "ESET", "Norton", "McAfee", "Bitdefender", "Avast", "Adobe", "Sage", "QuickBooks",
+    "Avita", "Infinix", "Tecno", "Itel", "Chuwi", "Hisense", "Panasonic", "Vention", "Baseus", "Oraimo", "JBL", "Sony", "LG", "Philips", "AOC", "ViewSonic", "BenQ", "Targus", "Anker", "Ugreen", "Orico", "Verbatim", "Synology", "QNAP", "Genius", "Rapoo", "A4Tech", "Redragon", "Havit",
+  ].map((b) => [b.toLowerCase(), b]),
+);
+const TWO_WORD_BRANDS: Record<string, string> = { "western digital": "WD", "hewlett packard": "HP", "hewlett-packard": "HP" };
+const PRODUCT_LINES: Record<string, string> = {
+  thinkpad: "Lenovo", ideapad: "Lenovo", thinkcentre: "Lenovo", thinkbook: "Lenovo", yoga: "Lenovo", legion: "Lenovo",
+  elitebook: "HP", probook: "HP", zbook: "HP", elitedesk: "HP", prodesk: "HP", pavilion: "HP", envy: "HP", omen: "HP", spectre: "HP", victus: "HP", laserjet: "HP", deskjet: "HP",
+  latitude: "Dell", inspiron: "Dell", vostro: "Dell", precision: "Dell", optiplex: "Dell", xps: "Dell", alienware: "Dell",
+  macbook: "Apple", imac: "Apple", ipad: "Apple", surface: "Microsoft", vivobook: "Asus", zenbook: "Asus", aspire: "Acer", travelmate: "Acer",
+};
+
+/** The brand the store shows for a product, or "Generic" when it can't tell: never a word that isn't a maker. */
+export function brandOf(item: Pick<ErpCommerceItem, "name" | "specs">): string {
   const s = item.specs ?? {};
   const b = [s.brand, s.Brand, s.make, s.manufacturer].find((x) => typeof x === "string" && x.trim()) as string | undefined;
-  if (b) return b.trim();
-  // No brand field: the name's first word, when it reads like one (names can start
-  // with spaces, or with a size such as 16.0", which is not a brand).
-  const first = item.name.trim().split(/[\s/]+/)[0] ?? "";
-  return /[a-z]/i.test(first) && !/^\d/.test(first) ? first : "Generic";
+  if (b && !/^(generic|n\/?a|none|other|unbranded|-)$/i.test(b.trim())) return b.trim();
+  // No brand field: the name's first word, only when it's a maker the store knows ("AFRICAN", "EXTERNAL"
+  // or "FLOWER" are not brands, and neither is a size such as 15.6").
+  const words = item.name.trim().toLowerCase().split(/[\s/,()]+/).filter(Boolean);
+  const first = words[0] ?? "";
+  return TWO_WORD_BRANDS[`${first} ${words[1] ?? ""}`] ?? KNOWN_BRANDS[first] ?? PRODUCT_LINES[first] ?? "Generic";
 }
+
+/** False for a product whose maker isn't known: the store then shows no brand rather than "Generic". */
+export const hasBrand = (p: { brand: string }) => p.brand.trim() !== "" && p.brand !== "Generic";
 
 function base(item: ErpCommerceItem, ctx: ErpContext) {
   const specs = specList(item.specs);
@@ -238,6 +267,9 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
   const category = item.category?.trim() || "Other";
   const brand = brandOf(item);
   const keySpecs = ["Processor", "Memory", "Storage", "Screen"].map((l) => specs.find((s) => s.label === l)?.value).filter((v): v is string => Boolean(v)).slice(0, 3);
+  // Items sold in colours (ink bottles, toner, bags) would otherwise show as identical cards: the colour leads.
+  const colour = colourOf(item, specs);
+  const withColour = (list: string[]) => (colour ? [colour, ...list.filter((v) => v !== colour)] : list);
   return {
     brand,
     brandSlug: slugOf(brand),
@@ -245,7 +277,7 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
     categorySlug: slugOf(category),
     categoryName: category,
     description: (item.description ?? "").slice(0, 4000),
-    keySpecs: keySpecs.length ? keySpecs : specs.slice(0, 2).map((s) => s.value),
+    keySpecs: withColour(keySpecs.length ? keySpecs : specs.slice(0, 2).map((s) => s.value)),
     attributes,
     specs,
     inTheBox: [],
@@ -256,6 +288,18 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
     ...(typeof item.soldLast7Days === "number" && item.soldLast7Days >= 0 ? { soldLast7Days: item.soldLast7Days } : {}),
     updatedAt: item.updatedAt,
   };
+}
+
+const COLOUR_WORDS = /\b(black|cyan|magenta|yellow|light cyan|light magenta|red|blue|green|white|grey|gray|silver|gold|pink|purple|tri-?colou?r)\b/i;
+
+/** The item's colour when its name doesn't already say it: the ERP's colour field, else a colour word in its SKU (or, for ink and toner, its description). */
+function colourOf(item: ErpCommerceItem, specs: { label: string; value: string }[]): string | undefined {
+  const field = specs.find((s) => /^colou?r$/i.test(s.label))?.value;
+  const found = field ?? (item.sku ?? "").replace(/[-_]+/g, " ").match(COLOUR_WORDS)?.[0] ?? (/\b(ink|toner|cartridge|ribbon)s?\b/i.test(item.name) ? (item.description ?? "").match(COLOUR_WORDS)?.[0] : undefined);
+  if (!found || found.length > 40) return undefined;
+  if (item.name.toLowerCase().includes(found.toLowerCase())) return undefined;
+  const c = found.trim();
+  return c.charAt(0).toUpperCase() + c.slice(1).toLowerCase();
 }
 
 /**

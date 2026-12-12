@@ -15,6 +15,28 @@ export const site = {
   social: { instagram: "deedtech", tiktok: "deedtech" },
 } as const;
 
+/** The placeholders the site runs with until the real details are set. */
+const PLACEHOLDER_PHONE = /^(\+?254)?0?7?0{8}$/;
+
+/**
+ * The live site never goes out with a placeholder number or a localhost address: the footer's
+ * "Call or WhatsApp" is the only phone line shoppers have, and the structured data search engines
+ * read names the site's address. Called from the store's layout; on test sites it only warns.
+ */
+export function launchSettingsProblems(): string[] {
+  const out: string[] = [];
+  if (!process.env.STORE_PHONE_DISPLAY || PLACEHOLDER_PHONE.test(site.phoneDisplay.replace(/\D/g, ""))) out.push("STORE_PHONE_DISPLAY is not set to Deed's real number");
+  if (!process.env.STORE_WHATSAPP || PLACEHOLDER_PHONE.test(site.whatsapp)) out.push("STORE_WHATSAPP is not set to Deed's real WhatsApp number");
+  if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0)/.test(site.url)) out.push("SITE_URL is still a localhost address");
+  return out;
+}
+
+export function assertLaunchSettings(): void {
+  const problems = launchSettingsProblems();
+  if (!problems.length) return;
+  if (process.env.SITE_ENV === "production") throw new Error(`The live site can't start: ${problems.join("; ")}.`);
+}
+
 export function absoluteUrl(path: string): string {
   return `${site.url}${path.startsWith("/") ? path : `/${path}`}`;
 }

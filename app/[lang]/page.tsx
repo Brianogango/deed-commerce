@@ -12,18 +12,20 @@ import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
-import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
+import { getDeliveryRates, getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
-import type { Product } from "@/lib/erp/types";
+import type { MenuDepartment, Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
 import { homeLines, type HomeLine } from "@/lib/home-lines";
-import { IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
+import { departmentKey, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
 import { CURRENT_PHASE } from "@/lib/site";
 import { isStandin } from "@/lib/standin";
-import { storesLd } from "@/lib/structured-data";
+import { faqLd, storesLd } from "@/lib/structured-data";
+import { deliverySummary, homeFaqs } from "@/lib/home-faq";
+import { texts } from "@/lib/i18n/texts";
 
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.
 export const revalidate = 3600;
@@ -122,7 +124,7 @@ function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { li
       </div>
       <div className="hm-catrow-body">
         <AutoRow id={`${id}-list`} className={`shelf hm-catrow-shelf${half ? " is-half" : ""}`} reverse={reverse}>
-          {line.products.slice(0, ROW_SIZE).map((p) => (
+          {[...line.products].sort(byPhoto).slice(0, ROW_SIZE).map((p) => (
             <ProductCard key={p.id} product={p} now={now} prefetch={false} />
           ))}
         </AutoRow>
@@ -132,20 +134,46 @@ function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { li
   );
 }
 
+/** Deed's warranty on renewed laptops, as the "Why buy from Deed" strip promises. */
+const RENEWED_WARRANTY_MONTHS = 6;
+
+const FAQ_TEXT = texts({
+  en: { eyebrow: "Before you buy", title: "Questions people ask", more: "More in the help centre", go: "Read more" },
+  sw: { eyebrow: "Kabla ya kununua", title: "Maswali wanayouliza watu", more: "Zaidi kwenye kituo cha msaada", go: "Soma zaidi" },
+});
+
 const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
 
+/**
+ * "Ideas for your setup". Each goes to the ERP's department for it when the menu has one (found by
+ * slug or name, as the department photos are), else to a page that always exists: a guide or a search.
+ */
 const SETUPS = [
-  { key: "student", href: "/guides/best-laptop-for-students-kenya" },
-  { key: "office", href: "/c/desktops-monitors" },
-  { key: "cctv", href: "/c/cctv-security" },
-  { key: "network", href: "/c/networking" },
+  { key: "student", dept: undefined, fallback: "/guides/best-laptop-for-students-kenya" },
+  { key: "office", dept: "desktops-monitors", fallback: "/search?q=desktop" },
+  { key: "cctv", dept: "cctv-security", fallback: "/guides/cctv-installation-cost-nairobi" },
+  { key: "network", dept: "networking", fallback: "/search?q=router" },
 ] as const;
+
+function setupHref(x: (typeof SETUPS)[number], departments: MenuDepartment[]): string {
+  if (!x.dept) return x.fallback;
+  const d = departments.find((d) => d.kind === "products" && d.count > 0 && departmentKey(d.slug, d.name) === x.dept);
+  return d ? departmentHref(d.slug, d.kind) : x.fallback;
+}
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns, erpSlides, locations] = await Promise.all([getProducts(), getMenu(), getLiveCampaigns(now), getHomeSlides(now, lang), getLocations().catch(() => [])]);
+  const [products, menu, campaigns, erpSlides, locations, rates] = await Promise.all([
+    getProducts(),
+    getMenu(),
+    getLiveCampaigns(now),
+    getHomeSlides(now, lang),
+    getLocations().catch(() => []),
+    getDeliveryRates().catch(() => []),
+  ]);
+  const faqs = homeFaqs(lang, deliverySummary(rates), Number(process.env.DELIVERY_FEE_NAIROBI ?? 350), RENEWED_WARRANTY_MONTHS).filter((f) => CURRENT_PHASE >= 3 || f.href !== "/trade-in");
   const sellable = products.filter((p) => availability(p).orderable);
 
   // The live campaign the ERP placed on the home page, and its best deal (one with a poster first).
@@ -154,13 +182,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const posterOf = (p: Product) => posters?.byProduct[splitListingId(p.id).productId];
   // Without a live campaign there are no banner deals (an undefined id would match every product without one).
   const bannerDeals = campaign ? sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign.id), "best", now) : [];
-  const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals[0];
+  const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals.find(hasPhoto) ?? bannerDeals[0];
   const salePct = Math.max(0, ...bannerDeals.map((p) => discountPct(activeCampaign(p, now)!)));
 
   const renewed = sellable
     .filter((p) => p.mode === "deed_renewed")
     .sort((a, b) => (b.unit?.passport.testedAt ?? "").localeCompare(a.unit?.passport.testedAt ?? ""));
-  const freshUnit = renewed[0];
+  // The banner and the passport show a laptop with its own photo when one has it: a drawing under
+  // "tested and shown" undoes the promise.
+  const freshUnit = renewed.find(hasPhoto) ?? renewed[0];
   const testedThisWeek = renewed.filter((p) => now - Date.parse(p.unit!.passport.testedAt) < 7 * 86_400_000).length;
 
   // "Black November · ends in 2d 13h", kept current in the browser by ChromeMotion (the page is rebuilt hourly).
@@ -186,7 +216,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   for (const c of bannerCampaigns) {
     const deals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === c.id), "best", now);
     const byPoster = (p: Product) => c.posters.byProduct[splitListingId(p.id).productId];
-    const hero = deals.find(byPoster) ?? deals[0];
+    const hero = deals.find(byPoster) ?? deals.find(hasPhoto) ?? deals[0];
     if (!hero && !c.posters.wide) continue;
     const maxPct = Math.max(0, ...deals.map((p) => discountPct(activeCampaign(p, now)!)));
     defaults.push({
@@ -208,7 +238,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   }
   if (CURRENT_PHASE >= 3) {
     // Another model than the other slides show, so the carousel doesn't repeat a machine.
-    const saving = renewed.find((p) => ![freshUnit, heroDeal].some((x) => x && modelKey(x) === modelKey(p))) ?? renewed[0];
+    const others = renewed.filter((p) => ![freshUnit, heroDeal].some((x) => x && modelKey(x) === modelKey(p)));
+    const saving = others.find(hasPhoto) ?? others[0] ?? renewed[0];
     defaults.push({ id: "lipa", label: t.slideLipa.label, eyebrow: t.slideLipa.eyebrow, title: t.slideLipa.title, text: t.slideLipa.text, button: t.slideLipa.button, link: saving ? `/lipa-pole-pole?product=${saving.id}` : "/lipa-pole-pole", tone: "light", productId: saving?.id });
     defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
   }
@@ -231,7 +262,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     const p = slideProduct(s.productId, sellable, (x) => currentPrice(x, now));
     const deal = p ? activeCampaign(p, now) : undefined;
     const chip = chipFor(s, p);
-    const visualProduct = p ?? (s.id === "trade" ? renewed[renewed.length - 1] : undefined);
+    const visualProduct = p ?? (s.id === "trade" ? ([...renewed].reverse().find(hasPhoto) ?? renewed[renewed.length - 1]) : undefined);
     return (
       <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}`}>
         <div className="hc-copy">
@@ -277,7 +308,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // A renewed model counts once: its units share one card (oneCardPerModel).
   const shown = new Set<string>();
   const take = (list: Product[], n: number, min = 3) => {
-    const out = oneCardPerModel(list, now).filter((p) => !shown.has(modelKey(p))).slice(0, n);
+    // Products with their own photo first (a stable sort, so the order within each half holds).
+    const out = [...oneCardPerModel(list, now)].sort(byPhoto).filter((p) => !shown.has(modelKey(p))).slice(0, n);
     if (out.length < min) return [];
     out.forEach((p) => shown.add(modelKey(p)));
     return out;
@@ -317,9 +349,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   );
   const notes = new Map<string, CardNote>();
   for (const p of fast) {
-    const left = p.mode === "new_stocked" ? totalStock(p) : 0;
     if ((p.soldLast7Days ?? 0) >= 1) notes.set(p.id, { text: t.reasonSold(p.soldLast7Days!), tone: "info" });
-    else if (left > 0 && left <= 3) notes.set(p.id, { text: t.reasonLeft(left), tone: "warning" });
     else if (p.rating) notes.set(p.id, { text: t.reasonRated(p.rating.average.toFixed(1), p.rating.count), tone: "info" });
   }
 
@@ -438,7 +468,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <ul className="home-setups">
         {SETUPS.map((x) => (
           <li key={x.key}>
-            <Link href={x.href} className="home-setup" prefetch={false}>
+            <Link href={setupHref(x, menu.departments)} className="home-setup" prefetch={false}>
               <span className="home-setup-art" aria-hidden="true">
                 <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
               </span>
@@ -626,6 +656,29 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {/* ------------------------------------------------ the questions shoppers ask before buying, answered on the page */}
+      <section className="section container home-faq" aria-labelledby="home-faq">
+        <SectionHead id="home-faq" eyebrow={FAQ_TEXT[lang].eyebrow} title={FAQ_TEXT[lang].title} href="/help" linkLabel={FAQ_TEXT[lang].more} />
+        <div className="home-faq-list">
+          {faqs.map((f) => (
+            <details key={f.q} className="faq">
+              <summary>{f.q}</summary>
+              <p>
+                {f.a}
+                {f.href ? (
+                  <>
+                    {" "}
+                    <Link href={f.href} prefetch={false} className="text-link">
+                      {FAQ_TEXT[lang].go}
+                    </Link>
+                  </>
+                ) : null}
+              </p>
+            </details>
+          ))}
+        </div>
+        <JsonLd data={faqLd(faqs)} />
+      </section>
     </>
   );
 }
