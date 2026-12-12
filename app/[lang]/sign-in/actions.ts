@@ -24,6 +24,8 @@ const LOCKED = "This account is locked for your safety. Sign in with your passke
 export interface SignInState {
   error?: string;
   phone?: string;
+  /** The number has its own account: offer to sign out and sign in with it. */
+  signInWithPhone?: boolean;
 }
 
 function minutesUntil(t: number) {
@@ -166,4 +168,10 @@ export async function googleStandInSignIn(_prev: SignInState, form: FormData): P
   const firstName = local ? local[0]!.toUpperCase() + local.slice(1).split(" ")[0]! : null;
   const account = await accountForVerifiedEmail(email, { googleSub: `standin:${email}`, firstName });
   redirect(await finishStrongSignIn(account.id, "google", next));
+}
+
+/** "Sign in with that number instead": out of this account, on to the SMS sign-in. */
+export async function switchToPhoneSignIn(): Promise<void> {
+  await endSession();
+  redirect("/sign-in/phone?next=/account");
 }
