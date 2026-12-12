@@ -66,7 +66,7 @@ describe("guest checkout", async () => {
   it("opens a guest order only with its own key, and never a signed-in customer's order", async () => {
     const c = (await guestCustomer(phone, "Wanjiku Kamau"))!;
     const mk = (n: string, guestCheckout: boolean) =>
-      db.order.create({ data: { number: n, customerId: c.id, fulfilment: "COLLECT", contactName: "W", contactPhone: c.phone, subtotal: 1, total: 1, idempotencyKey: `${n}-k`, guestCheckout } });
+      db.order.create({ data: { number: n, customerId: c.id, fulfilment: "COLLECT", contactName: "W", contactPhone: c.phone!, subtotal: 1, total: 1, idempotencyKey: `${n}-k`, guestCheckout } });
     const n1 = `DC-T${String(Date.now()).slice(-6)}`;
     const g = await mk(n1, true);
     const s = await mk(`${n1}S`, false);

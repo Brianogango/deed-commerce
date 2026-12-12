@@ -81,7 +81,7 @@ describe("with the database", () => {
         state: "READY_TO_COLLECT",
         fulfilment: "COLLECT",
         contactName: "Amina Otieno",
-        contactPhone: c.phone,
+        contactPhone: c.phone!,
         subtotal: renewed.price,
         total: renewed.price,
         idempotencyKey: `r-${stamp}`,

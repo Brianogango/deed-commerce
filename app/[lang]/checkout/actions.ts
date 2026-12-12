@@ -53,6 +53,7 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
           }
         : undefined,
     contactName: form.has("contactName") ? str(form, "contactName", 120) : undefined,
+    contactPhone: !guest && form.has("contactPhone") ? str(form, "contactPhone", 30) : undefined,
     collector: someoneElse ? { name: str(form, "collectorName", 120), phone: str(form, "collectorPhone", 30) } : undefined,
     receipt: str(form, "receipt") === "business" ? "business" : "personal",
     kraPin: str(form, "kraPin", 20) || undefined,
@@ -60,7 +61,8 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     email: str(form, "email") || undefined,
     method: str(form, "method") === "card" ? "card" : str(form, "method") === "paylater" ? "paylater" : "mpesa",
     partnerId: str(form, "partnerId", 60) || undefined,
-    mpesaPhone: guest ? str(form, "guestPhone", 30) : str(form, "mpesaPhone", 30),
+    // An account with no phone pays from the number it gave in step 1 unless it typed another.
+    mpesaPhone: guest ? str(form, "guestPhone", 30) : str(form, "mpesaPhone", 30) || str(form, "contactPhone", 30),
     guest,
     expectedTotal: Number(form.get("expectedTotal")),
   });

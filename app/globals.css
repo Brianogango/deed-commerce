@@ -3956,7 +3956,7 @@ main {
 .auth-card h1 {
   font-size: 30px;
 }
-/* "or" between the phone form and the passkey button. */
+/* "or" between the sign-in options. */
 .auth-or {
   display: flex;
   align-items: center;
@@ -3968,6 +3968,18 @@ main {
   content: "";
   flex: 1;
   border-top: 1px solid var(--line);
+}
+/* "Continue with Google": Google's light button (white, grey border, the G logo, dark text). */
+.google-btn {
+  gap: 12px;
+  background: var(--white);
+  color: #1f1f1f;
+  border-color: #747775;
+  font-weight: 500;
+}
+.google-btn:hover {
+  background: #f8faff;
+  border-color: #1f1f1f;
 }
 .auth-alt {
   display: flex;
@@ -12683,8 +12695,8 @@ body:has(.auth-checkout) .to-top {
   }
 }
 
-/* Cart: pickup or delivery, and how to pay, chosen before checkout. Totals and the
-   button follow the choice with :has(), so no client code is needed. */
+/* Cart: pickup or delivery, chosen before checkout. The totals follow the choice
+   with :has(), so no client code is needed. */
 .cart-choice {
   border: 0;
   margin: 0;
@@ -12716,12 +12728,6 @@ body:has(.auth-checkout) .to-top {
   height: 16px;
   color: var(--cyan-text);
 }
-.cart-pay {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.cart-pay .segment {
-  text-align: center;
-}
 .segment.is-soon .segment-delta {
   font-weight: 700;
   color: var(--body-2);
@@ -12729,16 +12735,6 @@ body:has(.auth-checkout) .to-top {
 .cart-page:not(:has(input[name="get"][value="delivery"]:checked)) .if-delivery,
 .cart-page:has(input[name="get"][value="delivery"]:checked) .if-pickup {
   display: none;
-}
-.cart-page:not(:has(input[name="pay"][value="card"]:checked)) .if-card,
-.cart-page:not(:has(input[name="pay"][value="financing"]:checked)) .if-financing,
-.cart-page:has(input[name="pay"]:is([value="card"], [value="financing"]):checked) .if-mpesa {
-  display: none;
-}
-@media (max-width: 380px) {
-  .cart-pay {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Checkout: shop, Deed Xpress point or delivery, then the details that choice needs. */

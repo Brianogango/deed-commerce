@@ -167,6 +167,6 @@ export async function notifyApplicationStatus(erpApplicationId: string, state: A
   const ref = await db.agentApplication.findUnique({ where: { erpApplicationId }, include: { customer: true } });
   if (!ref) return false;
   const text = STATUS_SMS[state]?.(ref.number);
-  if (text) await sendSms(ref.customer.phone, text);
+  if (text && ref.customer.phone) await sendSms(ref.customer.phone, text);
   return true;
 }

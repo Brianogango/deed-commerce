@@ -20,8 +20,11 @@ datasource db {
 model Customer {
   id                 String    @id @default(cuid())
   /// E.164, e.g. +254712345678. One way to sign in (SMS code); the account itself is the id,
-  /// so the number can be changed safely (PhoneChange).
-  phone              String    @unique
+  /// so the number can be changed safely (PhoneChange). Empty for an account made with an email
+  /// or Google, until the customer confirms a number.
+  phone              String?   @unique
+  /// Google account id ("sub"), once the customer has continued with Google.
+  googleSub          String?   @unique
   email              String?
   /// Set once a code sent to `email` was entered. Only a verified email can sign in or get alerts.
   emailVerifiedAt    DateTime?

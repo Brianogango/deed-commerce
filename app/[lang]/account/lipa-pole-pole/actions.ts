@@ -30,6 +30,7 @@ async function startPlanActionInner(_prev: PlanFormState, form: FormData): Promi
   const frequency = form.get("frequency") === "monthly" ? "monthly" : "weekly";
   if (!Number.isFinite(amount) || amount < MIN_TOPUP) return { error: `Contributions start at KES ${MIN_TOPUP}.` };
   const phone = normaliseKenyanPhone(String(form.get("phone") ?? "")) ?? s.customer.phone;
+  if (!phone) return { error: "Enter the M-Pesa number that will pay, like 0712 345 678." };
   try {
     const plan = await createPlan({ customerRef: s.customerId, phone, referenceProductId: productId, amount, frequency });
     const ref = await db.savingsPlan.create({ data: { customerId: s.customerId, erpPlanId: plan.planId, number: plan.number } });
@@ -46,6 +47,7 @@ async function topUpActionInner(id: string, amount: number): Promise<{ error?: s
   const own = await ownPlan(id);
   if (!own) return { error: "Sign in again to continue." };
   try {
+    if (!own.session.customer.phone) return { error: "Add a phone number to your account to pay by M-Pesa." };
     await topUpPlan(own.ref.erpPlanId, own.session.customer.phone, Math.round(amount));
   } catch (err) {
     return { error: (err as Error).message.includes("start at") ? `Top-ups start at KES ${MIN_TOPUP}.` : "We couldn't send the prompt. Try again shortly." };

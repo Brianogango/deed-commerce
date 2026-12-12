@@ -3,6 +3,8 @@ import "server-only";
 import { cookies } from "next/headers";
 import { cache } from "react";
 
+import type { Customer } from "@prisma/client";
+
 import { db } from "../db";
 import { hashToken, newToken } from "./tokens";
 
@@ -36,7 +38,7 @@ export async function requireSession(next: string) {
   return s!;
 }
 
-export type SignInMethod = "sms" | "passkey" | "email" | "staff";
+export type SignInMethod = "sms" | "passkey" | "email" | "google" | "staff";
 
 export async function startSession(customerId: string, fullAccess: boolean, meta: { ip: string | null; userAgent: string | null }, method: SignInMethod = "sms") {
   const jar = await cookies();
@@ -73,4 +75,24 @@ export async function endSession() {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) await db.session.updateMany({ where: { tokenHash: hashToken(token) }, data: { revokedAt: new Date() } });
   jar.delete(SESSION_COOKIE);
+}
+
+/** A customer who signed up by email or Google may have no phone yet; some services need one. */
+export type PhoneCustomer = Customer & { phone: string };
+
+export function hasPhone<C extends { phone: string | null }>(c: C): c is C & { phone: string } {
+  return Boolean(c.phone);
+}
+
+/**
+ * Signed in, with a verified phone on the account. Without one, the customer is sent to add a
+ * number (by SMS code) and brought back to `next`.
+ */
+export async function requirePhoneSession(next: string) {
+  const s = await requireSession(next);
+  if (!hasPhone(s.customer)) {
+    const { redirect } = await import("next/navigation");
+    redirect(`/account/security/phone?next=${encodeURIComponent(next)}`);
+  }
+  return s as typeof s & { customer: PhoneCustomer };
 }

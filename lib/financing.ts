@@ -70,7 +70,8 @@ export async function applyFinancingState(erpApplicationId: string, state: Finan
   ]);
   if (moves && orderState === "PAID") await clearPurchasedFromCart(app.customerId, app.orderId);
   const message = sms(state, app.partnerName, app.order.number);
-  if (message) await sendSms(app.order.customer.phone, message).catch((err) => console.error("[financing] SMS failed", err));
+  // A customer without a phone on the account is texted on the order's contact number.
+  if (message) await sendSms(app.order.customer.phone ?? app.order.contactPhone, message).catch((err) => console.error("[financing] SMS failed", err));
   return true;
 }
 

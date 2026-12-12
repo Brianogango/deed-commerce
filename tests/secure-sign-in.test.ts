@@ -23,7 +23,7 @@ async function customer(phone: string, data: Record<string, unknown> = {}) {
   await db.customer.deleteMany({ where: { phone } });
   const c = await db.customer.create({ data: { phone, firstName: "Jane", ...data } });
   created.push(c.id);
-  return c;
+  return c as typeof c & { phone: string };
 }
 async function session(customerId: string, extra: Record<string, unknown> = {}) {
   return db.session.create({ data: { customerId, tokenHash: hashToken(`t-${Math.random()}`), expiresAt: new Date(Date.now() + 86_400_000), ...extra } });
@@ -186,7 +186,7 @@ describe("Deed Xpress agents", () => {
     await db.customer.deleteMany({ where: { phone: newPhone } });
     expect((await changePhone({ customerId: c.id, newPhone, by: "self" })).ok).toBe(true);
     const moved = await db.customer.findUniqueOrThrow({ where: { id: c.id } });
-    expect((await getAgentForCustomer(moved))?.agentId).toBe("agent-sample-a");
+    expect((await getAgentForCustomer(moved as typeof moved & { phone: string }))?.agentId).toBe("agent-sample-a");
   });
 
   it("never open for whoever gets the agent's old SIM", async () => {

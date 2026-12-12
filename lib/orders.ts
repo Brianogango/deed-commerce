@@ -49,9 +49,14 @@ export interface CheckoutInput {
   expectedTotal: number;
   /** Paid without signing in: M-Pesa only, prompted on the customer's own number. */
   guest?: boolean;
+  /**
+   * An account opened by email or Google has no phone yet: the number for order SMS and, for card
+   * or financing, the one the ERP keys the hold to. Kept on the order only, not the account.
+   */
+  contactPhone?: string;
 }
 
-export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
+export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "contactPhone" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
 
 export type PlaceOrderResult =
   | { ok: true; orderNumber: string; /** Card or pay later: the provider's or partner's own page to send the customer to. */ checkoutUrl?: string }
@@ -62,6 +67,7 @@ const KRA_PIN = /^[AP]\d{9}[A-Z]$/i;
 export function validateCheckout(input: CheckoutInput): CheckoutErrors {
   const e: CheckoutErrors = {};
   if (input.contactName !== undefined && input.contactName.trim().length < 2) e.contactName = "Enter your name, as it should appear on the receipt.";
+  if (input.contactPhone !== undefined && !normaliseKenyanPhone(input.contactPhone)) e.contactPhone = "Enter your Kenyan mobile number, like 0712 345 678.";
   if (input.fulfilment === "collect" && !input.locationId) e.locationId = "Choose where you'll collect.";
   if (input.fulfilment === "collect" && input.collector) {
     if (input.collector.name.trim().length < 2) e.collectorName = "Enter the name on their ID.";
@@ -114,7 +120,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (!lines.length) return { ok: false, errors: { form: "Your cart is empty." } };
   if (lines.length !== cart.lines.length) return { ok: false, errors: { form: "Something in your cart is no longer available. Remove it to continue." } };
 
-  if (input.guest && input.method !== undefined && input.method !== "mpesa") return { ok: false, errors: { form: "Sign in with your phone to pay by card or financing." } };
+  if (input.guest && input.method !== undefined && input.method !== "mpesa") return { ok: false, errors: { form: "Sign in with email or Google to pay by card or financing." } };
   if (input.guest && (await db.order.count({ where: { customerId, guestCheckout: true, state: "AWAITING_PAYMENT", holdExpiresAt: { gt: new Date() } } })) >= GUEST_HOLDS_PER_PHONE) {
     return { ok: false, errors: { form: "There's already a payment waiting on this number. Finish it on the phone, or wait a few minutes." } };
   }
@@ -128,7 +134,10 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (later && !financingSwitchedOn()) return { ok: false, errors: { form: "Financing isn't available yet. Pay by M-Pesa or card instead." } };
   // The ERP keys holds to a phone; card and pay-later customers use their verified sign-in number.
   // A guest is prompted on their own number: paying is what proves they hold it.
-  const mpesaPhone = card || later || input.guest ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
+  // An email or Google account without a phone gives one at checkout (contactPhone).
+  const phone = customer.phone ?? normaliseKenyanPhone(input.contactPhone ?? "");
+  if (!phone) return { ok: false, errors: { contactPhone: "Enter your Kenyan mobile number, like 0712 345 678." } };
+  const mpesaPhone = card || later || input.guest ? phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
   if (input.fulfilment === "collect" && !location) return { ok: false, errors: { locationId: "That collection point isn't available. Choose another." } };
 
@@ -193,7 +202,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       collectorName: collector?.name,
       collectorPhone: collector?.phone,
       contactName: name,
-      contactPhone: customer.phone,
+      contactPhone: phone,
       contactEmail: input.email || customer.email,
       kraPin: input.receipt === "business" ? input.kraPin!.toUpperCase() : null,
       companyName: input.receipt === "business" ? input.companyName : null,
@@ -247,7 +256,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       idempotencyKey,
       holdId: hold.holdId,
       storeOrderNumber: number,
-      customer: { phone: customer.phone, name, email: order.contactEmail ?? undefined, kraPin: order.kraPin ?? undefined, company: order.companyName ?? undefined },
+      customer: { phone, name, email: order.contactEmail ?? undefined, kraPin: order.kraPin ?? undefined, company: order.companyName ?? undefined },
       fulfilment:
         input.fulfilment === "collect"
           ? { type: "collect", locationId: location!.id, ...(collector ? { collector } : {}) }
@@ -267,7 +276,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
     }
     if (partner) {
       // The partner's own application page shows its terms; the hold lasts while it decides.
-      const f = await startFinancing({ erpOrderId, orderNumber: number, partnerId: partner.partnerId, customerPhone: customer.phone, total, returnUrl: absoluteUrl(`/account/financing?order=${number}`) });
+      const f = await startFinancing({ erpOrderId, orderNumber: number, partnerId: partner.partnerId, customerPhone: phone, total, returnUrl: absoluteUrl(`/account/financing?order=${number}`) });
       await db.financingApplication.create({ data: { customerId, orderId: order.id, erpApplicationId: f.applicationId, partnerName: partner.partnerName } });
       await db.order.update({ where: { id: order.id }, data: { holdExpiresAt: new Date(f.holdExpiresAt), priceValidUntil: new Date(f.holdExpiresAt) } });
       await db.orderEvent.create({ data: { orderId: order.id, state: "AWAITING_PAYMENT", note: `Application sent to ${partner.partnerName}`, occurredAt: new Date() } });

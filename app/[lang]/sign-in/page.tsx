@@ -2,40 +2,61 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { EmailForm } from "@/components/auth/EmailForm";
+import { GoogleButton } from "@/components/auth/GoogleButton";
 import { PasskeyButton } from "@/components/auth/PasskeyButton";
-import { PhoneForm } from "@/components/auth/PhoneForm";
+import { googleAvailable } from "@/lib/auth/google";
 import { isCheckout, safeNext } from "@/lib/auth/request";
 import { getSession } from "@/lib/auth/session";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
-import { passkeyOptions, passkeySignIn } from "./actions";
+import { passkeyOptions, passkeySignIn, sendEmailCode } from "./actions";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/sign-in">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.auth.signInTitle, ...pageMeta(lang, "/sign-in"), robots: { index: false } };
 }
 
-/** Sign in or sign up with a phone number and a one-time code (A2.1, §9). */
+/**
+ * Sign in or sign up with Google or an emailed code; no phone number needed (a phone is asked
+ * only where it's used: M-Pesa, SMS updates, repairs). Accounts made with a phone number still
+ * sign in by SMS, one link down.
+ */
 export default async function SignInPage({ params, searchParams }: PageProps<"/[lang]/sign-in">) {
   const { t: d } = await pageLang(params);
   const t = d.auth;
-  const next = safeNext((await searchParams).next);
+  const sp = await searchParams;
+  const next = safeNext(sp.next);
   if (await getSession()) redirect(next);
   // On the way to checkout: say so, and leave out the business account card.
   const checkout = isCheckout(next);
+  const google = googleAvailable();
   return (
     <div className="container">
       <div className={`auth-card${checkout ? " auth-checkout" : ""}`}>
         {checkout ? <p className="eyebrow">{t.checkoutStep}</p> : null}
         <h1 className="t-h2">{checkout ? t.checkoutHeading : t.heading}</h1>
         <p className="t-small t-muted">{checkout ? t.checkoutSub : t.sub}</p>
-        <PhoneForm next={next} t={{ phone: t.phone, sending: t.sending, sendCode: t.sendCode }} />
+        {sp.google === "failed" ? (
+          <p className="notice notice-warning" role="alert">
+            {t.googleFailed}
+          </p>
+        ) : null}
+        {google ? (
+          <>
+            <GoogleButton href={`/api/auth/google?next=${encodeURIComponent(next)}`} label={t.google} />
+            <p className="auth-or t-small t-muted">{t.or}</p>
+          </>
+        ) : null}
+        <EmailForm next={next} action={sendEmailCode} primary={!google} autoFocus={false} t={{ email: t.email, sending: t.sending, sendCode: t.emailMe }} />
         <p className="auth-or t-small t-muted">{t.or}</p>
         <PasskeyButton getOptions={passkeyOptions} finish={passkeySignIn} next={next} t={{ label: t.passkey, waiting: t.passkeyWaiting, failed: t.passkeyFailed, unsupported: t.passkeyUnsupported }} />
         <p className="t-small t-muted" style={{ marginTop: 4 }}>
-          {t.passkeyHint}{" "}
-          <Link href={`/sign-in/email?next=${encodeURIComponent(next)}`}>{t.useEmail}</Link>
+          {t.passkeyHint}
+        </p>
+        <p className="t-small">
+          <Link href={`/sign-in/phone?next=${encodeURIComponent(next)}`}>{t.phoneLink}</Link>
         </p>
         <p className="t-small t-muted">
           {t.terms} <Link href="/privacy">{t.privacy}</Link>.

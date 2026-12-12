@@ -39,6 +39,7 @@ export interface BookState {
 async function bookTradeInActionInner(_prev: BookState, form: FormData): Promise<BookState> {
   const session = await getSession();
   if (!session) redirect("/sign-in?next=/trade-in");
+  if (!session.customer.phone) redirect("/account/security/phone?next=/trade-in");
   let device: Device | null = null;
   let answers: Answers | null = null;
   try {
@@ -55,7 +56,7 @@ async function bookTradeInActionInner(_prev: BookState, form: FormData): Promise
   const q = await quote(device, answers);
   const name = fullName(session.customer) || "Deed customer";
   const photoUrls = photoIds.map((id) => signedUploadUrl(id));
-  const booked = await bookTradeIn({ customerPhone: session.customer.phone, customerName: name, device, answers, photoUrls, settlement, indicative: q.indicative }).catch(() => null);
+  const booked = await bookTradeIn({ customerPhone: session.customer.phone!, customerName: name, device, answers, photoUrls, settlement, indicative: q.indicative }).catch(() => null);
   if (!booked) return { error: "We can't reach our after-sales system right now. Try again shortly." };
   const t = await db.tradeInRequest.create({
     data: {

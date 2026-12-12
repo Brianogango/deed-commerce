@@ -92,7 +92,7 @@ describe("agent hand-over (§9)", () => {
         fulfilment: "COLLECT",
         collectionPointId: "loc-xpress-a",
         contactName: "Test Person",
-        contactPhone: c.phone,
+        contactPhone: c.phone!,
         subtotal: 1000,
         total: 1000,
         idempotencyKey: `t-${Date.now()}`,

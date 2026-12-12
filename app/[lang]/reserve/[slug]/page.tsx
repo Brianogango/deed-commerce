@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { ProductImage } from "@/components/ProductImage";
 import { ReserveForm } from "@/components/vendor/ReserveForm";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { productHref } from "@/lib/catalog";
 import { getLocations, getProductBySlug } from "@/lib/erp/client";
 import { formatKes, fullName } from "@/lib/format";
@@ -38,7 +38,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession(`/reserve/${slug}`);
+  const session = await requirePhoneSession(`/reserve/${slug}`);
   const product = await getProductBySlug(slug);
   if (!product?.vendorOption) notFound();
   const v = product.vendorOption;

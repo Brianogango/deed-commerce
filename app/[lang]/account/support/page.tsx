@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { MockSupport, ReplyForm } from "@/components/support/SupportForms";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
 import type { TicketState } from "@/lib/erp/support";
 import { formatDateTime, formatShortDate } from "@/lib/format";
@@ -60,7 +60,7 @@ export default async function SupportPage({ params, searchParams }: PageProps<"/
   const { lang } = await pageLang(params);
   const t = T[lang];
   const topics = TOPIC_TEXT[lang] as Record<string, string>;
-  const session = await requireSession("/account/support");
+  const session = await requirePhoneSession("/account/support");
   const c = session.customer;
   const sp = await searchParams;
   const tickets = session.fullAccess ? await myTickets(c.phone).catch(() => null) : [];

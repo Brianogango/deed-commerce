@@ -25,6 +25,10 @@ const T = texts({
     other: "‹ Use a different number",
     back: "‹ Sign-in and security",
     devCode: "Test site: your code is",
+    addTitle: "Add your phone number",
+    addHow: "We use it for M-Pesa payments and SMS updates on your orders and repairs. We'll text a code to check it's yours.",
+    phone: "Phone number",
+    backPlain: "‹ Back",
   },
   sw: {
     title: "Badilisha namba yako ya simu",
@@ -36,6 +40,10 @@ const T = texts({
     other: "‹ Tumia namba nyingine",
     back: "‹ Kuingia na usalama",
     devCode: "Tovuti ya majaribio: namba yako ni",
+    addTitle: "Ongeza namba yako ya simu",
+    addHow: "Tunaitumia kwa malipo ya M-Pesa na taarifa za SMS kuhusu oda na matengenezo yako. Tutatuma namba ya siri kuhakikisha ni yako.",
+    phone: "Namba ya simu",
+    backPlain: "‹ Rudi",
   },
 });
 
@@ -47,31 +55,36 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/se
 export default async function ChangePhonePage({ params, searchParams }: PageProps<"/[lang]/account/security/phone">) {
   const { lang, t: d } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession("/account/security/phone");
-  if (!session.fullAccess) redirect("/account/verify?next=/account/security/phone");
-  if (!recentlyVerified(session)) redirect("/account/security/confirm?next=/account/security/phone");
+  const sp = await searchParams;
+  // Sent here to add a first number (an email or Google account): come back to where they were.
+  const next = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/account/security";
+  const here = `/account/security/phone${next === "/account/security" ? "" : `?next=${encodeURIComponent(next)}`}`;
+  const session = await requireSession(here);
+  if (!session.fullAccess) redirect(`/account/verify?next=${encodeURIComponent(here)}`);
+  if (!recentlyVerified(session)) redirect(`/account/security/confirm?next=${encodeURIComponent(here)}`);
+  const adding = !session.customer.phone;
   const pending = (await cookies()).get("deed_new_phone")?.value;
-  const step = (await searchParams).step === "code" && pending ? "code" : "phone";
+  const step = sp.step === "code" && pending ? "code" : "phone";
   const dev = step === "code" && pending ? devLastCode(pending) : undefined;
 
   return (
     <div className="container">
       <div className="auth-card">
-        <Link href={step === "code" ? "/account/security/phone" : "/account/security"} className="back-link" style={{ marginTop: 0 }}>
-          {step === "code" ? t.other : t.back}
+        <Link href={step === "code" ? here : next} className="back-link" style={{ marginTop: 0 }}>
+          {step === "code" ? t.other : adding ? t.backPlain : t.back}
         </Link>
-        <h1 className="t-h2">{t.title}</h1>
+        <h1 className="t-h2">{adding ? t.addTitle : t.title}</h1>
         {step === "phone" ? (
           <>
-            <p className="t-small t-muted">{t.current(maskPhone(session.customer.phone))}</p>
-            <p className="t-small">{t.how}</p>
-            <PhoneForm next="/account/security" action={sendNewPhone} t={{ phone: t.newPhone, sending: d.auth.sending, sendCode: d.auth.sendCode }} />
-            <p className="t-small t-muted">{t.after}</p>
+            {session.customer.phone ? <p className="t-small t-muted">{t.current(maskPhone(session.customer.phone))}</p> : null}
+            <p className="t-small">{adding ? t.addHow : t.how}</p>
+            <PhoneForm next={next} action={sendNewPhone} t={{ phone: adding ? t.phone : t.newPhone, sending: d.auth.sending, sendCode: d.auth.sendCode }} />
+            {adding ? null : <p className="t-small t-muted">{t.after}</p>}
           </>
         ) : (
           <>
             <p className="t-small">{t.sentTo(maskPhone(pending!))}</p>
-            <CodeForm next="/account/security" action={confirmNewPhone} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue }} />
+            <CodeForm next={next} action={confirmNewPhone} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue }} />
             {dev ? (
               <p className="dev-note" role="note">
                 {t.devCode} <strong>{dev}</strong>

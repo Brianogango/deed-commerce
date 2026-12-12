@@ -52,7 +52,7 @@ export async function sendReauthSms(form: FormData): Promise<void> {
   const next = safeNext(form.get("next"), HOME);
   const session = await ownSession(next);
   const f = await factorsOf(session.customer);
-  if (!f.smsAllowed) redirect(`${HOME}/confirm?next=${encodeURIComponent(next)}`);
+  if (!f.smsAllowed || !session.customer.phone) redirect(`${HOME}/confirm?next=${encodeURIComponent(next)}`);
   const r = await requestCode(session.customer.phone, (await requestMeta()).ip, "REAUTH");
   redirect(`${HOME}/confirm?next=${encodeURIComponent(next)}&sent=sms${r.ok ? "" : "&limited=1"}`);
 }
@@ -77,7 +77,7 @@ async function checkReauthInner(_prev: SignInState, form: FormData): Promise<Sig
     if (!f.email) return { error: "Ask for a new code." };
     r = await verifyEmailCode(f.email, code, "REAUTH");
   } else {
-    if (!f.smsAllowed) return { error: "Use your passkey or your email to confirm." };
+    if (!f.smsAllowed || !session.customer.phone) return { error: "Use your passkey or your email to confirm." };
     r = await verifyCode(session.customer.phone, code, "REAUTH");
   }
   if (!r.ok) return { error: codeProblem(r) };
@@ -183,7 +183,8 @@ async function sendNewPhoneInner(_prev: SignInState, form: FormData): Promise<Si
   const r = await requestCode(phone, (await requestMeta()).ip, "PHONE_CHANGE");
   if (!r.ok) return { error: `Too many codes for this number. Try again in ${minutesUntil(r.retryAt)} minutes.`, phone: raw };
   (await cookies()).set(NEW_PHONE, phone, cookieOpts);
-  redirect(`${HOME}/phone?step=code`);
+  const next = safeNext(form.get("next"), HOME);
+  redirect(`${HOME}/phone?step=code${next === HOME ? "" : `&next=${encodeURIComponent(next)}`}`);
 }
 
 export async function sendNewPhone(...args: Parameters<typeof sendNewPhoneInner>) {
@@ -200,7 +201,8 @@ async function confirmNewPhoneInner(_prev: SignInState, form: FormData): Promise
   const changed = await changePhone({ customerId: session.customerId, newPhone: phone, by: "self", keepSessionId: session.id });
   if (!changed.ok) return { error: changed.error };
   jar.delete(NEW_PHONE);
-  redirect(`${HOME}?done=phone`);
+  const next = safeNext(form.get("next"), HOME);
+  redirect(next === HOME ? `${HOME}?done=phone` : next);
 }
 
 export async function confirmNewPhone(...args: Parameters<typeof confirmNewPhoneInner>) {

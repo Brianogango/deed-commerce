@@ -5,7 +5,7 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { DepositButton } from "@/components/financing/DepositButton";
 import { Icon } from "@/components/Icon";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { isMockMode } from "@/lib/erp/client";
 import type { FinancingState } from "@/lib/erp/financing";
@@ -93,7 +93,7 @@ const AFTER_APPROVAL: FinancingState[] = ["approved", "deposit_paid", "settled"]
 export default async function FinancingPage({ params, searchParams }: PageProps<"/[lang]/account/financing">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession("/account/financing");
+  const session = await requirePhoneSession("/account/financing");
   const apps = await myFinancing(session.customerId);
   const want = (await searchParams).order;
   const app = apps.find((a) => a.orderNumber === want) ?? apps[0];

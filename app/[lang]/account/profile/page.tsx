@@ -10,6 +10,7 @@ import { Icon } from "@/components/Icon";
 import { MAX_ADDRESSES } from "@/lib/account-data";
 import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
+import { maskEmail } from "@/lib/email";
 import { db } from "@/lib/db";
 import { formatShortDate, fullName } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
@@ -112,7 +113,7 @@ export default async function ProfilePage({ params }: PageProps<"/[lang]/account
           <h2 className="t-h3" id="profile-details">
             {t.details}
           </h2>
-          <p className="t-small t-muted">{t.signedIn(maskPhone(c.phone))}</p>
+          <p className="t-small t-muted">{t.signedIn(c.phone ? maskPhone(c.phone) : maskEmail(c.email ?? ""))}</p>
           <p className="t-small">
             <Link href="/account/security">{t.securityLink}</Link>
           </p>
@@ -186,7 +187,7 @@ export default async function ProfilePage({ params }: PageProps<"/[lang]/account
               {addresses.length < MAX_ADDRESSES ? (
                 <details className="disclosure" open={!addresses.length}>
                   <summary>{t.addAddress}</summary>
-                  <AddressForm t={t.form} defaultName={name} defaultPhone={nationalPhone(c.phone)} />
+                  <AddressForm t={t.form} defaultName={name} defaultPhone={c.phone ? nationalPhone(c.phone) : ""} />
                 </details>
               ) : null}
             </section>

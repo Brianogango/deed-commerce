@@ -7,8 +7,6 @@ import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
-import { cardSwitchedOn } from "@/lib/erp/commerce";
-import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { formatKes } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
@@ -35,10 +33,6 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   const cart = await loadCart();
   const live = cart.lines.filter((l) => l.available);
   const gone = cart.lines.filter((l) => !l.available);
-  // Financing: "Coming soon" until a partner is signed up, then only for baskets the partner accepts (A3.8).
-  const financing = live.length ? await financingFor({ lines: live.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }) : undefined;
-  const cardOn = cardSwitchedOn();
-  const financingHint = financing ? t.financingWith.replace("{partner}", financing.partnerName) : financingSwitchedOn() ? t.financingNotHere : t.financingSoon;
 
   if (!cart.lines.length) {
     return (
@@ -136,7 +130,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
         </ul>
       </div>
 
-      {/* Pickup or delivery, and how to pay: chosen here, carried to checkout in the address (works without JavaScript). */}
+      {/* Pickup or delivery: chosen here, carried to checkout in the address (works without JavaScript). How to pay is chosen at checkout. */}
       <form id="cart-go" action="/checkout" method="get" className="card cart-summary" aria-label={t.summary}>
         {cart.savings.map((s) => (
           <p key={s.campaignName} className="saved-pill">
@@ -171,26 +165,6 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
               </p>
             </fieldset>
 
-            <fieldset className="cart-choice">
-              <legend className="cart-choice-title">{t.payWith}</legend>
-              <div className="segments cart-pay">
-                <label className="segment">
-                  <input type="radio" name="pay" value="mpesa" defaultChecked />
-                  <span className="segment-label">{t.mpesa}</span>
-                  <span className="segment-delta">{t.mpesaHint}</span>
-                </label>
-                <label className={`segment${cardOn ? "" : " is-soon"}`}>
-                  <input type="radio" name="pay" value="card" disabled={!cardOn} />
-                  <span className="segment-label">{t.card}</span>
-                  <span className="segment-delta">{cardOn ? t.cardHint : t.financingSoon}</span>
-                </label>
-                <label className={`segment${financing ? "" : " is-soon"}`}>
-                  <input type="radio" name="pay" value="financing" disabled={!financing} />
-                  <span className="segment-label">{t.financing}</span>
-                  <span className="segment-delta">{financingHint}</span>
-                </label>
-              </div>
-            </fieldset>
           </>
         ) : null}
 
@@ -223,9 +197,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
         </dl>
         {live.length ? (
           <button type="submit" className="btn btn-primary btn-lg btn-block">
-            <span className="if-mpesa">{t.checkoutMpesa}</span>
-            <span className="if-card">{t.checkoutCard}</span>
-            <span className="if-financing">{t.checkoutFinancing}</span>
+            {t.checkout}
           </button>
         ) : (
           <button type="button" className="btn btn-lg btn-block" disabled>

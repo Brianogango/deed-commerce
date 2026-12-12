@@ -6,10 +6,10 @@ import { redirect } from "next/navigation";
 
 import type { AuthenticationResponseJSON, PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/server";
 
+import { accountForVerifiedEmail, finishStrongSignIn } from "@/lib/auth/accounts";
 import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { signInOptions, verifyPasskey } from "@/lib/auth/passkeys";
-import { resendPhoneChanges, unlockOnStrongSignIn } from "@/lib/auth/security";
 import { normaliseEmail } from "@/lib/email";
 import { requestMeta, safeNext } from "@/lib/auth/request";
 import { endSession, getSession, RECYCLED_AFTER_MS, startSession } from "@/lib/auth/session";
@@ -45,7 +45,7 @@ export async function sendCode(_prev: SignInState, form: FormData): Promise<Sign
 export async function resendCode(form: FormData): Promise<void> {
   const next = safeNext(form.get("next"));
   const phone = (await cookies()).get(PENDING_PHONE)?.value;
-  if (!phone) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  if (!phone) redirect(`/sign-in/phone?next=${encodeURIComponent(next)}`);
   const { ip } = await requestMeta();
   const r = await requestCode(phone, ip);
   redirect(`/sign-in/code?next=${encodeURIComponent(next)}${r.ok ? "&resent=1" : "&limited=1"}`);
@@ -55,7 +55,7 @@ export async function checkCode(_prev: SignInState, form: FormData): Promise<Sig
   const next = safeNext(form.get("next"));
   const jar = await cookies();
   const phone = jar.get(PENDING_PHONE)?.value;
-  if (!phone) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  if (!phone) redirect(`/sign-in/phone?next=${encodeURIComponent(next)}`);
   const code = String(form.get("code") ?? "").replace(/\D/g, "");
 
   const r = await verifyCode(phone, code);
@@ -84,16 +84,6 @@ export async function checkCode(_prev: SignInState, form: FormData): Promise<Sig
   redirect(next);
 }
 
-/** After a passkey or email sign-in: the same steps as after an SMS code. */
-async function finishStrongSignIn(customerId: string, method: "passkey" | "email", next: string): Promise<string> {
-  const customer = await db.customer.update({ where: { id: customerId }, data: { lastActiveAt: new Date() } });
-  await unlockOnStrongSignIn(customer);
-  // A passkey or confirmed email is proof it's the owner, so a long gap doesn't hide history.
-  await startSession(customer.id, true, await requestMeta(), method);
-  await mergeGuestCart(customer.id);
-  await resendPhoneChanges(customer.id).catch(() => false);
-  return customer.firstName ? next : `/sign-in/welcome?next=${encodeURIComponent(next)}`;
-}
 
 /** Passkey sign-in, step 1: a challenge for the phone or computer to sign. */
 export async function passkeyOptions(): Promise<PublicKeyCredentialRequestOptionsJSON> {
@@ -108,17 +98,18 @@ export async function passkeySignIn(response: AuthenticationResponseJSON, rawNex
   return { ok: true, to: await finishStrongSignIn(r.customerId, "passkey", next) };
 }
 
-/** Email sign-in, step 1. Only a confirmed email signs in; the answer is the same either way, so addresses can't be tested. */
+/**
+ * Email sign-in or sign-up, step 1: a code to the address. A confirmed email opens its account;
+ * a new one opens a new account once the code is entered (no phone needed). The answer is the
+ * same either way, so addresses can't be tested.
+ */
 export async function sendEmailCode(_prev: SignInState, form: FormData): Promise<SignInState> {
   const next = safeNext(form.get("next"));
   const email = normaliseEmail(form.get("email"));
   if (!email) return { error: translateMessage("That email address doesn't look right.", await actionLang()), phone: String(form.get("email") ?? "") };
   const { ip } = await requestMeta();
-  const owner = await db.customer.findFirst({ where: { email, emailVerifiedAt: { not: null } }, select: { id: true } });
-  if (owner) {
-    const r = await requestEmailCode(email, ip, "SIGN_IN");
-    if (!r.ok) return { error: translateMessage(`Too many codes for this email. Try again in ${minutesUntil(r.retryAt)} minutes.`, await actionLang()), phone: email };
-  }
+  const r = await requestEmailCode(email, ip, "SIGN_IN");
+  if (!r.ok) return { error: translateMessage(`Too many codes for this email. Try again in ${minutesUntil(r.retryAt)} minutes.`, await actionLang()), phone: email };
   (await cookies()).set(PENDING_EMAIL, email, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 15 * 60 });
   redirect(`/sign-in/email/code?next=${encodeURIComponent(next)}`);
 }
@@ -129,12 +120,11 @@ export async function checkEmailCode(_prev: SignInState, form: FormData): Promis
   const email = jar.get(PENDING_EMAIL)?.value;
   if (!email) redirect(`/sign-in/email?next=${encodeURIComponent(next)}`);
   const code = String(form.get("code") ?? "").replace(/\D/g, "");
-  const owner = await db.customer.findFirst({ where: { email, emailVerifiedAt: { not: null } }, select: { id: true } });
-  if (!owner) return { error: translateMessage("That code isn't right. Check the email address, or sign in with your phone number.", await actionLang()) };
   const r = await verifyEmailCode(email, code, "SIGN_IN");
   if (!r.ok) return { error: translateMessage(codeProblem(r), await actionLang()) };
   jar.delete(PENDING_EMAIL);
-  redirect(await finishStrongSignIn(owner.id, "email", next));
+  const account = await accountForVerifiedEmail(email);
+  redirect(await finishStrongSignIn(account.id, "email", next));
 }
 
 export interface WelcomeState {
@@ -163,4 +153,17 @@ export async function saveWelcome(_prev: WelcomeState, form: FormData): Promise<
 export async function signOut(): Promise<void> {
   await endSession();
   redirect("/");
+}
+
+/** Test sites without Google keys: the stand-in picker signs in as the Google account typed. */
+export async function googleStandInSignIn(_prev: SignInState, form: FormData): Promise<SignInState> {
+  const { googleStandIn } = await import("@/lib/auth/google");
+  const next = safeNext(form.get("next"));
+  if (!googleStandIn()) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  const email = normaliseEmail(form.get("email"));
+  if (!email) return { error: translateMessage("That email address doesn't look right.", await actionLang()), phone: String(form.get("email") ?? "") };
+  const local = email.split("@")[0]!.replace(/[^a-z]+/gi, " ").trim();
+  const firstName = local ? local[0]!.toUpperCase() + local.slice(1).split(" ")[0]! : null;
+  const account = await accountForVerifiedEmail(email, { googleSub: `standin:${email}`, firstName });
+  redirect(await finishStrongSignIn(account.id, "google", next));
 }

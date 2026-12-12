@@ -24,6 +24,8 @@ const T = texts({
     phone: "Phone number",
     phoneNote: "Sign in with a code by SMS. If you get a new number, change it here first.",
     change: "Change ›",
+    noPhone: "No phone number yet",
+    addPhone: "Add a phone number ›",
     email: "Email",
     emailNone: "No confirmed email yet. Confirm one to sign in if you lose your phone, and to get security alerts.",
     emailUnconfirmed: (e: string) => `${e} is on your account but not confirmed, so it can't sign in yet.`,
@@ -52,6 +54,8 @@ const T = texts({
     phone: "Namba ya simu",
     phoneNote: "Ingia kwa namba ya siri kwa SMS. Ukipata namba mpya, ibadilishe hapa kwanza.",
     change: "Badilisha ›",
+    noPhone: "Bado hakuna namba ya simu",
+    addPhone: "Ongeza namba ya simu ›",
     email: "Barua pepe",
     emailNone: "Bado hakuna barua pepe iliyothibitishwa. Ithibitishe ili uingie ukipoteza simu, na upate arifa za usalama.",
     emailUnconfirmed: (e: string) => `${e} iko kwenye akaunti yako lakini haijathibitishwa, kwa hiyo bado haiwezi kukuingiza.`,
@@ -107,11 +111,11 @@ export default async function SecurityPage({ params, searchParams }: PageProps<"
             {t.phone}
           </h3>
           <p className="t-body2">
-            <strong>{maskPhone(c.phone)}</strong>
+            <strong>{c.phone ? maskPhone(c.phone) : t.noPhone}</strong>
           </p>
           <p className="t-small t-muted">{t.phoneNote}</p>
           <Link href="/account/security/phone" className="text-link">
-            {t.change}
+            {c.phone ? t.change : t.addPhone}
           </Link>
         </section>
 
