@@ -81,6 +81,11 @@ describe("vendor offers from the ERP", () => {
     expect(out.map((p) => p.mode)).toEqual(["deed_renewed"]);
   });
 
+  it("a partner order is never ready the same day: 0–1 days reads as 1 working day", () => {
+    expect(listings(item({ vendorOffer: offer({ leadTimeDaysMin: 0, leadTimeDaysMax: 1 }) }))[0]!.vendorOption).toMatchObject({ leadTimeDaysMin: 1, leadTimeDaysMax: 1 });
+    expect(listings(item({ vendorOffer: offer({ leadTimeDaysMin: 0, leadTimeDaysMax: 3 }) }))[0]!.vendorOption).toMatchObject({ leadTimeDaysMin: 1, leadTimeDaysMax: 3 });
+  });
+
   it("an offer without a price or a sensible lead time is ignored, not guessed", () => {
     expect(listings(item({ vendorOffer: offer({ price: 0 }) }))[0]!.mode).toBe("new_stocked");
     expect(listings(item({ vendorOffer: offer({ leadTimeDaysMin: 5, leadTimeDaysMax: 2 }) }))[0]!.vendorOption).toBeUndefined();

@@ -16,6 +16,9 @@ import { pageLang } from "@/lib/i18n/request";
 
 import { removeItemAction, updateQuantityAction } from "./actions";
 
+/** "Ready in 1 working days" → "Ready in 1 working day". */
+const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/cart">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.cart.title, ...pageMeta(lang, "/cart"), robots: { index: false } };
@@ -85,7 +88,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   {l.upgrades.length ? <span className="t-small">{t.upgrades} {l.upgrades.map((u) => `${u.group} ${u.label}`).join(", ")}</span> : null}
                   {l.care && l.care.priceDelta ? <span className="t-small">Deed Care+ {l.care.label}</span> : null}
                   <span className="cart-tags">
-                    {l.available ? <span className="badge badge-soft">{l.readyIn ? t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`) : l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
+                    {l.available ? <span className="badge badge-soft">{l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
                     {(l.care?.months ?? l.product.warranty.months) ? <span className="badge badge-soft">{t.warranty(l.care?.months ?? l.product.warranty.months)}</span> : null}
                     {l.campaignName ? <span className="badge badge-soft">{l.campaignName}</span> : null}
                   </span>

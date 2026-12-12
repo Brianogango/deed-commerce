@@ -284,7 +284,10 @@ function vendorOptionOf(o: ErpVendorOffer, brand: string) {
     o.warrantyProvider === "vendor"
       ? { months: Number(o.warrantyMonths) || 0, provider: "vendor", providerName: "Deed", terms: o.warrantyTerms?.trim() || "Claims are handled through Deed." }
       : { months: Number(o.warrantyMonths) || 0, provider: "manufacturer", providerName: brand };
-  return { price: Number(o.price), leadTimeDaysMin: Number(o.leadTimeDaysMin), leadTimeDaysMax: Number(o.leadTimeDaysMax), warranty, orderable: o.orderable === true, maxQty: o.maxQty ?? null };
+  // An order from a partner is never ready the same day: "0–1 days" is shown as 1 working day.
+  const min = Math.max(1, Math.ceil(Number(o.leadTimeDaysMin)));
+  const max = Math.max(min, Math.ceil(Number(o.leadTimeDaysMax)));
+  return { price: Number(o.price), leadTimeDaysMin: min, leadTimeDaysMax: max, warranty, orderable: o.orderable === true, maxQty: o.maxQty ?? null };
 }
 
 /** A listing ordered in: no Deed stock; the customer sees a ready date, never the vendor. */

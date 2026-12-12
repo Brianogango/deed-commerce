@@ -321,7 +321,7 @@ export const en = {
     atLocation: (n: number, loc: string) => `${n} at ${loc}`,
     outAtDeed: "Out of stock at Deed",
     fromPartner: "Delivery or collection",
-    partnerDetail: (a: number, b: number) => `Ready in ${a === b ? b : `${a}–${b}`} working days · order and pay now, we text you when it's ready`,
+    partnerDetail: (a: number, b: number) => `Ready in ${a === b ? b : `${a}–${b}`} working day${a === b && b === 1 ? "" : "s"} · order and pay now, we text you when it's ready`,
     unavailable: "Ask for a price",
     vendorRefurbished: "Refurbished",
     newSealed: "New · sealed",

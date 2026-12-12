@@ -46,6 +46,9 @@ interface Props {
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
+/** "ready in 1 working days" → "ready in 1 working day". */
+const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
+
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const kes = (n: number) => `KES ${KES.format(n)}`;
 
@@ -76,7 +79,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
   const total = state.newTotal ?? subtotal + fee;
-  const ready = readyIn ? t.readyInDays.replace("{d}", readyIn) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
+  const ready = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
   const formRef = useRef<HTMLFormElement>(null);
 
   // Submitting through onSubmit, not the form action alone, so React does not
@@ -260,7 +263,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
 
           {mode === "delivery" ? (
             <>
-              <p className="t-small t-muted">{t.deliveryArea}{readyIn ? ` ${t.readyInDays.replace("{d}", readyIn)}.` : ""}</p>
+              <p className="t-small t-muted">{t.deliveryArea}{readyIn ? ` ${oneDay(t.readyInDays.replace("{d}", readyIn))}.` : ""}</p>
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="recipient">{t.rider}</label>
