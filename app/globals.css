@@ -2034,50 +2034,290 @@ main {
   font-size: 22px;
 }
 
-.home-picks {
+/* ------------------------------------------------------------ home: popular searches and why Deed
+   One band under the carousel. .look-a/.look-b/.look-c set the look; Deed colours only, no gradients. */
+.hm-strip {
   margin-top: var(--s6);
-}
-
-/* Why Deed in one line under the carousel; the footer band has the detail. */
-.home-trust ul {
-  list-style: none;
   display: flex;
-  justify-content: space-between;
-  gap: var(--s4) var(--s6);
-  margin: var(--s4) 0 0;
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: var(--s4);
 }
-.home-trust ul::-webkit-scrollbar {
-  display: none;
-}
-.home-trust li {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
+.hm-picks-title {
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.home-trust .icon {
-  width: 15px;
-  height: 15px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--cyan-text);
 }
+.hm-picks-list,
+.hm-trust ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.hm-picks-list::-webkit-scrollbar,
+.hm-trust ul::-webkit-scrollbar {
+  display: none;
+}
+.hm-picks-list li,
+.hm-trust li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.hm-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 160ms, color 160ms, border-color 160ms, transform var(--press), box-shadow 240ms var(--spring);
+}
+.hm-pick:active {
+  transform: scale(0.97);
+}
+.hm-pick-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: background-color 160ms, color 160ms;
+}
+.hm-pick-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.hm-trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hm-trust-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.hm-trust-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.hm-trust-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.hm-trust-text strong {
+  font-size: 15px;
+}
+
+/* Look A, shortcut tiles + navy promise bar: each search a tile with a round icon over its name;
+   the four promises on one solid navy bar. */
+.look-a .hm-picks-list {
+  gap: 12px;
+}
+.look-a .hm-picks-list li {
+  flex: 1 1 110px;
+}
+.look-a .hm-pick {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 16px 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--off-white);
+  text-align: center;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.look-a .hm-pick-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--white);
+  color: var(--cyan-text);
+}
+.look-a .hm-pick-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+.look-a .hm-pick:hover {
+  background: var(--white);
+  box-shadow: var(--shadow-hover);
+}
+.look-a .hm-pick:hover .hm-pick-icon {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.look-a .hm-trust ul {
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: 18px 28px;
+  border-radius: var(--r-card);
+  background: var(--navy);
+  color: var(--white);
+}
+.look-a .hm-trust-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: var(--navy);
+}
+.look-a .hm-trust-text span {
+  color: #d6d3ec;
+}
+
+/* Look B, soft pills + promise cards: pills with a Deed blue icon bubble that turn navy on hover;
+   the promises as four white cards. */
+.look-b .hm-picks-list {
+  gap: 10px;
+}
+.look-b .hm-pick {
+  height: 48px;
+  padding: 0 18px 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--off-white);
+}
+.look-b .hm-pick-icon {
+  width: 36px;
+  height: 36px;
+  background: var(--cyan);
+  color: var(--navy);
+}
+.look-b .hm-pick:hover {
+  background: var(--navy);
+  color: var(--white);
+}
+.look-b .hm-pick:hover .hm-pick-icon {
+  background: var(--white);
+}
+.look-b .hm-trust ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.look-b .hm-trust li {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.look-b .hm-trust-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--off-white);
+  color: var(--navy);
+}
+.look-b .hm-trust-text span {
+  color: var(--muted);
+}
+
+/* Look C, one navy band: the searches as outlined pills on navy, the promises in a row beneath. */
+.look-c .hm-picks {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  padding: 14px 14px 14px 28px;
+  border-radius: var(--r-card);
+  background: var(--navy);
+}
+.look-c .hm-picks-title {
+  flex: none;
+  color: var(--cyan);
+}
+.look-c .hm-picks-list {
+  gap: 8px;
+}
+.look-c .hm-pick {
+  height: 42px;
+  padding: 0 16px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: var(--r-pill);
+  color: var(--white);
+}
+.look-c .hm-pick-icon {
+  color: var(--cyan);
+}
+.look-c .hm-pick:hover {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  color: var(--navy);
+}
+.look-c .hm-pick:hover .hm-pick-icon {
+  color: var(--navy);
+}
+.look-c .hm-trust ul {
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: 4px 8px;
+}
+.look-c .hm-trust li + li {
+  padding-left: var(--s5);
+  border-left: 1px solid var(--line);
+}
+.look-c .hm-trust-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  color: var(--navy);
+}
+.look-c .hm-trust-text span {
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
-  .home-picks {
+  .hm-strip {
     margin-top: var(--s4);
+    gap: var(--s3);
   }
-  .home-trust ul {
-    justify-content: flex-start;
-    padding: 10px 0;
+  .hm-picks-list,
+  .hm-trust ul {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
   }
-  .home-trust li {
-    font-size: 13px;
+  .look-a .hm-picks-list li {
+    flex: 0 0 104px;
+  }
+  .look-a .hm-trust ul,
+  .look-b .hm-trust ul {
+    display: flex;
+    margin-inline: calc(var(--gutter) * -1);
+    border-radius: 0;
+  }
+  .look-a .hm-trust ul {
+    padding: 14px var(--gutter);
+  }
+  .look-b .hm-trust li {
+    flex: 0 0 74%;
+  }
+  .look-a .hm-trust li {
+    flex: 0 0 auto;
+  }
+  .look-c .hm-picks {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 16px 0 16px;
+    margin-inline: calc(var(--gutter) * -1);
+    border-radius: 0;
+  }
+  .look-c .hm-picks-title {
+    padding-inline: var(--gutter);
+  }
+  .look-c .hm-trust ul {
+    padding-inline: var(--gutter);
   }
 }
 

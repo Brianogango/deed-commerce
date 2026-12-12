@@ -441,28 +441,39 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         />
       </div>
 
-      <nav className="container home-picks" aria-label={t.popular}>
-        <div className="chips chips-scroll">
-          {picks.map((q) => (
-            <Link key={q.key} href={q.href} className="chip" prefetch={false}>
-              <Icon name={q.icon} />
-              {q.label}
-            </Link>
-          ))}
-        </div>
-      </nav>
-
-      {/* ------------------------------------------------ why Deed, in one line (the footer has the detail) */}
-      <section className="container home-trust" aria-label={dict.chrome.footer.whyLabel}>
-        <ul>
-          {dict.chrome.footer.trust.map(([title], i) => (
-            <li key={title}>
-              <Icon name={TRUST_ICONS[i] ?? "check"} />
-              {title}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* ------------------------------------------------ popular searches and why Deed, as one band under the offers */}
+      <div className="container hm-strip look-a">
+        <nav className="hm-picks" aria-label={t.popular}>
+          <p className="hm-picks-title">{t.popular}</p>
+          <ul className="hm-picks-list">
+            {picks.map((q) => (
+              <li key={q.key}>
+                <Link href={q.href} className="hm-pick" prefetch={false}>
+                  <span className="hm-pick-icon" aria-hidden="true">
+                    <Icon name={q.icon} />
+                  </span>
+                  <span className="hm-pick-label">{q.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <section className="hm-trust" aria-label={dict.chrome.footer.whyLabel}>
+          <ul>
+            {dict.chrome.footer.trust.map(([title, text], i) => (
+              <li key={title}>
+                <span className="hm-trust-icon" aria-hidden="true">
+                  <Icon name={TRUST_ICONS[i] ?? "check"} />
+                </span>
+                <span className="hm-trust-text">
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       {/* ------------------------------------------------ categories: one compact row */}
       <section className="section container" aria-labelledby="departments">
