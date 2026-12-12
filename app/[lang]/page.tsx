@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CampaignPoster } from "@/components/CampaignPoster";
+import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
@@ -8,7 +9,6 @@ import { JsonLd } from "@/components/JsonLd";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
-import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
