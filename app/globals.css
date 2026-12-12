@@ -12807,23 +12807,135 @@ body:has(.auth-checkout) .to-top {
     display: none;
   }
 }
-/* Every other aisle puts its banner on the right, so the page reads as a walk down the store. */
-@media (min-width: 901px) {
-  .hm-aisle.is-flip .hm-aisle-grid {
-    grid-template-columns: minmax(0, 1fr) 300px;
+/* ------------------------------------------------ home: shop by category, a moving row for every line */
+.hm-cats-band {
+  margin-top: var(--section-gap);
+  padding: var(--s8) 0;
+  background: #f3f7fc;
+}
+.hm-cats-band .hm-cats {
+  margin-top: 0;
+}
+.hm-cats-sub {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.hm-cats .section-head {
+  margin-bottom: var(--s6);
+}
+.hm-catrow + .hm-catrow {
+  margin-top: var(--s7);
+  padding-top: var(--s7);
+  border-top: 1px solid var(--line);
+}
+.hm-catrow-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: var(--s4);
+}
+.hm-catrow-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #e3f6fd;
+  color: var(--cyan);
+}
+.hm-catrow-icon .icon {
+  width: 22px;
+  height: 22px;
+}
+.hm-catrow-name {
+  min-width: 0;
+}
+.hm-catrow-name h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.hm-catrow-name p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hm-catrow-badge {
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--navy);
+  color: var(--white);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hm-catrow-all {
+  margin-left: auto;
+  flex: none;
+}
+.hm-catrow-body {
+  position: relative;
+}
+/* Four cards across, like the deals row. */
+.hm-catrow-shelf {
+  grid-auto-columns: minmax(220px, calc((100% - 3 * var(--s4)) / 4));
+}
+/* The arrows sit on the row's edges, half over the first and last card. */
+.hm-catrow-body .shelf-arrows {
+  position: absolute;
+  inset: 0 -22px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+.hm-catrow-body .shelf-arrows .btn {
+  pointer-events: auto;
+  box-shadow: 0 6px 18px -8px rgba(23, 18, 58, 0.35);
+}
+@media (max-width: 1100px) {
+  .hm-catrow-shelf {
+    grid-auto-columns: minmax(200px, calc((100% - 2 * var(--s4)) / 3));
   }
-  .hm-aisle.is-flip .hm-aisle-banner {
-    order: 2;
+  .hm-catrow-body .shelf-arrows {
+    inset: 0 -8px 20px;
   }
 }
-/* Even rows of line cards on wide screens (6 → 3 + 3, not 4 + 2). */
-@media (min-width: 1101px) {
-  .hm-depts {
-    grid-template-columns: repeat(var(--dept-cols, 4), minmax(0, 1fr));
+@media (max-width: 900px) {
+  .hm-cats-band {
+    padding: var(--s7) 0;
   }
-}
-@media (min-width: 901px) and (max-width: 1100px) {
-  .hm-aisle.is-flip .hm-aisle-grid {
-    grid-template-columns: minmax(0, 1fr) 240px;
+  .hm-catrow + .hm-catrow {
+    margin-top: var(--s6);
+    padding-top: var(--s6);
+  }
+  .hm-catrow-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .hm-catrow-icon .icon {
+    width: 18px;
+    height: 18px;
+  }
+  .hm-catrow-name h3 {
+    font-size: 20px;
+  }
+  .hm-catrow-shelf {
+    grid-auto-columns: 46%;
+  }
+  /* Swiped on a phone, so no arrows. */
+  .hm-catrow-body .shelf-arrows {
+    display: none;
   }
 }
