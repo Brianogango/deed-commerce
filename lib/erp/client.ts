@@ -88,6 +88,11 @@ async function erpGet(path: string, tags: string[], query?: Record<string, strin
       await new Promise((r) => setTimeout(r, wait));
       continue;
     }
+    // A gateway error is the ERP restarting (a deploy) or briefly overloaded: wait and try again.
+    if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < MAX_TRIES) {
+      await new Promise((r) => setTimeout(r, 1500 * attempt + Math.floor(Math.random() * 500)));
+      continue;
+    }
     if (res.status === 404) return null;
     if (!res.ok) throw new ErpUnavailableError(`ERP returned ${res.status} for GET ${path}`);
     return res.json();
@@ -358,7 +363,7 @@ async function mapLimited<T, R>(items: T[], limit: number, fn: (t: T) => Promise
 async function toListings(items: unknown[]): Promise<unknown[]> {
   const ctx = await erpContext();
   const erpItems = items.filter(isErpItem);
-  const full = await mapLimited(erpItems, 4, (i) => withUnits(i).catch((err) => (console.error(`[erp] units for ${i.id} unavailable`, err), { ...i, units: [] })));
+  const full = await mapLimited(erpItems, 4, (i) => withUnits(i).catch((err) => (console.warn(`[erp] units for ${i.id} unavailable: ${err instanceof Error ? err.message : err}`), { ...i, units: [] })));
   const raw = [...items.filter((x) => !isErpItem(x)), ...full.flatMap((i) => listingsFor(i, ctx))];
   const seen = new Set<string>();
   for (const r of raw as { slug?: string; id?: string }[]) {
@@ -400,7 +405,7 @@ async function readCatalogue(): Promise<Product[]> {
   let cursor: string | undefined;
   // Follow pages (the ERP's page / totalPages, or a cursor); stop after 100 as a guard against a loop.
   for (let page = 1; page <= 100; page++) {
-    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200" });
+    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200", withUnits: "1" });
     const { items, next, totalPages } = unwrapPage(body);
     all.push(...items);
     if (totalPages !== undefined ? page >= totalPages : !next) break;
