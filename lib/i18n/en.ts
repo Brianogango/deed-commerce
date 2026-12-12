@@ -10,7 +10,7 @@ export const en = {
   chrome: {
     skip: "Skip to content",
     sampleBar: "Sample catalogue: this site is not connected to the Deed ERP. Prices and stock are examples.",
-    testBar: "Test site, connected to the test ERP. M-Pesa prompts are real: use your own phone number.",
+    testBar: "Test site, connected to a test ERP. M-Pesa prompts still go to the phone number you enter, so use your own.",
     testBarNoSms: "Texts aren't sent; codes show on screen.",
     campaignOff: (pct: number, brands: string) => `Up to ${pct}% off ${brands}`,
     endsIn: "Ends in",
@@ -585,7 +585,7 @@ export const en = {
     guestNote: "No account needed. The M-Pesa prompt, your collection code and order updates go to this number.",
     signInToUse: "Sign in with email or Google to use",
     signInToUseEmail: "Sign in with your email to use",
-    testMpesa: "Test site: this sends a real M-Pesa prompt to the number you enter. Use your own phone.",
+    testMpesa: "Test site: an M-Pesa prompt still goes to the number you enter. Use your own phone.",
     contactPhone: "Phone number (for SMS updates)",
     mpesaSameAsAbove: "Same as your phone above, or type another",
     contactPhoneNote: "We text your order updates and collection code here. It isn't added to your account.",
