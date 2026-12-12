@@ -15,7 +15,7 @@ import { SaveButton } from "./SaveButton";
 /**
  * Product card (§14.4): white photo well (deal % top-left, condition top-right,
  * save heart) · brand and rating · name (two lines) · key specs · price with the
- * struck price on a deal · quick add · "VAT included" and the stock line.
+ * struck price on a deal · quick add · "excl. VAT" and the stock line.
  * The grade is on the product page, not the card. No monthly prices.
  *
  * Quick add (Phase 2) puts the item in the cart with its standard build;
@@ -80,7 +80,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           ) : null}
         </div>
         <div className="card-meta">
-          <span>{sw ? "Pamoja na VAT" : "VAT included"}</span>
+          <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
           <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
         </div>
       </div>

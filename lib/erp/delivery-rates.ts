@@ -6,7 +6,7 @@
 export interface DeliveryRate {
   id: string;
   place: string;
-  /** KES, VAT included. */
+  /** KES. VAT is never added to delivery. */
   price: number;
   /** "Same day", "1-2 days". */
   eta: string;

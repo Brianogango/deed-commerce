@@ -354,9 +354,11 @@ model Order {
   contactEmail      String?
   kraPin            String?
   companyName       String?
-  /// Totals in KES as confirmed by the ERP hold, VAT included.
+  /// Totals in KES as confirmed by the ERP hold, excluding VAT.
   subtotal          Int
   deliveryFee       Int        @default(0)
+  /// VAT the customer asked to add (16% of the items); 0 when they didn't. Included in `total`.
+  vatAmount         Int        @default(0)
   discount          Int        @default(0)
   total             Int
   /// ERP stock hold id and its expiry (§5).

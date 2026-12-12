@@ -10277,6 +10277,25 @@ body:has(.auth-checkout) .to-top {
 .checkout-page:has(input[name="choice"][value="delivery"]:checked) .if-collect {
   display: none;
 }
+/* …and VAT, which is added only when the customer ticks it. */
+.checkout-page:not(:has(input[name="addVat"]:checked)) .if-vat {
+  display: none;
+}
+.checkout-page:has(input[name="addVat"]:checked) .if-novat {
+  display: none;
+}
+.vat-choice {
+  align-items: flex-start;
+  margin-top: 14px;
+}
+.vat-choice input {
+  margin-top: 2px;
+  flex: none;
+}
+.vat-choice > span {
+  display: grid;
+  gap: 2px;
+}
 
 /* Phones: what you're paying for, at the top of checkout. */
 .order-peek {

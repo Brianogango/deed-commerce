@@ -56,6 +56,7 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     contactPhone: !guest && form.has("contactPhone") ? str(form, "contactPhone", 30) : undefined,
     collector: someoneElse ? { name: str(form, "collectorName", 120), phone: str(form, "collectorPhone", 30) } : undefined,
     receipt: str(form, "receipt") === "business" ? "business" : "personal",
+    addVat: str(form, "addVat") === "yes",
     kraPin: str(form, "kraPin", 20) || undefined,
     companyName: str(form, "companyName", 160) || undefined,
     email: str(form, "email") || undefined,

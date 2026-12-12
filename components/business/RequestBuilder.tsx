@@ -190,7 +190,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation }:
           <input id="reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. New finance analysts starting 1 Dec" />
         </div>
         <div className="req-total">
-          <span className="t-small t-muted">Total incl. VAT</span>
+          <span className="t-small t-muted">Total excl. VAT</span>
           <span className="price" style={{ fontSize: 26 }}>
             KES {KES.format(total)}
           </span>

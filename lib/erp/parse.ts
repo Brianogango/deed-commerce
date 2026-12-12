@@ -91,7 +91,7 @@ function oneOf<T extends string>(o: Obj, key: string, allowed: readonly T[], pat
   return v as T;
 }
 
-/** Prices are whole shillings, VAT included. */
+/** Prices are whole shillings, excluding VAT (added at checkout only on request). */
 function price(o: Obj, key: string, path: string): number {
   const n = num(o, key, path);
   if (n <= 0) throw new ErpDataError(`${path}.${key}`, "price must be above zero");

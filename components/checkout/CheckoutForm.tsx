@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, startTransition, useActionState, useEff
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
 import { type DeliveryRate, matchesRate } from "@/lib/erp/delivery-rates";
+import { vatOn } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
 interface LocationOption {
@@ -78,6 +79,9 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const q = pointQuery.trim().toLowerCase();
   const shownPoints = q ? points.filter((p) => `${p.name} ${p.address} ${p.town}`.toLowerCase().includes(q)) : points;
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
+  // Prices are without VAT; the customer adds 16% on the items only if they want it.
+  const [addVat, setAddVat] = useState(false);
+  const vat = vatOn(subtotal);
   const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
   const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
@@ -97,7 +101,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   if (rate && !shownRates.includes(rate)) shownRates.unshift(rate);
   const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
   const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
-  const total = state.newTotal ?? subtotal + fee;
+  const total = state.newTotal ?? subtotal + fee + (addVat ? vat : 0);
   const ready = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -384,6 +388,13 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <span className="segment-delta">{t.businessHint}</span>
             </label>
           </div>
+          <label className="check-row vat-choice">
+            <input type="checkbox" name="addVat" value="yes" checked={addVat} onChange={(ev) => setAddVat(ev.target.checked)} />
+            <span>
+              {t.addVat.replace("{amount}", kes(vat))}
+              <span className="t-small t-muted">{t.addVatHint}</span>
+            </span>
+          </label>
           {receipt === "business" ? (
             <div className="form-grid">
               <div className="field">
