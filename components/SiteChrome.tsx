@@ -8,7 +8,7 @@ import { smsConfigured } from "@/lib/sms";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
-import { CURRENT_PHASE, NAV_LINKS, portalLink, site, whatsappLink } from "@/lib/site";
+import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
 
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
@@ -200,8 +200,6 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
   const dealsOn = hasDeals(products);
   const productDepts = menu.departments.filter((d) => d.kind === "products");
   const year = new Date().getFullYear();
-  // Warranty check is marked ↗ in the plan: it opens the ERP customer portal when one is set.
-  const warranty = portalLink("/warranty");
   const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
   return (
     <>
@@ -296,15 +294,8 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   <Link href="/help#collection">{t.delivery}</Link>
                 </li>
                 <li>
-                  {warranty ? (
-                    <a href={warranty} rel="noopener">
-                      {t.warrantyCheck} <span aria-hidden="true">↗</span>
-                      <span className="visually-hidden"> ({t.opensPortal})</span>
-                    </a>
-                  ) : (
-                    // Without the ERP portal, the account's warranty page lists each device's cover and end date.
-                    <Link href="/account/warranty">{t.warrantyCheck}</Link>
-                  )}
+                  {/* The public check by serial: cover and dates only. The certificate stays in the buyer's account. */}
+                  <Link href="/warranty">{t.warrantyCheck}</Link>
                 </li>
                 <li>
                   <Link href="/help#returns">{t.returns}</Link>

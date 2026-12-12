@@ -76,7 +76,6 @@ export const sw: Dict = {
       payWith: "Lipa kwa",
       card: "Kadi",
       warrantyCheck: "Kuangalia dhamana",
-      opensPortal: "inafungua tovuti ya wateja wa Deed",
       whyLabel: "Kwa nini ununue kwa Deed",
       trust: [
         ["Zimepimwa kwenye benchi", "Kila laptop iliyopimwa upya, kila ukaguzi unaonyeshwa"],

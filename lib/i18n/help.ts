@@ -20,6 +20,7 @@ export const HELP = {
       ["From a partner", "The partner's terms, shown on the product page", "Through Deed to the partner, with the same updates."],
     ],
     warrantyNote: "Warranties are tied to the serial number and your receipt, not to a phone number.",
+    warrantyCheckLink: "Check a serial number's cover",
     returns: "Returns and refunds",
     returnsCols: ["Item", "Return window", "Outcome"],
     returnsRows: [
@@ -65,6 +66,7 @@ export const HELP = {
       ["Kutoka kwa mshirika", "Masharti ya mshirika, yanaonyeshwa kwenye ukurasa wa bidhaa", "Kupitia Deed kwenda kwa mshirika, pamoja na taarifa zile zile."],
     ],
     warrantyNote: "Dhamana inafuata namba ya siri ya kifaa na risiti yako, si namba ya simu.",
+    warrantyCheckLink: "Angalia dhamana ya namba ya serial",
     returns: "Kurudisha na kurejeshewa pesa",
     returnsCols: ["Bidhaa", "Muda wa kurudisha", "Matokeo"],
     returnsRows: [

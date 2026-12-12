@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { getRepairServices } from "@/lib/erp/repairs";
@@ -17,8 +18,8 @@ const T = texts({
     h1b: "desktop repairs.",
     sub: "Diagnosis report with photos, a written quote you approve before work starts, quality checks before collection, 3-month repair warranty.",
     book: "Book a repair ↗",
-    track: "Track a repair ↗",
-    note: "Both open Deed's repair pages in the ERP. Signed in? You won't be asked for your details again.",
+    track: "Track a repair",
+    note: "Booking opens Deed's repair page. Signed in? You won't be asked for your details again. Tracking needs only the job number and your phone number.",
     cols: { name: "Common repair", from: "From", time: "Typical time" },
     diagnosis: (a: string) => `Diagnosis KES ${a}`,
     sameDay: "Same day",
@@ -35,8 +36,8 @@ const T = texts({
     h1b: "na kompyuta.",
     sub: "Ripoti ya uchunguzi yenye picha, bei ya maandishi unayoidhinisha kabla kazi haijaanza, ukaguzi kabla ya kuchukua, dhamana ya matengenezo ya miezi 3.",
     book: "Weka miadi ya matengenezo ↗",
-    track: "Fuatilia matengenezo ↗",
-    note: "Zote zinafungua kurasa za matengenezo za Deed kwenye ERP. Umeingia? Hutaulizwa taarifa zako tena.",
+    track: "Fuatilia matengenezo",
+    note: "Kuweka miadi kunafungua ukurasa wa matengenezo wa Deed. Umeingia? Hutaulizwa taarifa zako tena. Kufuatilia kunahitaji namba ya kazi na namba yako ya simu tu.",
     cols: { name: "Matengenezo ya kawaida", from: "Kuanzia", time: "Muda wa kawaida" },
     diagnosis: (a: string) => `Uchunguzi KES ${a}`,
     sameDay: "Siku hiyo hiyo",
@@ -72,9 +73,9 @@ export default async function RepairsPage({ params }: PageProps<"/[lang]/repairs
             <a href="/api/portal?to=repair_new&back=/account/repairs" className="btn btn-secondary btn-lg">
               {t.book}
             </a>
-            <a href="/api/portal?to=repair_track&back=/repairs" className="text-link">
+            <Link href="/repairs/track" className="text-link">
               {t.track} ›
-            </a>
+            </Link>
           </div>
           <p className="t-small t-muted" style={{ marginTop: 12 }}>
             {t.note}

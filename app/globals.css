@@ -13437,6 +13437,130 @@ body:has(.auth-checkout) .to-top {
   }
 }
 
+/* ---------------------------------------------------------------- public lookups: warranty check, repair tracking */
+.lookup-page {
+  padding-bottom: var(--s8);
+}
+.lookup-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: var(--s6);
+  align-items: start;
+}
+.lookup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 18px;
+}
+.lookup-form-2 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.lookup-form-2 .btn {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.lookup-form .btn .icon {
+  width: 15px;
+}
+.mono-input,
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.03em;
+}
+.lookup-result {
+  margin-top: 16px;
+  padding: 20px;
+}
+.lookup-result-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.lookup-result-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+.lookup-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--off-white);
+  color: var(--muted);
+}
+.lookup-mark .icon {
+  width: 22px;
+}
+.cover-active .lookup-mark {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.cover-void .lookup-mark {
+  background: var(--error-bg);
+  color: var(--error);
+}
+.lookup-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 16px 0 4px;
+}
+.lookup-headline strong {
+  font-size: 20px;
+  color: var(--ink);
+}
+.lookup-next {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lookup-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 28px;
+}
+.lookup-aside .card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.lookup-result .route {
+  margin-bottom: 8px;
+}
+@media (max-width: 900px) {
+  .lookup-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  .lookup-aside {
+    padding-top: 0;
+  }
+}
+@media (max-width: 600px) {
+  .lookup-form,
+  .lookup-form-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lookup-form .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .lookup-result-top {
+    flex-direction: column;
+  }
+}
 /* ------------------------------------------------------------ premium checkout: editable order, "Forgot something?", motion */
 /* Steps arrive one after another, once; the step being filled in lights up. */
 @media (prefers-reduced-motion: no-preference) {
