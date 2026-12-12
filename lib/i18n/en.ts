@@ -77,7 +77,6 @@ export const en = {
       payWith: "Pay with",
       card: "Card",
       warrantyCheck: "Warranty check",
-      opensPortal: "opens the Deed customer portal",
       whyLabel: "Why buy from Deed",
       trust: [
         ["Bench-tested", "Every renewed laptop, every check shown"],

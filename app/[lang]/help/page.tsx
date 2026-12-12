@@ -76,7 +76,9 @@ export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
           <h2 id="warranty">{t.warranty}</h2>
           <p>{t.warrantyIntro}</p>
           <Table cols={t.warrantyCols} rows={t.warrantyRows} />
-          <p style={{ marginTop: 14 }}>{t.warrantyNote}</p>
+          <p style={{ marginTop: 14 }}>
+            {t.warrantyNote} <Link href="/warranty">{t.warrantyCheckLink} ›</Link>
+          </p>
 
           <h2 id="returns">{t.returns}</h2>
           <Table cols={t.returnsCols} rows={t.returnsRows} />

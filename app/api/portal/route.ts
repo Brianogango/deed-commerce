@@ -26,8 +26,9 @@ export async function GET(request: Request) {
   // A specific repair or warranty is account data: sign in first.
   if ((kind === "repair" || kind === "warranty") && !session) return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(back)}`, url), 303);
   const phone = session?.fullAccess ? (session.customer.phone ?? undefined) : undefined;
-  // Signed in, "track a repair" is the account's own repairs list.
-  if (kind === "repair_track" && session) return NextResponse.redirect(new URL("/account/repairs", url), 303);
+  // Signed in, "track a repair" is the account's own repairs list; signed out, the store's own track page
+  // (job number + phone), so nobody is sent to WhatsApp just to ask where a repair is.
+  if (kind === "repair_track") return NextResponse.redirect(new URL(session ? "/account/repairs" : "/repairs/track", url), 303);
 
   try {
     if (kind === "repair") {
@@ -39,9 +40,7 @@ export async function GET(request: Request) {
   } catch (err) {
     console.error("[portal] could not get a link", err);
     // The ERP's plain page, else WhatsApp: the customer can still get help.
-    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : kind === "repair_track" ? "/repair/track" : "/repair/new");
-    // Tracking without the ERP page: the account's repairs list reads the same records once signed in.
-    if (!plain && kind === "repair_track") return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent("/account/repairs")}`, url), 303);
+    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : "/repair/new");
     return NextResponse.redirect(plain ?? whatsappLink(`Hello Deed, I need help with a repair${ref ? ` (${ref})` : ""}${serial ? `, serial ending ${serial.slice(-4)}` : ""}.`), 303);
   }
 }

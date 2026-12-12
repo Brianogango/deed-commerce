@@ -18,6 +18,7 @@ import { ErpCommerceError } from "./commerce";
  *   GET  /repairs/services                    common repairs with "from" prices and typical times
  *   GET  /repairs?customerPhone=              the customer's repairs
  *   POST /portal-links                        { kind, customerPhone?, ref?, serial?, returnUrl } → { url, expiresAt }
+ *   POST /repairs/track                       { number, phone } → one repair with its step dates; 404 unless the phone is the one it was booked with
  * Event: repair.status_changed { repair_id, number, customer_phone, state }
  */
 
@@ -88,12 +89,56 @@ function parseRepair(x: Record<string, unknown>): Repair | null {
   };
 }
 
+export interface TrackedRepair extends Repair {
+  /** When each step was reached, where the workshop recorded it. */
+  steps: Partial<Record<RepairState, string>>;
+  /** When the workshop expects it ready, while it's still being worked on. */
+  expectedBy?: string;
+  underWarranty: boolean;
+}
+
+const isoOf = (v: unknown) => (typeof v === "string" && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : undefined);
+
+export function parseTrackedRepair(x: unknown): TrackedRepair | null {
+  const o = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
+  const base = parseRepair(o);
+  if (!base) return null;
+  const raw = (o.steps && typeof o.steps === "object" ? o.steps : {}) as Record<string, unknown>;
+  const steps: Partial<Record<RepairState, string>> = {};
+  for (const k of STATES) {
+    const at = isoOf(raw[k]);
+    if (at) steps[k] = at;
+  }
+  const expectedBy = isoOf(o.expectedBy);
+  return { ...base, steps, ...(expectedBy ? { expectedBy } : {}), underWarranty: o.underWarranty === true };
+}
+
+/** "rep 0042" → "REP 0042"; null when it can't be a job number. */
+export function normalizeRepairNumber(raw: unknown): string | null {
+  const s = String(raw ?? "").trim().replace(/\s+/g, " ").toUpperCase();
+  return /^[A-Z0-9][A-Z0-9\-/ ]{2,39}$/.test(s) ? s : null;
+}
+
+/**
+ * One repair for the public track page: only when the phone number is the one
+ * the repair was booked with. A wrong number and an unknown job read the same.
+ */
+export async function trackRepair(number: string, customerPhone: string): Promise<TrackedRepair | null> {
+  if (!isMockMode()) return parseTrackedRepair(await erpCall<unknown>("POST", "/repairs/track", { number, phone: customerPhone }));
+  seedMockRepair();
+  const variants = [number, number.replace(/ /g, "-"), number.replace(/ /g, "/"), number.replace(/ /g, "")];
+  const r = variants.map((v) => mock.repairs.get(v)).find(Boolean);
+  if (!r || r.phone !== customerPhone) return null;
+  const { phone: _p, ...rest } = r;
+  return parseTrackedRepair(rest);
+}
+
 export async function listRepairs(customerPhone: string): Promise<Repair[]> {
   if (!isMockMode()) {
     const r = await erpCall<unknown[] | null>("GET", `/repairs?customerPhone=${encodeURIComponent(customerPhone)}`);
     return (Array.isArray(r) ? r : []).map((x) => parseRepair(x as Record<string, unknown>)).filter((x): x is Repair => Boolean(x));
   }
-  return [...mock.repairs.values()].filter((r) => r.phone === customerPhone).map(({ phone: _p, ...r }) => r).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return [...mock.repairs.values()].filter((r) => r.phone === customerPhone).map(({ phone: _p, steps: _s, expectedBy: _e, underWarranty: _w, ...r }) => r).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 /**
@@ -122,6 +167,9 @@ export async function portalLinkFor(input: { kind: PortalKind; customerPhone?: s
 
 interface MockRepair extends Repair {
   phone: string;
+  steps: Partial<Record<RepairState, string>>;
+  expectedBy?: string;
+  underWarranty?: boolean;
 }
 interface MockRepairs {
   n: number;
@@ -159,7 +207,8 @@ function assertTestSite() {
 export function mockBookRepair(phone: string, device: string, reported: string, serialMasked?: string): MockRepair {
   assertTestSite();
   mock.n += 1;
-  const r: MockRepair = { repairId: `rep_${randomBytes(6).toString("hex")}`, number: `REP-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}${mock.n}`, device: device.slice(0, 120), reported: reported.slice(0, 160), serialMasked, state: "booked", updatedAt: new Date().toISOString(), phone };
+  const now = new Date().toISOString();
+  const r: MockRepair = { repairId: `rep_${randomBytes(6).toString("hex")}`, number: `REP-${new Date().getFullYear()}-${String(Date.now()).slice(-5)}${mock.n}`, device: device.slice(0, 120), reported: reported.slice(0, 160), serialMasked, state: "booked", updatedAt: now, phone, steps: { booked: now } };
   mock.repairs.set(r.number, r);
   return r;
 }
@@ -181,5 +230,28 @@ export function mockAdvanceRepair(number: string, action: "diagnose" | "approve"
     if (next[r.state]) r.state = next[r.state]!;
   }
   r.updatedAt = new Date().toISOString();
+  r.steps[r.state] ??= r.updatedAt;
   return r;
+}
+
+/** The test-site sample job, so tracking can be tried without booking first. */
+export const MOCK_TRACK_SAMPLE = { number: "REP-2026-00042", phone: "+254712345678" };
+
+function seedMockRepair() {
+  if (mock.repairs.has(MOCK_TRACK_SAMPLE.number)) return;
+  const day = (d: number, h: number) => new Date(Date.now() - d * 86_400_000 + h * 3_600_000).toISOString();
+  mock.repairs.set(MOCK_TRACK_SAMPLE.number, {
+    repairId: "rep_sample00042",
+    number: MOCK_TRACK_SAMPLE.number,
+    device: "HP EliteBook 840 G5",
+    serialMasked: "••••1KXY",
+    reported: "Screen flickers and goes black when the lid moves",
+    state: "in_repair",
+    quote: 6_500,
+    updatedAt: day(0, -3),
+    phone: MOCK_TRACK_SAMPLE.phone,
+    steps: { booked: day(3, 0), diagnosing: day(3, 2), quote_ready: day(2, 0), approved: day(2, 1), in_repair: day(0, -3) },
+    expectedBy: new Date(Date.now() + 86_400_000).toISOString(),
+    underWarranty: false,
+  });
 }
