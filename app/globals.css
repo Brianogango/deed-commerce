@@ -9523,7 +9523,8 @@ body:has(.nav-secure) .footer-legal {
   font-weight: 700;
   box-shadow: var(--shadow-hover);
 }
-/* Pills under the slides: the playing one is navy with a Deed blue line filling along its foot. */
+/* The row under the slides. Default: a card per slide with its picture, name and price, and a Deed
+   blue line filling along the playing one. .nav-dots and .nav-bar are the other two looks. */
 .hc-controls {
   display: flex;
   align-items: center;
@@ -9553,8 +9554,10 @@ body:has(.nav-secure) .footer-legal {
 .hc-tabs {
   flex: 1;
   min-width: 0;
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(180px, 1fr);
+  gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -9563,32 +9566,74 @@ body:has(.nav-secure) .footer-legal {
 }
 .hc-tab {
   position: relative;
-  flex: none;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 18px;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 14px 12px 10px;
   border: 1px solid var(--line);
-  border-radius: var(--r-pill);
+  border-radius: 18px;
   background: var(--white);
   overflow: hidden;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--body-2);
+  text-align: left;
+  color: var(--ink);
   cursor: pointer;
-  transition: background-color 160ms, color 160ms, border-color 160ms;
+  transition: border-color 160ms, box-shadow 200ms var(--spring), transform var(--press);
 }
 .hc-tab:hover {
   border-color: var(--navy);
-  color: var(--ink);
+}
+.hc-tab:active {
+  transform: scale(0.98);
 }
 .hc-tab[aria-current="true"] {
   border-color: var(--navy);
-  background: var(--navy);
-  color: var(--white);
+  box-shadow: var(--shadow-hover);
+}
+.hc-thumb {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--off-white);
+  color: var(--cyan-text);
+  overflow: hidden;
+}
+.hc-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.hc-thumb .icon {
+  width: 20px;
+  height: 20px;
+}
+.hc-tab[aria-current="true"] .hc-thumb {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.hc-tab-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hc-label {
+  font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hc-sub {
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .hc-bar {
   position: absolute;
@@ -9596,10 +9641,7 @@ body:has(.nav-secure) .footer-legal {
   right: 0;
   bottom: 0;
   height: 3px;
-  display: none;
-}
-.hc-tab[aria-current="true"] .hc-bar {
-  display: block;
+  background: var(--off-white);
 }
 .hc-fill {
   display: block;
@@ -9609,14 +9651,124 @@ body:has(.nav-secure) .footer-legal {
   transform: scaleX(0);
   transform-origin: left;
 }
+.hc-tab.is-done .hc-fill {
+  transform: none;
+  background: var(--line);
+}
 .hc-tab[aria-current="true"] .hc-fill {
   animation: hc-fill 6s linear forwards;
 }
 .hc-arrows {
   flex: none;
   display: flex;
+  align-items: center;
   gap: 8px;
 }
+.hc-count {
+  display: none;
+  margin-right: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.hc-count strong {
+  color: var(--ink);
+}
+
+/* Look B, dots: a dot per slide, the playing one stretches into a navy pill that fills blue;
+   a 01 / 04 counter beside the arrows. */
+.nav-dots .hc-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nav-dots .hc-tab {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  box-shadow: none;
+  transition: width 300ms var(--spring), background-color 160ms;
+}
+.nav-dots .hc-tab:hover {
+  background: var(--body-2);
+}
+.nav-dots .hc-tab[aria-current="true"] {
+  width: 56px;
+  background: var(--navy);
+}
+.nav-dots .hc-thumb,
+.nav-dots .hc-tab-text {
+  display: none;
+}
+.nav-dots .hc-bar {
+  inset: 0;
+  height: auto;
+  background: none;
+}
+.nav-dots .hc-tab.is-done .hc-fill {
+  transform: scaleX(0);
+}
+.nav-dots .hc-count {
+  display: inline;
+}
+
+/* Look C, one bar: the slide names sit in a single navy strip; the playing one is Deed blue. */
+.nav-bar .hc-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: var(--r-pill);
+  background: var(--navy);
+}
+.nav-bar .hc-tab {
+  flex: 1 0 auto;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+  color: #d6d3ec;
+}
+.nav-bar .hc-tab:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.08);
+}
+.nav-bar .hc-tab[aria-current="true"] {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.nav-bar .hc-thumb,
+.nav-bar .hc-sub {
+  display: none;
+}
+.nav-bar .hc-tab-text {
+  align-items: center;
+}
+.nav-bar .hc-bar {
+  left: 18px;
+  right: 18px;
+  bottom: 6px;
+  height: 2px;
+  background: none;
+}
+.nav-bar .hc-fill {
+  background: var(--navy);
+}
+.nav-bar .hc-tab:not([aria-current="true"]) .hc-bar {
+  display: none;
+}
+.nav-bar .hc-arrows .btn {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
+}
+
 /* The pause button, keyboard focus inside, or pointing at it with a mouse pause the slide.
    (Not plain :hover or :focus-within: on phones a tap leaves both behind and it would never move again.) */
 .hero-carousel.is-paused .hc-fill,
@@ -9712,8 +9864,15 @@ body:has(.nav-secure) .footer-legal {
     margin-right: calc(var(--gutter) * -1);
     padding-right: var(--gutter);
   }
-  .hc-tab {
-    height: 36px;
+  .hc-tabs {
+    grid-auto-columns: 168px;
+  }
+  .hc-thumb {
+    width: 40px;
+    height: 40px;
+  }
+  .nav-bar .hc-tab {
+    height: 34px;
     padding: 0 14px;
     font-size: 13px;
   }

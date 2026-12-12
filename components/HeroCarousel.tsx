@@ -14,11 +14,17 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 export function HeroCarousel({
   slides,
   labels,
+  thumbs,
+  subs,
   t,
   icons,
 }: {
   slides: ReactNode[];
   labels: string[];
+  /** A small picture for each slide's tab (its product, poster or an icon). */
+  thumbs?: ReactNode[];
+  /** A short second line for each tab, e.g. the product's price. */
+  subs?: (string | undefined)[];
   t: { region: string; prev: string; next: string; slideOf: string; pause: string; play: string };
   icons: { prev: ReactNode; next: ReactNode; pause: ReactNode; play: ReactNode };
 }) {
@@ -99,11 +105,22 @@ export function HeroCarousel({
                   <span className="hc-bar" aria-hidden="true">
                     <span key={i === active ? `on-${active}` : "off"} className="hc-fill" onAnimationEnd={i === active && !stopped ? () => go(active + 1) : undefined} />
                   </span>
-                  <span className="hc-label">{label}</span>
+                  {thumbs?.[i] ? (
+                    <span className="hc-thumb" aria-hidden="true">
+                      {thumbs[i]}
+                    </span>
+                  ) : null}
+                  <span className="hc-tab-text">
+                    <span className="hc-label">{label}</span>
+                    {subs?.[i] ? <span className="hc-sub">{subs[i]}</span> : null}
+                  </span>
                 </button>
               ))}
             </div>
             <div className="hc-arrows">
+              <span className="hc-count" aria-hidden="true">
+                <strong>{String(active + 1).padStart(2, "0")}</strong> / {String(count).padStart(2, "0")}
+              </span>
               <button type="button" className="btn btn-icon btn-ring" aria-label={t.prev} onClick={() => go(active - 1)}>
                 {icons.prev}
               </button>
