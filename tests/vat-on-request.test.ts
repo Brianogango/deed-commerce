@@ -11,7 +11,7 @@ vi.mock("@/lib/sms", () => ({ sendSms: async () => {}, smsConfigured: () => fals
 import { addToCart, loadCart } from "@/lib/cart";
 import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
-import { vatOn } from "@/lib/format";
+import { cartVat, lineVat } from "@/lib/business/vat";
 import { placeOrder } from "@/lib/orders";
 
 beforeAll(() => {
@@ -25,9 +25,11 @@ async function newCustomer() {
 }
 
 describe("prices without VAT, VAT only on request (with the database)", () => {
-  it("adds 16% of the items as VAT", () => {
-    expect(vatOn(10_000)).toBe(1_600);
-    expect(vatOn(33_749)).toBe(5_400);
+  it("adds 16% per line, rounded per line as the ERP's invoice does", () => {
+    expect(lineVat(10_000)).toBe(1_600);
+    expect(lineVat(1_803)).toBe(288);
+    // A Deed Care+ plan is its own line in the ERP, so its VAT is rounded on its own.
+    expect(cartVat([{ lineTotal: 3_306, quantity: 1, care: { priceDelta: 1_503 } }])).toBe(288 + 240);
   });
 
   it("charges the shown price when the customer doesn't ask for VAT", async () => {
@@ -43,9 +45,12 @@ describe("prices without VAT, VAT only on request (with the database)", () => {
     expect(order.total).toBe(cart.total);
   });
 
-  it("adds VAT on the items, not on delivery, when the customer asks for it", async () => {
+  it("adds VAT on the items, not on delivery, when the customer asks for it, as the ERP will", async () => {
+    // A laptop with Deed Care+ (its own line in the ERP) and the mouse already in the cart.
+    expect(await addToCart({ productId: "r-7490-2lm", upgradeOptionIds: ["care-plus"] })).toMatchObject({ ok: true });
     const cart = await loadCart();
-    const vat = vatOn(cart.total);
+    const vat = cartVat(cart.lines);
+    expect(vat).toBeGreaterThan(0);
     const { phone, customer } = await newCustomer();
     const locationId = (await getLocations())[0]!.id;
     const base = { fulfilment: "collect" as const, locationId, receipt: "personal" as const, method: "mpesa" as const, mpesaPhone: phone, addVat: true };

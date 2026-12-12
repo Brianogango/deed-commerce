@@ -4,7 +4,6 @@ import { type FormEvent, type ReactNode, startTransition, useActionState, useEff
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
 import { type DeliveryRate, matchesRate, nearRate } from "@/lib/erp/delivery-rates";
-import { vatOn } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
 interface LocationOption {
@@ -24,6 +23,8 @@ interface Props {
   savedAddress?: { recipient: string; phone: string; town: string; street: string; landmark: string | null };
   email?: string;
   subtotal: number;
+  /** VAT if the customer ticks "Add VAT": 16% per line, as the ERP rounds it (lib/business/vat.ts). */
+  vat: number;
   deliveryFee: number;
   /** Delivery areas with their own fees (from the ERP). Empty: the flat `deliveryFee`. */
   deliveryRates?: DeliveryRate[];
@@ -68,7 +69,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, vat, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
@@ -85,7 +86,6 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
   // Prices are without VAT; the customer adds 16% on the items only if they want it.
   const [addVat, setAddVat] = useState(false);
-  const vat = vatOn(subtotal);
   const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
   const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");

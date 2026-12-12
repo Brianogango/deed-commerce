@@ -14,7 +14,8 @@ import { getDeliveryRates, getLocations, isMockMode } from "@/lib/erp/client";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
-import { formatKes, fullName, vatOn } from "@/lib/format";
+import { cartVat } from "@/lib/business/vat";
+import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -66,7 +67,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   const fromFee = cheapestRate(rates);
   const deliveryTotal = (items: number) => (fromFee === undefined ? formatKes(items + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(items)));
   // Prices are without VAT; ticking "Add VAT" in the form adds 16% on the items (CSS shows the matching total).
-  const vat = vatOn(cart.total);
+  const vat = cartVat(lines);
   // Saved addresses only past the recycled-number check (§9); never for a guest.
   const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
@@ -110,6 +111,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           savedAddress={saved ?? undefined}
           email={session?.fullAccess ? (c?.email ?? undefined) : undefined}
           subtotal={cart.total}
+          vat={vat}
           deliveryFee={DELIVERY_FEE}
           deliveryRates={rates}
           readyLabel={cart.readyLabel}

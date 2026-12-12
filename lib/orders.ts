@@ -15,7 +15,8 @@ import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/comme
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
-import { fullName, vatOn } from "./format";
+import { fullName } from "./format";
+import { linesVat, VAT_RATE } from "./business/vat";
 
 /**
  * Orders (§5, §6, §7). The store creates its order record, asks the ERP to
@@ -186,7 +187,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
 
   const deliveryFee = delivery ? delivery.fee : 0;
   // Prices are without VAT; it is added on the items only when the customer asks for it.
-  const vatAmount = input.addVat ? vatOn(hold.total) : 0;
+  // 16% per held line (a Deed Care+ plan is its own line), rounded as the ERP rounds its invoice lines.
+  const vatAmount = input.addVat ? linesVat(hold.lines) : 0;
   const total = hold.total + deliveryFee + vatAmount;
   // Checkout re-check (§4): if the price moved, stop and show the new one.
   if (total !== input.expectedTotal) {
@@ -285,7 +287,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
           ? { type: "collect", locationId: location!.id, ...(collector ? { collector } : {}) }
           : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee, ...(delivery?.rateId ? { rateId: delivery.rateId } : {}) },
       lines: hold.lines,
-      ...(vatAmount ? { vat: { rate: 16, amount: vatAmount } } : {}),
+      ...(vatAmount ? { vat: { rate: VAT_RATE, amount: vatAmount } } : {}),
       total,
       agentId: agentLink?.agentId,
     });
