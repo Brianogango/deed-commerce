@@ -841,6 +841,8 @@ main {
   scrollbar-width: none;
   padding: 4px 2px 20px;
   margin: -4px -2px -20px;
+  /* Snap a card to the padding's inner edge, not 2px past it (which clipped the first card's border). */
+  scroll-padding-inline: 2px;
 }
 .shelf::-webkit-scrollbar {
   display: none;
@@ -10336,6 +10338,25 @@ body:has(.auth-checkout) .to-top {
 .checkout-page:has(input[name="choice"][value="delivery"]:checked) .if-collect {
   display: none;
 }
+/* …and VAT, which is added only when the customer ticks it. */
+.checkout-page:not(:has(input[name="addVat"]:checked)) .if-vat {
+  display: none;
+}
+.checkout-page:has(input[name="addVat"]:checked) .if-novat {
+  display: none;
+}
+.vat-choice {
+  align-items: flex-start;
+  margin-top: 14px;
+}
+.vat-choice input {
+  margin-top: 2px;
+  flex: none;
+}
+.vat-choice > span {
+  display: grid;
+  gap: 2px;
+}
 
 /* Phones: what you're paying for, at the top of checkout. */
 .order-peek {
@@ -13344,6 +13365,32 @@ body:has(.auth-checkout) .to-top {
     font-weight: 400;
   }
 }
+
+/* Sold-out cards: "Notify me" sits above the card's own link (which covers the card). */
+.product-card .card-notify {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  box-shadow: 0 0 0 1.5px var(--line);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 14px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.product-card .card-notify .icon {
+  width: 14px;
+  height: 14px;
+}
+.listing-all-sold {
+  margin: 0 0 16px;
+}
+.notify-anchor { scroll-margin-top: 140px; }
 
 /* ------------------------------------------------------------ page loading (account, sign-in) */
 .page-loading {

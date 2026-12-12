@@ -24,7 +24,7 @@ export interface HoldLine {
   productId: string;
   unitId?: string;
   quantity: number;
-  /** Authoritative price per unit, KES, VAT included, upgrades included. */
+  /** Authoritative price per unit, KES, excluding VAT, upgrades included. */
   unitPrice: number;
   /** Normal price when a campaign applies. */
   referencePrice?: number;
@@ -65,6 +65,11 @@ export interface CreateOrderRequest {
     | { type: "collect"; locationId: string; /** Someone else collects: the point checks this name on their ID. */ collector?: { name: string; phone: string } }
     | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string }; fee: number; /** The delivery rate chosen (ERP Settings → Online store → Delivery rates); the ERP checks its fee. */ rateId?: string };
   lines: HoldLine[];
+  /**
+   * Prices are without VAT. Present only when the customer asked for VAT at checkout:
+   * 16% of the items (not delivery), already counted in `total`, for the ERP to put on the invoice.
+   */
+  vat?: { rate: number; amount: number };
   total: number;
   /** Deed Xpress agent whose payment link led to this sale (A5.3); the ERP books the commission. */
   agentId?: string;

@@ -166,7 +166,7 @@ export interface Product {
   attributes: Record<string, string>;
   specs: Spec[];
   inTheBox: InTheBoxItem[];
-  /** Selling price in whole KES, VAT included (§4). */
+  /** Selling price in whole KES, excluding VAT (§4); VAT is added at checkout only on request. */
   price: number;
   campaign?: CampaignPrice;
   /** New, stocked items: quantity per location. Empty for other modes. */

@@ -128,7 +128,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           <h1 className="t-h1 pdp-title">{product.name}</h1>
           <div className="pdp-price">
             <Price product={product} size={30} now={now} />
-            {!askForPrice && <span className="t-small t-muted">{t.includesVat}</span>}
+            {!askForPrice && <span className="t-small t-muted">{t.excludesVat}</span>}
           </div>
           <KeySpecs product={product} />
 
@@ -156,7 +156,11 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           />
           <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
           {/* Sold out with nothing to order in: ask for a text when it's back, rather than a dead end. */}
-          {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? <NotifyBack productId={product.id} icon={<Icon name="bell" />} /> : null}
+          {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? (
+            <div id="notify" className="notify-anchor">
+              <NotifyBack productId={product.id} icon={<Icon name="bell" />} />
+            </div>
+          ) : null}
           <div className="product-actions">
             {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
             <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />

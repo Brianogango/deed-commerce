@@ -51,4 +51,12 @@ describe("search ranking and spelling (A1.6)", () => {
     for (const x of s.products) expect(availability(byId.get(x.id)!).orderable || availability(byId.get(x.id)!).askForPrice).toBe(true);
     expect(suggest(products, departments, "print").categories.some((c) => /Printers/.test(c.name))).toBe(true);
   });
+
+  it("never matches antivirus for cctv, and ranks a model's parts below the model", () => {
+    expect(names("cctv").every((n) => !/kaspersky|antivirus|internet security/i.test(n))).toBe(true);
+    const r = names("thinkpad");
+    const firstPart = r.findIndex((n) => /keyboard/i.test(n));
+    const lastLaptop = r.map((n, i) => (n.startsWith("laptops:") ? i : -1)).filter((i) => i >= 0).at(-1)!;
+    expect(firstPart).toBeGreaterThan(lastLaptop);
+  });
 });

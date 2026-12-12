@@ -79,7 +79,7 @@ export default async function GuidePage({ params }: PageProps<"/[lang]/guides/[s
           </p>
         ) : null}
         <p className="t-small t-muted" style={{ marginTop: 20 }}>
-          Prices include VAT and are today&apos;s; stock changes during the day. <Link href="/guides">More guides</Link>
+          Prices exclude VAT and are today&apos;s; stock changes during the day. <Link href="/guides">More guides</Link>
         </p>
       </section>
       <JsonLd data={articleLd({ title: g.question, description: g.description, path: `/guides/${g.slug}`, published: g.updated, modified })} />

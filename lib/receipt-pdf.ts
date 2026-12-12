@@ -20,6 +20,8 @@ export interface ReceiptData {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  /** VAT 16% on the items, when the customer asked for it at checkout. */
+  vatAmount?: number;
   total: number;
   invoiceNumber?: string | null;
 }
@@ -125,6 +127,7 @@ export function receiptPdf(r: ReceiptData): Uint8Array {
   };
   total("Items", kes(r.subtotal));
   if (r.discount) total("Savings (included)", kes(r.discount));
+  if (r.vatAmount) total("VAT 16%", kes(r.vatAmount));
   if (r.deliveryFee) total("Delivery", kes(r.deliveryFee));
   y -= 4;
   ops.push(`0.125 0.086 0.302 RG 1.2 w ${W - M - 230} ${y + 12} m ${W - M} ${y + 12} l S`);

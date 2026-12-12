@@ -16,7 +16,7 @@ import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
 import { sendEmailQuietly } from "./email";
-import { fullName } from "./format";
+import { fullName, vatOn } from "./format";
 
 /**
  * Orders (§5, §6, §7). The store creates its order record, asks the ERP to
@@ -40,6 +40,8 @@ export interface CheckoutInput {
   /** Someone else collects for the customer: the point checks this name on their ID. */
   collector?: { name: string; phone: string };
   receipt: "personal" | "business";
+  /** Prices are without VAT; the customer asked to add 16% VAT on the items. */
+  addVat?: boolean;
   kraPin?: string;
   companyName?: string;
   email?: string;
@@ -184,7 +186,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   const hold = holdResult.hold;
 
   const deliveryFee = delivery ? delivery.fee : 0;
-  const total = hold.total + deliveryFee;
+  // Prices are without VAT; it is added on the items only when the customer asks for it.
+  const vatAmount = input.addVat ? vatOn(hold.total) : 0;
+  const total = hold.total + deliveryFee + vatAmount;
   // Checkout re-check (§4): if the price moved, stop and show the new one.
   if (total !== input.expectedTotal) {
     await releaseHold(hold.holdId).catch(() => {});
@@ -228,6 +232,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       receiptType: input.receipt,
       subtotal: hold.total,
       deliveryFee,
+      vatAmount,
       discount: hold.lines.reduce((n, l) => n + (l.referencePrice ? (l.referencePrice - l.unitPrice) * l.quantity : 0), 0),
       total,
       erpHoldId: hold.holdId,
@@ -281,6 +286,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
           ? { type: "collect", locationId: location!.id, ...(collector ? { collector } : {}) }
           : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee, ...(delivery?.rateId ? { rateId: delivery.rateId } : {}) },
       lines: hold.lines,
+      ...(vatAmount ? { vat: { rate: 16, amount: vatAmount } } : {}),
       total,
       agentId: agentLink?.agentId,
     });

@@ -36,6 +36,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/orders/[number]/
     subtotal: order.subtotal,
     deliveryFee: order.deliveryFee,
     discount: order.discount,
+    vatAmount: order.vatAmount,
     total: order.total,
     invoiceNumber: order.invoiceNumber,
   });

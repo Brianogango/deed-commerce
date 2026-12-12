@@ -32,7 +32,7 @@ export interface Repair {
   serialMasked?: string;
   reported?: string;
   state: RepairState;
-  /** KES, incl. VAT, once diagnosed. */
+  /** KES, once diagnosed. */
   quote?: number;
   updatedAt: string;
 }

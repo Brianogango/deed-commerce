@@ -193,6 +193,10 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
             <dt>{t.delivery}</dt>
             <dd>{deliveryFee}</dd>
           </div>
+          <div>
+            <dt>{t.vat}</dt>
+            <dd className="t-muted">{t.vatAtCheckout}</dd>
+          </div>
           <div className="summary-total">
             <dt>{t.total}</dt>
             <dd className="price">
@@ -224,7 +228,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
               <span className="if-delivery">{deliveryTotal}</span>
             </span>
             <span>
-              {t.items(cart.itemCount)} · {t.vatIncluded}
+              {t.items(cart.itemCount)} · {t.excludesVat}
             </span>
           </div>
           <button type="submit" form="cart-go" className="btn btn-primary">

@@ -196,7 +196,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                 <strong>{t.soldTitle}</strong> {t.soldText(pp.grade, product.name.split(" — ")[0]!)}
               </p>
               {CURRENT_PHASE >= 2 ? (
-                <NotifyBack productId={product.id} icon={<Icon name="bell" />} />
+                <div id="notify" className="notify-anchor">
+                  <NotifyBack productId={product.id} icon={<Icon name="bell" />} />
+                </div>
               ) : (
                 <a className="btn btn-secondary btn-block" href={whatsappLink(t.notifyMessage(pp.grade, product.name.split(" — ")[0]!))}>
                   <Icon name="whatsapp" /> {t.notify}
