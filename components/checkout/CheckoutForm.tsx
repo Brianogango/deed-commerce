@@ -6,6 +6,9 @@ import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/acti
 import { type DeliveryRate, matchesRate, nearRate } from "@/lib/erp/delivery-rates";
 import { nationalPhone } from "@/lib/phone";
 
+import { fill } from "./fill";
+import { Kes } from "./Kes";
+
 interface LocationOption {
   id: string;
   name: string;
@@ -472,7 +475,17 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
             </div>
           ) : null}
           <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending} aria-busy={pending}>
-            {pending ? t.holding : method === "card" ? t.payCard.replace("{amount}", kes(total)) : method === "paylater" ? partner(t.payLaterBtn) : t.payAmount.replace("{amount}", kes(total))}
+            {pending ? (
+              <>
+                <span className="btn-spinner" aria-hidden="true" /> {t.holding}
+              </>
+            ) : method === "card" ? (
+              fill(t.payCard, "amount", <Kes value={total} />)
+            ) : method === "paylater" ? (
+              partner(t.payLaterBtn)
+            ) : (
+              fill(t.payAmount, "amount", <Kes value={total} />)
+            )}
           </button>
           <p className="notice notice-info">
             {icons.shield}
@@ -486,10 +499,10 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
       <div className="buy-bar" role="region" aria-label={t.pay}>
         <div className="buy-bar-price">
           <span className="t-small t-muted">{t.total}</span>
-          <span className="price">{kes(total)}</span>
+          <Kes value={total} className="price" />
         </div>
         <button type="submit" className="btn btn-primary" disabled={pending}>
-          {pending ? t.holdingShort : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : t.payAmount.replace("{amount}", kes(total))}
+          {pending ? t.holdingShort : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : fill(t.payAmount, "amount", <Kes value={total} />)}
         </button>
       </div>
     </form>

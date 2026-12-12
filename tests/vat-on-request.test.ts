@@ -18,9 +18,8 @@ beforeAll(() => {
   delete process.env.ERP_BASE_URL; // mock ERP
 });
 
-let n = 0;
 async function newCustomer() {
-  const phone = `+2547${String(Date.now() + n++).slice(-8)}`;
+  const phone = `+2547${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
   return { phone, customer: await db.customer.create({ data: { phone, firstName: "Wanjiru" } }) };
 }
 

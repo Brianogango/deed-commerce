@@ -15,6 +15,7 @@ import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/comme
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
+import { sendEmailQuietly } from "./email";
 import { fullName } from "./format";
 import { linesVat, VAT_RATE } from "./business/vat";
 
@@ -428,12 +429,30 @@ export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentS
           : "Payment confirmed with Safaricom";
     await db.orderEvent.create({ data: { orderId: order.id, state, note, occurredAt: new Date() } });
     await clearPurchasedFromCart(order.customerId, order.id);
-    // A guest has no account to look in: the order's own link comes by SMS.
-    if (order.guestCheckout) {
-      await sendSms(order.contactPhone, `Deed: payment received for order ${order.number}, KES ${order.total.toLocaleString("en-KE")}. Track it and see your collection pass: ${guestOrderLink(order.number, order.id)}`).catch((err) => console.error("[orders] guest SMS failed", err));
-    }
+    await sendPaymentConfirmation(order);
   }
   if (status === "expired") await expireOrder(pay.orderId);
+}
+
+/**
+ * "Payment received": one SMS to the number on the order, and the same words by
+ * email when the customer gave one. Order and payment messages can't be switched
+ * off (lib/messages.ts). A guest has no account to look in, so their link carries
+ * the order's key; an account holder's link opens the order after sign-in.
+ */
+async function sendPaymentConfirmation(order: Order) {
+  const items = await db.orderItem.findMany({ where: { orderId: order.id }, select: { name: true, quantity: true }, orderBy: { id: "asc" } });
+  const link = order.guestCheckout ? guestOrderLink(order.number, order.id) : absoluteUrl(`/orders/${order.number}`);
+  const kes = `KES ${order.total.toLocaleString("en-KE")}`;
+  const what = items.length === 1 ? items[0]!.name.split(" — ")[0] : `${items.reduce((n, i) => n + i.quantity, 0)} items`;
+  await sendSms(order.contactPhone, `Deed: payment received for order ${order.number} (${what}), ${kes}. Track it and see your ${order.fulfilment === "DELIVERY" ? "delivery" : "collection pass"}: ${link}`).catch((err) => console.error("[orders] confirmation SMS failed", err));
+  if (!order.contactEmail) return;
+  const lines = items.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}`).join("\n");
+  await sendEmailQuietly({
+    to: order.contactEmail,
+    subject: `Payment received · order ${order.number}`,
+    text: `Hi ${order.contactName.split(" ")[0]},\n\nThank you. We've received ${kes} for order ${order.number}.\n\n${lines}\n\n${order.fulfilment === "DELIVERY" ? "We'll text you when it's on its way." : "We'll text you a collection code when it's ready."} Your eTIMS receipt follows once KRA has issued it.\n\nSee your order: ${link}\n\nDeed Technologies`,
+  });
 }
 
 async function expireOrder(orderId: string) {

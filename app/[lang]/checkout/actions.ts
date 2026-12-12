@@ -11,6 +11,8 @@ import { mockAdvanceOrder, mockSetPaymentOutcome } from "@/lib/erp/commerce";
 import { isMockMode } from "@/lib/erp/client";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { applyOrderEvent, type CheckoutErrors, placeOrder, resendPrompt, retryCard } from "@/lib/orders";
+import { addToCart, MAX_QTY, setQuantity } from "@/lib/cart";
+import { revalidateStore } from "@/lib/revalidate";
 
 export interface CheckoutState {
   errors: CheckoutErrors;
@@ -72,6 +74,24 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
   if (guest) await rememberGuestOrder(r.orderNumber, (await db.order.findUniqueOrThrow({ where: { number: r.orderNumber }, select: { id: true } })).id);
   // Card or pay later: on to the provider's or partner's own page (hosts checked by the ERP client).
   redirect(r.checkoutUrl ?? `/checkout/status/${r.orderNumber}`);
+}
+
+/** Checkout basket: change a line's quantity (0 removes it). The page re-renders with the new totals. */
+export async function checkoutQuantityAction(itemId: string, quantity: number): Promise<void> {
+  const q = Math.floor(Number(quantity));
+  if (typeof itemId !== "string" || !Number.isFinite(q)) return;
+  await setQuantity(itemId, Math.max(0, Math.min(MAX_QTY, q)));
+  revalidateStore("/checkout");
+  revalidateStore("/cart");
+}
+
+/** "Forgot something?": add one item without leaving checkout. The same checks as any add to cart. */
+export async function checkoutAddAction(productId: string): Promise<{ ok: boolean; message?: string }> {
+  const r = await addToCart({ productId: String(productId).slice(0, 80) });
+  if (!r.ok) return { ok: false, message: translateMessage(r.message, await actionLang()) };
+  revalidateStore("/checkout");
+  revalidateStore("/cart");
+  return { ok: true };
 }
 
 export async function resendPromptAction(number: string): Promise<{ ok: boolean; message?: string }> {
