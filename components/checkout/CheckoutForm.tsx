@@ -36,6 +36,8 @@ interface Props {
   payLater?: { partnerId: string; partnerName: string };
   /** Without a partner for this basket: why Financing can't be picked ("Coming soon"). */
   financingNote?: string;
+  /** Not signed in: the guest gives a name and M-Pesa number here; card and financing need a sign-in. */
+  guestSignInHref?: string;
   /** False until a card provider is set up: Card shows "Coming soon". */
   cardOn?: boolean;
   /** Chosen on the cart. */
@@ -53,7 +55,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
@@ -69,6 +71,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const shownPoints = q ? points.filter((p) => `${p.name} ${p.address} ${p.town}`.toLowerCase().includes(q)) : points;
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
   const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
+  const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
@@ -115,10 +118,18 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
         </div>
       ) : null}
 
-      <section className="step is-done" aria-labelledby="step-you">
-        <span className="step-num">{icons.check}</span>
+      <section className={`step${guest ? "" : " is-done"}`} aria-labelledby="step-you">
+        <span className="step-num">{guest ? "1" : icons.check}</span>
         <h2 id="step-you">{t.yourDetails}</h2>
-        <span className="step-summary">{phoneMasked} · {t.verified}</span>
+        {guest ? (
+          <a className="step-summary text-link" href={guestSignInHref}>
+            {t.haveAccount}
+          </a>
+        ) : (
+          <span className="step-summary">
+            {phoneMasked} · {t.verified}
+          </span>
+        )}
         <div className="step-body">
           <div className="form-grid">
             <div className="field">
@@ -126,12 +137,20 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <input id="contactName" name="contactName" defaultValue={defaultName} autoComplete="name" required {...inv("contactName")} />
               {err("contactName")}
             </div>
-            <div className="field">
+            {guest ? (
+              <div className="field">
+                <label htmlFor="guestPhone">{t.guestPhone}</label>
+                <input id="guestPhone" name="guestPhone" type="tel" inputMode="tel" placeholder="0712 345 678" autoComplete="tel" required {...inv("mpesaPhone")} />
+                {err("mpesaPhone")}
+              </div>
+            ) : null}
+            <div className={`field${guest ? " full" : ""}`}>
               <label htmlFor="email">{t.email}</label>
               <input id="email" name="email" type="email" defaultValue={email} autoComplete="email" {...inv("email")} />
               {err("email")}
             </div>
           </div>
+          {guest ? <p className="t-small t-muted">{t.guestNote}</p> : null}
         </div>
       </section>
 
@@ -338,27 +357,28 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <span className="segment-delta">{t.lppHint}</span>
               </a>
             ) : null}
-            <label className={`segment${cardOn ? "" : " is-soon"}`}>
-              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn} />
+            <label className={`segment${cardOn && !guest ? "" : " is-soon"}`}>
+              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn || guest} />
               <span className="segment-label">{t.card}</span>
-              <span className="segment-delta">{cardOn ? t.cardHint : t.financingSoon}</span>
+              <span className="segment-delta">{!cardOn ? t.financingSoon : guest ? t.signInToUse : t.cardHint}</span>
             </label>
-            {payLater ? (
+            {payLater && !guest ? (
               <label className="segment">
                 <input type="radio" name="method" value="paylater" checked={method === "paylater"} onChange={() => setMethod("paylater")} />
                 <span className="segment-label">{t.payLater}</span>
                 <span className="segment-delta">{partner(t.payLaterHint)}</span>
               </label>
-            ) : financingNote ? (
+            ) : financingNote || guest ? (
               <label className="segment is-soon">
                 <input type="radio" name="method" value="paylater" disabled />
                 <span className="segment-label">{t.payLater}</span>
-                <span className="segment-delta">{financingNote}</span>
+                <span className="segment-delta">{financingNote ?? t.signInToUse}</span>
               </label>
             ) : null}
           </div>
           {method === "paylater" && payLater ? <input type="hidden" name="partnerId" value={payLater.partnerId} /> : null}
-          {method === "mpesa" ? (
+          {method === "mpesa" && guest ? <p className="t-small t-muted">{t.guestPrompt}</p> : null}
+          {method === "mpesa" && !guest ? (
             <div className="field">
               <label htmlFor="mpesaPhone">{t.mpesaNumber}</label>
               <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} autoComplete="tel" {...inv("mpesaPhone")} />

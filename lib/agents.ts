@@ -145,7 +145,7 @@ export async function listParcels(agent: Agent): Promise<Parcel[]> {
   return orders.map((o) => ({
     orderNumber: o.number,
     erpOrderId: o.erpSaleOrderId!,
-    customer: shortName(o.contactName),
+    customer: o.collectorName ? `${shortName(o.collectorName)} (for ${shortName(o.contactName)})` : shortName(o.contactName),
     items: o.items.map((i) => i.name.split(" · ")[0]).join(", "),
     serial: o.items.find((i) => i.serialMasked)?.serialMasked ?? undefined,
     stage: o.state === "READY_TO_COLLECT" || o.state === "UNCOLLECTED" ? "ready" : "expected",
@@ -184,7 +184,11 @@ export async function scanParcel(agent: Agent, raw: string): Promise<ScanResult>
   }
   const ready = await db.order.findUnique({ where: { number } });
   if (ready?.collectionCode) {
-    await sendSms(ready.contactPhone, `Your Deed order ${number} is ready at ${agent.pointName}. Your collection code is ${ready.collectionCode}. Give it only when the item is in your hands.`);
+    await sendSms(ready.contactPhone, `Your Deed order ${number} is ready at ${agent.pointName}. Your collection code is ${ready.collectionCode}.${ready.collectorName ? ` ${ready.collectorName} can collect it with their ID and this code.` : ""} Give it only when the item is in your hands.`);
+    // Someone collecting for the customer gets the code too (as the ERP does on the live site).
+    if (ready.collectorPhone && ready.collectorPhone !== ready.contactPhone) {
+      await sendSms(ready.collectorPhone, `Deed order ${number} for ${shortName(ready.contactName)} is ready at ${agent.pointName}. Bring your ID. Collection code: ${ready.collectionCode}.`);
+    }
   }
   return { ok: true, orderNumber: number, customer: shortName(order.contactName) };
 }

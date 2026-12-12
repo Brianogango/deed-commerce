@@ -5,7 +5,7 @@ import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
-import { requireSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { getLocations } from "@/lib/erp/client";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">
   return { title: t.checkout.metaTitle, ...pageMeta(lang, "/checkout"), robots: { index: false } };
 }
 
-/** Checkout (A2.4, A2.5). Requires a verified phone; every step that touches money waits for the ERP. */
+/** Checkout (A2.4, A2.5). Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts); every step that touches money waits for the ERP. */
 export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/checkout">) {
   const { lang, t: d } = await pageLang(params);
   const t = d.checkout;
@@ -34,7 +34,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   if (typeof sp.get === "string") choices.set("get", sp.get);
   if (typeof sp.pay === "string") choices.set("pay", sp.pay);
   if (typeof sp.point === "string") choices.set("point", sp.point);
-  const session = await requireSession(`/checkout${choices.size ? `?${choices}` : ""}`);
+  const here = `/checkout${choices.size ? `?${choices}` : ""}`;
+  // Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts).
+  const session = await getSession();
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
@@ -55,9 +57,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Pay later only where a licensed partner accepts this basket (A2.4, A3.8).
   // Financing shows "Coming soon" until a partner is signed up.
   const offer = await financingFor({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total });
-  const c = session.customer;
-  // Saved addresses only past the recycled-number check (§9).
-  const saved = session.fullAccess ? await defaultAddress(c.id) : null;
+  const c = session?.customer;
+  // Saved addresses only past the recycled-number check (§9); never for a guest.
+  const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
   return (
     <div className="container checkout-page">
@@ -89,11 +91,12 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           </ul>
         </details>
         <CheckoutForm
-          phoneMasked={maskPhone(c.phone)}
-          defaultMpesaPhone={nationalPhone(c.phone)}
-          defaultName={session.fullAccess ? fullName(c) : ""}
+          phoneMasked={c ? maskPhone(c.phone) : ""}
+          defaultMpesaPhone={c ? nationalPhone(c.phone) : ""}
+          defaultName={session?.fullAccess && c ? fullName(c) : ""}
+          guestSignInHref={session ? undefined : `/sign-in?next=${encodeURIComponent(here)}`}
           savedAddress={saved ?? undefined}
-          email={session.fullAccess ? (c.email ?? undefined) : undefined}
+          email={session?.fullAccess ? (c?.email ?? undefined) : undefined}
           subtotal={cart.total}
           deliveryFee={DELIVERY_FEE}
           readyLabel={cart.readyLabel}
@@ -106,7 +109,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           initialFulfilment={get}
           initialPointId={typeof point === "string" ? point : undefined}
           cardOn={cardSwitchedOn()}
-          initialMethod={(pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
+          initialMethod={!session || (pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>

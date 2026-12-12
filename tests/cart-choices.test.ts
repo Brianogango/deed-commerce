@@ -48,3 +48,31 @@ describe("checkout details", async () => {
     expect(validateCheckout({ ...base, collector: { name: "Otieno Ouma", phone: "0722 000 111" } })).toEqual({});
   });
 });
+
+describe("guest checkout", async () => {
+  const { db } = await import("@/lib/db");
+  const { guestCustomer, guestOrderKey, orderAccess } = await import("@/lib/guest-checkout");
+  const phone = `07${String(Date.now()).slice(-8)}`;
+
+  it("finds or creates the customer by phone, never changing an existing one", async () => {
+    const a = await guestCustomer(phone, "Wanjiku Kamau");
+    expect(a?.firstName).toBe("Wanjiku");
+    const b = await guestCustomer(phone, "Someone Else");
+    expect(b?.id).toBe(a?.id);
+    expect(b?.firstName).toBe("Wanjiku");
+    expect(await guestCustomer("123", "X")).toBeNull();
+  });
+
+  it("opens a guest order only with its own key, and never a signed-in customer's order", async () => {
+    const c = (await guestCustomer(phone, "Wanjiku Kamau"))!;
+    const mk = (n: string, guestCheckout: boolean) =>
+      db.order.create({ data: { number: n, customerId: c.id, fulfilment: "COLLECT", contactName: "W", contactPhone: c.phone, subtotal: 1, total: 1, idempotencyKey: `${n}-k`, guestCheckout } });
+    const n1 = `DC-T${String(Date.now()).slice(-6)}`;
+    const g = await mk(n1, true);
+    const s = await mk(`${n1}S`, false);
+    expect(await orderAccess(g.number, guestOrderKey(g.id))).toEqual({ customerId: c.id, guest: true });
+    expect(await orderAccess(g.number, guestOrderKey(s.id))).toBeNull();
+    expect(await orderAccess(g.number, null)).toBeNull();
+    expect(await orderAccess(s.number, guestOrderKey(s.id))).toBeNull();
+  });
+});

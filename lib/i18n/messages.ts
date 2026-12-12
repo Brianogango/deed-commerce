@@ -40,6 +40,8 @@ const SW: Record<string, string> = {
   "Enter your name, as it should appear on the receipt.": "Andika jina lako, kama linavyopaswa kuonekana kwenye risiti.",
   "Enter the name on their ID.": "Andika jina lililo kwenye kitambulisho chake.",
   "Enter their Kenyan mobile number, like 0712 345 678.": "Andika namba yake ya simu ya Kenya, mfano 0712 345 678.",
+  "Sign in with your phone to pay by card or financing.": "Ingia kwa simu yako ili ulipe kwa kadi au mkopo.",
+  "There's already a payment waiting on this number. Finish it on the phone, or wait a few minutes.": "Tayari kuna malipo yanayosubiri kwenye namba hii. Yamalize kwenye simu, au subiri dakika chache.",
   "Card payments aren't available yet. Pay by M-Pesa instead.": "Malipo kwa kadi hayapatikani bado. Lipa kwa M-Pesa badala yake.",
   "Financing isn't available yet. Pay by M-Pesa or card instead.": "Mkopo haupatikani bado. Lipa kwa M-Pesa au kadi badala yake.",
   "Pay later isn't available for this order any more. Pay by M-Pesa or card instead.": "Lipa baadaye haipatikani tena kwa oda hii. Lipa kwa M-Pesa au kadi badala yake.",

@@ -8,11 +8,13 @@ import { productHref } from "./catalog";
 import { db } from "./db";
 import { loadCart } from "./cart";
 import { getLocations } from "./erp/client";
+import { GUEST_HOLDS_PER_PHONE, guestOrderLink } from "./guest-checkout";
 import { cardSwitchedOn, createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
 import { financingSwitchedOn, getFinancingOffers, startFinancing } from "./erp/financing";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
+import { sendSms } from "./sms";
 import { fullName } from "./format";
 
 /**
@@ -45,6 +47,8 @@ export interface CheckoutInput {
   mpesaPhone: string;
   /** The total the customer saw on the pay button. */
   expectedTotal: number;
+  /** Paid without signing in: M-Pesa only, prompted on the customer's own number. */
+  guest?: boolean;
 }
 
 export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
@@ -110,6 +114,10 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (!lines.length) return { ok: false, errors: { form: "Your cart is empty." } };
   if (lines.length !== cart.lines.length) return { ok: false, errors: { form: "Something in your cart is no longer available. Remove it to continue." } };
 
+  if (input.guest && input.method !== undefined && input.method !== "mpesa") return { ok: false, errors: { form: "Sign in with your phone to pay by card or financing." } };
+  if (input.guest && (await db.order.count({ where: { customerId, guestCheckout: true, state: "AWAITING_PAYMENT", holdExpiresAt: { gt: new Date() } } })) >= GUEST_HOLDS_PER_PHONE) {
+    return { ok: false, errors: { form: "There's already a payment waiting on this number. Finish it on the phone, or wait a few minutes." } };
+  }
   const active = await db.order.count({ where: { customerId, state: "AWAITING_PAYMENT", holdExpiresAt: { gt: new Date() } } });
   if (active >= MAX_ACTIVE_HOLDS) return { ok: false, errors: { form: "You already have 3 payments waiting. Finish or let one expire first." } };
 
@@ -119,7 +127,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if (card && !cardSwitchedOn()) return { ok: false, errors: { form: "Card payments aren't available yet. Pay by M-Pesa instead." } };
   if (later && !financingSwitchedOn()) return { ok: false, errors: { form: "Financing isn't available yet. Pay by M-Pesa or card instead." } };
   // The ERP keys holds to a phone; card and pay-later customers use their verified sign-in number.
-  const mpesaPhone = card || later ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
+  // A guest is prompted on their own number: paying is what proves they hold it.
+  const mpesaPhone = card || later || input.guest ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
   if (input.fulfilment === "collect" && !location) return { ok: false, errors: { locationId: "That collection point isn't available. Choose another." } };
 
@@ -179,6 +188,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       fulfilment: input.fulfilment === "collect" ? "COLLECT" : "DELIVERY",
       collectionPointId: location?.id,
       deliveryAddress: input.address ? (input.address as unknown as Prisma.InputJsonValue) : undefined,
+      guestCheckout: Boolean(input.guest),
+      cartId: cart.cartId,
       collectorName: collector?.name,
       collectorPhone: collector?.phone,
       contactName: name,
@@ -382,6 +393,10 @@ export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentS
           : "Payment confirmed with Safaricom";
     await db.orderEvent.create({ data: { orderId: order.id, state, note, occurredAt: new Date() } });
     await clearPurchasedFromCart(order.customerId, order.id);
+    // A guest has no account to look in: the order's own link comes by SMS.
+    if (order.guestCheckout) {
+      await sendSms(order.contactPhone, `Deed: payment received for order ${order.number}, KES ${order.total.toLocaleString("en-KE")}. Track it and see your collection pass: ${guestOrderLink(order.number, order.id)}`).catch((err) => console.error("[orders] guest SMS failed", err));
+    }
   }
   if (status === "expired") await expireOrder(pay.orderId);
 }
@@ -397,7 +412,9 @@ async function expireOrder(orderId: string) {
 
 export async function clearPurchasedFromCart(customerId: string, orderId: string) {
   const items = await db.orderItem.findMany({ where: { orderId }, select: { erpProductId: true } });
-  const carts = await db.cart.findMany({ where: { customerId, mergedIntoId: null }, select: { id: true } });
+  // The customer's carts, and the one the order came from (a guest's cart has no customer).
+  const order = await db.order.findUnique({ where: { id: orderId }, select: { cartId: true } });
+  const carts = await db.cart.findMany({ where: { OR: [{ customerId, mergedIntoId: null }, ...(order?.cartId ? [{ id: order.cartId }] : [])] }, select: { id: true } });
   await db.cartItem.deleteMany({ where: { cartId: { in: carts.map((c) => c.id) }, erpProductId: { in: items.map((i) => i.erpProductId) } } });
 }
 

@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { MockAdvance } from "@/components/MockAdvance";
 import { NewCodeButton } from "@/components/NewCodeButton";
 import { accountScope } from "@/lib/account";
+import { orderAccess } from "@/lib/guest-checkout";
 import { maskPhone } from "@/lib/auth/tokens";
 import { db } from "@/lib/db";
 import { getLocations, isMockMode } from "@/lib/erp/client";
@@ -32,11 +33,16 @@ const dayTime = (d: Date, lang: "en" | "sw" = "en") => d.toLocaleString(lang ===
  * SMS to the phone on the order; agents never see it, they check it on
  * hand-over. The QR carries only the order number.
  */
-export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[number]">) {
+export default async function OrderPage({ params, searchParams }: PageProps<"/[lang]/orders/[number]">) {
   const { lang, t: d } = await pageLang(params);
   const t = d.order;
   const { number } = await params;
-  const { orderWhere } = await accountScope(`/orders/${number}`);
+  // A guest's order opens from the browser that placed it or the signed link in the SMS (?k=).
+  const k = (await searchParams).k;
+  const key = typeof k === "string" ? k : null;
+  const access = await orderAccess(number, key);
+  const { orderWhere } = access?.guest ? { orderWhere: { customerId: access.customerId, guestCheckout: true } } : await accountScope(`/orders/${number}`);
+  const keep = access?.guest && key ? `?k=${encodeURIComponent(key)}` : "";
   const order = await db.order.findFirst({
     where: { ...orderWhere, number },
     include: { items: { include: { review: { select: { status: true } } } }, payments: { orderBy: { createdAt: "desc" } }, events: { orderBy: { occurredAt: "asc" } } },
@@ -45,7 +51,7 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
   if (["AWAITING_VENDOR_CONFIRMATION", "UNAVAILABLE"].includes(order.state)) redirect(`/orders/${number}/pay`);
   // Pay later: the partner's application and the deposit have their own page (A3.8).
   if (order.state === "AWAITING_PAYMENT" && (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } }))) redirect(`/account/financing?order=${number}`);
-  if (order.state === "AWAITING_PAYMENT") redirect(order.priceValidUntil && !order.payments.some((p) => p.status === "PENDING") ? `/orders/${number}/pay` : `/checkout/status/${number}`);
+  if (order.state === "AWAITING_PAYMENT") redirect(order.priceValidUntil && !order.payments.some((p) => p.status === "PENDING") ? `/orders/${number}/pay` : `/checkout/status/${number}${keep}`);
 
   const location = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
   const pointName = location?.name.split(",")[0] ?? "the collection point";
