@@ -4,6 +4,7 @@ import Link from "next/link";
 import { activeCampaign, campaignIn, liveCampaign } from "@/lib/catalog";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { getLiveCampaigns, getMenu, getProducts, isMockMode, type StoreCampaign } from "@/lib/erp/client";
+import { smsConfigured } from "@/lib/sms";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
@@ -101,6 +102,12 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
       {isMockMode() ? (
         <div className="sample-bar" role="note">
           {t.sampleBar}
+        </div>
+      ) : process.env.SITE_ENV !== "production" ? (
+        // Connected to an ERP but not the live site: M-Pesa prompts still reach real phones.
+        <div className="sample-bar" role="note">
+          {t.testBar}
+          {smsConfigured() ? null : ` ${t.testBarNoSms}`}
         </div>
       ) : null}
       {campaign ? (
