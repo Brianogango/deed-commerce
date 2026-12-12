@@ -9,9 +9,11 @@ export async function GET(request: Request) {
   // model the shopper is looking at now (exclude).
   const excluded = all.get(new URL(request.url).searchParams.get("exclude") ?? "");
   const seen = new Set(excluded ? [modelKey(excluded)] : []);
+  // Saved items list every unit the shopper saved, even two of one model.
+  const everyUnit = new URL(request.url).searchParams.get("all") === "1";
   const data = ids.flatMap((id) => {
     const p = all.get(id);
-    if (!p || seen.has(modelKey(p))) return [];
+    if (!p || (!everyUnit && seen.has(modelKey(p)))) return [];
     seen.add(modelKey(p));
     const deal = activeCampaign(p);
     return [{

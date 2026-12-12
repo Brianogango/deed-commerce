@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
+import { MiniCart } from "@/components/header/MiniCart";
 
 export interface NavDepartment {
   slug: string;
@@ -63,7 +64,7 @@ interface Props {
   business: { href: string; label: string; icon: ReactNode };
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check", ReactNode>;
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
@@ -141,6 +142,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <CheckoutGate checkout={checkoutHeader}>
       <div className="nav-wrap hdr-wrap">
         <HeaderEffects commerce={commerce} />
+        {commerce ? <MiniCart icons={{ check: icons.check, close: icons.close }} /> : null}
         <header className="hdr">
           <div className="container hdr-r1">
             <Link href="/" className="nav-logo" aria-label={t.home} prefetch={false}>

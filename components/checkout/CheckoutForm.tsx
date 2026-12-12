@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
-import { type DeliveryRate, matchesRate } from "@/lib/erp/delivery-rates";
+import { type DeliveryRate, matchesRate, nearRate } from "@/lib/erp/delivery-rates";
 import { nationalPhone } from "@/lib/phone";
 
 interface LocationOption {
@@ -88,12 +88,21 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const rate = deliveryRates.find((r) => r.id === rateId);
   const aq = areaQuery.trim().toLowerCase();
   // Places that start with what's typed come first; at most 8, and the chosen one stays in view.
-  const shownRates = aq
-    ? deliveryRates
-        .filter((r) => matchesRate(r, aq))
-        .sort((a, b) => Number(!a.place.toLowerCase().startsWith(aq)) - Number(!b.place.toLowerCase().startsWith(aq)) || a.price - b.price)
-        .slice(0, 8)
-    : [];
+  // Nothing matches exactly? Show places a typo away ("kilimni" → Kilimani) rather than "we don't deliver".
+  const exactRates = aq ? deliveryRates.filter((r) => matchesRate(r, aq)) : [];
+  const closeRates = aq && !exactRates.length ? deliveryRates.filter((r) => nearRate(r, aq)) : [];
+  const shownRates = (exactRates.length ? exactRates : closeRates)
+    .sort((a, b) => Number(!a.place.toLowerCase().startsWith(aq)) - Number(!b.place.toLowerCase().startsWith(aq)) || a.price - b.price)
+    .slice(0, 8);
+  const areaStatus = !aq
+    ? ""
+    : exactRates.length === 1
+      ? t.areaFound
+      : exactRates.length
+        ? t.areasFound.replace("{n}", String(exactRates.length))
+        : closeRates.length
+          ? t.areasClose
+          : t.noArea;
   if (rate && !shownRates.includes(rate)) shownRates.unshift(rate);
   const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
   const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
@@ -297,7 +306,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                     <label htmlFor="areaSearch" className="visually-hidden">{t.findArea}</label>
                     <input id="areaSearch" type="search" value={areaQuery} onChange={(ev) => setAreaQuery(ev.target.value)} placeholder={t.findArea} autoComplete="off" {...inv("rateId")} />
                     <span className="t-small t-muted" aria-live="polite">
-                      {aq ? (shownRates.length ? t.areasFound.replace("{n}", String(shownRates.length)) : t.noArea) : rate ? "" : t.areaHint}
+                      {aq ? areaStatus : rate ? "" : t.areaHint}
                     </span>
                   </div>
                   {shownRates.length ? (

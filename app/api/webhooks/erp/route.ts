@@ -10,7 +10,7 @@ import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
 import { moderateReview } from "@/lib/reviews";
-import { checkPriceAlerts } from "@/lib/saved";
+import { checkPriceAlerts, checkStockAlerts } from "@/lib/saved";
 import { productHref } from "@/lib/catalog";
 import { getProduct } from "@/lib/erp/client";
 import { submitUrls } from "@/lib/indexnow";
@@ -72,7 +72,8 @@ export async function POST(request: Request) {
       for (const pid of ids.slice(0, 500)) revalidateTag(CACHE_TAGS.product(pid), EXPIRE_NOW);
       // Phase 4: price alerts for the changed products (one SMS per drop).
       const alerts = ids.length ? await checkPriceAlerts(ids.slice(0, 500)).catch((e) => (console.error("[alerts]", e), 0)) : 0;
-      console.info(`[webhook] ${id} catalog.changed (${ids.length} products, ${alerts} price alerts)`);
+      const backInStock = await checkStockAlerts().catch((e) => (console.error("[stock alerts]", e), 0));
+      console.info(`[webhook] ${id} catalog.changed (${ids.length} products, ${alerts} price alerts, ${backInStock} back-in-stock alerts)`);
       // Phase 4: tell IndexNow search engines which product pages changed, after replying to the ERP.
       after(async () => {
         const urls: string[] = [];
