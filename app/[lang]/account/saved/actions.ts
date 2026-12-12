@@ -1,6 +1,6 @@
 "use server";
 
-import { localize } from "@/lib/i18n/messages";
+import { actionLang, localize, translateMessage } from "@/lib/i18n/messages";
 
 import { revalidateStore } from "@/lib/revalidate";
 
@@ -8,7 +8,7 @@ import { getSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { isMockMode, mockSetPrice, getProduct } from "@/lib/erp/client";
 import { currentPrice } from "@/lib/catalog";
-import { checkPriceAlerts, setAlert, toggleSaved } from "@/lib/saved";
+import { addSavedItems, checkPriceAlerts, setAlert, setStockAlert, toggleSaved } from "@/lib/saved";
 
 async function toggleSavedActionInner(productId: string): Promise<{ saved?: boolean; error?: string; signIn?: boolean }> {
   const session = await getSession();
@@ -16,6 +16,26 @@ async function toggleSavedActionInner(productId: string): Promise<{ saved?: bool
   const r = await toggleSaved(session.customerId, String(productId).slice(0, 100));
   revalidateStore("/account/saved");
   return r;
+}
+
+/** "Notify me when it's back". Guests sign in first; an SMS needs a phone number on the account. */
+export async function notifyWhenBackAction(productId: string): Promise<{ ok?: boolean; signIn?: boolean; needPhone?: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session) return { signIn: true };
+  if (!session.customer.phone) return { needPhone: true };
+  const r = await setStockAlert(session.customerId, String(productId).slice(0, 100));
+  revalidateStore("/account/saved");
+  return r.ok ? { ok: true } : { error: translateMessage(r.error, await actionLang()) };
+}
+
+/** Moves the items a guest saved in this browser to the account they just signed in to. */
+export async function mergeSavedAction(productIds: string[]): Promise<{ merged: number }> {
+  const session = await getSession();
+  if (!session || !Array.isArray(productIds)) return { merged: 0 };
+  const ids = productIds.map((x) => String(x).slice(0, 100)).filter(Boolean);
+  const merged = await addSavedItems(session.customerId, ids);
+  if (merged) revalidateStore("/account/saved");
+  return { merged };
 }
 
 async function setAlertActionInner(productId: string, below: string): Promise<{ ok?: string; error?: string }> {

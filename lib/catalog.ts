@@ -515,6 +515,18 @@ export function oneCardPerModel(products: Product[], now?: number): Product[] {
   return out;
 }
 
+/**
+ * The page that stands for a renewed model in search engines: the unit its listing card shows
+ * (best value today). Every unit page of that model points to it as canonical, so search engines
+ * see one page per model instead of near-copies; a model with no unit for sale keeps its own pages.
+ */
+export function modelPage(product: Product, all: Product[], now?: number): Product {
+  if (product.mode !== "deed_renewed") return product;
+  const key = modelKey(product);
+  const forSale = all.filter((p) => p.mode === "deed_renewed" && modelKey(p) === key && availability(p).orderable);
+  return oneCardPerModel(forSale, now)[0] ?? product;
+}
+
 /** The other tested units of a renewed listing's model and configuration, best value first. */
 export function siblingUnits(product: Product, all: Product[], now?: number): Product[] {
   if (product.mode !== "deed_renewed") return [];

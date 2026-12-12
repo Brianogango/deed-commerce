@@ -37,7 +37,7 @@ export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: s
             if (r.status === "added") {
               fly();
               setState("done");
-              window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count } }));
+              window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count, added: [productId] } }));
               setTimeout(() => setState("idle"), 1800);
             } else {
               setState("error");

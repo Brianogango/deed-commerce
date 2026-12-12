@@ -231,7 +231,7 @@ const thinkpadVsElitebook: Guide = {
   },
   faqs: () => [
     { q: "Is a ThinkPad better than an EliteBook?", a: "Neither is better across the board. Both are business lines; for a renewed laptop, compare the actual unit's battery health, memory, grade and price." },
-    { q: "Do renewed ThinkPads and EliteBooks have the same warranty?", a: "Yes. Every Deed renewed laptop has a 6-month Deed warranty and can be returned within 7 days for any reason." },
+    { q: "Do renewed ThinkPads and EliteBooks have the same warranty?", a: "Yes. Every Deed renewed laptop has a 6-month Deed warranty and can be returned within 30 days for any reason." },
     { q: "Can I compare two laptops side by side?", a: "Yes. Choose Compare on up to four product pages, or use the link on this page." },
   ],
   cta: { label: "See all renewed laptops", href: "/c/laptops?category=renewed-laptops" },
@@ -288,7 +288,7 @@ const howWeTest: Guide = {
           </table>
         </div>
         <p>
-          Grades come only from our own bench test. Terms such as &ldquo;Ref&rdquo;, &ldquo;Refurb&rdquo; or &ldquo;Ex-UK&rdquo; from other sellers are never turned into Deed grades. If a laptop doesn&apos;t meet its grade, return it within 7 days.
+          Grades come only from our own bench test. Terms such as &ldquo;Ref&rdquo;, &ldquo;Refurb&rdquo; or &ldquo;Ex-UK&rdquo; from other sellers are never turned into Deed grades. If a laptop doesn&apos;t meet its grade, return it within 30 days.
         </p>
       </>
     );

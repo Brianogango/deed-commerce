@@ -277,6 +277,11 @@ model WishlistItem {
   /// Last alert sent, so one drop sends one SMS.
   alertSentAt    DateTime?
   alertSentPrice Int?
+  /// "Notify me when it's back": one SMS when it's orderable again (Phase 4).
+  stockAlert       Boolean   @default(false)
+  /// For a sold renewed unit: the model (lib/catalog modelKey), so any new unit of it counts.
+  stockAlertModel  String?
+  stockAlertSentAt DateTime?
   createdAt      DateTime  @default(now())
 
   @@unique([customerId, erpProductId])

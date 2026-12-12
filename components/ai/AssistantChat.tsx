@@ -126,7 +126,7 @@ export function AssistantChat({
         .catch(() => ({ status: "error" }))) as { status: string; count?: number; message?: string };
       if (r.status === "added") {
         setAdded(c.name);
-        window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count } }));
+        window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count, quiet: true } }));
       } else setEntries((e) => [...e, { from: "notice", text: r.message ?? t.error }]);
     });
 
