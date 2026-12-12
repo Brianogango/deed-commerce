@@ -45,6 +45,26 @@ export interface PhoneChangeSync {
  * number to the new one. Returns false when the ERP couldn't be reached; the change on
  * the store still stands and is sent again later.
  */
+/**
+ * POST /customers: a store account for the ERP's Contacts. The ERP matches by the contact it gave
+ * before, then phone, then email, or adds the customer; only empty fields are filled. Returns the
+ * contact id, or null when the ERP couldn't be reached or refused (it is sent again later).
+ */
+export async function erpUpsertCustomer(c: { name: string; phone: string | null; email: string | null; clientId: string | null }): Promise<string | null> {
+  if (isMockMode()) return null;
+  try {
+    const r = await erpCallOrRefusal<{ clientId?: unknown }>("POST", "/customers", { name: c.name, ...(c.phone ? { phone: c.phone } : {}), ...(c.email ? { email: c.email } : {}), ...(c.clientId ? { clientId: c.clientId } : {}) });
+    if (!r.ok) {
+      console.warn(`[accounts] ERP refused the customer: ${r.error ?? r.status}`);
+      return null;
+    }
+    return typeof r.data.clientId === "string" && r.data.clientId ? r.data.clientId.slice(0, 80) : null;
+  } catch (e) {
+    console.warn(`[accounts] ERP customer not sent: ${(e as Error).message}`);
+    return null;
+  }
+}
+
 export async function erpPhoneChange(change: PhoneChangeSync): Promise<boolean> {
   if (isMockMode()) return true;
   try {

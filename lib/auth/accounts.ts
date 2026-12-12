@@ -38,5 +38,7 @@ export async function finishStrongSignIn(customerId: string, method: "passkey" |
   await startSession(customer.id, true, await requestMeta(), method);
   await mergeGuestCart(customer.id);
   await resendPhoneChanges(customer.id).catch(() => false);
+  // Google gives the name at once; anyone else the ERP missed earlier is sent again here.
+  if (customer.firstName && !customer.erpContactId) (await import("../erp-contact")).syncErpContactLater(customer.id);
   return customer.firstName ? next : `/sign-in/welcome?next=${encodeURIComponent(next)}`;
 }

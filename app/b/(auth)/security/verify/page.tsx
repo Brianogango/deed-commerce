@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { CodeEntry } from "@/components/business/AuthForms";
+import { BackupCodeEntry, CodeEntry } from "@/components/business/AuthForms";
 import { safeNext } from "@/lib/auth/request";
 import { getBizSession } from "@/lib/business/session";
 
@@ -15,7 +15,11 @@ export default async function VerifyPage({ searchParams }: PageProps<"/b/securit
       <h1 className="t-h2">One more step</h1>
       <p className="t-small t-body2">Open your authenticator app and enter the code for Deed Business.</p>
       <CodeEntry kind="verify" next={next} />
-      <p className="t-small t-muted">Lost your phone? Your administrator can reset your authenticator after checking it&apos;s you.</p>
+      <details className="stack-3">
+        <summary className="t-small">Don&apos;t have your phone? Use a backup code</summary>
+        <BackupCodeEntry next={next} />
+      </details>
+      <p className="t-small t-muted">No backup codes either? Your administrator can reset your authenticator after checking it&apos;s you.</p>
     </div>
   );
 }
