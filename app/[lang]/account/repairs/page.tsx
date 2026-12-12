@@ -4,7 +4,8 @@ import Link from "next/link";
 import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { requireSession } from "@/lib/auth/session";
-import { listRepairs, needsAttention, isOpen, type Repair, type RepairState } from "@/lib/erp/repairs";
+import { myRepairs } from "@/lib/erp/customers";
+import { needsAttention, isOpen, type Repair, type RepairState } from "@/lib/erp/repairs";
 import { formatShortDate, KES_NUMBER } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -66,7 +67,7 @@ export default async function RepairsAccountPage({ params }: PageProps<"/[lang]/
   const session = await requireSession("/account/repairs");
   const c = session.customer;
   // §9: on a possibly recycled number, the ERP's repairs for it may be someone else's.
-  const repairs = session.fullAccess ? await listRepairs(c.phone).catch(() => null) : [];
+  const repairs = session.fullAccess ? await myRepairs(c, true).catch(() => null) : [];
   const attention = repairs?.filter(needsAttention) ?? [];
   const progress = repairs?.filter((r) => isOpen(r) && !needsAttention(r)) ?? [];
   const past = repairs?.filter((r) => !isOpen(r)) ?? [];

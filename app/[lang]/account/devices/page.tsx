@@ -7,6 +7,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { WarrantyChip } from "@/components/WarrantyChip";
 import { accountScope, ownedItems } from "@/lib/account";
 import { getProduct } from "@/lib/erp/client";
+import { erpContactFor, shopDevices, type ShopDevice } from "@/lib/erp/customers";
 import { exchangeableDevices } from "@/lib/exchanges";
 import { findModel, listModels } from "@/lib/erp/parts";
 import { formatLongDate } from "@/lib/format";
@@ -29,6 +30,10 @@ const T = texts({
     upgrade: "Upgrade memory ›",
     exchange: "Exchange it ›",
     return: "Return it ›",
+    fromShops: "Bought in our shops",
+    manufacturer: "Manufacturer warranty",
+    outOfWarranty: "Out of warranty",
+    repairShop: "Book a repair ↗",
   },
   sw: {
     title: "Vifaa vyangu",
@@ -44,6 +49,10 @@ const T = texts({
     upgrade: "Ongeza memory ›",
     exchange: "Ibadilishe ›",
     return: "Irudishe ›",
+    fromShops: "Vilivyonunuliwa madukani mwetu",
+    manufacturer: "Dhamana ya mtengenezaji",
+    outOfWarranty: "Dhamana imeisha",
+    repairShop: "Weka miadi ya matengenezo ↗",
   },
 });
 
@@ -61,6 +70,10 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
   const t = T[lang];
   const { session, orderWhere } = await accountScope("/account/devices");
   const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
+  // Devices from Deed's shops, once the account has proven the number is theirs.
+  const shop: ShopDevice[] = await erpContactFor(session.customer, session.fullAccess)
+    .then((id) => (id ? shopDevices(id) : []))
+    .catch(() => []);
   const raw = (await searchParams).id;
   const selected = owned.find((o) => o.item.id === raw) ?? owned[0];
   const exchangeable = selected ? Boolean((await exchangeableDevices(orderWhere)).find((d) => d.item.id === selected.item.id)?.eligibility.eligible) : false;
@@ -74,7 +87,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
       <h2 className="t-h2" style={{ marginBottom: 16 }}>
         {t.title}
       </h2>
-      {!owned.length ? (
+      {!owned.length && !shop.length ? (
         <div className="state">
           <div className="state-mark">
             <Icon name="laptop" />
@@ -84,7 +97,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
             {t.shop}
           </Link>
         </div>
-      ) : (
+      ) : owned.length ? (
         <div className="devices">
           <ul className="card device-list">
             {owned.map((o) => (
@@ -152,7 +165,30 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
             </div>
           ) : null}
         </div>
-      )}
+      ) : null}
+      {shop.length ? (
+        <section style={{ marginTop: 24 }}>
+          <h3 className="t-h3" style={{ marginBottom: 12 }}>
+            {t.fromShops}
+          </h3>
+          <ul className="card device-list">
+            {shop.map((d) => (
+              <li key={d.serialRef}>
+                <div className="shop-device">
+                  <strong>{d.model}</strong>
+                  <span className="t-small t-muted">
+                    {d.serialMasked ? `S/N ${d.serialMasked} · ` : ""}
+                    {d.warranty.status === "active" ? t.warrantyDays(d.warranty.daysLeft ?? 0) : d.warranty.status === "manufacturer" ? t.manufacturer : t.outOfWarranty}
+                  </span>
+                  <a className="text-link t-small" href="/api/portal?to=repair_new&back=/account/devices">
+                    {t.repairShop}
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

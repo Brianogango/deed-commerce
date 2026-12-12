@@ -280,9 +280,19 @@ A store account is its own id; the phone is one way in, next to passkeys and a c
 | `POST /customers/phone-change` | `{ oldPhone, newPhone, agentId?, by: self·staff, staffName? }` → `{ moved, agentMoved, payoutsHeldUntil? }`. The ERP moves individual contacts on the old number (phone or alternative phone) to the new one; with `agentId`, moves the agent and holds their payouts for 48 hours. Idempotent: nothing left on the old number is a success. The store sends it again on the agent's next visit if the ERP was down. |
 | webhook `customer.phone_moved` | `{ old_phone, new_phone, staff_name, agent_id? }`: lost phone. Staff checked the customer's ID at a Deed shop and moved them in the ERP (E-commerce → Xpress agents, or the contact). The store moves the account, signs everyone out, unlocks it and tells the new number (and the old one, without a lock link). |
 
+### Shop purchases on the account (A3.2, A3.4)
+
+Only for a session that has passed the recycled-number check (§9). The store links the account to its ERP contact once and keeps it (`Customer.erpContactId`); a contact another account already holds is not taken.
+
+| Call | Purpose |
+| --- | --- |
+| `GET /customers/lookup?phone=` | `{ contactId }` for the person Deed has on that number, else 404. Never creates a contact. Companies and Deed Business accounts are never returned. |
+| `GET /customers/{contactId}/orders` | Shop purchases, newest first (at most 50): `[{ number, date, total, balance, status: paid·part_paid·open, items: [{ description, qty, serialMasked? }] }]`. Invoices the online store booked are left out (the store has those). Shown on Orders under All and Completed, channel "In shop". |
+| `GET /customers/{contactId}/devices` | `[{ serialMasked, serialRef, model, user, warranty: { status, daysLeft? }, status }]` from the contact's e-warranties. Shown on Devices under "Bought in our shops". |
+| `GET /customers/{contactId}/repairs` | Same shape as `GET /repairs?customerPhone=`. Jobs booked against the contact, plus walk-in jobs with no contact on their number; a job booked against someone else who shares the number is left out. The account uses this once linked, and the phone lookup until then. |
+
 ## Account data still to agree
 
-- **In-store purchases and serials:** `GET /customers/{contactId}/orders` and `/devices` so A3.2 and A3.4 can show store and online purchases together. Today they show online orders.
 - **ERP portal links (↗ items in A3):** the store asks `POST /portal-links` for a signed link on each click (see Repairs above). If that call fails, it falls back to `ERP_PORTAL_URL` + `/repair/new`, `/repair/{number}` or `/warranty/{unitId}` unsigned, and without that to WhatsApp.
 
 ## Email sign-up still to agree

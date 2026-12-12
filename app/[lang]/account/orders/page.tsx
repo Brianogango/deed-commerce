@@ -5,6 +5,7 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { StatusChip } from "@/components/StatusChip";
 import { accountScope } from "@/lib/account";
 import { db } from "@/lib/db";
+import { erpContactFor, shopPurchases, type ShopPurchase } from "@/lib/erp/customers";
 import { formatShortDate, KES_NUMBER } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -17,6 +18,12 @@ const T = texts({
     show: "Show",
     cols: { order: "Order", date: "Date", items: "Items", channel: "Channel", total: "Total (KES)", status: "Status" },
     online: "Online",
+    inShop: "In shop",
+    paid: "Paid",
+    balance: (kes: string) => `KES ${kes} to pay`,
+    verify: "To see what you bought in our shops too, confirm it's you.",
+    verifyLink: "Confirm it's you",
+    shopUnavailable: "Purchases from our shops can't be shown right now. Online orders are all here.",
     empty: "No orders here yet.",
     shop: "Shop laptops",
   },
@@ -26,6 +33,12 @@ const T = texts({
     show: "Onyesha",
     cols: { order: "Oda", date: "Tarehe", items: "Bidhaa", channel: "Njia", total: "Jumla (KES)", status: "Hali" },
     online: "Mtandaoni",
+    inShop: "Dukani",
+    paid: "Imelipwa",
+    balance: (kes: string) => `KES ${kes} za kulipa`,
+    verify: "Ili kuona pia ulichonunua madukani mwetu, thibitisha ni wewe.",
+    verifyLink: "Thibitisha ni wewe",
+    shopUnavailable: "Ununuzi wa madukani hauwezi kuonyeshwa sasa hivi. Oda zote za mtandaoni ziko hapa.",
     empty: "Bado hakuna oda hapa.",
     shop: "Nunua laptop",
   },
@@ -37,7 +50,11 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/or
   return { title: T[lang].title, robots: { index: false } };
 }
 
-/** Orders and order detail (A3.2). In-store orders join this list when the ERP sends them (customer orders endpoint, to agree). */
+/**
+ * Orders (A3.2): online orders, and once the account has proven the number is
+ * theirs, what they bought in Deed's shops (from the ERP, by contact id).
+ * Shop purchases show under All and Completed.
+ */
 export default async function OrdersPage({ params, searchParams }: PageProps<"/[lang]/account/orders">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
@@ -47,6 +64,21 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
   const filter: Filter = typeof raw === "string" && raw in FILTERS ? (raw as Filter) : "all";
   const states = filter === "progress" ? IN_PROGRESS : filter === "done" ? DONE : filter === "cancelled" ? CANCELLED : undefined;
   const orders = await db.order.findMany({ where: { ...orderWhere, ...(states ? { state: { in: states } } : {}) }, orderBy: { createdAt: "desc" }, include: { items: true }, take: 100 });
+  let shop: ShopPurchase[] = [];
+  let shopFailed = false;
+  if (filter === "all" || filter === "done") {
+    try {
+      const contactId = await erpContactFor(session.customer, session.fullAccess);
+      shop = contactId ? (await shopPurchases(contactId)).filter((p) => filter === "all" || p.status === "paid") : [];
+    } catch {
+      shopFailed = true;
+    }
+  }
+  type Row = { kind: "online"; at: Date; o: (typeof orders)[number] } | { kind: "shop"; at: Date; p: ShopPurchase };
+  const rows: Row[] = [
+    ...orders.map((o) => ({ kind: "online" as const, at: o.createdAt, o })),
+    ...shop.map((p) => ({ kind: "shop" as const, at: new Date(`${p.date}T12:00:00+03:00`), p })),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
   return (
     <div className="container">
@@ -61,7 +93,14 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
           </Link>
         ))}
       </nav>
-      {orders.length ? (
+      {!session.fullAccess ? (
+        <p className="t-small t-muted" style={{ marginBottom: 12 }}>
+          {t.verify} <Link href="/account/verify?next=/account/orders" className="text-link">{t.verifyLink}</Link>
+        </p>
+      ) : shopFailed ? (
+        <p className="t-small t-muted" style={{ marginBottom: 12 }}>{t.shopUnavailable}</p>
+      ) : null}
+      {rows.length ? (
         <div className="table-wrap">
           <table className="table orders-table">
             <thead>
@@ -75,27 +114,47 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td>
-                    <Link href={o.state === "AWAITING_PAYMENT" ? `/checkout/status/${o.number}` : `/orders/${o.number}`}>
-                      <strong>{o.number}</strong>
-                    </Link>
-                  </td>
-                  <td>{formatShortDate(o.createdAt, lang)}</td>
-                  <td>
-                    {o.items[0]?.name.split(" · ")[0]}
-                    {o.items.length > 1 ? ` +${o.items.length - 1}` : ""}
-                  </td>
-                  <td>{t.online}</td>
-                  <td>
-                    <strong>{KES_NUMBER.format(o.total)}</strong>
-                  </td>
-                  <td>
-                    <StatusChip state={o.state} />
-                  </td>
-                </tr>
-              ))}
+              {rows.map((r) =>
+                r.kind === "online" ? (
+                  <tr key={r.o.id}>
+                    <td>
+                      <Link href={r.o.state === "AWAITING_PAYMENT" ? `/checkout/status/${r.o.number}` : `/orders/${r.o.number}`}>
+                        <strong>{r.o.number}</strong>
+                      </Link>
+                    </td>
+                    <td>{formatShortDate(r.o.createdAt, lang)}</td>
+                    <td>
+                      {r.o.items[0]?.name.split(" · ")[0]}
+                      {r.o.items.length > 1 ? ` +${r.o.items.length - 1}` : ""}
+                    </td>
+                    <td>{t.online}</td>
+                    <td>
+                      <strong>{KES_NUMBER.format(r.o.total)}</strong>
+                    </td>
+                    <td>
+                      <StatusChip state={r.o.state} />
+                    </td>
+                  </tr>
+                ) : (
+                  <tr key={`shop-${r.p.number}`}>
+                    <td>
+                      <strong>{r.p.number}</strong>
+                    </td>
+                    <td>{formatShortDate(r.at, lang)}</td>
+                    <td>
+                      {r.p.items[0]?.description.split(" · ")[0]}
+                      {r.p.items.length > 1 ? ` +${r.p.items.length - 1}` : ""}
+                    </td>
+                    <td>{t.inShop}</td>
+                    <td>
+                      <strong>{KES_NUMBER.format(r.p.total)}</strong>
+                    </td>
+                    <td>
+                      <span className={`status-chip tone-${r.p.status === "paid" ? "success" : "warning"}`}>{r.p.status === "paid" ? t.paid : t.balance(KES_NUMBER.format(r.p.balance))}</span>
+                    </td>
+                  </tr>
+                ),
+              )}
             </tbody>
           </table>
         </div>

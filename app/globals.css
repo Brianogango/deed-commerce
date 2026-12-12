@@ -5287,6 +5287,22 @@ main {
 .device-list a:hover {
   background: var(--off-white);
 }
+.shop-device {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+}
+.device-list .shop-device a {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0;
+  margin-top: 4px;
+  color: var(--cyan-text);
+}
+.device-list .shop-device a:hover {
+  background: none;
+}
 .device-detail {
   padding: 22px;
   display: flex;

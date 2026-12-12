@@ -70,7 +70,7 @@ export async function getRepairServices(): Promise<RepairService[]> {
   ];
 }
 
-function parseRepair(x: Record<string, unknown>): Repair | null {
+export function parseRepair(x: Record<string, unknown>): Repair | null {
   const repairId = plainText(x.repairId, 80);
   const number = plainText(x.number, 40);
   if (!repairId || !number || !isRepairState(x.state)) return null;

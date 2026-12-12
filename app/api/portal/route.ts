@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 import { getSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
-import { listRepairs, type PortalKind, portalLinkFor } from "@/lib/erp/repairs";
+import { myRepairs } from "@/lib/erp/customers";
+import { type PortalKind, portalLinkFor } from "@/lib/erp/repairs";
 import { portalLink, safeReturnPath, whatsappLink } from "@/lib/site";
 
 const KINDS: PortalKind[] = ["repair", "repair_new", "repair_track", "warranty"];
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   try {
     if (kind === "repair") {
       // Only this customer's own repair.
-      const mine = phone ? (await listRepairs(phone)).some((r) => r.number === ref) : false;
+      const mine = phone && session ? (await myRepairs(session.customer, true)).some((r) => r.number === ref) : false;
       if (!mine) return NextResponse.redirect(new URL(session?.fullAccess ? "/account/repairs" : "/account/verify?next=/account/repairs", url), 303);
     }
     return NextResponse.redirect(new URL(await portalLinkFor({ kind, customerPhone: phone, ref, serial, returnPath: back }), url), 303);
