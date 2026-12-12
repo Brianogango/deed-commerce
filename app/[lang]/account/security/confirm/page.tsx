@@ -62,7 +62,7 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
   const f = await factorsOf(c);
   const sent = sp.sent === "email" && f.email ? "email" : sp.sent === "sms" && f.smsAllowed ? "sms" : null;
   const codeT = { sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue };
-  const dev = sent === "email" && f.email ? devLastEmailCode(f.email) : sent === "sms" ? devLastCode(c.phone) : undefined;
+  const dev = sent === "email" && f.email ? devLastEmailCode(f.email) : sent === "sms" && c.phone ? devLastCode(c.phone) : undefined;
 
   return (
     <div className="container">
@@ -76,7 +76,7 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
 
         {sent ? (
           <>
-            <p className="t-small">{sent === "email" ? t.sentEmail(maskEmail(f.email!)) : t.sentSms(maskPhone(c.phone))}</p>
+            <p className="t-small">{sent === "email" ? t.sentEmail(maskEmail(f.email!)) : t.sentSms(maskPhone(c.phone ?? ""))}</p>
             <CodeForm next={next} action={checkReauth} fields={{ via: sent }} t={codeT} />
             {dev ? (
               <p className="dev-note" role="note">
@@ -107,7 +107,7 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
           <form action={sendReauthSms}>
             <input type="hidden" name="next" value={next} />
             <button type="submit" className={sent ? "btn btn-outline btn-block" : "btn btn-secondary btn-lg btn-block"}>
-              {t.smsCode(maskPhone(c.phone))}
+              {t.smsCode(maskPhone(c.phone ?? ""))}
             </button>
           </form>
         ) : (

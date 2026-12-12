@@ -23,12 +23,12 @@ export default async function CodePage({ params, searchParams }: PageProps<"/[la
   const sp = await searchParams;
   const next = safeNext(sp.next);
   const phone = (await cookies()).get("deed_signin_phone")?.value;
-  if (!phone) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
+  if (!phone) redirect(`/sign-in/phone?next=${encodeURIComponent(next)}`);
   const dev = devLastCode(phone);
   return (
     <div className="container">
       <div className={`auth-card${isCheckout(next) ? " auth-checkout" : ""}`}>
-        <Link href={`/sign-in?next=${encodeURIComponent(next)}`} className="back-link" style={{ marginTop: 0 }}>
+        <Link href={`/sign-in/phone?next=${encodeURIComponent(next)}`} className="back-link" style={{ marginTop: 0 }}>
           {t.changeNumber}
         </Link>
         {isCheckout(next) ? <p className="eyebrow">{t.checkoutStep}</p> : null}

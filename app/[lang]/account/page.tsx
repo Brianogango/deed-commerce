@@ -120,7 +120,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
     include: { items: true },
   });
   // Whatever needs the customer first (A3.1): a pass to show, then a repair quote to approve, then other orders.
-  const repair = session.fullAccess ? (await listRepairs(c.phone).catch(() => [])).find(needsAttention) : undefined;
+  const repair = session.fullAccess && c.phone ? (await listRepairs(c.phone).catch(() => [])).find(needsAttention) : undefined;
   const ready = orders.find((o) => o.state === "READY_TO_COLLECT");
   const now = ready ?? (repair ? undefined : orders.find((o) => IN_PROGRESS.includes(o.state) && o.state !== "AWAITING_PAYMENT") ?? orders.find((o) => o.state === "AWAITING_PAYMENT" && o.holdExpiresAt && o.holdExpiresAt.getTime() > Date.now()));
   const locations = await getLocations().catch(() => []);

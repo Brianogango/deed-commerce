@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
 import { NewPlanForm } from "@/components/plans/NewPlanForm";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { planTerms, specFor } from "@/lib/erp/plans";
 import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
@@ -24,7 +24,7 @@ export default async function NewPlanPage({ params, searchParams }: PageProps<"/
   const t = T[lang];
   const sp = await searchParams;
   const productId = typeof sp.product === "string" ? sp.product : "";
-  const session = await requireSession(`/account/lipa-pole-pole/new?product=${encodeURIComponent(productId)}`);
+  const session = await requirePhoneSession(`/account/lipa-pole-pole/new?product=${encodeURIComponent(productId)}`);
   const s = productId ? await specFor(productId) : null;
   return (
     <div className="container">

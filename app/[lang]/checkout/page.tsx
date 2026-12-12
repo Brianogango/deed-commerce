@@ -6,9 +6,11 @@ import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
 import { getSession } from "@/lib/auth/session";
+import { maskEmail } from "@/lib/email";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
-import { getLocations } from "@/lib/erp/client";
+import { getDeliveryRates, getLocations } from "@/lib/erp/client";
+import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { formatKes, fullName } from "@/lib/format";
@@ -58,6 +60,10 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Financing shows "Coming soon" until a partner is signed up.
   const offer = await financingFor({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total });
   const c = session?.customer;
+  // Delivery by area (ERP rates): the fee is known once the customer picks their area in the form.
+  const rates = await getDeliveryRates().catch(() => []);
+  const fromFee = cheapestRate(rates);
+  const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
   // Saved addresses only past the recycled-number check (§9); never for a guest.
   const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
@@ -71,7 +77,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             <span>
               <strong>{t.yourOrder}</strong> · {d.cart.items(cart.itemCount)}
             </span>
-            <Total collect={cart.total} delivery={cart.total + DELIVERY_FEE} />
+            <Total collect={cart.total} delivery={deliveryTotal} />
           </summary>
           <ul className="checkout-items">
             {lines.map((l) => (
@@ -91,14 +97,16 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           </ul>
         </details>
         <CheckoutForm
-          phoneMasked={c ? maskPhone(c.phone) : ""}
-          defaultMpesaPhone={c ? nationalPhone(c.phone) : ""}
+          phoneMasked={c?.phone ? maskPhone(c.phone) : c?.email ? maskEmail(c.email) : ""}
+          defaultMpesaPhone={c?.phone ? nationalPhone(c.phone) : ""}
+          needsPhone={Boolean(c && !c.phone)}
           defaultName={session?.fullAccess && c ? fullName(c) : ""}
           guestSignInHref={session ? undefined : `/sign-in?next=${encodeURIComponent(here)}`}
           savedAddress={saved ?? undefined}
           email={session?.fullAccess ? (c?.email ?? undefined) : undefined}
           subtotal={cart.total}
           deliveryFee={DELIVERY_FEE}
+          deliveryRates={rates}
           readyLabel={cart.readyLabel}
           readyIn={cart.readyIn}
           locations={locations}
@@ -170,16 +178,16 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           </div>
           <div className="if-delivery">
             <dt>{t.delivery}</dt>
-            <dd>{formatKes(DELIVERY_FEE)}</dd>
+            <dd>{fromFee === undefined ? formatKes(DELIVERY_FEE) : t.byArea.replace("{fee}", formatKes(fromFee))}</dd>
           </div>
           <div className="summary-total">
             <dt>{t.toPay}</dt>
             <dd className="price">
-              <Total collect={cart.total} delivery={cart.total + DELIVERY_FEE} />
+              <Total collect={cart.total} delivery={deliveryTotal} />
             </dd>
           </div>
         </dl>
-        <p className="t-small t-muted if-collect">{t.deliveryAdds.replace("{fee}", formatKes(DELIVERY_FEE))}</p>
+        <p className="t-small t-muted if-collect">{fromFee === undefined ? t.deliveryAdds.replace("{fee}", formatKes(DELIVERY_FEE)) : t.deliveryAddsArea.replace("{fee}", formatKes(fromFee))}</p>
         <div className="chips">
           {lines.some((l) => l.product.mode === "deed_renewed") ? <span className="chip chip-sm">{t.chipWarranty}</span> : null}
           <span className="chip chip-sm">{t.chipReturns}</span>
@@ -191,11 +199,11 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
 }
 
 /** The total for collection or for delivery; CSS shows the one that matches the choice in the form (no client code). */
-function Total({ collect, delivery }: { collect: number; delivery: number }) {
+function Total({ collect, delivery }: { collect: number; delivery: string }) {
   return (
     <>
       <span className="if-collect">{formatKes(collect)}</span>
-      <span className="if-delivery">{formatKes(delivery)}</span>
+      <span className="if-delivery">{delivery}</span>
     </>
   );
 }

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { applyToBeAgent, type ApplyErrors, notifyApplicationStatus, payoutToken } from "@/lib/agent-apply";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
-import { getSession, requireSession } from "@/lib/auth/session";
+import { getSession, requirePhoneSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { mockAdvanceApplication } from "@/lib/erp/agent-applications";
 import { normaliseKenyanPhone } from "@/lib/phone";
@@ -46,7 +46,7 @@ export async function verifyPayoutCodeAction(...args: Parameters<typeof verifyPa
 }
 
 async function submitInner(_prev: ApplyState, form: FormData): Promise<ApplyState> {
-  const session = await requireSession("/xpress/apply");
+  const session = await requirePhoneSession("/xpress/apply");
   const s = (k: string, max = 200) => String(form.get(k) ?? "").slice(0, max);
   const r = await applyToBeAgent(session.customer, {
     shopName: s("shopName"),
@@ -77,7 +77,7 @@ export async function submitApplicationAction(...args: Parameters<typeof submitI
 
 /** Test sites only: play the Xpress manager reviewing the application in the ERP (A6.4). */
 export async function mockAdvanceApplicationAction(): Promise<void> {
-  const session = await requireSession("/xpress/apply");
+  const session = await requirePhoneSession("/xpress/apply");
   const ref = await db.agentApplication.findFirst({ where: { customerId: session.customerId }, orderBy: { createdAt: "desc" } });
   const next = ref ? mockAdvanceApplication(ref.erpApplicationId) : null;
   // As the ERP's agent_application.status_changed event would.

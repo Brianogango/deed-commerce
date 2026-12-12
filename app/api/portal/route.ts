@@ -25,7 +25,7 @@ export async function GET(request: Request) {
   const session = await getSession();
   // A specific repair or warranty is account data: sign in first.
   if ((kind === "repair" || kind === "warranty") && !session) return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(back)}`, url), 303);
-  const phone = session?.fullAccess ? session.customer.phone : undefined;
+  const phone = session?.fullAccess ? (session.customer.phone ?? undefined) : undefined;
   // Signed in, "track a repair" is the account's own repairs list.
   if (kind === "repair_track" && session) return NextResponse.redirect(new URL("/account/repairs", url), 303);
 

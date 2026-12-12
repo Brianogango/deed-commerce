@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { listRepairs, needsAttention, isOpen, type Repair, type RepairState } from "@/lib/erp/repairs";
 import { formatShortDate, KES_NUMBER } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
@@ -63,7 +63,7 @@ const open = (r: Repair) => `/api/portal?to=repair&ref=${encodeURIComponent(r.nu
 export default async function RepairsAccountPage({ params }: PageProps<"/[lang]/account/repairs">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession("/account/repairs");
+  const session = await requirePhoneSession("/account/repairs");
   const c = session.customer;
   // §9: on a possibly recycled number, the ERP's repairs for it may be someone else's.
   const repairs = session.fullAccess ? await listRepairs(c.phone).catch(() => null) : [];

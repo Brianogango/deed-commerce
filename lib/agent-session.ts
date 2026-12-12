@@ -1,7 +1,7 @@
 import "server-only";
 
 import { getAgentForCustomer } from "./agents";
-import { requireSession } from "./auth/session";
+import { requirePhoneSession } from "./auth/session";
 
 /**
  * Agents sign in like customers (phone and SMS code, a passkey or email) and must
@@ -9,7 +9,7 @@ import { requireSession } from "./auth/session";
  * on the account, not by the phone number (lib/agents.ts, getAgentForCustomer).
  */
 export async function requireAgent(next: string) {
-  const session = await requireSession(next);
+  const session = await requirePhoneSession(next);
   const agent = await getAgentForCustomer(session.customer);
   return { session, agent };
 }

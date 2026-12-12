@@ -43,10 +43,11 @@ export interface Factors {
   smsAllowed: boolean;
 }
 
-export async function factorsOf(customer: Pick<Customer, "id" | "email" | "emailVerifiedAt">): Promise<Factors> {
+export async function factorsOf(customer: Pick<Customer, "id" | "email" | "emailVerifiedAt"> & { phone?: string | null }): Promise<Factors> {
   const passkeys = await db.passkey.count({ where: { customerId: customer.id } });
   const email = customer.emailVerifiedAt && customer.email ? customer.email : null;
-  return { passkeys, email, smsAllowed: !passkeys && !email };
+  // An SMS code proves it's you only when nothing stronger is on the account, and there's a number to text.
+  return { passkeys, email, smsAllowed: !passkeys && !email && customer.phone !== null };
 }
 
 /** A one-time "Not you?" link that lets the owner lock the account. */
@@ -116,7 +117,7 @@ export async function alertIfNewDevice(customer: Pick<Customer, "id" | "phone" |
   const email = customer.emailVerifiedAt && customer.email ? customer.email : null;
   if (!email && !customer.erpAgentId) return;
   const link = await securityLink(customer.id, "new_device");
-  if (customer.erpAgentId) await smsQuietly(customer.phone, `New sign-in to your Deed agent account on ${device}. Not you? Lock your account: ${link}`);
+  if (customer.erpAgentId && customer.phone) await smsQuietly(customer.phone, `New sign-in to your Deed agent account on ${device}. Not you? Lock your account: ${link}`);
   if (email) {
     await sendEmailQuietly({
       to: email,
@@ -164,6 +165,12 @@ export async function changePhone(opts: { customerId: string; newPhone: string; 
   }
 
   const now = new Date();
+  // An email or Google account adding its first number: nothing moves, so no one else is signed out.
+  if (!oldPhone) {
+    await db.customer.update({ where: { id: customer.id }, data: { phone: opts.newPhone, lastActiveAt: now } });
+    await smsQuietly(opts.newPhone, `This number is now on your Deed account. You can sign in with it too.`);
+    return { ok: true };
+  }
   await db.$transaction([
     db.customer.update({ where: { id: customer.id }, data: { phone: opts.newPhone, lastActiveAt: now, ...(opts.by === "staff" ? { lockedAt: null } : {}) } }),
     db.phoneChange.create({ data: { customerId: customer.id, oldPhone, newPhone: opts.newPhone, by: opts.by, staffName: opts.staffName ?? null } }),
@@ -211,7 +218,7 @@ export async function resendPhoneChanges(customerId: string): Promise<boolean> {
 export async function alertFactorAdded(customer: Pick<Customer, "id" | "phone" | "email" | "emailVerifiedAt">, kind: "email_changed" | "passkey_added", detail: string, oldEmail?: string | null): Promise<void> {
   const link = await securityLink(customer.id, kind);
   const what = kind === "passkey_added" ? `A passkey (${detail}) was added to your Deed account` : `${maskEmail(detail)} is now the email on your Deed account`;
-  await smsQuietly(customer.phone, `${what}. Not you? Lock your account: ${link}`);
+  if (customer.phone) await smsQuietly(customer.phone, `${what}. Not you? Lock your account: ${link}`);
   const to = oldEmail ?? (customer.emailVerifiedAt && customer.email ? customer.email : null);
   if (to && to !== detail) await sendEmailQuietly({ to, subject: "A security change on your Deed account", text: `${what}.\n\nIf this wasn't you, lock your account now: ${link}` });
 }

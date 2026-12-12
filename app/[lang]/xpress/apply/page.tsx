@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Icon } from "@/components/Icon";
 import { myApplication } from "@/lib/agent-apply";
 import { getAgentForCustomer } from "@/lib/agents";
-import { getSession } from "@/lib/auth/session";
+import { getSession, hasPhone, type PhoneCustomer } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
 import { SHOP_TYPES } from "@/lib/erp/agent-applications";
 import { formatDate, formatWeekdayTime } from "@/lib/format";
@@ -170,7 +171,10 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
   const { lang } = await pageLang(params);
   const t = T[lang];
   const sp = await searchParams;
-  const session = await getSession();
+  const signedIn = await getSession();
+  // Agents work by phone (SMS, M-Pesa payouts): an email or Google account adds a number first.
+  if (signedIn && !hasPhone(signedIn.customer)) redirect(`/account/security/phone?next=${encodeURIComponent("/xpress/apply")}`);
+  const session = signedIn as (NonNullable<typeof signedIn> & { customer: PhoneCustomer }) | null;
   const agent = session ? await getAgentForCustomer(session.customer).catch(() => null) : null;
   const application = session && !agent?.approved ? await myApplication(session.customerId) : null;
   const status = application?.status;

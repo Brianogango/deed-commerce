@@ -10,11 +10,15 @@ export function EmailForm({
   action: submit,
   t,
   defaultEmail,
+  primary = false,
+  autoFocus = true,
 }: {
   next: string;
   action: (prev: SignInState, form: FormData) => Promise<SignInState>;
   t: { email: string; sending: string; sendCode: string };
   defaultEmail?: string;
+  primary?: boolean;
+  autoFocus?: boolean;
 }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(submit, {});
   return (
@@ -32,7 +36,7 @@ export function EmailForm({
           defaultValue={state.phone ?? defaultEmail}
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "email-error" : undefined}
-          autoFocus
+          autoFocus={autoFocus}
           required
         />
         {state.error ? (
@@ -41,7 +45,7 @@ export function EmailForm({
           </span>
         ) : null}
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
+      <button type="submit" className={`btn ${primary ? "btn-primary" : "btn-secondary"} btn-lg btn-block`} disabled={pending} aria-busy={pending}>
         {pending ? t.sending : t.sendCode}
       </button>
     </form>

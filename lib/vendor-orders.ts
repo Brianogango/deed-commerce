@@ -46,6 +46,7 @@ export async function reserveVendorItem(customerId: string, input: ReserveInput)
   if (!v.orderable) return { ok: false, errors: { form: "This item is unavailable to order right now. We'll show it again when our partner's price is approved." } };
 
   const customer = await db.customer.findUniqueOrThrow({ where: { id: customerId } });
+  if (!customer.phone) return { ok: false, errors: { form: "Add a phone number to your account first." } };
   const errors = validateCheckout({ fulfilment: input.fulfilment, locationId: input.locationId, address: input.address, receipt: "personal", mpesaPhone: customer.phone, expectedTotal: 0 });
   if (Object.keys(errors).length) return { ok: false, errors };
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;

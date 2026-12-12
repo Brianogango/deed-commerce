@@ -7,14 +7,17 @@ import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
-import { cardSwitchedOn } from "@/lib/erp/commerce";
-import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { formatKes } from "@/lib/format";
+import { getDeliveryRates } from "@/lib/erp/client";
+import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
 import { removeItemAction, updateQuantityAction } from "./actions";
+
+/** "Ready in 1 working days" → "Ready in 1 working day". */
+const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/cart">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
@@ -30,12 +33,12 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   const { t: d } = await pageLang(params);
   const t = d.cart;
   const cart = await loadCart();
+  // Delivery by area (ERP rates): only "from" is known here; the area is picked at checkout.
+  const fromFee = cheapestRate(await getDeliveryRates().catch(() => []));
+  const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
+  const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
   const live = cart.lines.filter((l) => l.available);
   const gone = cart.lines.filter((l) => !l.available);
-  // Financing: "Coming soon" until a partner is signed up, then only for baskets the partner accepts (A3.8).
-  const financing = live.length ? await financingFor({ lines: live.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }) : undefined;
-  const cardOn = cardSwitchedOn();
-  const financingHint = financing ? t.financingWith.replace("{partner}", financing.partnerName) : financingSwitchedOn() ? t.financingNotHere : t.financingSoon;
 
   if (!cart.lines.length) {
     return (
@@ -85,7 +88,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   {l.upgrades.length ? <span className="t-small">{t.upgrades} {l.upgrades.map((u) => `${u.group} ${u.label}`).join(", ")}</span> : null}
                   {l.care && l.care.priceDelta ? <span className="t-small">Deed Care+ {l.care.label}</span> : null}
                   <span className="cart-tags">
-                    {l.available ? <span className="badge badge-soft">{l.readyIn ? t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`) : l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
+                    {l.available ? <span className="badge badge-soft">{l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
                     {(l.care?.months ?? l.product.warranty.months) ? <span className="badge badge-soft">{t.warranty(l.care?.months ?? l.product.warranty.months)}</span> : null}
                     {l.campaignName ? <span className="badge badge-soft">{l.campaignName}</span> : null}
                   </span>
@@ -133,7 +136,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
         </ul>
       </div>
 
-      {/* Pickup or delivery, and how to pay: chosen here, carried to checkout in the address (works without JavaScript). */}
+      {/* Pickup or delivery: chosen here, carried to checkout in the address (works without JavaScript). How to pay is chosen at checkout. */}
       <form id="cart-go" action="/checkout" method="get" className="card cart-summary" aria-label={t.summary}>
         {cart.savings.map((s) => (
           <p key={s.campaignName} className="saved-pill">
@@ -159,35 +162,15 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   <span className="segment-label">
                     <Icon name="truck-fast" /> {t.delivery}
                   </span>
-                  <span className="segment-delta">{formatKes(DELIVERY_FEE)}</span>
+                  <span className="segment-delta">{deliveryFee}</span>
                 </label>
               </div>
               <p className="t-small t-muted">
                 <span className="if-pickup">{t.pickupHint}</span>
-                <span className="if-delivery">{t.deliveryHint}</span>
+                <span className="if-delivery">{fromFee === undefined ? t.deliveryHint : t.deliveryHintArea}</span>
               </p>
             </fieldset>
 
-            <fieldset className="cart-choice">
-              <legend className="cart-choice-title">{t.payWith}</legend>
-              <div className="segments cart-pay">
-                <label className="segment">
-                  <input type="radio" name="pay" value="mpesa" defaultChecked />
-                  <span className="segment-label">{t.mpesa}</span>
-                  <span className="segment-delta">{t.mpesaHint}</span>
-                </label>
-                <label className={`segment${cardOn ? "" : " is-soon"}`}>
-                  <input type="radio" name="pay" value="card" disabled={!cardOn} />
-                  <span className="segment-label">{t.card}</span>
-                  <span className="segment-delta">{cardOn ? t.cardHint : t.financingSoon}</span>
-                </label>
-                <label className={`segment${financing ? "" : " is-soon"}`}>
-                  <input type="radio" name="pay" value="financing" disabled={!financing} />
-                  <span className="segment-label">{t.financing}</span>
-                  <span className="segment-delta">{financingHint}</span>
-                </label>
-              </div>
-            </fieldset>
           </>
         ) : null}
 
@@ -208,21 +191,19 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           </div>
           <div className="if-delivery">
             <dt>{t.delivery}</dt>
-            <dd>{formatKes(DELIVERY_FEE)}</dd>
+            <dd>{deliveryFee}</dd>
           </div>
           <div className="summary-total">
             <dt>{t.total}</dt>
             <dd className="price">
               <span className="if-pickup">{formatKes(cart.total)}</span>
-              <span className="if-delivery">{formatKes(cart.total + DELIVERY_FEE)}</span>
+              <span className="if-delivery">{deliveryTotal}</span>
             </dd>
           </div>
         </dl>
         {live.length ? (
           <button type="submit" className="btn btn-primary btn-lg btn-block">
-            <span className="if-mpesa">{t.checkoutMpesa}</span>
-            <span className="if-card">{t.checkoutCard}</span>
-            <span className="if-financing">{t.checkoutFinancing}</span>
+            {t.checkout}
           </button>
         ) : (
           <button type="button" className="btn btn-lg btn-block" disabled>
@@ -240,7 +221,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           <div className="buy-bar-price">
             <span className="price">
               <span className="if-pickup">{formatKes(cart.total)}</span>
-              <span className="if-delivery">{formatKes(cart.total + DELIVERY_FEE)}</span>
+              <span className="if-delivery">{deliveryTotal}</span>
             </span>
             <span>
               {t.items(cart.itemCount)} · {t.vatIncluded}

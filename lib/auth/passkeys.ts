@@ -65,7 +65,7 @@ export function passkeyLabel(userAgent: string | null): string {
   return "This device";
 }
 
-export async function registrationOptions(customer: { id: string; phone: string; firstName: string | null; lastName: string | null }): Promise<PublicKeyCredentialCreationOptionsJSON> {
+export async function registrationOptions(customer: { id: string; phone: string | null; firstName: string | null; lastName: string | null }): Promise<PublicKeyCredentialCreationOptionsJSON> {
   const existing = await db.passkey.findMany({ where: { customerId: customer.id }, select: { credentialId: true, transports: true } });
   const { id, name } = rp();
   const options = await generateRegistrationOptions({

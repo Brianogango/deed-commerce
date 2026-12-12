@@ -72,7 +72,7 @@ export async function answerTicket(phone: string, ticketId: string, body: string
 export async function notifyReply(erpTicketId: string): Promise<boolean> {
   const ref = await db.supportTicket.findUnique({ where: { erpTicketId }, include: { customer: true } });
   if (!ref) return false;
-  if (await wants(ref.customerId, "support", "sms")) {
+  if (ref.customer.phone && (await wants(ref.customerId, "support", "sms"))) {
     await sendSms(ref.customer.phone, `Deed Support replied to your request ${ref.number}. Read it at ${absoluteUrl(`/account/support?t=${encodeURIComponent(erpTicketId)}`)}`);
   }
   return true;

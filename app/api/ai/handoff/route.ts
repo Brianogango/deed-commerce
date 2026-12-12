@@ -1,7 +1,7 @@
 import { parseAnswer } from "@/lib/ai/assistant";
 import { sameOrigin } from "@/lib/ai/limits";
 import { openConversation } from "@/lib/ai/transcript";
-import { getSession } from "@/lib/auth/session";
+import { getSession, hasPhone } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { raiseTicket } from "@/lib/support";
 
@@ -16,6 +16,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return json({ error: "forbidden" }, 403);
   const session = await getSession();
   if (!session) return json({ signIn: true });
+  if (!hasPhone(session.customer)) return json({ error: "Add a phone number to your account (Sign-in and security) so Support can reach you." }, 400);
   const body = (await req.json().catch(() => null)) as { state?: unknown; note?: unknown } | null;
   const convo = openConversation(body?.state);
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 500) : "";

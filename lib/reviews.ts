@@ -209,9 +209,9 @@ export async function sendReviewRequests(now = new Date(), limit = 200): Promise
   let sent = 0;
   for (const o of orders) {
     const open = o.items.filter((i) => !i.review && i.refundedQuantity < i.quantity);
-    if (open.length && (await wants(o.customer.id, "reviews", "sms"))) {
+    if (open.length && o.customer.phone && (await wants(o.customer.id, "reviews", "sms"))) {
       const name = open[0]!.name.split(" · ")[0];
-      await sendSms(o.customer.phone, `Deed: How's your ${name}? A short review helps other buyers: ${absoluteUrl("/account/reviews")} Stop these: ${absoluteUrl("/account/messages")}`);
+      await sendSms(o.customer.phone!, `Deed: How's your ${name}? A short review helps other buyers: ${absoluteUrl("/account/reviews")} Stop these: ${absoluteUrl("/account/messages")}`);
       sent += 1;
     }
     await db.order.update({ where: { id: o.id }, data: { reviewRequestedAt: now } });

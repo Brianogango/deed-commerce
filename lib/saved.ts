@@ -80,9 +80,9 @@ export async function checkPriceAlerts(productIds?: string[]): Promise<number> {
     if (price > r.alertBelow!) continue;
     // One SMS per drop: only again if it falls further than last time.
     if (r.alertSentPrice !== null && price >= r.alertSentPrice) continue;
-    if (await wants(r.customer.id, "price_alerts", "sms")) {
+    if (r.customer.phone && (await wants(r.customer.id, "price_alerts", "sms"))) {
       const name = p.unit ? `${p.name.split(" — ")[0]} (Grade ${p.unit.passport.grade})` : p.name;
-      await sendSms(r.customer.phone, `Deed: ${name} is now KES ${price.toLocaleString("en-KE")}, below your alert of KES ${r.alertBelow!.toLocaleString("en-KE")}. ${absoluteUrl(productHref(p))} Stop alerts: ${absoluteUrl("/account/messages")}`);
+      await sendSms(r.customer.phone!, `Deed: ${name} is now KES ${price.toLocaleString("en-KE")}, below your alert of KES ${r.alertBelow!.toLocaleString("en-KE")}. ${absoluteUrl(productHref(p))} Stop alerts: ${absoluteUrl("/account/messages")}`);
       sent += 1;
     }
     await db.wishlistItem.update({ where: { id: r.id }, data: { alertSentAt: new Date(), alertSentPrice: price } });

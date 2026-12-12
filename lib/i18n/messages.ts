@@ -12,6 +12,13 @@ import { asLang, type Lang, LANG_COOKIE } from "./config";
  */
 const SW: Record<string, string> = {
   // checkout validation (lib/orders)
+  "Choose your delivery area.": "Chagua eneo la kuletewa.",
+  "We no longer deliver to that area online. Choose another, or collect instead.": "Hatuleti tena eneo hilo mtandaoni. Chagua jingine, au uchukue mwenyewe.",
+  "We can't load delivery areas right now. Collect instead, or try again shortly.": "Hatuwezi kupakia maeneo ya kuletewa sasa hivi. Chukua mwenyewe, au jaribu tena baadaye.",
+  "Enter your Kenyan mobile number, like 0712 345 678.": "Weka namba yako ya simu ya Kenya, kama 0712 345 678.",
+  "Add a phone number to your account first.": "Kwanza ongeza namba ya simu kwenye akaunti yako.",
+  "Add a phone number to your account to pay by M-Pesa.": "Ongeza namba ya simu kwenye akaunti yako ili ulipe kwa M-Pesa.",
+  "Add a phone number to your account (Sign-in and security) so Support can reach you.": "Ongeza namba ya simu kwenye akaunti yako (Kuingia na usalama) ili Huduma kwa Wateja wakufikie.",
   "Enter the company name for the invoice.": "Weka jina la kampuni kwa ajili ya ankara.",
   "Choose a county.": "Chagua kaunti.",
   "That email address doesn't look right.": "Barua pepe hiyo haionekani sawa.",
@@ -40,7 +47,7 @@ const SW: Record<string, string> = {
   "Enter your name, as it should appear on the receipt.": "Andika jina lako, kama linavyopaswa kuonekana kwenye risiti.",
   "Enter the name on their ID.": "Andika jina lililo kwenye kitambulisho chake.",
   "Enter their Kenyan mobile number, like 0712 345 678.": "Andika namba yake ya simu ya Kenya, mfano 0712 345 678.",
-  "Sign in with your phone to pay by card or financing.": "Ingia kwa simu yako ili ulipe kwa kadi au mkopo.",
+  "Sign in with email or Google to pay by card or financing.": "Ingia kwa barua pepe au Google ili ulipe kwa kadi au mkopo.",
   "There's already a payment waiting on this number. Finish it on the phone, or wait a few minutes.": "Tayari kuna malipo yanayosubiri kwenye namba hii. Yamalize kwenye simu, au subiri dakika chache.",
   "Card payments aren't available yet. Pay by M-Pesa instead.": "Malipo kwa kadi hayapatikani bado. Lipa kwa M-Pesa badala yake.",
   "Financing isn't available yet. Pay by M-Pesa or card instead.": "Mkopo haupatikani bado. Lipa kwa M-Pesa au kadi badala yake.",

@@ -88,10 +88,12 @@ export async function requestExchange(customerId: string, orderWhere: Prisma.Ord
   const credit = device.item.unitPrice;
   const difference = option.price - credit;
   const customer = await db.customer.findUniqueOrThrow({ where: { id: customerId } });
+  // The ERP keys exchanges to the customer's phone; the order's contact number stands in without one.
+  const customerPhone = customer.phone ?? device.order.contactPhone;
   const x = await createExchange({
     saleOrderId: device.order.erpSaleOrderId,
     storeOrderNumber: device.order.number,
-    customerPhone: customer.phone,
+    customerPhone,
     returnLine: { productId: device.item.erpProductId, unitId: device.item.erpUnitId ?? undefined, serialMasked: device.item.serialMasked ?? undefined, name: device.item.name, unitPrice: credit },
     newLine: { productId: option.id, unitId: option.unitId, name: option.name, unitPrice: option.price },
     difference,

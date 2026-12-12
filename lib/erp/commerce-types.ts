@@ -63,7 +63,7 @@ export interface CreateOrderRequest {
   customer: { phone: string; name: string; email?: string; kraPin?: string; company?: string };
   fulfilment:
     | { type: "collect"; locationId: string; /** Someone else collects: the point checks this name on their ID. */ collector?: { name: string; phone: string } }
-    | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string }; fee: number };
+    | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string }; fee: number; /** The delivery rate chosen (ERP Settings → Online store → Delivery rates); the ERP checks its fee. */ rateId?: string };
   lines: HoldLine[];
   total: number;
   /** Deed Xpress agent whose payment link led to this sale (A5.3); the ERP books the commission. */

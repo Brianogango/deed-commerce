@@ -23,6 +23,7 @@ export async function payDepositAction(applicationId: string, _prev: DepositStat
   const lang = await actionLang();
   if (!session) return { error: translateMessage("Sign in again to continue.", lang) };
   const phone = normaliseKenyanPhone(String(form.get("phone") ?? "")) ?? session.customer.phone;
+  if (!phone) return { error: translateMessage("Enter the M-Pesa number that will pay, like 0712 345 678.", lang) };
   const r = await payDeposit(session.customerId, applicationId, phone);
   if (!r.ok) return { error: translateMessage(r.message, lang) };
   revalidateStore("/account/financing");
