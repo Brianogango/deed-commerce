@@ -80,6 +80,12 @@ export interface UnitPassport {
   storageHealthPct: number | null;
   cosmeticNotes: string;
   checks: PassportCheck[];
+  /** Charge cycles the bench read from the battery. */
+  batteryCycles?: number;
+  /** What comes with this unit (charger, bag …), as the ERP received it. */
+  inTheBox?: string[];
+  /** What the bench installed: the operating system, whether it is activated, and Office. */
+  software?: { os?: string; osActivated?: boolean; office?: boolean };
 }
 
 export interface UpgradeOption {

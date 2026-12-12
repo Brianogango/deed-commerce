@@ -36,6 +36,11 @@ export interface ErpCommerceUnit {
   technician?: string | null;
   /** This unit's campaign price, when it differs from the product's. */
   dealPrice?: number | null;
+  /** What came in with the unit (charger, bag …). */
+  accessories?: string[];
+  batteryCycles?: number | null;
+  /** What the bench installed and checked. */
+  installs?: { os?: string | null; osActivated?: boolean | null; drivers?: boolean | null; office?: boolean | null };
   /** Deed Care+ plans sold with this unit. */
   care?: { id: string; name: string; price: number; extraMonths?: number; totalMonths: number; perks?: string[] }[];
 }
@@ -360,6 +365,17 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
         storageHealthPct: u.storageHealth == null || !Number.isFinite(Number(u.storageHealth)) ? null : Number(u.storageHealth),
         cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
         checks: (u.checks ?? []).filter((c) => c.result === "pass" || c.result === "fail").map((c) => ({ name: c.label, passed: c.result === "pass" })),
+        ...(u.batteryCycles != null && Number.isFinite(Number(u.batteryCycles)) ? { batteryCycles: Number(u.batteryCycles) } : {}),
+        ...(Array.isArray(u.accessories) && u.accessories.length ? { inTheBox: u.accessories } : {}),
+        ...(u.installs && (u.installs.os || typeof u.installs.osActivated === "boolean" || typeof u.installs.office === "boolean")
+          ? {
+              software: {
+                ...(u.installs.os ? { os: u.installs.os } : {}),
+                ...(typeof u.installs.osActivated === "boolean" ? { osActivated: u.installs.osActivated } : {}),
+                ...(typeof u.installs.office === "boolean" ? { office: u.installs.office } : {}),
+              },
+            }
+          : {}),
       },
       locationId: u.location,
       locationName: ERP_LOCATIONS[u.location] ?? u.location,

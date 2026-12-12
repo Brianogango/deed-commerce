@@ -50,7 +50,7 @@ const thinkpad = {
   updatedAt: "2026-12-06T10:00:00.000Z",
 };
 const units = [
-  { unitId: "ser-1", serial: "••7F2", location: "shop", price: 36500, grade: "A", batteryHealth: 91, storageHealth: 98, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }, { label: "Webcam", result: "pass" }, { label: "Fingerprint", result: "na" }], cosmeticNotes: ["Light scuff on lid"], testedAt: "2026-11-24T08:00:00.000Z", specs: "Core i5, 16 GB, 512 GB", accessories: ["Charger"] },
+  { unitId: "ser-1", serial: "••7F2", location: "shop", price: 36500, grade: "A", batteryHealth: 91, storageHealth: 98, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }, { label: "Webcam", result: "pass" }, { label: "Fingerprint", result: "na" }], cosmeticNotes: ["Light scuff on lid"], testedAt: "2026-11-24T08:00:00.000Z", specs: "Core i5, 16 GB, 512 GB", accessories: ["Charger"], batteryCycles: 312, installs: { os: "Windows 11 Pro", osActivated: true, drivers: true, office: false } },
   // Not bench-tested yet: not listed.
   { unitId: "ser-2", serial: "••9K1", location: "warehouse", price: 37500, grade: null, batteryHealth: null, storageHealth: null, checksPassed: 0, checksTotal: 0, checks: [], cosmeticNotes: [], testedAt: null, specs: null, accessories: [] },
   // Tested without a storage health figure (optional on the bench): listed, without one.
@@ -126,6 +126,8 @@ describe("the store reads the Deed ERP's catalogue", () => {
     const unit = products.find((p) => p.id === `${THINKPAD}~ser-1`)!;
     expect(unit).toMatchObject({ name: "Lenovo ThinkPad T480 — Core i5, 16 GB, 512 GB", price: 36500, brand: "Lenovo", departmentSlug: "laptops", categorySlug: "refurbished-laptops", warranty: { months: 6, provider: "deed" } });
     expect(unit.unit).toMatchObject({ unitId: "ser-1", locationId: "shop", available: true, passport: { serialMasked: "••7F2", grade: "A", batteryHealthPct: 91, storageHealthPct: 98, cosmeticNotes: "Light scuff on lid" } });
+    expect(unit.unit!.passport).toMatchObject({ batteryCycles: 312, inTheBox: ["Charger"], software: { os: "Windows 11 Pro", osActivated: true, office: false } });
+    expect(products.find((p) => p.id === `${THINKPAD}~ser-3`)!.unit!.passport).not.toHaveProperty("inTheBox");
     expect(unit.unit!.passport.checks).toEqual([{ name: "Keyboard", passed: true }, { name: "Webcam", passed: true }]);
     expect(unit.images[0]!.url).toBe(`${BASE}/api/public/v1/products/${THINKPAD}/images/1`);
     expect(unit.attributes).toMatchObject({ processor: "Core i5 8th Gen", memory: "16 GB" });

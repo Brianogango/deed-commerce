@@ -33,13 +33,33 @@ export function UnitPassport({ passport }: { passport: Passport }) {
           <p className="t-body2">
             {t.record(passport.serialMasked, formatLongDate(passport.testedAt, lang), passport.technician, passport.grade)}
           </p>
-          <Meter label={t.battery} value={passport.batteryHealthPct} detail={passport.batteryRuntimeMinutes ? `${passport.batteryHealthPct}% · ${formatRuntime(passport.batteryRuntimeMinutes, lang)}` : `${passport.batteryHealthPct}%`} />
+          <Meter
+            label={t.battery}
+            value={passport.batteryHealthPct}
+            detail={[`${passport.batteryHealthPct}%`, passport.batteryRuntimeMinutes ? formatRuntime(passport.batteryRuntimeMinutes, lang) : "", passport.batteryCycles != null ? t.cycles(passport.batteryCycles) : ""].filter(Boolean).join(" · ")}
+          />
           {passport.storageHealthPct != null ? <Meter label={t.ssd} value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} /> : null}
           {passport.cosmeticNotes ? (
             <div className="meter">
               <div className="meter-row">
                 <span>{t.case}</span>
                 <strong>{passport.cosmeticNotes}</strong>
+              </div>
+            </div>
+          ) : null}
+          {passport.software ? (
+            <div className="meter">
+              <div className="meter-row">
+                <span>{t.software}</span>
+                <strong>{softwareLine(passport.software, t)}</strong>
+              </div>
+            </div>
+          ) : null}
+          {passport.inTheBox?.length ? (
+            <div className="meter">
+              <div className="meter-row">
+                <span>{t.inTheBox}</span>
+                <strong>{passport.inTheBox.join(", ")}</strong>
               </div>
             </div>
           ) : null}
@@ -56,6 +76,11 @@ export function UnitPassport({ passport }: { passport: Passport }) {
       </div>
     </section>
   );
+}
+
+function softwareLine(sw: NonNullable<Passport["software"]>, t: ReturnType<typeof dict>["passport"]): string {
+  const os = sw.os ? (sw.osActivated === true ? t.osActivated(sw.os) : sw.os) : "";
+  return [os, sw.office === true ? t.office : ""].filter(Boolean).join(" · ") || "—";
 }
 
 function Meter({ label, value, detail }: { label: string; value: number; detail: string }) {
