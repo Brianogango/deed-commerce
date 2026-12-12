@@ -39,29 +39,27 @@ export function UnitPassport({ passport }: { passport: Passport }) {
             detail={[`${passport.batteryHealthPct}%`, passport.batteryRuntimeMinutes ? formatRuntime(passport.batteryRuntimeMinutes, lang) : "", passport.batteryCycles != null ? t.cycles(passport.batteryCycles) : ""].filter(Boolean).join(" · ")}
           />
           {passport.storageHealthPct != null ? <Meter label={t.ssd} value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} /> : null}
-          {passport.cosmeticNotes ? (
-            <div className="meter">
-              <div className="meter-row">
-                <span>{t.case}</span>
-                <strong>{passport.cosmeticNotes}</strong>
-              </div>
-            </div>
-          ) : null}
-          {passport.software ? (
-            <div className="meter">
-              <div className="meter-row">
-                <span>{t.software}</span>
-                <strong>{softwareLine(passport.software, t)}</strong>
-              </div>
-            </div>
-          ) : null}
-          {passport.inTheBox?.length ? (
-            <div className="meter">
-              <div className="meter-row">
-                <span>{t.inTheBox}</span>
-                <strong>{passport.inTheBox.join(", ")}</strong>
-              </div>
-            </div>
+          {passport.cosmeticNotes || passport.software || passport.inTheBox?.length ? (
+            <dl className="passport-facts">
+              {passport.cosmeticNotes ? (
+                <div>
+                  <dt>{t.case}</dt>
+                  <dd>{passport.cosmeticNotes}</dd>
+                </div>
+              ) : null}
+              {passport.software ? (
+                <div>
+                  <dt>{t.software}</dt>
+                  <dd>{softwareLine(passport.software, t)}</dd>
+                </div>
+              ) : null}
+              {passport.inTheBox?.length ? (
+                <div>
+                  <dt>{t.inTheBox}</dt>
+                  <dd>{passport.inTheBox.join(", ")}</dd>
+                </div>
+              ) : null}
+            </dl>
           ) : null}
         </div>
         <ul className="passport-checks">
