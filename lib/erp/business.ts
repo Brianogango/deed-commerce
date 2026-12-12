@@ -81,20 +81,6 @@ export interface PayInstructions {
 
 /** A company with no credit line pays each order upfront. */
 export const paysUpfront = (c: Pick<Company, "creditLimit">) => c.creditLimit <= 0;
-export interface CatalogueItem {
-  productId: string;
-  name: string;
-  category: string;
-  listPrice: number;
-  contractPrice: number;
-  validTo: string;
-}
-export interface Budget {
-  costCentre: string;
-  department: string;
-  budget: number;
-  spent: number;
-}
 export interface Quotation {
   number: string;
   forText: string;
@@ -123,6 +109,8 @@ export interface Invoice {
   /** What is still owed (older ERP releases leave it out: then the total). */
   balance?: number;
   status: "open" | "paid" | "overdue";
+  /** KRA eTIMS: the control unit's invoice number, once the ERP sent the invoice to KRA. */
+  etims?: { invoiceNumber: string; controlUnit: string | null };
 }
 export type InvoicePaymentStatus = "pending" | "booked" | "failed" | "cancelled" | "expired";
 export interface InvoicePayment {
@@ -252,17 +240,6 @@ const MOCK_KNOWN_COMPANIES: Record<string, { companyId: string; name: string; re
 };
 const iso = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
-const CATALOGUE: CatalogueItem[] = [
-  { productId: "r-t14g1-x8p", name: "ThinkPad T14 · i5 · 16 GB · Grade A", category: "Laptops", listPrice: 41000, contractPrice: 37500, validTo: "2027-03-31" },
-  { productId: "r-830g8-9qd", name: "EliteBook 840 G8 · i5 · 16 GB · Grade A", category: "Laptops", listPrice: 42000, contractPrice: 39000, validTo: "2027-03-31" },
-  { productId: "p-hp-250-g9", name: "HP 250 G9 · i5 · 8 GB · new", category: "Laptops", listPrice: 39500, contractPrice: 37900, validTo: "2027-03-31" },
-  { productId: "p-dell-p2422h", name: "Dell P2422H 24\" monitor", category: "Monitors", listPrice: 27500, contractPrice: 25900, validTo: "2027-03-31" },
-  { productId: "acc-usbc-dock", name: "USB-C dock", category: "Accessories", listPrice: 9200, contractPrice: 8400, validTo: "2027-03-31" },
-  { productId: "acc-sleeve-14", name: "Laptop sleeve 14\"", category: "Accessories", listPrice: 1800, contractPrice: 1500, validTo: "2027-03-31" },
-  { productId: "v-hp-m404dw", name: "HP LaserJet Pro M404dw", category: "Printing", listPrice: 46800, contractPrice: 44500, validTo: "2027-03-31" },
-  { productId: "p-epson-103-black", name: "Epson 103 black ink", category: "Printing", listPrice: 1200, contractPrice: 1050, validTo: "2027-03-31" },
-];
-
 function companyFor(id: string): Company {
   let c = mock.companies.get(id);
   if (!c) {
@@ -339,22 +316,6 @@ export async function getCompany(id: string): Promise<Company> {
   const c = companyFor(id);
   const own = mock.orders.get(id) ?? [];
   return { ...c, creditUsed: c.creditUsed + own.filter((o) => o.status !== "delivered").reduce((n, o) => n + o.total, 0) };
-}
-
-export async function getCatalogue(id: string): Promise<CatalogueItem[]> {
-  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/catalogue`);
-  return CATALOGUE;
-}
-
-export async function getBudgets(id: string): Promise<Budget[]> {
-  if (!isMockMode()) return list(`/companies/${encodeURIComponent(id)}/budgets`);
-  const spentBy = (cc: string) => (mock.orders.get(id) ?? []).filter((o) => o.items.includes(`[${cc}]`)).reduce((n, o) => n + o.total, 0);
-  return [
-    { costCentre: "FIN-01", department: "Finance", budget: 1_200_000, spent: 864_000 + spentBy("FIN-01") },
-    { costCentre: "ICT-01", department: "ICT", budget: 2_500_000, spent: 1_450_000 + spentBy("ICT-01") },
-    { costCentre: "PRJ-01", department: "Projects", budget: 800_000, spent: 728_000 + spentBy("PRJ-01") },
-    { costCentre: "HR-01", department: "HR", budget: 400_000, spent: 96_000 + spentBy("HR-01") },
-  ];
 }
 
 export async function getQuotations(id: string): Promise<Quotation[]> {
@@ -473,6 +434,27 @@ export async function getInvoices(id: string): Promise<Invoice[]> {
     const balance = Math.max(0, r.total - paid);
     return { ...r, balance, status: balance === 0 ? "paid" : r.status };
   });
+}
+
+/**
+ * GET /companies/{id}/invoices/{number}/pdf: the tax invoice as the ERP prints it.
+ * Null when the ERP doesn't know it (or, on a test site, there is no ERP to print it).
+ */
+export async function getInvoicePdf(id: string, invoiceNumber: string): Promise<{ filename: string; body: ArrayBuffer } | null> {
+  if (isMockMode()) return null;
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const path = `/companies/${encodeURIComponent(id)}/invoices/${encodeURIComponent(invoiceNumber)}/pdf`;
+  const res = await fetch(`${base}/api/public/v1/commerce${path}`, {
+    headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}`, Accept: "application/pdf" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  }).catch((e) => {
+    throw new ErpCommerceError(`ERP request failed: GET ${path} (${(e as Error).message})`);
+  });
+  if (res.status === 404) return null;
+  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) throw new ErpCommerceError(`ERP returned ${res.status} for GET ${path}`, res.status);
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1];
+  return { filename: name && /^[\w.\-]+$/.test(name) ? name : `Invoice-${invoiceNumber.replace(/[^\w-]+/g, "-")}.pdf`, body: await res.arrayBuffer() };
 }
 
 /**

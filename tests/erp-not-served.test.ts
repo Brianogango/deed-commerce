@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NotServedError, createRfq, getBudgets, getCatalogue, notServedYet } from "@/lib/erp/business";
+import { NotServedError, createRfq, getInvoices, getQuotations, notServedYet } from "@/lib/erp/business";
 
 /** The test ERP grows the business endpoints one at a time; until then it answers 404. */
 describe("business portal against an ERP that doesn't serve the endpoint yet", () => {
@@ -18,9 +18,9 @@ describe("business portal against an ERP that doesn't serve the endpoint yet", (
   });
 
   it("shows empty lists instead of crashing the dashboard", async () => {
-    await expect(getBudgets("c1")).resolves.toEqual([]);
-    await expect(getCatalogue("c1")).resolves.toEqual([]);
-    expect(notServedYet("budgets")).toBe(true);
+    await expect(getInvoices("c1")).resolves.toEqual([]);
+    await expect(getQuotations("c1")).resolves.toEqual([]);
+    expect(notServedYet("invoices")).toBe(true);
   });
 
   it("tells a write apart from a real failure", async () => {
@@ -29,6 +29,6 @@ describe("business portal against an ERP that doesn't serve the endpoint yet", (
 
   it("still fails loudly on other errors", async () => {
     global.fetch = vi.fn(async () => new Response("boom", { status: 500 })) as typeof fetch;
-    await expect(getBudgets("c1")).rejects.toThrow(/500/);
+    await expect(getInvoices("c1")).rejects.toThrow(/500/);
   });
 });

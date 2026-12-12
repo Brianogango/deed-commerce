@@ -3,7 +3,8 @@ import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import Link from "next/link";
 
-import { getCatalogue, getQuotation } from "@/lib/erp/business";
+import { businessCatalogue } from "@/lib/business/catalogue";
+import { getQuotation } from "@/lib/erp/business";
 
 /** Cost centres are the company's own departments, as set on its users; Deed doesn't hold its budgets. */
 function costCentres(departments: (string | null)[]) {
@@ -18,7 +19,7 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/b/req
   const id = s.user.organisation.erpCompanyId;
   const wanted = typeof sp.quotation === "string" ? sp.quotation.slice(0, 40) : null;
   const [catalogue, people, addresses, quotation] = await Promise.all([
-    id && !wanted ? getCatalogue(id) : [],
+    id && !wanted ? businessCatalogue() : [],
     db.businessUser.findMany({ where: { organisationId: s.user.organisationId, active: true }, select: { department: true } }),
     db.businessAddress.findMany({ where: { organisationId: s.user.organisationId } }),
     id && wanted ? getQuotation(id, wanted) : null,
@@ -45,11 +46,11 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/b/req
       </h1>
       {id && !acceptable && !catalogue.length ? (
         <p className="notice notice-info" style={{ marginBottom: 16 }}>
-          <span>Your contract catalogue isn&apos;t set up with Deed yet. Deed&apos;s sales team adds your agreed items and prices; until then, ask for a quotation and we&apos;ll come back to you.</span>
+          <span>The store&apos;s catalogue can&apos;t be read just now. Ask for a quotation and we&apos;ll come back to you.</span>
         </p>
       ) : null}
       <RequestBuilder
-        catalogue={catalogue.map((c) => ({ productId: c.productId, name: c.name, category: c.category, contractPrice: c.contractPrice }))}
+        catalogue={catalogue.map((c) => ({ productId: c.productId, name: c.name, category: c.category, price: c.price }))}
         costCentres={costCentres(people.map((p) => p.department))}
         addresses={addresses.map((a) => `${a.label} · ${a.address}`)}
         quotation={acceptable ? { number: acceptable.number, forText: acceptable.forText, validTo: acceptable.validTo, total: acceptable.total ?? acceptable.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0), lines: acceptable.lines } : undefined}

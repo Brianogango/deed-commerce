@@ -3,7 +3,8 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
-import { createBusinessOrder, getCatalogue, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
+import { businessCatalogue } from "./catalogue";
+import { createBusinessOrder, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -62,12 +63,12 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
     lines.push(...q.lines);
     quoted = q.total ?? q.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
   } else {
-    const catalogue = await getCatalogue(org.erpCompanyId);
+    const catalogue = await businessCatalogue();
     for (const l of input.lines) {
       const item = catalogue.find((c) => c.productId === l.productId);
       const quantity = Math.floor(l.quantity);
       if (!item || quantity < 1) continue;
-      lines.push({ productId: item.productId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.contractPrice });
+      lines.push({ productId: item.erpProductId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.price });
     }
   }
   if (!lines.length) return { ok: false, error: "Add at least one item from your catalogue." };
