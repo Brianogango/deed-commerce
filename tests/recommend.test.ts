@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { availability } from "@/lib/catalog";
+import { availability, modelKey } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { relatedTo, setupFor } from "@/lib/recommend";
@@ -48,6 +48,18 @@ describe("other options", () => {
       expect(p.departmentSlug).toBe("laptops");
       expect(availability(p).orderable).toBe(true);
     }
+  });
+
+  it("shows each renewed model once, and none of the product's own model", async () => {
+    const all = await getProducts();
+    const unit = all.find((p) => p.mode === "deed_renewed")!;
+    const twin = { ...unit, id: `${unit.id}-twin` } as Product;
+    const other = all.find((p) => p.departmentSlug === unit.departmentSlug && p.mode === "deed_renewed" && modelKey(p) !== modelKey(unit))!;
+    const otherTwin = { ...other, id: `${other.id}-twin` } as Product;
+    const related = relatedTo(unit, [...all, twin, otherTwin]);
+    const keys = related.map(modelKey);
+    expect(keys).not.toContain(modelKey(unit));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
 

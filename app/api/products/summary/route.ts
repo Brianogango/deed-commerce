@@ -1,13 +1,18 @@
-import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, discountPct, modelKey, productHref } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 
 /** Minimal product summaries for recently viewed (Phase 4). Public catalogue data only. */
 export async function GET(request: Request) {
   const ids = (new URL(request.url).searchParams.get("ids") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 12);
   const all = new Map((await getProducts()).map((p) => [p.id, p]));
+  // Several tested units of one model viewed in a row show once (the most recent), and none of the
+  // model the shopper is looking at now (exclude).
+  const excluded = all.get(new URL(request.url).searchParams.get("exclude") ?? "");
+  const seen = new Set(excluded ? [modelKey(excluded)] : []);
   const data = ids.flatMap((id) => {
     const p = all.get(id);
-    if (!p) return [];
+    if (!p || seen.has(modelKey(p))) return [];
+    seen.add(modelKey(p));
     const deal = activeCampaign(p);
     return [{
       id: p.id,

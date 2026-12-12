@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Listing } from "@/components/Listing";
-import { availability } from "@/lib/catalog";
+import { availability, oneCardPerModel } from "@/lib/catalog";
 import { departmentPhoto } from "@/lib/home-photos";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { pageMeta } from "@/lib/i18n";
@@ -41,7 +41,9 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
   if (department.kind === "services") redirect("/services");
 
   const sp = await searchParams;
-  const inStock = products.filter((p) => availability(p).collectToday).length;
+  // Counted as the list shows them: one card per renewed model (oneCardPerModel).
+  const cards = oneCardPerModel(products);
+  const inStock = cards.filter((p) => availability(p).collectToday).length;
 
   return (
     <>
@@ -50,7 +52,7 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
       </div>
       <Listing
         title={department.name}
-        subtitle={t.listing.deptSubtitle(products.length, inStock, `${department.blurb.charAt(0).toLowerCase()}${department.blurb.slice(1)}`)}
+        subtitle={t.listing.deptSubtitle(cards.length, inStock, `${department.blurb.charAt(0).toLowerCase()}${department.blurb.slice(1)}`)}
         basePath={`/c/${department.slug}`}
         products={products}
         params={sp}
