@@ -1,6 +1,7 @@
 import "server-only";
 
-import { activeCampaign, availability, conditionLabel, currentPrice, haystack, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, conditionLabel, currentPrice, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { haystack } from "@/lib/search";
 import { getProducts } from "@/lib/erp/client";
 import { findModel, fitsFor, isPartType, listModels, PART_TYPES } from "@/lib/erp/parts";
 import type { Product } from "@/lib/erp/types";

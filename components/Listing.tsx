@@ -7,6 +7,7 @@ import {
   applyListingQuery,
   brandFacet,
   buildFacets,
+  liveCounts,
   oneCardPerModel,
   currentPrice,
   type Facet,
@@ -44,6 +45,14 @@ interface Props {
   /** What the results are called on the sheet button, e.g. "laptops". */
   noun?: string;
   now: number;
+  /** Search results: already ranked, so "Best match" keeps their order; the page draws its own head. */
+  ranked?: boolean;
+  /** Replaces the title block (search draws "“query”" and what it understood). */
+  head?: React.ReactNode;
+  /** Shown instead of the usual "Nothing matches" when the list is empty before any filter. */
+  empty?: React.ReactNode;
+  /** URL parameters that stay when filters are cleared (search keeps "q"). */
+  keep?: string[];
 }
 
 const PRICE_BANDS = [
@@ -58,46 +67,62 @@ const PRICE_BANDS = [
  * products carry and write to the URL, so a filtered list can be shared and
  * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
-export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner }: Props) {
+export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner, ranked, head, empty, keep = [] }: Props) {
   const lang = getRequestLang();
   const t = dict(lang).listing;
-  const sorts = lang === "sw" ? SORTS_SW : SORTS;
+  const sorts = { ...(lang === "sw" ? SORTS_SW : SORTS), ...(ranked ? { best: t.bestMatch } : {}) };
   // One card per renewed model and configuration (oneCardPerModel): counts are of cards, as the grid shows them.
   // Filters still run on every unit, so a card stands for the best unit that matches them.
   const cards = oneCardPerModel(products, now);
-  const facets = buildFacets(cards);
+  const facets = buildFacets(products);
   const brands = brandFacet(cards);
-  const query = parseListingQuery(params, facets);
-  const results = oneCardPerModel(applyListingQuery(products, query, facets, now), now);
+  const query = parseListingQuery(params, [...facets, brands]);
+  const results = oneCardPerModel(applyListingQuery(products, query, facets, now, ranked), now);
+  // Counts follow the filters: each says what ticking that option would give, and options that would give nothing are hidden.
+  const live = liveCounts(products, query, hideBrand || brands.values.length < 2 ? facets : [...facets, brands], now);
   const onSale = cards.filter((p) => activeCampaign(p, now));
   const campaign = onSale[0] ? activeCampaign(onSale[0], now) : undefined;
 
   const href = (key: string, value: string | null, multi = false) => withParam(basePath, params, key, value, multi);
   const priceHref = (min?: number, max?: number) => withParam(basePath, { ...params, min: min ? String(min) : undefined }, "max", max ? String(max) : null);
-  const allFacets: Facet[] = hideBrand || brands.values.length < 2 ? facets : [...facets.slice(0, 1), brands, ...facets.slice(1)];
+  const liveBrand = live.facets.find((f) => f.id === "brand");
+  const liveSpecs = live.facets.filter((f) => f.id !== "brand");
+  // Brand sits after condition, grade and battery: what kind of laptop first, then whose.
+  const firstSpec = liveSpecs.findIndex((f) => !["condition", "grade", "battery"].includes(f.id));
+  const allFacets: Facet[] = liveBrand
+    ? [...liveSpecs.slice(0, firstSpec < 0 ? liveSpecs.length : firstSpec), liveBrand, ...liveSpecs.slice(firstSpec < 0 ? liveSpecs.length : firstSpec)]
+    : liveSpecs;
   const selected = (f: Facet, v: string) => (f.id === "brand" ? query.brands.includes(v) : (query.attrs[f.id] ?? []).includes(v));
-  const activeCount = Object.keys(params).filter((k) => k !== "sort" && params[k] !== undefined).length;
+  const activeCount = Object.keys(params).filter((k) => k !== "sort" && !keep.includes(k) && params[k] !== undefined).length;
+  const clearHref = withParam(basePath, Object.fromEntries(keep.map((k) => [k, params[k]])), "sort", (params.sort as string | undefined) ?? null);
 
   // Quick chips (A1.4): deals, price bands that have products, and the two most useful facet values.
   const prices = products.map((p) => currentPrice(p, now));
   const bands = PRICE_BANDS.filter((b) => prices.some((x) => (b.min === undefined || x >= b.min) && (b.max === undefined || x <= b.max)));
   const quickFacets = allFacets
-    .filter((f) => f.id !== "condition" && f.id !== "brand")
+    .filter((f) => !["condition", "brand", "grade", "battery"].includes(f.id) && f.values.length)
     .slice(0, 2)
     .map((f) => ({ f, v: [...f.values].sort((a, b) => b.count - a.count)[0]! }));
 
   const facetLabel = (f: Facet) => t.facetLabels[f.id] ?? f.label;
-  const conditionFacet = allFacets.find((f) => f.id === "condition");
-  const brandGroup = allFacets.find((f) => f.id === "brand");
-  const specFacets = allFacets.filter((f) => f.id !== "condition" && f.id !== "brand");
+  const LEAD = ["condition", "grade", "battery", "brand"];
+  const leadFacets = LEAD.flatMap((id) => allFacets.filter((f) => f.id === id));
+  const specFacets = allFacets.filter((f) => !LEAD.includes(f.id));
   // Long lists fold away: these start closed unless one of their values is chosen.
-  const CLOSED = new Set(["generation", "screen"]);
+  const CLOSED = new Set(["generation", "screen", "battery"]);
+  // Values with an order of their own (sizes, generations, battery) keep it; the rest show the most common first.
+  const ORDERED = new Set(["generation", "memory", "storage", "screen", "battery", "condition"]);
   const isActive = (f: Facet) => f.values.some((v) => selected(f, v.value));
 
   const facetGroup = (f: Facet, variant: "list" | "chips") => {
-    // The five most common values stay in view, in the list's own order, plus anything chosen.
-    const top = new Set([...f.values].sort((a, b) => b.count - a.count).slice(0, 5).map((v) => v.value));
-    const shown = f.values.length > 6 ? f.values.filter((v) => top.has(v.value) || selected(f, v.value)) : f.values;
+    // Ordered lists show in order (7th, 8th, 9th … Gen), folding after the first eight; other lists show the
+    // six most common first, then the rest A–Z behind "Show all". Anything chosen stays in view.
+    let shown: Facet["values"];
+    if (ORDERED.has(f.id)) shown = f.values.length > 9 ? f.values.filter((v, i) => i < 8 || selected(f, v.value)) : f.values;
+    else if (f.values.length > 7) {
+      const top = new Set([...f.values].sort((a, b) => b.count - a.count).slice(0, 6).map((v) => v.value));
+      shown = [...f.values].filter((v) => top.has(v.value) || selected(f, v.value)).sort((a, b) => b.count - a.count);
+    } else shown = f.values;
     const rest = f.values.filter((v) => !shown.includes(v));
     const option = (v: Facet["values"][number]) => <FilterOption key={v.value} variant={variant} href={href(f.id, v.value, true)} checked={selected(f, v.value)} label={v.value} count={v.count} />;
     return (
@@ -106,7 +131,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         label={facetLabel(f)}
         open={!CLOSED.has(f.id) || isActive(f)}
         extra={
-          f.id === "condition" ? (
+          f.id === "condition" || f.id === "grade" ? (
             <Link href="/help/grades" className="filter-guide">
               {t.guide}
             </Link>
@@ -131,12 +156,14 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const filterGroups = (variant: "list" | "chips") => (
     <div className={`filters filters-${variant}`}>
       <FilterGroup label={t.show} open>
-        {campaign ? <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={onSale.length} /> : null}
-        <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} />
-        <FilterOption variant={variant} href={href("order", query.orderIn ? null : "1")} checked={query.orderIn} label={t.readyInDays} />
+        {campaign && (live.sale || query.sale) ? <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={live.sale} /> : null}
+        {live.collectToday || query.collectToday ? (
+          <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} count={live.collectToday} />
+        ) : null}
+        {live.orderIn || query.orderIn ? <FilterOption variant={variant} href={href("order", query.orderIn ? null : "1")} checked={query.orderIn} label={t.readyInDays} count={live.orderIn} /> : null}
+        {live.soldOut || query.soldOut ? <FilterOption variant={variant} href={href("sold", query.soldOut ? null : "1")} checked={query.soldOut} label={t.showSoldOut} count={query.soldOut ? undefined : live.soldOut} /> : null}
       </FilterGroup>
-      {conditionFacet ? facetGroup(conditionFacet, variant) : null}
-      {brandGroup ? facetGroup(brandGroup, variant) : null}
+      {leadFacets.map((f) => facetGroup(f, variant))}
       <FilterGroup label={t.price} open>
         <form action={basePath} method="get" className="price-form">
           {Object.entries(params).flatMap(([k, v]) =>
@@ -164,6 +191,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     ...(query.sale ? [{ key: "sale", label: t.onSale, href: href("sale", null) }] : []),
     ...(query.collectToday ? [{ key: "today", label: t.collectToday, href: href("today", null) }] : []),
     ...(query.orderIn ? [{ key: "order", label: t.readyInDays, href: href("order", null) }] : []),
+    ...(query.soldOut ? [{ key: "sold", label: t.withSoldOut, href: href("sold", null) }] : []),
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),
@@ -173,7 +201,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
 
   return (
     <div className="container listing">
-      {campaign ? (
+      {campaign && !ranked ? (
         <div className="campaign-strip">
           <p className="campaign-strip-title">{campaign.campaignName.split(" ").map((w, i) => (i === 0 ? <span key={i}>{w}</span> : <span key={i} className="outline"> {w}</span>))}</p>
           <ul className="campaign-strip-items">
@@ -206,11 +234,13 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         </div>
       ) : null}
 
-      <div className={`listing-head${banner ? " has-banner" : ""}`}>
-        <div className="listing-head-copy">
-          <h1 className="t-display listing-title">{title}</h1>
-          {subtitle ? <p className="t-body2">{subtitle}</p> : null}
-        </div>
+      <div className={`listing-head${banner ? " has-banner" : ""}${head ? " is-custom" : ""}`}>
+        {head ?? (
+          <div className="listing-head-copy">
+            <h1 className="t-display listing-title">{title}</h1>
+            {subtitle ? <p className="t-body2">{subtitle}</p> : null}
+          </div>
+        )}
         {banner ? (
           <span className="listing-banner" aria-hidden="true">
             <HomePhoto photo={banner} sizes="(max-width: 900px) 100vw, 520px" priority />
@@ -220,11 +250,11 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <nav className="segmented-links" aria-label={t.category}>
             {/* Counted from the products on this page, so the tabs agree with the list and the subtitle. */}
             <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
-              {t.all} · {cards.length}
+              {t.all} · {Object.values(live.categories).reduce((a, b) => a + b, 0)}
             </Link>
             {categories.map((c) => (
               <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
-                {c.name.replace(/ laptops$/i, "")} · {cards.filter((p) => p.categorySlug === c.slug).length}
+                {c.name.replace(/ laptops$/i, "")} · {live.categories[c.slug] ?? 0}
               </Link>
             ))}
           </nav>
@@ -238,7 +268,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             t={t.sheet}
             count={results.length}
             noun={lang === "sw" ? "results" : noun}
-            clearHref={basePath}
+            clearHref={clearHref}
             icon={<Icon name="sliders" />}
             closeIcon={<Icon name="xmark" />}
           >
@@ -299,23 +329,42 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
                   <Icon name="xmark" />
                 </Link>
               ))}
-              <Link href={withParam(basePath, { category: params.category, sort: params.sort }, "q", null)} className="active-filters-clear" scroll={false}>
+              <Link href={withParam(basePath, { ...Object.fromEntries(keep.map((k) => [k, params[k]])), category: params.category, sort: params.sort }, "sold", null)} className="active-filters-clear" scroll={false}>
                 {t.sheet.clearAll}
               </Link>
             </div>
           ) : null}
           {results.length ? (
-            <ProductGrid products={results} now={now} />
+            <>
+              <ProductGrid products={results} now={now} />
+              {live.soldOut && !query.soldOut ? (
+                <p className="listing-sold-note t-small t-muted">
+                  {t.soldOutHidden(live.soldOut)}{" "}
+                  <Link href={href("sold", "1")} scroll={false}>
+                    {t.showSoldOut}
+                  </Link>
+                </p>
+              ) : null}
+            </>
+          ) : !products.length && empty ? (
+            empty
           ) : (
             <div className="state">
               <div className="state-mark">
                 <Icon name="magnifying-glass" />
               </div>
-              <h2 className="t-h3">{t.nothing}</h2>
-              <p>{t.nothingText}</p>
-              <Link href={basePath} className="btn btn-secondary">
-                {t.clearFilters}
-              </Link>
+              <h2 className="t-h3">{live.soldOut && !query.soldOut ? t.nothingAvailable : t.nothing}</h2>
+              <p>{live.soldOut && !query.soldOut ? t.soldOutHidden(live.soldOut) : t.nothingText}</p>
+              <div className="action-row" style={{ gap: 12, justifyContent: "center" }}>
+                {live.soldOut && !query.soldOut ? (
+                  <Link href={href("sold", "1")} className="btn btn-outline" scroll={false}>
+                    {t.showSoldOut}
+                  </Link>
+                ) : null}
+                <Link href={clearHref} className="btn btn-secondary">
+                  {t.clearFilters}
+                </Link>
+              </div>
             </div>
           )}
         </div>

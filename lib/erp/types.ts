@@ -175,6 +175,8 @@ export interface Product {
   unit?: RenewedUnit;
   /** On a list (oneCardPerModel): how many tested units of this model this card stands for, when more than one. */
   unitsOfModel?: number;
+  /** On a list: how many different configurations (memory, storage …) those units come in, when more than one. */
+  configsOfModel?: number;
   vendorOption?: VendorOption;
   warranty: Warranty;
   images: ProductImage[];

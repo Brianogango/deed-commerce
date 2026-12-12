@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
+import { SearchSuggest } from "@/components/header/SearchSuggest";
 
 export interface NavDepartment {
   slug: string;
@@ -150,13 +151,16 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
             <div className="hdr-search">
               {searchForm("site-search")}
               <div className="search-panel" role="group" aria-label={t.searchDialog}>
-                <p className="eyebrow">{t.popular}</p>
-                <div className="chips">
-                  {popularSearches.map((s) => (
-                    <Link key={s.href} href={s.href} className="chip">
-                      {s.label}
-                    </Link>
-                  ))}
+                <SearchSuggest inputId="site-search" />
+                <div className="search-popular">
+                  <p className="eyebrow">{t.popular}</p>
+                  <div className="chips">
+                    {popularSearches.map((s) => (
+                      <Link key={s.href} href={s.href} className="chip">
+                        {s.label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>

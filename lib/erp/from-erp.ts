@@ -353,7 +353,23 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
   };
 }
 
-export function listingsFor(item: ErpCommerceItem, ctx: ErpContext): unknown[] {
+/**
+ * Names as the ERP typed them, with two slips tidied for display: a stray stock number in front of a
+ * model code ("39 TL-WN725N TP-Link…") and the maker's name in the wrong case ("Hp EliteBook").
+ * Spelling mistakes ("Kerboard") are left for the ERP to correct: the store doesn't guess words.
+ */
+export function tidyName(name: string, brand: string): string {
+  let s = name.trim().replace(/\s+/g, " ");
+  s = s.replace(/^\d{1,4}\s+(?=[A-Za-z]*\d*[A-Za-z]+[-\d][\w-]*\b)(?=\S*[A-Za-z])(?=\S*[\d-])/, "");
+  if (/[A-Z]/.test(brand) && brand !== "Generic") {
+    const re = new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+    s = s.replace(re, (m) => (m.toLowerCase() === brand.toLowerCase() ? brand : m));
+  }
+  return s;
+}
+
+export function listingsFor(raw: ErpCommerceItem, ctx: ErpContext): unknown[] {
+  const item = { ...raw, name: tidyName(raw.name, brandOf(raw)) };
   const common = base(item, ctx);
   const offer = usableOffer(item.vendorOffer ?? offerFromOption(item.vendorOption));
   if (item.productType === "refurbished") {

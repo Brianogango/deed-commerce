@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { activeCampaign, availability, currentPrice, interpretQuery, liveCampaign, searchProducts } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, liveCampaign } from "@/lib/catalog";
+import { interpretQuery, searchProducts } from "@/lib/search";
 import { mockProducts } from "@/lib/erp/mock-data";
 import { parseProduct, parseProductList } from "@/lib/erp/parse";
 import type { Product } from "@/lib/erp/types";
@@ -82,18 +83,24 @@ describe("renewed units share one card per model", () => {
   const other = byId("p-samsung-870-1tb");
   const list = [unit("a1", 31000, "B", 69), other, unit("b2", 29000, "B", 70), unit("c3", 29000, "A", 60), unit("d4", 29000, "A", 66, `${base.name} — 32 GB`)];
 
-  it("keeps the best-value unit of each model and configuration, says how many there are, and keeps the order", async () => {
+  it("keeps the best-value unit of each model (any configuration), says how many units and options there are, and keeps the order", async () => {
     const { oneCardPerModel } = await import("@/lib/catalog");
     const cards = oneCardPerModel(list, 0);
-    expect(cards.map((p) => p.id)).toEqual(["p830~c3", other.id, "p830~d4"]);
-    expect(cards[0]!.unitsOfModel).toBe(3);
+    expect(cards.map((p) => p.id)).toEqual(["p830~d4", other.id]);
+    expect(cards[0]!.unitsOfModel).toBe(4);
+    expect(cards[0]!.configsOfModel).toBe(2);
     expect(cards[1]!.unitsOfModel).toBeUndefined();
-    expect(cards[2]!.unitsOfModel).toBeUndefined();
   });
 
-  it("lists the other units of the same model and configuration for the product page", async () => {
+  it("groups one model however the ERP spelled its configuration", async () => {
+    const { modelKey } = await import("@/lib/catalog");
+    expect(modelKey(unit("e5", 1, "A", 90, "Hp EliteBook 830 G8 Non"))).toBe(modelKey(base));
+    expect(modelKey(unit("e6", 1, "A", 90, "HP EliteBook 840 G8"))).not.toBe(modelKey(base));
+  });
+
+  it("lists the other units of the same model for the product page", async () => {
     const { siblingUnits } = await import("@/lib/catalog");
-    expect(siblingUnits(list[0]!, list, 0).map((p) => p.id)).toEqual(["p830~c3", "p830~b2"]);
+    expect(siblingUnits(list[0]!, list, 0).map((p) => p.id)).toEqual(["p830~d4", "p830~c3", "p830~b2"]);
     expect(siblingUnits(other, list, 0)).toEqual([]);
   });
 });

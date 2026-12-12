@@ -810,7 +810,9 @@ main {
   width: 17px;
   height: 17px;
 }
-.product-card.is-unavailable .well {
+/* Dim the picture, not the well: opacity on the well would make it its own layer and put the save
+   heart under the card's link, so tapping the heart would open the product instead. */
+.product-card.is-unavailable .well > :not(.save-heart) {
   opacity: 0.6;
 }
 
@@ -12996,4 +12998,149 @@ body:has(.auth-checkout) .to-top {
 }
 .hdr-h {
   font-weight: 700;
+}
+
+/* ------------------------------------------------------------ search suggestions while typing (A1.6) */
+.search-panel[data-suggesting] .search-popular {
+  display: none;
+}
+.search-suggest .eyebrow {
+  margin: 4px 0 6px;
+}
+.search-suggest ul {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.search-suggest-fixed {
+  margin: 0 0 8px;
+}
+.search-suggest-cats a,
+.search-suggest-items a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-md, 10px);
+  color: var(--navy);
+  text-decoration: none;
+}
+.search-suggest-cats a {
+  justify-content: space-between;
+}
+.search-suggest a:hover,
+.search-suggest a:focus-visible {
+  background: var(--off-white);
+  outline: none;
+}
+.search-suggest a:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--cyan);
+}
+.search-suggest-img {
+  flex: none;
+  width: 40px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--off-white);
+  overflow: hidden;
+}
+.search-suggest-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.search-suggest-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.search-suggest-name strong {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-suggest-price {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.search-suggest-all {
+  display: block;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--navy);
+}
+.search-corrected {
+  margin-top: 4px;
+}
+.listing-head.is-custom {
+  display: block;
+}
+.listing-sold-note {
+  margin: 20px 0 0;
+  text-align: center;
+}
+
+/* Compare: an even table, the label column narrow and the products sharing the rest. */
+.compare-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.compare-table .compare-label-col {
+  width: 170px;
+}
+.compare-table.compare-cols-1 {
+  max-width: 560px;
+}
+.compare-table th[scope="row"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.compare-table td {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .compare-table.compare-cols-2 {
+    min-width: 460px;
+  }
+  .compare-table.compare-cols-3 {
+    min-width: 630px;
+  }
+  .compare-table.compare-cols-4 {
+    min-width: 800px;
+  }
+  .compare-table .compare-label-col {
+    width: 120px;
+  }
+}
+.compare-sold {
+  display: grid;
+  gap: 4px;
+}
+.compare-mixed {
+  margin: 0 0 14px;
+}
+
+/* Unit picker across a model's configurations: each row also says its memory and storage. */
+.unit-picker li > a:has(.unit-picker-config),
+.unit-picker li.is-current:has(.unit-picker-config) {
+  grid-template-columns: 70px minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
+}
+.unit-picker-config {
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .unit-picker li > a:has(.unit-picker-config),
+  .unit-picker li.is-current:has(.unit-picker-config) {
+    grid-template-columns: auto 1fr auto;
+  }
+  .unit-picker-config {
+    grid-column: 1 / -1;
+    order: 5;
+    color: var(--muted);
+    font-weight: 400;
+  }
 }

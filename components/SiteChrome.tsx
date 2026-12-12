@@ -18,7 +18,7 @@ const POPULAR_SEARCHES = [
   { key: "i7", href: "/search?q=core+i7" },
   { key: "gb16", href: "/search?q=16gb" },
   { key: "inkTank", href: "/search?q=ink+tank" },
-  { key: "wifi6", href: "/search?q=wi-fi+6" },
+  { key: "wifi6", href: "/search?q=wi-fi+6+router" },
 ] as const;
 
 const NAV_KEY: Record<string, keyof ReturnType<typeof dict>["chrome"]["nav"]> = { "/deals": "deals", "/lipa-pole-pole": "lpp", "/trade-in": "tradeIn", "/services": "services", "/business": "business", "/help": "help" };

@@ -43,7 +43,7 @@ describe("sizes", () => {
 });
 
 const product = (id: string, attributes: Record<string, string>) =>
-  ({ id, attributes, categorySlug: "x", brand: "HP", mode: "new", stock: [], price: 1000, campaigns: [] }) as unknown as Product;
+  ({ id, attributes, categorySlug: "x", brand: "HP", mode: "new_stocked", stock: [{ locationId: "s", locationName: "Shop", quantity: 5 }], price: 1000, campaigns: [] }) as unknown as Product;
 
 describe("listing facets", () => {
   const products = [
@@ -73,5 +73,42 @@ describe("listing facets", () => {
         .map((p) => p.id)
         .sort(),
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("filters that follow each other (A1.4)", () => {
+  const p = (id: string, attributes: Record<string, string>, qty = 5, brand = "HP") =>
+    ({ id, attributes, categorySlug: "x", brand, mode: "new_stocked", stock: [{ locationId: "s", locationName: "Shop", quantity: qty }], price: 1000, keySpecs: [], specs: [], name: id, campaigns: [] }) as unknown as Product;
+  const list = [
+    p("a", { processor: "Core i5", memory: "8 GB" }),
+    p("b", { processor: "Core i7", memory: "16 GB" }),
+    p("c", { processor: "Core i7", memory: "16 GB" }, 0),
+    p("d", { processor: "Core i5", memory: "16 GB" }, 5, "Generic"),
+  ];
+
+  it("counts what ticking each option would give, and hides options that would give nothing", async () => {
+    const { liveCounts } = await import("@/lib/catalog");
+    const facets = buildFacets(list);
+    const q = parseListingQuery({ processor: "Core i7" }, facets);
+    const live = liveCounts(list, q, facets);
+    const memory = live.facets.find((f) => f.id === "memory");
+    // Only one Core i7 is for sale (c is sold out), with 16 GB: 8 GB would give nothing, so it isn't offered.
+    expect(memory?.values).toEqual([{ value: "16 GB", count: 1 }]);
+    // Within one filter the choices add up: Core i5 still shows what it would add.
+    expect(live.facets.find((f) => f.id === "processor")!.values).toEqual([
+      { value: "Core i5", count: 2 },
+      { value: "Core i7", count: 1 },
+    ]);
+    expect(live.soldOut).toBe(1);
+  });
+
+  it("hides sold-out items unless asked, swaps a reversed price range, and never offers Generic as a brand", async () => {
+    const { brandFacet } = await import("@/lib/catalog");
+    const facets = buildFacets(list);
+    expect(applyListingQuery(list, parseListingQuery({}, facets), facets).map((x) => x.id)).not.toContain("c");
+    expect(applyListingQuery(list, parseListingQuery({ sold: "1" }, facets), facets).map((x) => x.id)).toContain("c");
+    const q = parseListingQuery({ min: "60000", max: "500" }, facets);
+    expect([q.min, q.max]).toEqual([500, 60000]);
+    expect(brandFacet(list).values.map((v) => v.value)).toEqual(["HP"]);
   });
 });
