@@ -120,6 +120,8 @@ describe("the store reads the Deed ERP's catalogue", () => {
   it("follows the ERP's pages; one listing per tested unit; new products with stock per collection point", async () => {
     const products = await getProducts();
     expect(calls.some((c) => c.url.includes("page=2"))).toBe(true);
+    // Units come with the list (withUnits=1); an older ERP ignores it and the store asks per product.
+    expect(calls.filter((c) => c.url.includes("/products?")).every((c) => c.url.includes("withUnits=1"))).toBe(true);
     expect(products.map((p) => p.id).sort()).toEqual([HP, `${THINKPAD}~ser-1`, `${THINKPAD}~ser-3`].sort());
     expect(products.find((p) => p.id === `${THINKPAD}~ser-3`)!.unit!.passport).toMatchObject({ grade: "B", batteryHealthPct: 69, storageHealthPct: null });
 
