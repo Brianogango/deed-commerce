@@ -1354,14 +1354,11 @@ main {
   justify-content: space-between;
   gap: var(--s5);
   padding: 28px 32px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: var(--r-card);
-  background: var(--cyan);
-  color: var(--navy);
+  background: var(--navy);
 }
-/* On the Deed blue card: navy text, a white field and a navy button. */
-.footer-signup .footer-signup-note {
-  color: var(--navy);
-}
+/* Navy like the footer; Deed blue only on the button. */
 .footer-signup .footer-subscribe input {
   border-color: transparent;
   background: var(--white);
@@ -1370,20 +1367,9 @@ main {
 .footer-signup .footer-subscribe input::placeholder {
   color: var(--muted);
 }
-.footer-signup .footer-subscribe input:focus {
-  border-color: var(--navy);
-  box-shadow: 0 0 0 3px rgba(32, 22, 77, 0.35);
-}
 .footer-signup .footer-subscribe .btn {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: var(--white);
-}
-.footer-signup .footer-subscribe-msg {
-  color: var(--navy);
-  font-weight: 700;
-}
-.footer-signup .footer-subscribe-done {
+  background: var(--cyan);
+  border-color: var(--cyan);
   color: var(--navy);
 }
 .footer-signup-title {
