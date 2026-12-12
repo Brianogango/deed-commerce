@@ -33,3 +33,18 @@ describe("payment choices on the cart and checkout", () => {
     expect(cardSwitchedOn()).toBe(true);
   });
 });
+
+describe("checkout details", async () => {
+  const { validateCheckout } = await import("@/lib/orders");
+  const base = { fulfilment: "collect" as const, locationId: "loc-xpress-a", receipt: "personal" as const, mpesaPhone: "0712345678", expectedTotal: 1 };
+
+  it("needs a name for the receipt when one is given", () => {
+    expect(validateCheckout({ ...base, contactName: " " }).contactName).toBeTruthy();
+    expect(validateCheckout({ ...base, contactName: "Wanjiku Kamau" })).toEqual({});
+  });
+
+  it("someone else collecting needs the name on their ID and a Kenyan phone", () => {
+    expect(validateCheckout({ ...base, collector: { name: "", phone: "123" } })).toMatchObject({ collectorName: expect.any(String), collectorPhone: expect.any(String) });
+    expect(validateCheckout({ ...base, collector: { name: "Otieno Ouma", phone: "0722 000 111" } })).toEqual({});
+  });
+});

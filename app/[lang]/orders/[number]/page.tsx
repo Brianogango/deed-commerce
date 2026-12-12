@@ -80,6 +80,7 @@ export default async function OrderPage({ params }: PageProps<"/[lang]/orders/[n
           <strong>{location?.name ?? t.collectionPoint}</strong>
           <p className="t-small t-body2">{location?.address}</p>
           <p className="t-small t-body2">{location?.hours.map((h) => `${h.days} ${h.hours}`).join(" · ")}</p>
+          {order.collectorName ? <p className="t-small"><strong>{t.collectedBy(order.collectorName)}</strong></p> : null}
         </div>
         <span className="pass-qr" role="img" aria-label={t.qr(order.number)} dangerouslySetInnerHTML={{ __html: qr }} />
         <p className="notice notice-info pass-note">{t.giveCode(order.items.some((i) => i.sellingMode === "DEED_RENEWED"))}</p>

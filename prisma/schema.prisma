@@ -338,6 +338,9 @@ model Order {
   collectionPointId String?
   /// Snapshot of the delivery address at the time of the order.
   deliveryAddress   Json?
+  /// Someone else collecting for the customer: the name the point checks on their ID, and their phone.
+  collectorName     String?
+  collectorPhone    String?
   contactName       String
   contactPhone      String
   contactEmail      String?

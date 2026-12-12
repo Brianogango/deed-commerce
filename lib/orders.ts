@@ -29,7 +29,11 @@ export const MAX_ACTIVE_HOLDS = 3;
 export interface CheckoutInput {
   fulfilment: "collect" | "delivery";
   locationId?: string;
-  address?: { recipient: string; phone: string; county: string; town: string; street: string; landmark?: string };
+  address?: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string };
+  /** The name on the receipt and collection pass; defaults to the account's name. */
+  contactName?: string;
+  /** Someone else collects for the customer: the point checks this name on their ID. */
+  collector?: { name: string; phone: string };
   receipt: "personal" | "business";
   kraPin?: string;
   companyName?: string;
@@ -43,7 +47,7 @@ export interface CheckoutInput {
   expectedTotal: number;
 }
 
-export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
+export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
 
 export type PlaceOrderResult =
   | { ok: true; orderNumber: string; /** Card or pay later: the provider's or partner's own page to send the customer to. */ checkoutUrl?: string }
@@ -53,7 +57,12 @@ const KRA_PIN = /^[AP]\d{9}[A-Z]$/i;
 
 export function validateCheckout(input: CheckoutInput): CheckoutErrors {
   const e: CheckoutErrors = {};
+  if (input.contactName !== undefined && input.contactName.trim().length < 2) e.contactName = "Enter your name, as it should appear on the receipt.";
   if (input.fulfilment === "collect" && !input.locationId) e.locationId = "Choose where you'll collect.";
+  if (input.fulfilment === "collect" && input.collector) {
+    if (input.collector.name.trim().length < 2) e.collectorName = "Enter the name on their ID.";
+    if (!normaliseKenyanPhone(input.collector.phone)) e.collectorPhone = "Enter their Kenyan mobile number, like 0712 345 678.";
+  }
   if (input.fulfilment === "delivery") {
     const a = input.address;
     if (!a?.recipient || a.recipient.length < 2) e.recipient = "Who should the rider ask for?";
@@ -157,7 +166,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   // A5.3: the cart came from an agent's payment link, so the sale is the agent's.
   const cartRow = cart.cartId ? await db.cart.findUnique({ where: { id: cart.cartId }, select: { agentLinkId: true } }) : null;
   const agentLink = cartRow?.agentLinkId ? await db.agentPaymentLink.findUnique({ where: { id: cartRow.agentLinkId } }) : null;
-  const name = fullName(customer) || "Deed customer";
+  const name = input.contactName?.trim() || fullName(customer) || "Deed customer";
+  const collector = input.fulfilment === "collect" && input.collector ? { name: input.collector.name.trim(), phone: normaliseKenyanPhone(input.collector.phone)! } : undefined;
   const upgraded = lines.some((l) => l.upgrades.length);
   const orderedIn = Math.max(0, ...hold.lines.map((h) => h.sourced?.leadTimeDaysMax ?? 0));
 
@@ -169,6 +179,8 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       fulfilment: input.fulfilment === "collect" ? "COLLECT" : "DELIVERY",
       collectionPointId: location?.id,
       deliveryAddress: input.address ? (input.address as unknown as Prisma.InputJsonValue) : undefined,
+      collectorName: collector?.name,
+      collectorPhone: collector?.phone,
       contactName: name,
       contactPhone: customer.phone,
       contactEmail: input.email || customer.email,
@@ -227,7 +239,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       customer: { phone: customer.phone, name, email: order.contactEmail ?? undefined, kraPin: order.kraPin ?? undefined, company: order.companyName ?? undefined },
       fulfilment:
         input.fulfilment === "collect"
-          ? { type: "collect", locationId: location!.id }
+          ? { type: "collect", locationId: location!.id, ...(collector ? { collector } : {}) }
           : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee },
       lines: hold.lines,
       total,

@@ -21,13 +21,25 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
   const session = await getSession();
   if (!session) redirect("/sign-in?next=/checkout");
   const fulfilment = str(form, "fulfilment") === "delivery" ? "delivery" : "collect";
+  const someoneElse = fulfilment === "collect" && str(form, "collectorWho") === "other";
   const r = await placeOrder(session.customerId, {
     fulfilment,
     locationId: str(form, "locationId") || undefined,
     address:
       fulfilment === "delivery"
-        ? { recipient: str(form, "recipient", 120), phone: str(form, "addressPhone", 30), county: str(form, "county", 60), town: str(form, "town", 80), street: str(form, "street", 160), landmark: str(form, "landmark", 160) || undefined }
+        ? {
+            recipient: str(form, "recipient", 120),
+            phone: str(form, "addressPhone", 30),
+            county: str(form, "county", 60),
+            town: str(form, "town", 80),
+            street: str(form, "street", 160),
+            building: str(form, "building", 160) || undefined,
+            landmark: str(form, "landmark", 160) || undefined,
+            instructions: str(form, "instructions", 300) || undefined,
+          }
         : undefined,
+    contactName: form.has("contactName") ? str(form, "contactName", 120) : undefined,
+    collector: someoneElse ? { name: str(form, "collectorName", 120), phone: str(form, "collectorPhone", 30) } : undefined,
     receipt: str(form, "receipt") === "business" ? "business" : "personal",
     kraPin: str(form, "kraPin", 20) || undefined,
     companyName: str(form, "companyName", 160) || undefined,

@@ -12740,3 +12740,56 @@ body:has(.auth-checkout) .to-top {
     grid-template-columns: 1fr;
   }
 }
+
+/* Checkout: shop, Deed Xpress point or delivery, then the details that choice needs. */
+.get-modes {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.get-modes .segment-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.get-modes .segment-label .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan-text);
+}
+.get-modes .segment {
+  text-align: center;
+}
+.field-legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  font-weight: 700;
+  color: var(--ink);
+}
+.point-picker,
+.collector {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+.point-list {
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.collector p {
+  margin: 0;
+}
+.checkout-steps textarea {
+  resize: vertical;
+}
+@media (max-width: 600px) {
+  .get-modes {
+    grid-template-columns: 1fr;
+  }
+  .get-modes .segment {
+    min-height: 52px;
+  }
+}

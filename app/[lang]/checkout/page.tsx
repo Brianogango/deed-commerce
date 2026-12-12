@@ -44,6 +44,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     name: l.name,
     address: l.address,
     kind: l.kind,
+    town: l.town,
     hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
   }));
   const point = sp.point;
@@ -98,11 +99,12 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           readyLabel={cart.readyLabel}
           readyIn={cart.readyIn}
           locations={locations}
-          icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
+          icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" />, shop: <Icon name="store" />, point: <Icon name="location-dot" />, truck: <Icon name="truck-fast" /> }}
           t={t}
           payLater={offer ? { partnerId: offer.partnerId, partnerName: offer.partnerName } : undefined}
           financingNote={offer ? undefined : financingSwitchedOn() ? t.financingNotHere : t.financingSoon}
           initialFulfilment={get}
+          initialPointId={typeof point === "string" ? point : undefined}
           cardOn={cardSwitchedOn()}
           initialMethod={(pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}

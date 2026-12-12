@@ -61,7 +61,9 @@ export interface CreateOrderRequest {
   confirmThenPay?: boolean;
   storeOrderNumber: string;
   customer: { phone: string; name: string; email?: string; kraPin?: string; company?: string };
-  fulfilment: { type: "collect"; locationId: string } | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; landmark?: string }; fee: number };
+  fulfilment:
+    | { type: "collect"; locationId: string; /** Someone else collects: the point checks this name on their ID. */ collector?: { name: string; phone: string } }
+    | { type: "delivery"; address: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string }; fee: number };
   lines: HoldLine[];
   total: number;
   /** Deed Xpress agent whose payment link led to this sale (A5.3); the ERP books the commission. */
