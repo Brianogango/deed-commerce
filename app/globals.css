@@ -12794,135 +12794,36 @@ body:has(.auth-checkout) .to-top {
   }
 }
 
-/* ------------------------------------------------ home: a moving row for every line (power backup, monitors, desktops, laptops, accessories…) */
-.hm-lines-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s3);
-}
-.hm-line {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s5);
-  padding: var(--s3) 0 var(--s3) var(--s5);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--white);
-  overflow: hidden;
-}
-.hm-line-head {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s2);
-}
-.hm-line-title {
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.2;
-  font-weight: 700;
-  color: var(--ink);
-}
-.hm-line-all {
-  font-size: 14px;
-}
-.hm-line-track {
-  display: flex;
-  gap: var(--s3);
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px var(--s4) 2px 2px;
-  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
-}
-/* A moving row fades out at both edges, so cards slide in and out rather than being cut off. */
-.hm-line-track[data-loop] {
-  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 48px), transparent);
-}
-.hm-line-track::-webkit-scrollbar {
-  display: none;
-}
-.hm-line-copy {
+/* ------------------------------------------------ home: shelves and aisles that move by themselves (components/AutoRow.tsx) */
+.auto-row-copy {
   display: contents;
 }
-.hm-line-card {
-  flex: none;
-  width: 156px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  color: var(--ink);
-  text-decoration: none !important;
-}
-.hm-line-img {
-  position: relative;
-  display: block;
-  padding: 8px 14px;
-  border-radius: 16px;
-  background: var(--off-white);
-  transition: transform 300ms var(--spring);
-}
-.hm-line-card:hover .hm-line-img {
-  transform: scale(1.03);
-}
-.hm-line-pill {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-}
-.hm-line-name {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.6em;
-}
-.hm-line-card:hover .hm-line-name {
-  text-decoration: underline;
-}
-.hm-line-price {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 13px;
-}
-.hm-line-price strong {
-  font-size: 15px;
-}
-.hm-line-card:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 2px;
-  border-radius: 16px;
-}
-@media (max-width: 900px) {
-  .hm-line {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s3);
-    padding: var(--s3) 0 var(--s3) var(--s4);
-  }
-  .hm-line-head {
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: space-between;
-    padding-right: var(--s4);
-  }
-  .hm-line-title {
-    font-size: 17px;
-  }
-  .hm-line-card {
-    width: 140px;
-  }
-  .hm-line-track,
-  .hm-line-track[data-loop] {
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-  }
+/* A moving row is moved by script, not snapped: snapping would fight it. Swiping still works. */
+.shelf[data-loop] {
+  scroll-snap-type: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hm-lines-toggle {
+  .shelf-pause {
     display: none;
+  }
+}
+/* Every other aisle puts its banner on the right, so the page reads as a walk down the store. */
+@media (min-width: 901px) {
+  .hm-aisle.is-flip .hm-aisle-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .hm-aisle.is-flip .hm-aisle-banner {
+    order: 2;
+  }
+}
+/* Even rows of line cards on wide screens (6 → 3 + 3, not 4 + 2). */
+@media (min-width: 1101px) {
+  .hm-depts {
+    grid-template-columns: repeat(var(--dept-cols, 4), minmax(0, 1fr));
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .hm-aisle.is-flip .hm-aisle-grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
   }
 }

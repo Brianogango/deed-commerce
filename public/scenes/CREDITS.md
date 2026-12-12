@@ -23,3 +23,5 @@ No attribution is required; the sources are kept here so each photo can be trace
 | deals.jpg | https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2 |
 | biz.jpg | https://images.unsplash.com/photo-1542744173-8e7e53415bb0 |
 | cat-power.jpg | https://images.unsplash.com/photo-1678775882799-2fba7042e7da |
+| line-monitors.jpg | https://images.unsplash.com/photo-1616763355548-1b606f439f86 |
+| line-desktops.jpg | https://images.unsplash.com/photo-1587202372775-e229f172b9d7 |

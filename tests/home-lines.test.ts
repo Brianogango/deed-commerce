@@ -5,7 +5,7 @@ import { homeLines, lineOf } from "@/lib/home-lines";
 
 const cat = (departmentSlug: string, categorySlug: string, categoryName: string) => ({ departmentSlug, categorySlug, categoryName });
 
-describe("home moving rows: lines", () => {
+describe("home aisles: lines", () => {
   it("finds the line from the category, wherever the ERP filed it", () => {
     expect(lineOf(cat("networking", "ups", "UPS"))).toBe("power");
     expect(lineOf(cat("power", "inverters", "Inverters"))).toBe("power");
@@ -27,19 +27,23 @@ describe("home moving rows: lines", () => {
     ({ id, slug: id, name: id, mode: "new_stocked", price, stock: [{ qty: 5 }], images: [], keySpecs: [], attributes: {}, ...c }) as unknown as Product;
   const depts = [{ slug: "laptops", name: "Laptops", kind: "products" }, { slug: "misc", name: "Misc", kind: "products" }, { slug: "it", name: "IT services", kind: "services" }] as MenuDepartment[];
 
-  it("puts the lines in order, gives the big ones a row each, and shares one row among the small ones", () => {
+  it("orders the lines (power backup first), with chips, a link, and a from price; services stay out", () => {
     const list = [
-      ...[1, 2, 3, 4].map((i) => product(`lap${i}`, cat("laptops", "new-laptops", "New laptops"))),
-      ...[1, 2, 3].map((i) => product(`ups${i}`, cat("networking", "ups", "UPS"))),
+      product("lap1", cat("laptops", "new-laptops", "New laptops"), 40000),
+      product("lap2", cat("laptops", "renewed-laptops", "Renewed laptops"), 30000),
+      product("ups1", cat("networking", "ups", "UPS"), 9000),
       product("mon1", cat("desktops-monitors", "monitors", "Monitors")),
       product("gad1", cat("misc", "gadgets", "Gadgets")),
       product("svc1", cat("it", "setup", "Laptop setup")),
     ];
     const lines = homeLines(list, depts, Date.now());
-    expect(lines.map((l) => l.key)).toEqual(["power", "laptops", "more"]);
+    expect(lines.map((l) => l.key)).toEqual(["power", "monitors", "laptops", "cat:gadgets"]);
     expect(lines[0]?.href).toBe("/c/networking?category=ups");
-    const more = lines[2]!;
-    expect(more.products.map((p) => p.id).sort()).toEqual(["gad1", "mon1"]);
+    const laptops = lines[2]!;
+    expect(laptops.href).toBe("/c/laptops");
+    expect(laptops.categories.map((c) => c.name).sort()).toEqual(["New laptops", "Renewed laptops"]);
+    expect(laptops.from).toBe(30000);
+    expect(lines[3]?.name).toBe("Gadgets");
     expect(lines.flatMap((l) => l.products).some((p) => p.id === "svc1")).toBe(false);
   });
 });

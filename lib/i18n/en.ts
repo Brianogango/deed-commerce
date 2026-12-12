@@ -208,10 +208,7 @@ export const en = {
     waysEyebrow: "Easier ways to own it",
     waysTitle: "Pay slowly, trade in, or equip a team.",
     aisleFrom: "From",
-    linesEyebrow: "A bit of everything",
-    linesTitle: "Something from every shelf.",
-    linesSeeAll: (n: number) => `See all ${n}`,
-    /** The moving rows' names, by line (lib/home-lines.ts). */
+    /** Each line's name, headline and one-line blurb, for its aisle on the home page (lib/home-lines.ts). */
     lines: {
       power: "Power backup",
       monitors: "Monitors",
@@ -224,8 +221,33 @@ export const en = {
       cctv: "CCTV and security",
       parts: "Laptop parts",
       software: "Software",
-      more: "More from the store",
-    },
+    } as Record<string, string>,
+    lineHeadlines: {
+      power: "Keep working through the blackout.",
+      monitors: "More screen, more done.",
+      desktops: "Desktops built for the workday.",
+      laptops: "Laptops for every budget.",
+      accessories: "Upgrade it, charge it, carry it.",
+      storage: "Faster and roomier in minutes.",
+      printers: "Print, scan and refill.",
+      networking: "Strong Wi-Fi in every room.",
+      cctv: "Keep an eye on what matters.",
+      parts: "Fix it instead of replacing it.",
+      software: "Genuine licences, ready to install.",
+    } as Record<string, string>,
+    lineBlurbs: {
+      power: "UPSes and backup power for your PC, router and till.",
+      monitors: "Full HD and bigger, for the office and home desk.",
+      desktops: "Office towers and small CPUs, set up and ready.",
+      laptops: "Deed-tested renewed and new, ready to collect today.",
+      accessories: "Mice, bags, chargers, earbuds and more.",
+      storage: "RAM and SSDs that fit your machine.",
+      printers: "Ink tank and laser printers, with ink and toner.",
+      networking: "Routers, switches and access points.",
+      cctv: "Camera kits and recorders, installed if you like.",
+      parts: "Screens, keyboards and batteries for your laptop.",
+      software: "Office, Windows and antivirus, genuine.",
+    } as Record<string, string>,
     aisleShopAll: (n: number) => `Shop all ${n}`,
     /** A line for each department's aisle on the home page, by the department's key in lib/home-photos.ts. */
     aisleHeadlines: {

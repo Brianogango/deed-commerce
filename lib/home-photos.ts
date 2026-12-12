@@ -27,6 +27,21 @@ export const DEPARTMENT_PHOTOS: Record<string, HomePhoto> = {
   power: photo("cat-power"),
 };
 
+/** A scene photo for each home-page line (lib/home-lines.ts); a line without one uses its department's. */
+export const LINE_PHOTOS: Record<string, HomePhoto> = {
+  power: DEPARTMENT_PHOTOS.power!,
+  monitors: photo("line-monitors"),
+  desktops: photo("line-desktops"),
+  laptops: DEPARTMENT_PHOTOS.laptops!,
+  accessories: DEPARTMENT_PHOTOS["parts-accessories"]!,
+  storage: DEPARTMENT_PHOTOS["parts-accessories"]!,
+  parts: DEPARTMENT_PHOTOS["parts-accessories"]!,
+  printers: DEPARTMENT_PHOTOS["printers-scanners"]!,
+  networking: DEPARTMENT_PHOTOS.networking!,
+  cctv: DEPARTMENT_PHOTOS["cctv-security"]!,
+  software: DEPARTMENT_PHOTOS.software!,
+};
+
 // The ERP names its own departments, so a slug may not match the ones above: match the slug or
 // name by keyword too ("Computers & laptops", "Security cameras", "Printing"...). First match wins.
 const DEPARTMENT_KEYWORDS: [RegExp, string][] = [
