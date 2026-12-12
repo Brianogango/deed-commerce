@@ -2034,50 +2034,172 @@ main {
   font-size: 22px;
 }
 
-.home-picks {
+/* ------------------------------------------------------------ home: popular searches and why Deed
+   One band under the carousel; Deed colours only, no gradients. */
+.hm-strip {
   margin-top: var(--s6);
-}
-
-/* Why Deed in one line under the carousel; the footer band has the detail. */
-.home-trust ul {
-  list-style: none;
   display: flex;
-  justify-content: space-between;
-  gap: var(--s4) var(--s6);
-  margin: var(--s4) 0 0;
-  padding: 12px 0;
-  border-block: 1px solid var(--line);
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: var(--s4);
 }
-.home-trust ul::-webkit-scrollbar {
-  display: none;
-}
-.home-trust li {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
+.hm-picks-title {
+  margin: 0;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.home-trust .icon {
-  width: 15px;
-  height: 15px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--cyan-text);
 }
+.hm-picks-list,
+.hm-trust ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.hm-picks-list::-webkit-scrollbar,
+.hm-trust ul::-webkit-scrollbar {
+  display: none;
+}
+.hm-picks-list li,
+.hm-trust li {
+  flex: none;
+  scroll-snap-align: start;
+}
+.hm-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 160ms, color 160ms, border-color 160ms, transform var(--press), box-shadow 240ms var(--spring);
+}
+.hm-pick:active {
+  transform: scale(0.97);
+}
+.hm-pick-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: background-color 160ms, color 160ms;
+}
+.hm-pick-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.hm-trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hm-trust-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.hm-trust-icon .icon {
+  width: 18px;
+  height: 18px;
+}
+.hm-trust-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.hm-trust-text strong {
+  font-size: 15px;
+}
+
+/* Each search a tile with a round icon over its name; the four promises on one solid navy bar. */
+.hm-strip .hm-picks-list {
+  gap: 12px;
+}
+.hm-strip .hm-picks-list li {
+  flex: 1 1 110px;
+}
+.hm-strip .hm-pick {
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  padding: 16px 12px 14px;
+  border-radius: var(--r-card);
+  background: var(--off-white);
+  text-align: center;
+  white-space: normal;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.hm-strip .hm-pick-icon {
+  width: 48px;
+  height: 48px;
+  background: var(--white);
+  color: var(--cyan-text);
+}
+.hm-strip .hm-pick-icon .icon {
+  width: 20px;
+  height: 20px;
+}
+.hm-strip .hm-pick:hover {
+  background: var(--white);
+  box-shadow: var(--shadow-hover);
+}
+.hm-strip .hm-pick:hover .hm-pick-icon {
+  background: var(--cyan);
+  color: var(--navy);
+}
+.hm-strip .hm-trust ul {
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: 18px 28px;
+  border-radius: var(--r-card);
+  background: var(--navy);
+  color: var(--white);
+}
+.hm-strip .hm-trust-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cyan);
+  color: var(--navy);
+}
+.hm-strip .hm-trust-text span {
+  color: #d6d3ec;
+}
+
 @media (max-width: 900px) {
-  .home-picks {
+  .hm-strip {
     margin-top: var(--s4);
+    gap: var(--s3);
   }
-  .home-trust ul {
-    justify-content: flex-start;
-    padding: 10px 0;
+  .hm-picks-list,
+  .hm-trust ul {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
   }
-  .home-trust li {
-    font-size: 13px;
+  .hm-strip .hm-picks-list li {
+    flex: 0 0 104px;
+  }
+  .hm-strip .hm-trust ul {
+    display: flex;
+    margin-inline: calc(var(--gutter) * -1);
+    border-radius: 0;
+  }
+  .hm-strip .hm-trust ul {
+    padding: 14px var(--gutter);
+  }
+  .hm-strip .hm-trust li {
+    flex: 0 0 auto;
   }
 }
 
