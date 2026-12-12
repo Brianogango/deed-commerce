@@ -13,7 +13,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
-import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, discountPct, modelKey, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
@@ -60,10 +60,15 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const campaign = activeCampaign(product, now);
   const avail = availability(product, lang);
   const all = await getProducts();
-  const similar = all
-    .filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available)
-    .sort((a, b) => Number(b.unit?.passport.grade === pp.grade) - Number(a.unit?.passport.grade === pp.grade) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price))
-    .slice(0, 4);
+  // The other tested units of this model and configuration: the customer picks the exact machine.
+  const siblings = siblingUnits(product, all, now);
+  // Similar: other models only (this model's units are in the picker), one card each.
+  const similar = oneCardPerModel(
+    all
+      .filter((p) => p.mode === "deed_renewed" && p.unit?.available && modelKey(p) !== modelKey(product))
+      .sort((a, b) => Number(b.unit?.passport.grade === pp.grade) - Number(a.unit?.passport.grade === pp.grade) || Math.abs(a.price - product.price) - Math.abs(b.price - product.price)),
+    now,
+  ).slice(0, 4);
   const worksWith = product.worksWith.map((id) => all.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => Boolean(p));
   const ADD_ON_ICONS: Record<string, string> = { Earbuds: "headphones", Headphones: "headphones" };
   const addOns = product.addOnIds
@@ -142,6 +147,33 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
             </p>
           </section>
+
+          {siblings.length ? (
+            <section className="unit-picker" aria-labelledby="unit-picker-title">
+              <h2 className="eyebrow" id="unit-picker-title">
+                {t.pickerTitle(siblings.length + 1)}
+              </h2>
+              <ul>
+                <li className="is-current" aria-current="page">
+                  <span className="unit-picker-grade">{t.grade} {pp.grade}</span>
+                  <span>{t.pickerBattery(pp.batteryHealthPct)}</span>
+                  <span className="unit-picker-serial">{pp.serialMasked}</span>
+                  <strong>{formatKes(currentPrice(product, now))}</strong>
+                </li>
+                {siblings.slice(0, 11).map((s) => (
+                  <li key={s.id}>
+                    <Link href={productHref(s)} prefetch={false}>
+                      <span className="unit-picker-grade">{t.grade} {s.unit!.passport.grade}</span>
+                      <span>{t.pickerBattery(s.unit!.passport.batteryHealthPct)}</span>
+                      <span className="unit-picker-serial">{s.unit!.passport.serialMasked}</span>
+                      <strong>{formatKes(currentPrice(s, now))}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {siblings.length > 11 ? <p className="t-small t-muted">{t.pickerMore(siblings.length - 11)}</p> : null}
+            </section>
+          ) : null}
 
           <KeySpecs product={product} />
 

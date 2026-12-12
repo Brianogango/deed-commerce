@@ -173,6 +173,8 @@ export interface Product {
   stock: StockAtLocation[];
   /** Deed-tested renewed items: the one unit this listing sells. */
   unit?: RenewedUnit;
+  /** On a list (oneCardPerModel): how many tested units of this model this card stands for, when more than one. */
+  unitsOfModel?: number;
   vendorOption?: VendorOption;
   warranty: Warranty;
   images: ProductImage[];

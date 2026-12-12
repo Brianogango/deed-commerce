@@ -66,3 +66,33 @@ describe("search (A1.6)", () => {
     expect(searchProducts(products, interpretQuery("macbook pro m3"))).toEqual([]);
   });
 });
+
+describe("renewed units share one card per model", () => {
+  const base = byId("r-830g8-9qd");
+  const unit = (unitId: string, price: number, grade: "A" | "B" | "C", battery: number, name = base.name): Product => ({
+    ...base,
+    id: `p830~${unitId}`,
+    slug: `hp-830-${unitId}`,
+    name,
+    price,
+    campaign: undefined,
+    unit: { ...base.unit!, unitId, passport: { ...base.unit!.passport, grade, batteryHealthPct: battery, serialMasked: `••${unitId}` } },
+  });
+  const other = byId("p-samsung-870-1tb");
+  const list = [unit("a1", 31000, "B", 69), other, unit("b2", 29000, "B", 70), unit("c3", 29000, "A", 60), unit("d4", 29000, "A", 66, `${base.name} — 32 GB`)];
+
+  it("keeps the best-value unit of each model and configuration, says how many there are, and keeps the order", async () => {
+    const { oneCardPerModel } = await import("@/lib/catalog");
+    const cards = oneCardPerModel(list, 0);
+    expect(cards.map((p) => p.id)).toEqual(["p830~c3", other.id, "p830~d4"]);
+    expect(cards[0]!.unitsOfModel).toBe(3);
+    expect(cards[1]!.unitsOfModel).toBeUndefined();
+    expect(cards[2]!.unitsOfModel).toBeUndefined();
+  });
+
+  it("lists the other units of the same model and configuration for the product page", async () => {
+    const { siblingUnits } = await import("@/lib/catalog");
+    expect(siblingUnits(list[0]!, list, 0).map((p) => p.id)).toEqual(["p830~c3", "p830~b2"]);
+    expect(siblingUnits(other, list, 0)).toEqual([]);
+  });
+});

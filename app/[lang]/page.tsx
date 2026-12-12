@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
-import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { MenuDepartment, Product } from "@/lib/erp/types";
@@ -322,11 +322,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   // ------------------------------------------------ each product once across the shelves
   // (the carousel rotates, so its products still appear below: the deals shelf always shows the deals)
+  // A renewed model counts once: its units share one card (oneCardPerModel).
   const shown = new Set<string>();
   const take = (list: Product[], n: number, min = 3) => {
-    const out = list.filter((p) => !shown.has(p.id)).slice(0, n);
+    const out = oneCardPerModel(list, now).filter((p) => !shown.has(modelKey(p))).slice(0, n);
     if (out.length < min) return [];
-    out.forEach((p) => shown.add(p.id));
+    out.forEach((p) => shown.add(modelKey(p)));
     return out;
   };
 
@@ -489,7 +490,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* ------------------------------------------------ offers first */}
       {deals.length ? (
-        <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(allDeals.length)} products={deals} now={now} />
+        <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(oneCardPerModel(allDeals, now).length)} products={deals} now={now} />
       ) : (
         <Shelf
           eyebrow={freshRenewed.length ? t.renewedEyebrow : t.spotlight}

@@ -11015,6 +11015,61 @@ body:has(.auth-checkout) .to-top {
   font-size: 13px;
   color: var(--body-2);
 }
+/* Renewed product page: the other tested units of the same model, to pick the exact machine. */
+.unit-picker {
+  margin: 16px 0 4px;
+}
+.unit-picker h2 {
+  margin: 0 0 8px;
+}
+.unit-picker ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.unit-picker li > a,
+.unit-picker li.is-current {
+  display: grid;
+  grid-template-columns: 82px 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+}
+.unit-picker li > a:hover,
+.unit-picker li > a:focus-visible {
+  border-color: var(--cyan);
+}
+.unit-picker li.is-current {
+  box-shadow: inset 0 0 0 1.5px var(--cyan);
+  border-color: transparent;
+}
+.unit-picker-grade {
+  font-weight: 700;
+}
+.unit-picker-serial {
+  color: var(--muted);
+  font-size: 13px;
+}
+.unit-picker p {
+  margin: 8px 0 0;
+}
+@media (max-width: 480px) {
+  .unit-picker li > a,
+  .unit-picker li.is-current {
+    grid-template-columns: auto 1fr auto;
+  }
+  .unit-picker-serial {
+    display: none;
+  }
+}
 .bench-foot {
   display: flex;
   align-items: flex-start;
