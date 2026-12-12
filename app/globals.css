@@ -12778,6 +12778,12 @@ body:has(.auth-checkout) .to-top {
 .collector p {
   margin: 0;
 }
+.area-option .area-price {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--navy);
+  white-space: nowrap;
+}
 .checkout-steps textarea {
   resize: vertical;
 }

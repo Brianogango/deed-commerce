@@ -61,6 +61,7 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     email: str(form, "email") || undefined,
     method: str(form, "method") === "card" ? "card" : str(form, "method") === "paylater" ? "paylater" : "mpesa",
     partnerId: str(form, "partnerId", 60) || undefined,
+    rateId: fulfilment === "delivery" ? str(form, "rateId", 70) || undefined : undefined,
     // An account with no phone pays from the number it gave in step 1 unless it typed another.
     mpesaPhone: guest ? str(form, "guestPhone", 30) : str(form, "mpesaPhone", 30) || str(form, "contactPhone", 30),
     guest,

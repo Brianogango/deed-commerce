@@ -2,6 +2,8 @@ import "server-only";
 
 import { ERP_LOCATIONS, type ErpCampaign, type ErpCommerceItem, type ErpContext, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
+import { type DeliveryRate, parseDeliveryRates } from "./delivery-rates";
+import { mockDeliveryRates } from "./mock-delivery-rates";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
 import { withStoreRatings } from "../reviews";
@@ -497,6 +499,14 @@ export async function getLocations(): Promise<Location[]> {
   if (body !== null) return parseLocationList(unwrapPage(body).items);
   // The ERP doesn't serve /locations yet: its collection points, with details from STORE_LOCATIONS.
   return fallbackLocations();
+}
+
+/** GET /delivery-rates: places the store delivers to, with fee and time. [] when the ERP has none (flat fee). */
+export async function getDeliveryRates(): Promise<DeliveryRate[]> {
+  assertNotMockInProduction();
+  if (isMockMode()) return mockDeliveryRates;
+  const body = await erpGet("/delivery-rates", [CACHE_TAGS.locations]);
+  return body === null ? [] : parseDeliveryRates(unwrapPage(body).items);
 }
 
 /**

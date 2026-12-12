@@ -7,7 +7,7 @@ import type { Order, OrderState, PaymentStatus, Prisma } from "@prisma/client";
 import { productHref } from "./catalog";
 import { db } from "./db";
 import { loadCart } from "./cart";
-import { getLocations } from "./erp/client";
+import { getDeliveryRates, getLocations } from "./erp/client";
 import { GUEST_HOLDS_PER_PHONE, guestOrderLink } from "./guest-checkout";
 import { cardSwitchedOn, createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
 import { financingSwitchedOn, getFinancingOffers, startFinancing } from "./erp/financing";
@@ -32,6 +32,8 @@ export interface CheckoutInput {
   fulfilment: "collect" | "delivery";
   locationId?: string;
   address?: { recipient: string; phone: string; county: string; town: string; street: string; building?: string; landmark?: string; instructions?: string };
+  /** Delivery: the area the customer picked from the ERP's delivery rates (its fee is charged). */
+  rateId?: string;
   /** The name on the receipt and collection pass; defaults to the account's name. */
   contactName?: string;
   /** Someone else collects for the customer: the point checks this name on their ID. */
@@ -56,7 +58,7 @@ export interface CheckoutInput {
   contactPhone?: string;
 }
 
-export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "contactPhone" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
+export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "contactName" | "contactPhone" | "rateId" | "collectorName" | "collectorPhone" | "recipient" | "phone" | "county" | "town" | "street" | "kraPin" | "companyName" | "email" | "mpesaPhone" | "form", string>>;
 
 export type PlaceOrderResult =
   | { ok: true; orderNumber: string; /** Card or pay later: the provider's or partner's own page to send the customer to. */ checkoutUrl?: string }
@@ -110,6 +112,19 @@ export function addWorkingDays(from: Date, days: number): Date {
   return d;
 }
 
+/** The delivery fee for the area chosen, or the flat fee when the ERP serves no rates. */
+export async function deliveryChoice(rateId: string | undefined): Promise<{ fee: number; rateId?: string; place?: string } | { error: string }> {
+  const rates = await getDeliveryRates().catch((err) => {
+    console.error("[checkout] delivery rates unavailable", err);
+    return null;
+  });
+  if (rates === null) return { error: "We can't load delivery areas right now. Collect instead, or try again shortly." };
+  if (!rates.length) return { fee: DELIVERY_FEE };
+  const rate = rates.find((r) => r.id === rateId);
+  if (!rate) return { error: rateId ? "We no longer deliver to that area online. Choose another, or collect instead." : "Choose your delivery area." };
+  return { fee: rate.price, rateId: rate.id, place: rate.place };
+}
+
 export async function placeOrder(customerId: string, input: CheckoutInput): Promise<PlaceOrderResult> {
   const errors = validateCheckout(input);
   if (Object.keys(errors).length) return { ok: false, errors };
@@ -140,6 +155,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   const mpesaPhone = card || later || input.guest ? phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
   if (input.fulfilment === "collect" && !location) return { ok: false, errors: { locationId: "That collection point isn't available. Choose another." } };
+  // Delivery: the fee of the area chosen from the ERP's rates; the flat fee only when the ERP has none.
+  const delivery = input.fulfilment === "delivery" ? await deliveryChoice(input.rateId) : null;
+  if (delivery && "error" in delivery) return { ok: false, errors: { rateId: delivery.error } };
 
   // 1. Hold the stock in the ERP; the hold carries the authoritative prices (§4, §5).
   let holdResult;
@@ -164,7 +182,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   if ("refusal" in holdResult) return { ok: false, errors: { form: holdResult.refusal.message } };
   const hold = holdResult.hold;
 
-  const deliveryFee = input.fulfilment === "delivery" ? DELIVERY_FEE : 0;
+  const deliveryFee = delivery ? delivery.fee : 0;
   const total = hold.total + deliveryFee;
   // Checkout re-check (§4): if the price moved, stop and show the new one.
   if (total !== input.expectedTotal) {
@@ -196,7 +214,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       state: "AWAITING_PAYMENT",
       fulfilment: input.fulfilment === "collect" ? "COLLECT" : "DELIVERY",
       collectionPointId: location?.id,
-      deliveryAddress: input.address ? (input.address as unknown as Prisma.InputJsonValue) : undefined,
+      deliveryAddress: input.address ? ({ ...input.address, ...(delivery && "place" in delivery && delivery.place ? { area: delivery.place } : {}) } as unknown as Prisma.InputJsonValue) : undefined,
       guestCheckout: Boolean(input.guest),
       cartId: cart.cartId,
       collectorName: collector?.name,
@@ -260,7 +278,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       fulfilment:
         input.fulfilment === "collect"
           ? { type: "collect", locationId: location!.id, ...(collector ? { collector } : {}) }
-          : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee },
+          : { type: "delivery", address: { ...input.address!, phone: normaliseKenyanPhone(input.address!.phone)! }, fee: deliveryFee, ...(delivery?.rateId ? { rateId: delivery.rateId } : {}) },
       lines: hold.lines,
       total,
       agentId: agentLink?.agentId,

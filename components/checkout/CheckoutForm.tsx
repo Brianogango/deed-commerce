@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
+import { type DeliveryRate, matchesRate } from "@/lib/erp/delivery-rates";
 import { nationalPhone } from "@/lib/phone";
 
 interface LocationOption {
@@ -23,6 +24,8 @@ interface Props {
   email?: string;
   subtotal: number;
   deliveryFee: number;
+  /** Delivery areas with their own fees (from the ERP). Empty: the flat `deliveryFee`. */
+  deliveryRates?: DeliveryRate[];
   readyLabel: string;
   /** Something is ordered in: working days until it is all ready ("2–3"). */
   readyIn?: string | null;
@@ -60,7 +63,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
@@ -79,7 +82,21 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
   const e = state.errors;
-  const fee = fulfilment === "delivery" ? deliveryFee : 0;
+  const byArea = deliveryRates.length > 0;
+  const [rateId, setRateId] = useState("");
+  const [areaQuery, setAreaQuery] = useState("");
+  const rate = deliveryRates.find((r) => r.id === rateId);
+  const aq = areaQuery.trim().toLowerCase();
+  // Places that start with what's typed come first; at most 8, and the chosen one stays in view.
+  const shownRates = aq
+    ? deliveryRates
+        .filter((r) => matchesRate(r, aq))
+        .sort((a, b) => Number(!a.place.toLowerCase().startsWith(aq)) - Number(!b.place.toLowerCase().startsWith(aq)) || a.price - b.price)
+        .slice(0, 8)
+    : [];
+  if (rate && !shownRates.includes(rate)) shownRates.unshift(rate);
+  const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
+  const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
   const total = state.newTotal ?? subtotal + fee;
   const ready = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
   const formRef = useRef<HTMLFormElement>(null);
@@ -189,7 +206,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
             <label className="segment">
               <input type="radio" name="choice" value="delivery" checked={mode === "delivery"} onChange={() => setMode("delivery")} />
               <span className="segment-label">{icons.truck} {t.delivery}</span>
-              <span className="segment-delta">{kes(deliveryFee)} · {t.modeDeliveryHint}</span>
+              <span className="segment-delta">{byArea ? t.fromFee.replace("{fee}", kes(fromFee)) : kes(deliveryFee)} · {t.modeDeliveryHint}</span>
             </label>
           </div>
           <input type="hidden" name="fulfilment" value={fulfilment} />
@@ -273,7 +290,34 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
 
           {mode === "delivery" ? (
             <>
-              <p className="t-small t-muted">{t.deliveryArea}{readyIn ? ` ${oneDay(t.readyInDays.replace("{d}", readyIn))}.` : ""}</p>
+              {byArea ? (
+                <fieldset className="point-picker area-picker">
+                  <legend className="field-legend">{t.deliveryWhere}</legend>
+                  <div className="field">
+                    <label htmlFor="areaSearch" className="visually-hidden">{t.findArea}</label>
+                    <input id="areaSearch" type="search" value={areaQuery} onChange={(ev) => setAreaQuery(ev.target.value)} placeholder={t.findArea} autoComplete="off" {...inv("rateId")} />
+                    <span className="t-small t-muted" aria-live="polite">
+                      {aq ? (shownRates.length ? t.areasFound.replace("{n}", String(shownRates.length)) : t.noArea) : rate ? "" : t.areaHint}
+                    </span>
+                  </div>
+                  {shownRates.length ? (
+                    <div className="option-cards point-list">
+                      {shownRates.map((r) => (
+                        <label key={r.id} className="option-card area-option">
+                          <input type="radio" name="rateId" value={r.id} checked={rateId === r.id} onChange={() => setRateId(r.id)} />
+                          <span className="option-text">
+                            <strong>{r.place}</strong>
+                            <span className="t-muted">{r.serviceLabel} · {r.eta} · {r.region}</span>
+                          </span>
+                          <span className="area-price">{kes(r.price)}</span>
+                        </label>
+                      ))}
+                    </div>
+                  ) : null}
+                  {err("rateId")}
+                </fieldset>
+              ) : null}
+              <p className="t-small t-muted">{byArea ? t.deliveryAreaRates : t.deliveryArea}{readyIn ? ` ${oneDay(t.readyInDays.replace("{d}", readyIn))}.` : ""}</p>
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="recipient">{t.rider}</label>
@@ -285,16 +329,20 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                   <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={savedAddress ? nationalPhone(savedAddress.phone) : defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
                   {err("phone")}
                 </div>
-                <div className="field">
-                  <label htmlFor="county">{t.county}</label>
-                  <select id="county" name="county" defaultValue="Nairobi" {...inv("county")}>
-                    <option>Nairobi</option>
-                  </select>
-                  {err("county")}
-                </div>
-                <div className="field">
+                {byArea ? (
+                  <input type="hidden" name="county" value={rate?.region ?? "Kenya"} />
+                ) : (
+                  <div className="field">
+                    <label htmlFor="county">{t.county}</label>
+                    <select id="county" name="county" defaultValue="Nairobi" {...inv("county")}>
+                      <option>Nairobi</option>
+                    </select>
+                    {err("county")}
+                  </div>
+                )}
+                <div className={`field${byArea ? " full" : ""}`}>
                   <label htmlFor="town">{t.town}</label>
-                  <input id="town" name="town" defaultValue={savedAddress?.town} placeholder={t.townHint} autoComplete="address-level2" {...inv("town")} />
+                  <input key={rate?.id ?? "town"} id="town" name="town" defaultValue={rate?.place ?? savedAddress?.town} placeholder={t.townHint} autoComplete="address-level2" {...inv("town")} />
                   {err("town")}
                 </div>
                 <div className="field full">

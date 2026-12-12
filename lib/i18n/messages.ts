@@ -12,6 +12,9 @@ import { asLang, type Lang, LANG_COOKIE } from "./config";
  */
 const SW: Record<string, string> = {
   // checkout validation (lib/orders)
+  "Choose your delivery area.": "Chagua eneo la kuletewa.",
+  "We no longer deliver to that area online. Choose another, or collect instead.": "Hatuleti tena eneo hilo mtandaoni. Chagua jingine, au uchukue mwenyewe.",
+  "We can't load delivery areas right now. Collect instead, or try again shortly.": "Hatuwezi kupakia maeneo ya kuletewa sasa hivi. Chukua mwenyewe, au jaribu tena baadaye.",
   "Enter your Kenyan mobile number, like 0712 345 678.": "Weka namba yako ya simu ya Kenya, kama 0712 345 678.",
   "Add a phone number to your account first.": "Kwanza ongeza namba ya simu kwenye akaunti yako.",
   "Add a phone number to your account to pay by M-Pesa.": "Ongeza namba ya simu kwenye akaunti yako ili ulipe kwa M-Pesa.",

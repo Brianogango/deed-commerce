@@ -8,6 +8,8 @@ import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
 import { formatKes } from "@/lib/format";
+import { getDeliveryRates } from "@/lib/erp/client";
+import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -31,6 +33,10 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   const { t: d } = await pageLang(params);
   const t = d.cart;
   const cart = await loadCart();
+  // Delivery by area (ERP rates): only "from" is known here; the area is picked at checkout.
+  const fromFee = cheapestRate(await getDeliveryRates().catch(() => []));
+  const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
+  const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
   const live = cart.lines.filter((l) => l.available);
   const gone = cart.lines.filter((l) => !l.available);
 
@@ -156,12 +162,12 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   <span className="segment-label">
                     <Icon name="truck-fast" /> {t.delivery}
                   </span>
-                  <span className="segment-delta">{formatKes(DELIVERY_FEE)}</span>
+                  <span className="segment-delta">{deliveryFee}</span>
                 </label>
               </div>
               <p className="t-small t-muted">
                 <span className="if-pickup">{t.pickupHint}</span>
-                <span className="if-delivery">{t.deliveryHint}</span>
+                <span className="if-delivery">{fromFee === undefined ? t.deliveryHint : t.deliveryHintArea}</span>
               </p>
             </fieldset>
 
@@ -185,13 +191,13 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           </div>
           <div className="if-delivery">
             <dt>{t.delivery}</dt>
-            <dd>{formatKes(DELIVERY_FEE)}</dd>
+            <dd>{deliveryFee}</dd>
           </div>
           <div className="summary-total">
             <dt>{t.total}</dt>
             <dd className="price">
               <span className="if-pickup">{formatKes(cart.total)}</span>
-              <span className="if-delivery">{formatKes(cart.total + DELIVERY_FEE)}</span>
+              <span className="if-delivery">{deliveryTotal}</span>
             </dd>
           </div>
         </dl>
@@ -215,7 +221,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           <div className="buy-bar-price">
             <span className="price">
               <span className="if-pickup">{formatKes(cart.total)}</span>
-              <span className="if-delivery">{formatKes(cart.total + DELIVERY_FEE)}</span>
+              <span className="if-delivery">{deliveryTotal}</span>
             </span>
             <span>
               {t.items(cart.itemCount)} · {t.vatIncluded}
