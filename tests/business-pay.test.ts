@@ -74,3 +74,17 @@ describe("what finance hears", () => {
     expect(sent[0]!.text).toContain("KES 184,000 is still open");
   });
 });
+
+describe("paying an upfront order by M-Pesa", () => {
+  it("prompts for the whole proforma; once paid the order is being prepared, and it can't be paid twice", async () => {
+    const { createBusinessOrder, getOrders, payOrderByMpesa } = await import("@/lib/erp/business");
+    const id = `co_upfront_${stamp}`;
+    const placed = await createBusinessOrder(id, "upfront", { requestNumber: "PR-0401", costCentre: "GENERAL", lines: [{ productId: "p-dell-p2422h", name: "Dell P2422H", quantity: 2, unitPrice: 27_500 }], total: 55_000, deliverTo: "Head office" });
+    const r = await payOrderByMpesa(id, placed.orderNumber, "+254712345678");
+    expect(r.amount).toBe(55_000);
+    for (let i = 0; i < 3; i++) await invoicePaymentStatus(id, r.paymentRef);
+    expect((await invoicePaymentStatus(id, r.paymentRef))?.status).toBe("booked");
+    expect((await getOrders(id)).find((o) => o.orderNumber === placed.orderNumber)?.status).toBe("preparing");
+    await expect(payOrderByMpesa(id, placed.orderNumber, "+254712345678")).rejects.toBeInstanceOf(ErpRefusal);
+  });
+});

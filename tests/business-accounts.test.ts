@@ -144,7 +144,7 @@ describe("paying upfront until credit (/business promise)", () => {
   it("the final approval places an upfront order with a proforma; a paid order counts toward credit", async () => {
     const dh = await db.businessUser.create({ data: { organisationId: orgId, email: `dh.${stamp}@acme-test.co.ke`, name: "Dept Head", title: "Department head", roles: ["approver"], passwordHash: hashPassword(PASSWORD), totpEnabledAt: new Date() } });
     const requester = await db.businessUser.findFirstOrThrow({ where: { organisationId: orgId, roles: { equals: ["requester"] } } });
-    const r = await createRequest(await sessionFor(requester.id), { lines: [{ productId: "acc-usbc-dock", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Docks" });
+    const r = await createRequest(await sessionFor(requester.id), { lines: [{ productId: "p-logitech-m185", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Docks" });
     expect(r.ok).toBe(true);
     const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId } });
     expect(req).toMatchObject({ paymentMethod: "upfront", creditWithin: true, creditShortfall: 0 });

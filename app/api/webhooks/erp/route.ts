@@ -227,7 +227,7 @@ export async function POST(request: Request) {
       return applyOnce(id, event.type, raw, async () => {
         const d = (event.data ?? {}) as Record<string, unknown>;
         if (typeof d.company_id !== "string" || typeof d.order_number !== "string" || typeof d.status !== "string") return false;
-        return applyOrderChange({ company_id: d.company_id, order_number: d.order_number, status: d.status, previous: typeof d.previous === "string" ? d.previous : undefined });
+        return applyOrderChange({ company_id: d.company_id, order_number: d.order_number, status: d.status, previous: typeof d.previous === "string" ? d.previous : undefined, previous_number: typeof d.previous_number === "string" ? d.previous_number : undefined });
       });
     case "business.quotation_changed":
       // Deed sent (or revised) a quotation: the administrators and whoever asked hear.
