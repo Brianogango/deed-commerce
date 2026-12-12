@@ -32,10 +32,13 @@ async function admins(organisationId: string) {
 }
 
 /** business.order_changed: the requester hears (or the administrators, for an order Deed placed for them). */
-export async function applyOrderChange(d: { company_id: string; order_number: string; status: string; previous?: string }): Promise<boolean> {
+export async function applyOrderChange(d: { company_id: string; order_number: string; status: string; previous?: string; previous_number?: string }): Promise<boolean> {
   const org = await db.organisation.findUnique({ where: { erpCompanyId: d.company_id }, select: { id: true } });
   if (!org) return false;
-  const pr = await db.purchaseRequest.findFirst({ where: { organisationId: org.id, orderNumber: d.order_number }, select: { id: true, requesterId: true, state: true } });
+  // Confirmed in Sales, the order gets an SO/ number; the request still has the quotation number it was placed under.
+  const numbers = [d.order_number, ...(d.previous_number ? [d.previous_number] : [])];
+  const pr = await db.purchaseRequest.findFirst({ where: { organisationId: org.id, orderNumber: { in: numbers } }, select: { id: true, requesterId: true, state: true, orderNumber: true } });
+  if (pr && pr.orderNumber !== d.order_number) await db.purchaseRequest.update({ where: { id: pr.id }, data: { orderNumber: d.order_number } });
   if (pr && (d.status === "delivered" || d.status === "partly_delivered") && pr.state !== "delivered") {
     await db.purchaseRequest.update({ where: { id: pr.id }, data: { state: d.status === "delivered" ? "delivered" : "ordered" } });
   }

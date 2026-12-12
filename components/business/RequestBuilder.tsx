@@ -148,6 +148,17 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
               <label htmlFor="rfq">What do you need?</label>
               <textarea id="rfq" name="text" placeholder="e.g. 40 rugged tablets for field staff, 4G, 2-year warranty" />
             </div>
+            <div className="field">
+              <label htmlFor="rfqDeliverTo">Deliver to</label>
+              <input id="rfqDeliverTo" name="deliverTo" list="addresses" value={deliverTo} onChange={(e) => setDeliverTo(e.target.value)} placeholder="e.g. Head office, Upper Hill · 4th floor" />
+            </div>
+            <div className="field">
+              <label htmlFor="rfqNeededBy">Needed by (optional)</label>
+              <input id="rfqNeededBy" name="neededBy" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
+            </div>
+            <p className="t-small t-muted" style={{ margin: 0 }}>
+              Deed sales get your name, email and phone with the request, so they can ask questions before they price it.
+            </p>
             {rfq.error ? <p className="error" style={{ color: "var(--error)" }}>{rfq.error}</p> : null}
             {rfq.ok ? <p className="notice notice-success">{rfq.ok}</p> : null}
             <button type="submit" className="btn btn-outline" disabled={rfqPending}>
