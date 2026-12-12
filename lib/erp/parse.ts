@@ -178,7 +178,30 @@ function parsePassport(v: unknown, path: string): UnitPassport {
     storageHealthPct: optNum(o, "storageHealthPct") ?? null,
     cosmeticNotes: optStr(o, "cosmeticNotes") ?? "",
     checks: arr(o.checks, `${path}.checks`).map((c, i) => parseCheck(c, `${path}.checks[${i}]`)),
+    ...passportExtras(o),
   };
+}
+
+/** Optional unit details from the ERP's inventory: battery cycles, what's in the box, installed software. */
+function passportExtras(o: Obj): Pick<UnitPassport, "batteryCycles" | "inTheBox" | "software"> {
+  const out: Pick<UnitPassport, "batteryCycles" | "inTheBox" | "software"> = {};
+  const cycles = optNum(o, "batteryCycles");
+  if (cycles !== undefined && cycles >= 0) out.batteryCycles = Math.round(cycles);
+  if (Array.isArray(o.inTheBox)) {
+    const items = o.inTheBox.filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, 60)).slice(0, 12);
+    if (items.length) out.inTheBox = items;
+  }
+  const sw = o.software && typeof o.software === "object" && !Array.isArray(o.software) ? (o.software as Obj) : null;
+  if (sw) {
+    const os = optStr(sw, "os")?.trim().slice(0, 60);
+    const software = {
+      ...(os ? { os } : {}),
+      ...(typeof sw.osActivated === "boolean" ? { osActivated: sw.osActivated } : {}),
+      ...(typeof sw.office === "boolean" ? { office: sw.office } : {}),
+    };
+    if (Object.keys(software).length) out.software = software;
+  }
+  return out;
 }
 
 function parseUpgradeOption(v: unknown, path: string): UpgradeOption {
