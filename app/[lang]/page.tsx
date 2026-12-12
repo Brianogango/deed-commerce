@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Fragment } from "react";
 
+import { AutoRow, ShelfPause } from "@/components/AutoRow";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -12,9 +14,10 @@ import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
-import type { MenuDepartment, Product } from "@/lib/erp/types";
+import type { Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
-import { departmentKey, departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
+import { homeLines, type HomeLine } from "@/lib/home-lines";
+import { IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
@@ -25,10 +28,8 @@ import { storesLd } from "@/lib/structured-data";
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.
 export const revalidate = 3600;
 
-/** Under this, an item is a small extra: the "Small extras" shelf, picked up on the way to the till. */
-const EXTRAS_MAX = 5000;
-/** Products on each department aisle. */
-const AISLE_SIZE = 8;
+/** Products on each "Shop by category" row. */
+const ROW_SIZE = 12;
 
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">) {
@@ -58,127 +59,77 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
             </Link>
           ) : null}
           {arrows ? <ShelfArrows target={arrows} prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} /> : null}
+          {arrows ? <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} /> : null}
         </span>
       ) : null}
     </div>
   );
 }
 
-function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string }) {
+/** A titled row of product cards that moves by itself (AutoRow); `reverse` sends it the other way. */
+function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid, reverse }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string; reverse?: boolean }) {
   if (!products.length) return null;
   const id = sid ?? href.replace(/[^a-z0-9]+/gi, "-");
   return (
     <section className="section container home-shelf" aria-labelledby={`shelf-${id}`}>
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
-      <div className="shelf" id={`shelf-list-${id}`}>
+      <AutoRow id={`shelf-list-${id}`} className="shelf" reverse={reverse}>
         {products.map((p) => (
           <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} prefetch={false} />
         ))}
-      </div>
+      </AutoRow>
     </section>
   );
 }
+
+/** The icon beside each line's name in "Shop by category". */
+const LINE_ICONS: Record<string, string> = {
+  power: "battery-full",
+  monitors: "desktop",
+  desktops: "microchip",
+  laptops: "laptop",
+  accessories: "headphones",
+  storage: "memory",
+  printers: "print",
+  networking: "network-wired",
+  cctv: "video",
+  parts: "screwdriver-wrench",
+  software: "compact-disc",
+};
 
 /**
- * One department as an aisle: its scene photo with a headline and "from" price on the left, its
- * busiest categories as chips and a row of its products on the right. Every product department
- * gets one, so the home page walks the shopper past printers, CCTV and accessories, not only laptops.
+ * One line in "Shop by category": an icon tile, the line's name and how many products it has, "See all",
+ * then a row of the store's product cards that moves by itself, with arrows on either side.
  */
-function Aisle({ dept, headline, from, products, now, labels }: { dept: MenuDepartment; headline: string; from?: number; products: Product[]; now: number; labels: { from: string; shopAll: string } }) {
-  if (!products.length) return null;
-  const href = departmentHref(dept.slug, dept.kind);
-  const scene = departmentPhoto(dept.slug, dept.name);
-  const cats = [...dept.categories].filter((c) => c.count > 0).sort((a, b) => b.count - a.count).slice(0, 5);
+function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { line: HomeLine; name: string; icon: string; featured: boolean; now: number; reverse: boolean; half?: boolean; t: { count: (n: number) => string; seeAll: string; featured: string } }) {
+  const id = `cat-${line.key.replace(/[^a-z0-9]+/gi, "-")}`;
   return (
-    <section className="section container hm-aisle" aria-labelledby={`aisle-${dept.slug}`}>
-      <div className="hm-aisle-grid">
-        <Link href={href} className="hm-aisle-banner" prefetch={false}>
-          {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 100vw, 320px" className="hm-aisle-photo" /> : null}
-          <span className="hm-aisle-copy">
-            <span className="eyebrow">{dept.name}</span>
-            <strong className="hm-aisle-title" id={`aisle-${dept.slug}`}>
-              {headline}
-            </strong>
-            {dept.blurb ? <span className="hm-aisle-text">{dept.blurb}</span> : null}
-            {from ? (
-              <span className="hm-aisle-from">
-                {labels.from} <strong>{formatKes(from)}</strong>
-              </span>
-            ) : null}
-            <span className="btn btn-light hm-aisle-go">
-              {labels.shopAll} <Icon name="arrow-right" />
-            </span>
-          </span>
-        </Link>
-        <div className="hm-aisle-main">
-          <div className="hm-aisle-bar">
-            {cats.length > 1 ? (
-              <nav className="chips chips-scroll hm-aisle-cats" aria-label={dept.name}>
-                {cats.map((c) => (
-                  <Link key={c.slug} href={`${href}?category=${encodeURIComponent(c.slug)}`} className="chip chip-sm" prefetch={false}>
-                    {c.name}
-                  </Link>
-                ))}
-              </nav>
-            ) : (
-              <span />
-            )}
-            {products.length > 4 ? <ShelfArrows target={`aisle-list-${dept.slug}`} prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} /> : null}
-          </div>
-          <div className="shelf hm-aisle-shelf" id={`aisle-list-${dept.slug}`}>
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} now={now} prefetch={false} />
-            ))}
-          </div>
+    <section className="hm-catrow" aria-labelledby={id}>
+      <div className="hm-catrow-head">
+        <span className="hm-catrow-icon" aria-hidden="true">
+          <Icon name={icon} />
+        </span>
+        <div className="hm-catrow-name">
+          <h3 id={id}>
+            {name}
+            {featured ? <span className="hm-catrow-badge">{t.featured}</span> : null}
+          </h3>
+          <p>{t.count(line.products.length)}</p>
         </div>
+        <Link href={line.href} className="text-link hm-catrow-all" prefetch={false}>
+          {t.seeAll} <Icon name="arrow-right" />
+        </Link>
+      </div>
+      <div className="hm-catrow-body">
+        <AutoRow id={`${id}-list`} className={`shelf hm-catrow-shelf${half ? " is-half" : ""}`} reverse={reverse}>
+          {line.products.slice(0, ROW_SIZE).map((p) => (
+            <ProductCard key={p.id} product={p} now={now} prefetch={false} />
+          ))}
+        </AutoRow>
+        {line.products.length > (half ? 2 : 4) ? <ShelfArrows target={`${id}-list`} prevIcon={<Icon name="arrow-left" />} nextIcon={<Icon name="arrow-right" />} /> : null}
       </div>
     </section>
   );
-}
-
-/** A smaller department as a card: its photo and headline, its top three products as short rows, and a link to the rest. */
-function DeptCard({ dept, headline, products, now, shopAll }: { dept: MenuDepartment; headline: string; products: Product[]; now: number; shopAll: string }) {
-  const href = departmentHref(dept.slug, dept.kind);
-  const scene = departmentPhoto(dept.slug, dept.name);
-  return (
-    <li className="hm-dept">
-      <Link href={href} className="hm-dept-head" prefetch={false}>
-        <span className="hm-dept-art" aria-hidden="true">
-          {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 90vw, 400px" /> : <Icon name={dept.icon} />}
-        </span>
-        <span className="eyebrow">{dept.name}</span>
-        <strong className="hm-dept-title">{headline}</strong>
-      </Link>
-      <ul className="home-mini-list">
-        {products.slice(0, 3).map((p) => (
-          <li key={p.id}>
-            <Link href={productHref(p)} className="home-mini" prefetch={false}>
-              <span className="home-mini-img" aria-hidden="true">
-                <ProductImage product={p} sizes="64px" />
-              </span>
-              <span className="home-mini-text">
-                <span className="home-mini-name">{p.name.split(" — ")[0]}</span>
-                <span className="home-mini-line t-muted">
-                  <strong>{formatKes(currentPrice(p, now))}</strong>
-                  {p.keySpecs[0] ?? p.categoryName}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <Link href={href} className="text-link hm-dept-all" prefetch={false}>
-        {shopAll} <Icon name="arrow-right" />
-      </Link>
-    </li>
-  );
-}
-
-/** Category tiles in one row up to six, else two even rows (8 → 4 + 4); narrower screens get up to four or three. */
-function catGrid(n: number) {
-  const wide = n <= 6 ? n : Math.ceil(n / 2);
-  const mid = n <= 4 ? n : n % 3 === 0 ? 3 : 4;
-  return { "--cat-cols": wide, "--cat-cols-mid": mid } as React.CSSProperties;
 }
 
 const TRUST_ICONS = ["screwdriver-wrench", "shield-halved", "store", "rotate-left"];
@@ -373,41 +324,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   }
 
 
-  // ------------------------------------------------ the aisles: every product department, busiest first
-  // Each takes products not shown above first, then tops up from its own department, so a small
-  // department still fills its row. Laptops have their own sections (deals, by need, selling fast).
-  // One card per renewed model here too, so the top-up and the "shop all" count don't repeat a model.
-  const inDept = (slug: string) => sortProducts(oneCardPerModel(sellable.filter((p) => p.departmentSlug === slug), now), "best", now);
-  const fromPrice = (list: Product[]) => (list.length ? Math.min(...list.map((p) => currentPrice(p, now))) : undefined);
-  const aisles = menu.departments
-    .filter((d) => d.kind === "products" && departmentKey(d.slug, d.name) !== "laptops")
-    .map((d) => ({ dept: d, all: inDept(d.slug) }))
-    .filter((a) => a.all.length)
-    .sort((a, b) => b.all.length - a.all.length)
-    .map(({ dept, all }) => {
-      const fresh = take(all, AISLE_SIZE, 0);
-      const freshKeys = new Set(fresh.map(modelKey));
-      const products = [...fresh, ...all.filter((p) => !freshKeys.has(modelKey(p)))].slice(0, AISLE_SIZE);
-      const key = departmentKey(dept.slug, dept.name);
-      return { dept, products, count: all.length, from: fromPrice(all), headline: (key && t.aisleHeadlines[key]) || dept.name };
-    });
-
-  // Departments with a full row of products get an aisle; the rest share a grid of department cards.
-  const fullAisles = aisles.filter((a) => a.count >= 4);
-  const deptCards = aisles.filter((a) => a.count < 4);
-  const aisleNode = (a: (typeof aisles)[number]) => (
-    <Aisle key={a.dept.slug} dept={a.dept} headline={a.headline} from={a.from} products={a.products} now={now} labels={{ from: t.aisleFrom, shopAll: t.aisleShopAll(a.count) }} />
-  );
-
-  // Small extras: things under KES 5,000 that go with what's in the cart (mice, bags, toner, RAM, licences).
-  const extrasAll = sortProducts(
-    oneCardPerModel(sellable.filter((p) => !isLaptop(p) && currentPrice(p, now) <= EXTRAS_MAX), now),
-    "best",
-    now,
-  );
-  const extras = extrasAll.slice(0, 10);
-  // "See more" goes to the department most of them are in, priced under the line.
-  const extrasDept = [...extrasAll.reduce((m, p) => m.set(p.departmentSlug, (m.get(p.departmentSlug) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1])[0]?.[0];
+  // ------------------------------------------------ shop by category: a row for every line the store carries (lib/home-lines.ts)
+  // Power backup, monitors, desktops, laptops and accessories first, then the rest. Products may also be in
+  // the deals row above: this is the whole store at a glance, so no line is left short.
+  const lines = homeLines(sellable, menu.departments, now);
+  // The line with the most on sale today is "Featured".
+  const dealsIn = (l: HomeLine) => l.products.filter((p) => activeCampaign(p, now)).length;
+  const featuredLine = [...lines].sort((a, b) => dealsIn(b) - dealsIn(a))[0];
 
   // Popular searches: laptops under 30k, then the busiest category of every product department.
   const picks = [
@@ -420,11 +343,123 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       }),
     { key: "today", label: t.quick.today, icon: "store", href: "/c/laptops?today=1" },
   ];
-  const fromByDept = new Map(menu.departments.map((d) => [d.slug, fromPrice(sellable.filter((p) => p.departmentSlug === d.slug))]));
+  // ------------------------------------------------ laptops by need, and the photo panel
+  const needsNode = needs.length ? (
+    <section className="section container" aria-labelledby="needs">
+      <SectionHead id="needs" eyebrow={t.needEyebrow} title={t.needTitle} href="/c/laptops" linkLabel={t.allLaptops} />
+      <ul className="home-needs">
+        {needs.map((n) => (
+          <li key={n.key}>
+            <Link href={n.href} className="home-need" prefetch={false}>
+              <span className="home-need-img">
+                <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
+                <span className="home-need-pick" aria-hidden="true">
+                  <ProductImage product={n.pick} sizes="96px" />
+                </span>
+              </span>
+              <span className="home-need-text">
+                <strong>{t.needs[n.key].title}</strong>
+                <span>{t.needs[n.key].line}</span>
+                <span className="home-need-from">
+                  {t.fromPrice} <strong>{formatKes(currentPrice(n.pick, now))}</strong>
+                  <span className="home-need-go" aria-hidden="true">
+                    <Icon name="arrow-right" />
+                  </span>
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : null;
+  const salePanel = (() => {
+    const sale = campaign && bannerDeals.length ? campaign : undefined;
+    // Without a live sale the panel keeps its place with an offer that always holds (never a made-up discount).
+    const panel = sale
+      ? { eyebrow: saleLeft, title: salePct > 0 ? t.slideSale.title(salePct) : sale.name, text: t.slideSale.text(formatDate(sale.endsAt, lang)), button: t.slideSale.button, href: "/deals" }
+      : CURRENT_PHASE >= 3
+        ? { eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, href: "/trade-in" }
+        : { eyebrow: t.slideNew.label, title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, href: "/c/laptops" };
+    return (
+      <section className="section container" aria-labelledby="sale-panel">
+        <Link href={panel.href} className="home-sale" prefetch={false}>
+          <span className="home-sale-copy">
+            <span className="eyebrow">{panel.eyebrow}</span>
+            <strong className="home-sale-title" id="sale-panel">
+              {panel.title}
+            </strong>
+            <span className="home-sale-text">{panel.text}</span>
+            <span className="btn btn-light home-sale-go">
+              {panel.button} <Icon name="arrow-right" />
+            </span>
+          </span>
+          <span className="home-sale-art" aria-hidden="true">
+            <HomePhoto photo={PANEL_PHOTOS.deals} sizes="(max-width: 900px) 100vw, 640px" />
+            {sale && salePct > 0 ? (
+              <span className="home-sale-badge">
+                <small>{t.salePanelUpTo}</small>
+                {salePct}%
+              </span>
+            ) : null}
+          </span>
+        </Link>
+      </section>
+    );
+  })();
 
-  // One photo per department for its tile: the best-selling stocked product with a real photo.
-  const tilePhoto = new Map<string, Product>();
-  for (const p of sortProducts(sellable, "best", now)) if (hasPhoto(p) && !tilePhoto.has(p.departmentSlug)) tilePhoto.set(p.departmentSlug, p);
+  // ------------------------------------------------ shop by category, spread down the page
+  // Two lines with only a card or two share one row (half each), so no row is mostly empty. The rows come
+  // in groups of two, and a photo section sits between groups (laptops by need right after the laptops),
+  // so the page alternates pictures and products instead of piling the pictures at the bottom.
+  const blocks: HomeLine[][] = [];
+  for (const l of lines) {
+    const prev = blocks[blocks.length - 1];
+    const small = l.products.length <= 2;
+    if (small && prev?.length === 1 && prev[0]!.products.length <= 2) prev.push(l);
+    else blocks.push([l]);
+  }
+  const catChunks: HomeLine[][][] = [];
+  for (let i = 0; i < blocks.length; i += 2) catChunks.push(blocks.slice(i, i + 2));
+  const bizNode = (
+    <section className="section container home-trio cols-1">
+      <Link href="/business" className="home-biz" prefetch={false}>
+        <HomePhoto photo={PANEL_PHOTOS.business} sizes="100vw" className="home-biz-photo" />
+        <span className="eyebrow">{t.bizEyebrow}</span>
+        <strong className="home-biz-title">{t.bizTitle}</strong>
+        <span className="home-biz-text">{t.bizText}</span>
+        <span className="btn btn-light home-biz-go">{t.bizCta}</span>
+      </Link>
+    </section>
+  );
+  const setupsNode = (
+    <section className="section container" aria-labelledby="setups">
+      <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
+      <ul className="home-setups">
+        {SETUPS.map((x) => (
+          <li key={x.key}>
+            <Link href={x.href} className="home-setup" prefetch={false}>
+              <span className="home-setup-art" aria-hidden="true">
+                <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
+              </span>
+              <span className="home-setup-text">
+                <strong>{t.setups[x.key].title}</strong>
+                <span>{t.setups[x.key].line}</span>
+              </span>
+              <span className="home-setup-go" aria-hidden="true">
+                <Icon name="arrow-right" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const laptopsChunk = catChunks.findIndex((c) => c.some((b) => b.some((l) => l.key === "laptops")));
+  const breakList: React.ReactNode[] = [salePanel, setupsNode, bizNode];
+  const breaks: React.ReactNode[] = [];
+  for (let ci = 0; ci < Math.max(catChunks.length, 1); ci++) breaks.push(ci === laptopsChunk || (laptopsChunk < 0 && ci === 0) ? needsNode : breakList.shift());
+  breaks.push(...breakList);
 
   return (
     <>
@@ -475,29 +510,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       </div>
 
-      {/* ------------------------------------------------ categories: one compact row */}
-      <section className="section container" aria-labelledby="departments">
-        <SectionHead id="departments" eyebrow={t.deptEyebrow} title={t.deptTitle} />
-        <ul className="home-cat-row" style={catGrid(menu.departments.length)}>
-          {menu.departments.map((d) => {
-            const scene = departmentPhoto(d.slug, d.name);
-            const photo = tilePhoto.get(d.slug);
-            return (
-              <li key={d.slug}>
-                <Link href={departmentHref(d.slug, d.kind)} className="home-cat-tile" prefetch={false}>
-                  <span className={`home-cat-tile-art${scene ? " is-scene" : ""}`} aria-hidden="true">
-                    {scene ? <HomePhoto photo={scene} sizes="(max-width: 900px) 160px, 300px" /> : photo ? <ProductImage product={photo} sizes="200px" /> : <Icon name={d.icon} />}
-                  </span>
-                  <strong>{d.name}</strong>
-                  <span className="t-small t-muted">{d.kind === "services" ? dict.chrome.requestQuote : dict.chrome.inStockCount(d.count)}</span>
-                  {fromByDept.get(d.slug) ? <span className="hm-cat-from">{t.catFrom(formatKes(fromByDept.get(d.slug)!))}</span> : null}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
       {/* ------------------------------------------------ for a returning shopper: what they looked at last time (kept in their browser) */}
       <div className="container hm-recent">
         <RecentlyViewed title={t.pickUp} />
@@ -517,141 +529,55 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         />
       )}
 
-      {/* ------------------------------------------------ laptops by need */}
-      {needs.length ? (
-        <section className="section container" aria-labelledby="needs">
-          <SectionHead id="needs" eyebrow={t.needEyebrow} title={t.needTitle} href="/c/laptops" linkLabel={t.allLaptops} />
-          <ul className="home-needs">
-            {needs.map((n) => (
-              <li key={n.key}>
-                <Link href={n.href} className="home-need" prefetch={false}>
-                  <span className="home-need-img">
-                    <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
-                    <span className="home-need-pick" aria-hidden="true">
-                      <ProductImage product={n.pick} sizes="96px" />
-                    </span>
+      {/* ------------------------------------------------ shop by category: every line, a moving row each, with photo sections in between */}
+      {catChunks.map((chunk, ci) => (
+        <Fragment key={ci}>
+          <div className="hm-cats-band">
+            <section className="section container hm-cats" {...(ci === 0 ? { "aria-labelledby": "shop-by-category" } : { "aria-label": t.catsTitle })}>
+              {ci === 0 ? (
+                <div className="section-head">
+                  <div>
+                    <h2 className="t-h2" id="shop-by-category">
+                      {t.catsTitle}
+                    </h2>
+                    <p className="hm-cats-sub">{t.catsSub}</p>
+                  </div>
+                  <span className="section-actions">
+                    <Link href="/search" className="text-link" prefetch={false}>
+                      {t.catsViewAll} <Icon name="arrow-right" />
+                    </Link>
+                    <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} />
                   </span>
-                  <span className="home-need-text">
-                    <strong>{t.needs[n.key].title}</strong>
-                    <span>{t.needs[n.key].line}</span>
-                    <span className="home-need-from">
-                      {t.fromPrice} <strong>{formatKes(currentPrice(n.pick, now))}</strong>
-                      <span className="home-need-go" aria-hidden="true">
-                        <Icon name="arrow-right" />
-                      </span>
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* ------------------------------------------------ the first aisle (the busiest department after laptops) */}
-      {fullAisles.slice(0, 1).map(aisleNode)}
-
-      {/* ------------------------------------------------ the photo panel: the live sale, or else trade-in / new laptops */}
-      {(() => {
-        const sale = campaign && bannerDeals.length ? campaign : undefined;
-        // Without a live sale the panel keeps its place with an offer that always holds (never a made-up discount).
-        const panel = sale
-          ? { eyebrow: saleLeft, title: salePct > 0 ? t.slideSale.title(salePct) : sale.name, text: t.slideSale.text(formatDate(sale.endsAt, lang)), button: t.slideSale.button, href: "/deals" }
-          : CURRENT_PHASE >= 3
-            ? { eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, href: "/trade-in" }
-            : { eyebrow: t.slideNew.label, title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, href: "/c/laptops" };
-        return (
-          <section className="section container" aria-labelledby="sale-panel">
-            <Link href={panel.href} className="home-sale" prefetch={false}>
-              <span className="home-sale-copy">
-                <span className="eyebrow">{panel.eyebrow}</span>
-                <strong className="home-sale-title" id="sale-panel">
-                  {panel.title}
-                </strong>
-                <span className="home-sale-text">{panel.text}</span>
-                <span className="btn btn-light home-sale-go">
-                  {panel.button} <Icon name="arrow-right" />
-                </span>
-              </span>
-              <span className="home-sale-art" aria-hidden="true">
-                <HomePhoto photo={PANEL_PHOTOS.deals} sizes="(max-width: 900px) 100vw, 640px" />
-                {sale && salePct > 0 ? (
-                  <span className="home-sale-badge">
-                    <small>{t.salePanelUpTo}</small>
-                    {salePct}%
-                  </span>
-                ) : null}
-              </span>
-            </Link>
-          </section>
-        );
-      })()}
-
-      {fullAisles.slice(1, 2).map(aisleNode)}
+                </div>
+              ) : null}
+              {chunk.map((block) => (
+                <div key={block.map((l) => l.key).join("+")} className={`hm-catblock${block.length > 1 ? " is-pair" : ""}`}>
+                  {block.map((l) => (
+                    <CategoryRow
+                      key={l.key}
+                      line={l}
+                      name={l.name ?? t.lines[l.key] ?? l.key}
+                      icon={LINE_ICONS[l.key] ?? menu.departments.find((d) => d.slug === l.departmentSlug)?.icon ?? "box-open"}
+                      featured={l === featuredLine && dealsIn(l) > 0}
+                      now={now}
+                      reverse={lines.indexOf(l) % 2 === 1}
+                      half={block.length > 1}
+                      t={{ count: t.catsCount, seeAll: t.catsSeeAll, featured: t.catsFeatured }}
+                    />
+                  ))}
+                </div>
+              ))}
+            </section>
+          </div>
+          {breaks[ci] ?? null}
+        </Fragment>
+      ))}
+      {breaks.slice(catChunks.length).map((b, i) => (
+        <Fragment key={i}>{b}</Fragment>
+      ))}
 
       {/* ------------------------------------------------ what's selling, and why (every department) */}
-      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
-
-      {/* ------------------------------------------------ small extras: the things picked up on the way to the till */}
-      {extras.length >= 3 ? (
-        <Shelf
-          eyebrow={t.extrasEyebrow(formatKes(EXTRAS_MAX))}
-          title={t.extrasTitle}
-          href={extrasDept ? `/c/${extrasDept}?max=${EXTRAS_MAX}` : "/deals"}
-          linkLabel={t.extrasAll}
-          products={extras}
-          now={now}
-        />
-      ) : null}
-
-      {/* ------------------------------------------------ the rest of the store, one aisle per department */}
-      {fullAisles.slice(2).map(aisleNode)}
-
-      {/* ------------------------------------------------ smaller departments, side by side */}
-      {deptCards.length ? (
-        <section className="section container" aria-labelledby="more-depts">
-          <SectionHead id="more-depts" eyebrow={t.deptMoreEyebrow} title={t.deptMoreTitle} />
-          <ul className="hm-depts">
-            {deptCards.map((a) => (
-              <DeptCard key={a.dept.slug} dept={a.dept} headline={a.headline} products={a.products} now={now} shopAll={t.aisleShopAll(a.count)} />
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* ------------------------------------------------ business, as a full-width photo banner */}
-      <section className="section container home-trio cols-1">
-        <Link href="/business" className="home-biz" prefetch={false}>
-          <HomePhoto photo={PANEL_PHOTOS.business} sizes="100vw" className="home-biz-photo" />
-          <span className="eyebrow">{t.bizEyebrow}</span>
-          <strong className="home-biz-title">{t.bizTitle}</strong>
-          <span className="home-biz-text">{t.bizText}</span>
-          <span className="btn btn-light home-biz-go">{t.bizCta}</span>
-        </Link>
-      </section>
-
-      {/* ------------------------------------------------ workspace ideas: a photo for each setup */}
-      <section className="section container" aria-labelledby="setups">
-        <SectionHead id="setups" eyebrow={t.setupsEyebrow} title={t.setupsTitle} href="/guides" linkLabel={t.guides} />
-        <ul className="home-setups">
-          {SETUPS.map((x) => (
-            <li key={x.key}>
-              <Link href={x.href} className="home-setup" prefetch={false}>
-                <span className="home-setup-art" aria-hidden="true">
-                  <HomePhoto photo={IDEA_PHOTOS[x.key]} sizes="(max-width: 900px) 45vw, 300px" />
-                </span>
-                <span className="home-setup-text">
-                  <strong>{t.setups[x.key].title}</strong>
-                  <span>{t.setups[x.key].line}</span>
-                </span>
-                <span className="home-setup-go" aria-hidden="true">
-                  <Icon name="arrow-right" />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} reverse />
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (

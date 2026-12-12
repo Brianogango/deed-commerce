@@ -208,6 +208,26 @@ export const en = {
     waysEyebrow: "Easier ways to own it",
     waysTitle: "Pay slowly, trade in, or equip a team.",
     aisleFrom: "From",
+    /** Each line's name in "Shop by category" on the home page (lib/home-lines.ts). */
+    catsTitle: "Shop by category",
+    catsSub: "Today's products and best offers from every shelf, all in KES.",
+    catsViewAll: "View all",
+    catsSeeAll: "See all",
+    catsFeatured: "Featured",
+    catsCount: (n: number) => `${n} ${n === 1 ? "product" : "products"} · newest and best offers`,
+    lines: {
+      power: "Power backup",
+      monitors: "Monitors",
+      desktops: "Desktops and CPUs",
+      laptops: "Laptops",
+      accessories: "Accessories",
+      storage: "Memory and storage",
+      printers: "Printers and ink",
+      networking: "Networking",
+      cctv: "CCTV and security",
+      parts: "Laptop parts",
+      software: "Software",
+    } as Record<string, string>,
     aisleShopAll: (n: number) => `Shop all ${n}`,
     /** A line for each department's aisle on the home page, by the department's key in lib/home-photos.ts. */
     aisleHeadlines: {
