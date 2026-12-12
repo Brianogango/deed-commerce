@@ -59,7 +59,7 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
           <Link href={`/sign-in/phone?next=${encodeURIComponent(next)}`}>{t.phoneLink}</Link>
         </p>
         <p className="t-small t-muted">
-          {t.terms} <Link href="/privacy">{t.privacy}</Link>.
+          {t.terms} <Link href="/terms">{t.termsLink}</Link> {t.and} <Link href="/privacy">{t.privacy}</Link>.
         </p>
         {checkout ? null : (
           <div className="card auth-alt">

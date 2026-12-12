@@ -1,7 +1,8 @@
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
-import { campaignIn } from "@/lib/catalog";
+import { activeCampaign, campaignIn, liveCampaign } from "@/lib/catalog";
+import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { getLiveCampaigns, getMenu, getProducts, isMockMode, type StoreCampaign } from "@/lib/erp/client";
 import type { Menu, Product } from "@/lib/erp/types";
 import { formatTimeLeft } from "@/lib/format";
@@ -45,6 +46,12 @@ async function loadChrome(): Promise<{ menu: Menu; products: Product[]; campaign
   }
 }
 
+/** Same test as the Deals page: a live campaign with at least one product in it. */
+function hasDeals(products: Product[]): boolean {
+  const now = Date.now();
+  return Boolean(liveCampaign(products, now)) && products.some((p) => activeCampaign(p, now));
+}
+
 export async function SiteHeader({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome;
   const { menu, products, campaigns } = await loadChrome();
@@ -78,7 +85,9 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
     }),
   }));
 
-  const links = NAV_LINKS.filter((l) => l.phase <= CURRENT_PHASE).map((l) => ({
+  // Deals only shows while something is on sale, so the menu never leads to an empty page.
+  const dealsOn = hasDeals(products);
+  const links = NAV_LINKS.filter((l) => l.phase <= CURRENT_PHASE && (l.href !== "/deals" || dealsOn)).map((l) => ({
     href: l.href,
     label: NAV_KEY[l.href] ? t.nav[NAV_KEY[l.href]!] : l.label,
     badge: "badge" in l && campaign ? t.nav.sale : undefined,
@@ -135,6 +144,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           user: <Icon name="user" />,
           heart: <Icon name="heart" />,
           shield: <Icon name="shield-halved" />,
+          check: <Icon name="check" />,
         }}
         commerce={CURRENT_PHASE >= 2}
         lang={lang}
@@ -179,7 +189,8 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
 export async function SiteFooter({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome.footer;
   const other = lang === "sw" ? "en" : "sw";
-  const { menu } = await loadChrome();
+  const { menu, products } = await loadChrome();
+  const dealsOn = hasDeals(products);
   const productDepts = menu.departments.filter((d) => d.kind === "products");
   const year = new Date().getFullYear();
   // Warranty check is marked ↗ in the plan: it opens the ERP customer portal when one is set.
@@ -232,9 +243,12 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   <span className="footer-pay-chip">
                     <Icon name="mobile-screen-button" /> M-Pesa
                   </span>
-                  <span className="footer-pay-chip">
-                    <Icon name="credit-card" /> {t.card}
-                  </span>
+                  {/* Card only once a card provider is set up; until then checkout shows it as "Coming soon". */}
+                  {cardSwitchedOn() ? (
+                    <span className="footer-pay-chip">
+                      <Icon name="credit-card" /> {t.card}
+                    </span>
+                  ) : null}
                 </p>
               ) : null}
             </div>
@@ -249,12 +263,14 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                     </Link>
                   </li>
                 ))}
-                <li>
-                  <Link href="/deals" className="footer-dept">
-                    <Icon name="tag" />
-                    {t.deals}
-                  </Link>
-                </li>
+                {dealsOn ? (
+                  <li>
+                    <Link href="/deals" className="footer-dept">
+                      <Icon name="tag" />
+                      {t.deals}
+                    </Link>
+                  </li>
+                ) : null}
               </ul>
             </nav>
             <nav aria-label={t.help}>
@@ -279,7 +295,8 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                       <span className="visually-hidden"> ({t.opensPortal})</span>
                     </a>
                   ) : (
-                    <Link href="/help#warranty">{t.warrantyCheck}</Link>
+                    // Without the ERP portal, the account's warranty page lists each device's cover and end date.
+                    <Link href="/account/warranty">{t.warrantyCheck}</Link>
                   )}
                 </li>
                 <li>
@@ -313,6 +330,9 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 </li>
                 <li>
                   <Link href="/guides">{t.guides}</Link>
+                </li>
+                <li>
+                  <Link href="/terms">{t.terms}</Link>
                 </li>
                 <li>
                   <Link href="/privacy">{t.privacy}</Link>

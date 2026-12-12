@@ -5,7 +5,8 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { SavedRow } from "@/components/saved/SavedRow";
-import { requireSession } from "@/lib/auth/session";
+import { getSession } from "@/lib/auth/session";
+import { GuestSaved } from "@/components/saved/GuestSaved";
 import { isMockMode } from "@/lib/erp/client";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -41,7 +42,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/sa
 export default async function SavedPage({ params }: PageProps<"/[lang]/account/saved">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession("/account/saved");
+  const session = await getSession();
+  // Guests: what they saved in this browser, with sign-in offered to keep it and get price alerts.
+  if (!session) return <GuestSaved heart={<Icon name="heart" />} />;
   const items = await savedItems(session.customerId);
   const mock = isMockMode() && process.env.SITE_ENV !== "production";
   return (

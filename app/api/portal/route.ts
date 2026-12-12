@@ -39,7 +39,9 @@ export async function GET(request: Request) {
   } catch (err) {
     console.error("[portal] could not get a link", err);
     // The ERP's plain page, else WhatsApp: the customer can still get help.
-    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : "/repair/new");
+    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : kind === "repair_track" ? "/repair/track" : "/repair/new");
+    // Tracking without the ERP page: the account's repairs list reads the same records once signed in.
+    if (!plain && kind === "repair_track") return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent("/account/repairs")}`, url), 303);
     return NextResponse.redirect(plain ?? whatsappLink(`Hello Deed, I need help with a repair${ref ? ` (${ref})` : ""}${serial ? `, serial ending ${serial.slice(-4)}` : ""}.`), 303);
   }
 }

@@ -27,7 +27,7 @@ export function CompareAdd({ productId }: { productId: string }) {
             const r = await quickAddAction(productId);
             if (r.status === "added") {
               setState({ done: true });
-              window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count } }));
+              window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count, added: [productId] } }));
             } else setState({ error: r.message ?? t.failed });
           })
         }

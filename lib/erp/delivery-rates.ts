@@ -1,3 +1,5 @@
+import { nearMatch } from "../fuzzy";
+
 /**
  * Delivery rates by place, from the ERP (Settings → Online store → Delivery rates): the customer
  * searches for their area at checkout and pays that place's fee. With none served, the store
@@ -42,6 +44,11 @@ export function matchesRate(r: Pick<DeliveryRate, "place" | "region">, query: st
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hay = `${r.place} ${r.region}`.toLowerCase();
   return words.every((w) => hay.includes(w));
+}
+
+/** For when nothing matches exactly: places a typo away ("kilimni" → Kilimani). */
+export function nearRate(r: Pick<DeliveryRate, "place" | "region">, query: string): boolean {
+  return nearMatch(query, `${r.place} ${r.region}`);
 }
 
 export const cheapestRate = (rates: DeliveryRate[]): number | undefined => (rates.length ? Math.min(...rates.map((r) => r.price)) : undefined);

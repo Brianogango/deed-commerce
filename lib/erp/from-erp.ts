@@ -19,6 +19,8 @@
  * (masked serials, no unpriced items) apply as for every other ERP reply.
  */
 
+import { technicianName } from "./technician";
+
 export interface ErpCommerceUnit {
   unitId: string;
   serial: string;
@@ -423,7 +425,7 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
         serialMasked: u.serial,
         grade: u.grade,
         testedAt: u.testedAt ?? item.updatedAt,
-        technician: u.technician?.trim() || "Deed workshop",
+        technician: technicianName(u.technician),
         batteryHealthPct: Number(u.batteryHealth),
         storageHealthPct: u.storageHealth == null || !Number.isFinite(Number(u.storageHealth)) ? null : Number(u.storageHealth),
         cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),

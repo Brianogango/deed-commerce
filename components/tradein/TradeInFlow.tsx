@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useState, useTransition } from "react";
 
 import { type BookState, bookTradeInAction, lookupSerialAction, quoteAction } from "@/app/[lang]/trade-in/actions";
 import type { Answers, Device, Quote, TradeInCondition } from "@/lib/erp/tradeins";
@@ -55,6 +55,10 @@ const T = texts({
     bring: "Bring it to the Deed shop or any Deed Xpress point, or hand it over when you collect an order.",
     booking: "Booking…",
     book: "Book inspection",
+    lockTitle: "Lock in this offer",
+    lockText: "Sign in to add photos and book the inspection. We keep what you told us, so you won't need to type it again.",
+    lockCta: "Sign in to continue",
+    restored: "Welcome back. Add 2 to 4 photos to confirm your offer.",
   },
   sw: {
     conditions: { good: ["Nzuri", "Imechakaa kidogo"], fair: ["Wastani", "Alama, vitufe vilivyochakaa"], poor: ["Mbaya", "Ina hitilafu"] },
@@ -99,6 +103,10 @@ const T = texts({
     bring: "Ilete kwenye duka la Deed au kituo chochote cha Deed Xpress, au uikabidhi unapochukua oda.",
     booking: "Inaweka…",
     book: "Weka miadi ya ukaguzi",
+    lockTitle: "Funga bei hii",
+    lockText: "Ingia uongeze picha na kuweka miadi ya ukaguzi. Tunahifadhi ulichotueleza, kwa hivyo hutahitaji kukiandika tena.",
+    lockCta: "Ingia kuendelea",
+    restored: "Karibu tena. Ongeza picha 2 hadi 4 kuthibitisha bei yako.",
   },
 });
 const CONDITION_IDS: TradeInCondition[] = ["good", "fair", "poor"];
@@ -108,7 +116,9 @@ const CONDITION_IDS: TradeInCondition[] = ["good", "fair", "poor"];
  * model), condition questions matching the ERP's good / fair / poor, 2–4
  * photos, then an indicative offer settled as store credit or M-Pesa.
  */
-export function TradeInFlow() {
+const KEPT = "deed:trade-in";
+
+export function TradeInFlow({ guest = false }: { guest?: boolean }) {
   const t = T[useLang()];
   const CONDITIONS = CONDITION_IDS.map((id) => ({ id, label: t.conditions[id][0] ?? "", hint: t.conditions[id][1] ?? "" }));
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -123,6 +133,34 @@ export function TradeInFlow() {
   const [busy, start] = useTransition();
   const [state, action, booking] = useActionState<BookState, FormData>(bookTradeInAction, {});
   const [m, setM] = useState<Device>({ brand: "Lenovo", model: "", processor: "Core i5", memory: "8 GB", storage: "256 GB" });
+  const [restored, setRestored] = useState(false);
+
+  // Guests get the estimate first and sign in only to lock it in; afterwards their answers come back here.
+  useEffect(() => {
+    if (guest) return;
+    try {
+      const kept = JSON.parse(localStorage.getItem(KEPT) ?? "null") as { device: Device; answers: Answers; settlement: "store_credit" | "mpesa"; at: number } | null;
+      localStorage.removeItem(KEPT);
+      if (!kept?.device?.model || Date.now() - kept.at > 86_400_000) return;
+      setManual(true);
+      setM({ ...kept.device });
+      setDevice(kept.device);
+      setAnswers(kept.answers);
+      setSettlement(kept.settlement === "mpesa" ? "mpesa" : "store_credit");
+      setRestored(true);
+      setStep(2);
+    } catch {
+      /* nothing kept */
+    }
+  }, [guest]);
+
+  const keepForSignIn = () => {
+    try {
+      localStorage.setItem(KEPT, JSON.stringify({ device, answers, settlement, at: Date.now() }));
+    } catch {
+      /* private browsing: they answer again after signing in */
+    }
+  };
 
   const look = () =>
     start(async () => {
@@ -165,6 +203,8 @@ export function TradeInFlow() {
       ) : null}
 
       <div hidden={step !== 1} className="stack-4">
+        {guest ? null : (
+          <>
         <h2 className="t-h2">{t.fromDeed}</h2>
         <p className="t-small t-muted">{t.fromDeedText}</p>
         <div className="search-page-form" style={{ marginTop: 0 }}>
@@ -187,7 +227,9 @@ export function TradeInFlow() {
           </div>
         ) : null}
         {lookupMsg ? <p className="t-small" style={{ color: "var(--warning)" }}>{lookupMsg}</p> : null}
-        {!manual ? (
+          </>
+        )}
+        {!manual && !guest ? (
           <button type="button" className="text-link link-plain" onClick={() => setManual(true)}>
             {t.notFromDeed}
           </button>
@@ -230,9 +272,9 @@ export function TradeInFlow() {
         <button
           type="button"
           className="btn btn-secondary btn-lg btn-block"
-          disabled={manual ? m.model.trim().length < 2 : !device}
+          disabled={manual || guest ? m.model.trim().length < 2 : !device}
           onClick={() => {
-            if (manual) setDevice({ ...m });
+            if (manual || guest) setDevice({ ...m });
             setStep(2);
           }}
         >
@@ -273,11 +315,16 @@ export function TradeInFlow() {
             </label>
           ))}
         </div>
-        <p className="t-small" style={{ fontWeight: 700 }}>
-          {t.photos}
-        </p>
-        <PhotoPicker name="photo" purpose="trade_in" hint={t.photoHint} onCount={setPhotoCount} />
-        <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={busy || photoCount < 2} onClick={toOffer}>
+        {guest ? null : (
+          <>
+            {restored ? <p className="notice">{t.restored}</p> : null}
+            <p className="t-small" style={{ fontWeight: 700 }}>
+              {t.photos}
+            </p>
+            <PhotoPicker name="photo" purpose="trade_in" hint={t.photoHint} onCount={setPhotoCount} />
+          </>
+        )}
+        <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={busy || (!guest && photoCount < 2)} onClick={toOffer}>
           {busy ? t.working : t.seeOffer}
         </button>
         <button type="button" className="text-link link-plain" onClick={() => setStep(1)}>
@@ -313,9 +360,20 @@ export function TradeInFlow() {
               </label>
             </div>
             <p className="t-small t-muted">{t.bring}</p>
-            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={booking}>
-              {booking ? t.booking : t.book}
-            </button>
+            {guest ? (
+              <div className="stack-3">
+                <p className="t-small">
+                  <strong>{t.lockTitle}.</strong> {t.lockText}
+                </p>
+                <a href="/sign-in?next=%2Ftrade-in%23offer" className="btn btn-primary btn-lg btn-block" onClick={keepForSignIn}>
+                  {t.lockCta}
+                </a>
+              </div>
+            ) : (
+              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={booking}>
+                {booking ? t.booking : t.book}
+              </button>
+            )}
           </>
         ) : null}
         <button type="button" className="text-link link-plain" onClick={() => setStep(2)}>
