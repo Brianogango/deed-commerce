@@ -9373,7 +9373,9 @@ body:has(.nav-secure) .footer-legal {
   }
 }
 
-/* ------------------------------------------------------------ home carousel (A1.2) */
+/* ------------------------------------------------------------ home carousel (A1.2)
+   Two solid panels, no gradients: the words on Deed navy, the picture on Deed blue (a product on a
+   white stage, the ERP's poster, or a scene photo filling the panel). Pills below name each slide. */
 .home-carousel {
   margin-top: var(--s4);
 }
@@ -9399,49 +9401,42 @@ body:has(.nav-secure) .footer-legal {
 .hc-card {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: center;
-  gap: var(--s5);
-  min-height: 460px;
-  padding: 0 0 0 56px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 440px;
   border-radius: var(--r-banner);
-  background: var(--off-white);
-  color: var(--ink);
-  overflow: hidden;
-}
-.hc-card.is-campaign {
-  background: var(--campaign);
+  background: var(--navy);
   color: var(--white);
+  overflow: hidden;
 }
 .hc-copy {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: flex-start;
   gap: 16px;
-  padding: 48px 0;
+  padding: 48px 56px;
 }
 .hc-eyebrow {
   margin: 0;
-}
-.is-campaign .hc-eyebrow {
-  color: #5fd0f7;
+  color: var(--cyan);
 }
 .hc-title {
   margin: 0;
-  font-size: 56px;
-  line-height: 0.98;
-  letter-spacing: -0.05em;
+  font-size: 52px;
+  line-height: 1;
+  letter-spacing: -0.045em;
   text-wrap: balance;
+  color: var(--white);
 }
 .hc-text {
   margin: 0;
   max-width: 440px;
   font-size: 17px;
   line-height: 1.5;
-  color: var(--body-2);
-}
-.is-campaign .hc-text {
   color: #d6d3ec;
+}
+.hc-go {
+  margin-top: 8px;
 }
 /* The whole slide is the link: the button's hit area covers the card. */
 .hc-go::after {
@@ -9460,44 +9455,67 @@ body:has(.nav-secure) .footer-legal {
 }
 .hc-visual {
   position: relative;
-  align-self: stretch;
   display: grid;
   place-items: center;
-  min-height: 460px;
+  min-height: 440px;
+  padding: 40px;
+  background: var(--cyan);
+  overflow: hidden;
 }
-.hc-product,
-.hc-poster {
-  width: 100%;
-  max-width: 520px;
+.has-scene .hc-visual {
+  padding: 0;
+}
+.hc-scene {
+  position: absolute;
+  inset: 0;
+  transition: transform 600ms var(--spring);
+}
+.hc-card:hover .hc-scene {
+  transform: scale(1.03);
+}
+.hc-stage {
+  display: grid;
+  place-items: center;
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  padding: 32px;
+  border-radius: 40px;
+  background: var(--white);
   transition: transform 420ms var(--spring);
 }
+.hc-card:hover .hc-stage {
+  transform: translateY(-6px) rotate(-1deg);
+}
 .hc-product {
+  width: 100%;
   aspect-ratio: 5 / 4;
 }
 .hc-poster {
+  width: 100%;
+  max-width: 520px;
   height: auto;
   border-radius: var(--r-card);
+  transition: transform 420ms var(--spring);
 }
-.hc-card:hover .hc-product,
 .hc-card:hover .hc-poster {
-  transform: translateY(-6px) scale(1.015);
+  transform: translateY(-6px);
 }
 .hc-price {
   position: absolute;
-  top: 40px;
-  right: 40px;
+  top: 28px;
+  right: 28px;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   padding: 12px 16px;
   border-radius: 16px;
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: var(--shadow-hover);
+  background: var(--navy);
+  color: var(--white);
 }
 .hc-price-name {
   font-size: 13px;
-  color: var(--muted);
+  color: #d6d3ec;
 }
 .hc-price-row {
   display: flex;
@@ -9508,10 +9526,14 @@ body:has(.nav-secure) .footer-legal {
   font-size: 22px;
   letter-spacing: -0.02em;
 }
+.hc-price .price-was {
+  color: #b9b5d6;
+}
 .hc-chip {
   position: absolute;
-  left: 32px;
-  bottom: 40px;
+  left: 28px;
+  bottom: 28px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -9521,90 +9543,100 @@ body:has(.nav-secure) .footer-legal {
   color: var(--ink);
   font-size: 13px;
   font-weight: 700;
-  box-shadow: var(--shadow-hover);
 }
-.hc-arrows {
-  position: absolute;
-  right: 20px;
-  bottom: 64px;
-  z-index: 2;
-  display: flex;
-  gap: 8px;
-}
+/* Pills under the slides: the playing one is navy with a Deed blue line filling along its foot. */
 .hc-controls {
   display: flex;
-  align-items: flex-start;
-  gap: var(--s4);
-  margin-top: 12px;
+  align-items: center;
+  gap: var(--s3);
+  margin-top: 14px;
 }
 .hc-pause {
   flex: none;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -6px 0 0 -8px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 50%;
-  background: none;
+  background: var(--white);
   color: var(--ink);
   cursor: pointer;
 }
 .hc-pause .icon {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
 }
 .hc-pause:hover {
-  background: var(--off-white);
+  border-color: var(--navy);
 }
 .hc-tabs {
   flex: 1;
   min-width: 0;
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  gap: var(--s4);
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.hc-tabs::-webkit-scrollbar {
+  display: none;
 }
 .hc-tab {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  text-align: left;
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--white);
+  overflow: hidden;
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--muted);
+  white-space: nowrap;
+  color: var(--body-2);
   cursor: pointer;
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+.hc-tab:hover {
+  border-color: var(--navy);
+  color: var(--ink);
 }
 .hc-tab[aria-current="true"] {
-  color: var(--ink);
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--white);
   font-weight: 700;
 }
 .hc-bar {
-  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 3px;
-  border-radius: 3px;
-  background: var(--line);
-  overflow: hidden;
+  display: none;
+}
+.hc-tab[aria-current="true"] .hc-bar {
+  display: block;
 }
 .hc-fill {
   display: block;
   height: 100%;
   width: 100%;
-  background: var(--navy);
+  background: var(--cyan);
   transform: scaleX(0);
   transform-origin: left;
 }
-.hc-tab.is-done .hc-fill {
-  transform: none;
-}
 .hc-tab[aria-current="true"] .hc-fill {
   animation: hc-fill 6s linear forwards;
+}
+.hc-arrows {
+  flex: none;
+  display: flex;
+  gap: 8px;
 }
 /* The pause button, keyboard focus inside, or pointing at it with a mouse pause the slide.
    (Not plain :hover or :focus-within: on phones a tap leaves both behind and it would never move again.) */
@@ -9627,20 +9659,53 @@ body:has(.nav-secure) .footer-legal {
     animation: none;
     transform: none;
   }
+  .hc-scene,
+  .hc-stage,
+  .hc-poster {
+    transition: none;
+  }
+}
+@media (max-width: 1100px) {
+  .hc-copy {
+    padding: 40px;
+  }
+  .hc-title {
+    font-size: 42px;
+  }
 }
 @media (max-width: 900px) {
+  /* Phones: the picture on top, then the words, so the slide reads as one card. */
   .hc-card {
     grid-template-columns: 1fr;
-    gap: 0;
     min-height: 0;
-    padding: 0;
     border-radius: var(--r-card);
   }
   .hc-track {
     border-radius: var(--r-card);
   }
+  .hc-visual {
+    order: -1;
+    min-height: 0;
+    height: 190px;
+    padding: 16px;
+  }
+  .hc-visual:has(.hc-stage) {
+    place-items: center start;
+  }
+  .hc-stage {
+    width: 158px;
+    height: 158px;
+    padding: 14px;
+    border-radius: 24px;
+  }
+  .hc-poster {
+    max-height: 158px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+  }
   .hc-copy {
-    padding: 20px 20px 0;
+    padding: 20px 20px 22px;
     gap: 10px;
   }
   .hc-title {
@@ -9651,48 +9716,29 @@ body:has(.nav-secure) .footer-legal {
   }
   .hc-go {
     width: 100%;
-  }
-  /* Phones: a shorter picture with the price card on it, so the quick picks reach the first screen. */
-  .hc-visual {
-    min-height: 0;
-    height: 170px;
-    padding: 12px 16px 12px;
-    place-items: center start;
-  }
-  .hc-product,
-  .hc-poster {
-    max-width: 190px;
-    max-height: 146px;
-  }
-  .hc-poster {
-    max-width: 100%;
-    margin-inline: auto;
-    object-fit: contain;
+    margin-top: 4px;
   }
   .hc-price {
-    top: auto;
-    bottom: 14px;
+    top: 50%;
+    bottom: auto;
     right: 14px;
-    padding: 9px 12px;
+    transform: translateY(-50%);
+    max-width: calc(100% - 158px - 44px);
+    padding: 10px 12px;
+  }
+  .hc-price-row {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+  }
+  .hc-price-name {
+    font-size: 12px;
   }
   .hc-price-row strong {
     font-size: 17px;
   }
+  /* No room for the chip beside the price on a phone; the copy below says the same. */
   .hc-chip {
-    left: auto;
-    right: 14px;
-    top: 14px;
-    bottom: auto;
-    font-size: 12px;
-    padding: 6px 10px;
-  }
-  .hc-controls {
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-  }
-  .hc-pause {
-    margin: 0 0 0 -8px;
+    display: none;
   }
   /* The first slide already shows the sale: don't say it twice above it. */
   body:has(.hc-card.is-campaign) .campaign-bar {
@@ -9701,22 +9747,18 @@ body:has(.nav-secure) .footer-legal {
   .hc-arrows {
     display: none;
   }
-  .hc-tabs {
+  .hc-controls {
+    margin-top: 10px;
     gap: 8px;
   }
-  .hc-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .hc-tabs {
+    margin-right: calc(var(--gutter) * -1);
+    padding-right: var(--gutter);
   }
   .hc-tab {
-    justify-content: center;
-  }
-  .hc-bar {
-    height: 4px;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 }
 
@@ -10124,9 +10166,6 @@ body:has(.nav-secure) .footer-legal {
       animation-range: entry 0% entry 45%;
     }
   }
-}
-.is-campaign .hc-title {
-  color: var(--white);
 }
 
 /* ------------------------------------------------------------ buying path review (product page, cart, checkout) */

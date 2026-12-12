@@ -5,7 +5,7 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 /**
  * The home banner slideshow (A1.2). Slides are server-rendered; this only moves between them.
  * - Swipe on phones: the track is a native scroll-snap row, so no gesture code ships.
- * - Labelled buttons below fill while each slide plays (6 s, a CSS animation); when the fill
+ * - Labelled pills below (with the arrows at the end of the row) fill while each slide plays (6 s, a CSS animation); when the fill
  *   ends the next slide comes in. Hovering or focusing the carousel pauses the fill (CSS), and
  *   a pause button stops it for good: phones can't hover (WCAG 2.2.2).
  * - Reduced motion: no autoplay and no sliding; slides change only when asked.
@@ -80,14 +80,6 @@ export function HeroCarousel({
       </div>
       {count > 1 ? (
         <>
-          <div className="hc-arrows">
-            <button type="button" className="btn btn-icon btn-ring" aria-label={t.prev} onClick={() => go(active - 1)}>
-              {icons.prev}
-            </button>
-            <button type="button" className="btn btn-icon btn-ring" aria-label={t.next} onClick={() => go(active + 1)}>
-              {icons.next}
-            </button>
-          </div>
           <div className="hc-controls">
             {reduced ? null : (
               <button type="button" className="hc-pause" aria-label={paused ? t.play : t.pause} onClick={() => setPaused(!paused)}>
@@ -110,6 +102,14 @@ export function HeroCarousel({
                   <span className="hc-label">{label}</span>
                 </button>
               ))}
+            </div>
+            <div className="hc-arrows">
+              <button type="button" className="btn btn-icon btn-ring" aria-label={t.prev} onClick={() => go(active - 1)}>
+                {icons.prev}
+              </button>
+              <button type="button" className="btn btn-icon btn-ring" aria-label={t.next} onClick={() => go(active + 1)}>
+                {icons.next}
+              </button>
             </div>
           </div>
         </>
