@@ -99,6 +99,7 @@ const SW: Record<string, string> = {
   "We can't reach our after-sales system right now. Try again shortly.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Jaribu tena baada ya muda mfupi.",
   "You can ask for a return once you have it.": "Utaweza kuomba kurudisha ukishaipokea.",
   "The 7-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 7 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
+  "The 30-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 30 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
   "Licences can be returned only unused and unactivated.": "Leseni zinaweza kurudishwa tu zikiwa hazijatumika wala kuamilishwa.",
   // Lipa Pole Pole
   "Please read and accept the plan terms.": "Tafadhali soma na ukubali masharti ya mpango.",

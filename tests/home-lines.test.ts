@@ -6,6 +6,12 @@ import { homeLines, lineOf } from "@/lib/home-lines";
 const cat = (departmentSlug: string, categorySlug: string, categoryName: string) => ({ departmentSlug, categorySlug, categoryName });
 
 describe("home aisles: lines", () => {
+  it("puts ink and toner with printers, even when the ERP filed them as parts", () => {
+    expect(lineOf({ ...cat("parts-accessories", "laptop-parts", "Laptop parts"), name: "Epson 103 Ink Bottle" })).toBe("printers");
+    expect(lineOf({ ...cat("other", "spares", "Spares"), name: "HP 85A Toner Cartridge" })).toBe("printers");
+    expect(lineOf({ ...cat("parts-accessories", "laptop-parts", "Laptop parts"), name: "HP 840 G3 hinge" })).toBe("parts");
+  });
+
   it("finds the line from the category, wherever the ERP filed it", () => {
     expect(lineOf(cat("networking", "ups", "UPS"))).toBe("power");
     expect(lineOf(cat("power", "inverters", "Inverters"))).toBe("power");

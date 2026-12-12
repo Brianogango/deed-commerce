@@ -1089,7 +1089,7 @@ main {
 .mega-panel {
   padding: 22px 26px;
 }
-.mega-panel h2 {
+.mega-panel .hdr-title {
   font-size: 22px;
   letter-spacing: -0.02em;
 }
@@ -7051,7 +7051,7 @@ body:has(.agent-app) .tabbar {
   margin: 0;
   width: 260px;
 }
-.hdr-intro h2 {
+.hdr-intro .hdr-title {
   font-size: 22px;
   letter-spacing: -0.02em;
 }
@@ -7070,7 +7070,7 @@ body:has(.agent-app) .tabbar {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 16px 0;
 }
-.hdr-grp h3 {
+.hdr-grp .hdr-h {
   margin: 0 0 4px;
   font-size: 13px;
   letter-spacing: 0.12em;
@@ -7149,7 +7149,7 @@ body:has(.agent-app) .tabbar {
 .drawer-groups .hdr-cols {
   display: block;
 }
-.drawer-groups .hdr-grp h3 {
+.drawer-groups .hdr-grp .hdr-h {
   margin-top: 10px;
   text-transform: none;
   letter-spacing: 0;
@@ -12960,4 +12960,40 @@ body:has(.auth-checkout) .to-top {
   .hm-catrow-body .shelf-arrows {
     display: none;
   }
+}
+
+/* ------------------------------------------------ home: questions people ask (lib/home-faq.ts) */
+.home-faq-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s6);
+  border-bottom: 1px solid var(--line);
+}
+.home-faq-list .faq summary {
+  padding: 4px 0;
+}
+.home-faq-list .faq p {
+  color: var(--body-2);
+  max-width: 62ch;
+}
+@media (max-width: 900px) {
+  .home-faq-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Menu panel titles are styled like headings but aren't headings: they are hidden until a panel opens,
+   and as headings they came before the page's own h1 for screen readers and search engines. */
+.hdr-title {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.hdr-intro .hdr-title {
+  margin: 0;
+  color: var(--ink);
+}
+.hdr-h {
+  font-weight: 700;
 }

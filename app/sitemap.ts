@@ -1,3 +1,4 @@
+import { hasBrand } from "@/lib/erp/from-erp";
 import type { MetadataRoute } from "next";
 
 import { availability, productHref } from "@/lib/catalog";
@@ -18,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified, changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/deals"), lastModified, changeFrequency: "daily", priority: 0.8 },
+    { url: absoluteUrl("/renewed"), lastModified, changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/business"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/repairs"), changeFrequency: "monthly", priority: 0.6 },
@@ -39,7 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pages.push({ url: absoluteUrl(`/c/${d.slug}`), lastModified: new Date(updated), changeFrequency: "daily", priority: 0.8 });
   }
 
-  for (const brand of new Set(products.map((p) => p.brandSlug))) {
+  for (const brand of new Set(products.filter(hasBrand).map((p) => p.brandSlug))) {
     pages.push({ url: absoluteUrl(`/brands/${brand}`), changeFrequency: "weekly", priority: 0.5 });
   }
 

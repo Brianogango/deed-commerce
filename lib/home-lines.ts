@@ -48,7 +48,12 @@ export interface HomeLine {
   from: number;
 }
 
-export function lineOf(p: Pick<Product, "categorySlug" | "categoryName" | "departmentSlug">, deptName = ""): LineKey | undefined {
+/** Products whose own name says what they are, whatever category the ERP filed them under (ink filed as a part). */
+const NAME_LINES: [RegExp, LineKey][] = [[/\b(ink|toner|cartridge|drum unit)s?\b/i, "printers"]];
+
+export function lineOf(p: Pick<Product, "categorySlug" | "categoryName" | "departmentSlug"> & { name?: string }, deptName = ""): LineKey | undefined {
+  const byName = p.name ? NAME_LINES.find(([re]) => re.test(p.name!))?.[1] : undefined;
+  if (byName) return byName;
   const text = `${p.categorySlug.replace(/-/g, " ")} ${p.categoryName}`;
   const byCategory = CATEGORY_LINES.find(([re]) => re.test(text))?.[1];
   if (byCategory) return byCategory;

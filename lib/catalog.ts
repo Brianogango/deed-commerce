@@ -59,7 +59,6 @@ const AV = {
     sold: "Sold · this unit has found a home",
     soldShort: "Sold",
     onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
-    onlyLeftShort: (n: number) => `Only ${n} left`,
     collectTodayN: (n: number) => `Collect today · ${n}`,
     orderIn: (d: string) => `Ready in ${d} working day${d === "1" ? "" : "s"}`,
     orderInShort: (d: string) => `Ready in ${d} days`,
@@ -73,7 +72,6 @@ const AV = {
     sold: "Imeuzwa · kifaa hiki kimepata mwenyewe",
     soldShort: "Imeuzwa",
     onlyLeft: (n: number) => `Ipo kwa Deed · Zimebaki ${n} tu`,
-    onlyLeftShort: (n: number) => `Zimebaki ${n} tu`,
     collectTodayN: (n: number) => `Chukua leo · ${n}`,
     orderIn: (d: string) => `Tayari baada ya siku ${d} za kazi`,
     orderInShort: (d: string) => `Tayari baada ya siku ${d}`,
@@ -95,7 +93,9 @@ export function availability(p: Product, lang: L = "en"): Availability {
   const qty = totalStock(p);
   if (p.mode === "new_stocked" && qty > 0) {
     if (qty <= LOW_STOCK) {
-      return { label: t.onlyLeft(qty), short: t.onlyLeftShort(qty), tone: "warning", collectToday: true, orderable: true };
+      // "Only 2 left" is said once, on the product page. On cards, where dozens show at once, scarcity on
+      // every other card stops being believed and reads as pressure: the card says when it can be collected.
+      return { label: t.onlyLeft(qty), short: t.collectToday, tone: "warning", collectToday: true, orderable: true };
     }
     return { label: t.inStock, short: t.collectTodayN(qty), tone: "success", collectToday: true, orderable: true };
   }

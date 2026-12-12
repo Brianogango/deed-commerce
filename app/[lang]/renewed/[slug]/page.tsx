@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasBrand } from "@/lib/erp/from-erp";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -85,7 +86,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
       <div className="pdp pdp-renewed">
         <div className="gallery-wrap">
-          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} />
+          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} modelCaption={t.modelCaption} />
           <span className="pdp-tag">
             <Icon name="rotate-left" /> {t.renewed}
           </span>
@@ -223,9 +224,11 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
           )}
 
           <div className="pdp-meta">
-            <span>
-              {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
-            </span>
+            {hasBrand(product) ? (
+              <span>
+                {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
+              </span>
+            ) : null}
             <span>
               {t.categoryLabel} <Link href={`/c/laptops?category=${product.categorySlug}`}>{product.categoryName}</Link>
             </span>

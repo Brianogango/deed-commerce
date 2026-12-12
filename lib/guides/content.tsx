@@ -49,7 +49,7 @@ const students: Guide = {
             Today the most affordable one at Deed is the <Link href={productHref(cheapest)}>{model(cheapest)}</Link> (Grade {cheapest.unit!.passport.grade}) at {price(c, cheapest)}, and {r.length} renewed laptops are in stock from {price(c, cheapest)} to {price(c, r[r.length - 1]!)}.
           </>
         ) : null}{" "}
-        Each shows its own battery health and test results, has a 6-month warranty and can be returned within 7 days.
+        Each shows its own battery health and test results, has a 6-month warranty and can be returned within 30 days.
       </>
     );
   },
@@ -102,7 +102,7 @@ const students: Guide = {
   picks: (c) => renewed(c).slice(0, 4),
   picksTitle: "Renewed laptops in stock, lowest price first",
   faqs: (c) => [
-    { q: "Is a renewed laptop good enough for university?", a: "Yes, if it has been tested. Every Deed renewed laptop shows its battery health and the result of each check on its own page, carries a 6-month Deed warranty, and can be returned within 7 days for any reason." },
+    { q: "Is a renewed laptop good enough for university?", a: "Yes, if it has been tested. Every Deed renewed laptop shows its battery health and the result of each check on its own page, carries a 6-month Deed warranty, and can be returned within 30 days for any reason." },
     { q: "Can I pay for a laptop in instalments?", a: "With Lipa Pole Pole you save towards the laptop by M-Pesa and collect it once it's fully paid. There's no interest and no credit check; Deed doesn't lend money." },
     { q: "Do I need 8 GB or 16 GB of memory?", a: "8 GB is enough for documents, browsing, video classes and Office. Choose 16 GB for programming, design or video editing." },
     ...(renewed(c)[0] ? [{ q: "What's the cheapest laptop Deed has today?", a: `The ${model(renewed(c)[0]!)} (Grade ${renewed(c)[0]!.unit!.passport.grade}) at ${price(c, renewed(c)[0]!)}, including VAT.` }] : []),
@@ -298,7 +298,7 @@ const howWeTest: Guide = {
   faqs: () => [
     { q: "What do Grade A and Grade B mean?", a: `Grade A: battery health ${GRADE_ROWS[0]!.a}, ${GRADE_ROWS[1]!.a.toLowerCase()}, ${GRADE_ROWS[2]!.a.toLowerCase()}. Grade B: battery health ${GRADE_ROWS[0]!.b}, ${GRADE_ROWS[1]!.b.toLowerCase()}, ${GRADE_ROWS[2]!.b.toLowerCase()}. Both have a 6-month warranty.` },
     { q: "Are the photos of the actual laptop?", a: "Yes, on renewed laptops the photos are of that exact machine, taken after testing, with its serial shown." },
-    { q: "What if my laptop doesn't match its grade?", a: "Return it within 7 days and we'll refund or replace it." },
+    { q: "What if my laptop doesn't match its grade?", a: "Return it within 30 days and we'll refund or replace it." },
   ],
   cta: { label: "Read the grade guide", href: "/help/grades" },
 };

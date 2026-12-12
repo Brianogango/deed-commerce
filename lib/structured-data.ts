@@ -1,4 +1,6 @@
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
+import { hasBrand } from "@/lib/erp/from-erp";
+import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
 import type { Location, Product } from "./erp/types";
 import { absoluteUrl, site } from "./site";
 
@@ -61,13 +63,13 @@ export function breadcrumbLd(items: { name: string; href: string }[]): Json {
   };
 }
 
-/** §8: renewed, 7 days for any reason; new sealed, 7 days unopened. Vendor terms vary and are shown on the page. */
-function returnPolicy(): Json {
+/** §8: renewed, 30 days for any reason; new sealed, 7 days unopened. Vendor terms vary and are shown on the page. */
+function returnPolicy(days: number): Json {
   return {
     "@type": "MerchantReturnPolicy",
     applicableCountry: "KE",
     returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
-    merchantReturnDays: 7,
+    merchantReturnDays: days,
     returnMethod: "https://schema.org/ReturnInStore",
     returnFees: "https://schema.org/FreeReturn",
   };
@@ -91,7 +93,7 @@ export function productLd(p: Product, now?: number): Json {
           ? "https://schema.org/SoldOut"
           : "https://schema.org/OutOfStock",
     seller: { "@id": absoluteUrl("/#organization") },
-    hasMerchantReturnPolicy: returnPolicy(),
+    hasMerchantReturnPolicy: returnPolicy(p.mode === "deed_renewed" ? RENEWED_RETURN_DAYS : RETURN_WINDOW_DAYS),
     shippingDetails: {
       "@type": "OfferShippingDetails",
       // Google needs a rate and a transit time for shipping details to count. Nairobi's flat delivery fee (orders.ts).
@@ -120,7 +122,7 @@ export function productLd(p: Product, now?: number): Json {
     "@id": `${url}#product`,
     name: p.name,
     description: p.description || p.seoDescription,
-    brand: { "@type": "Brand", name: p.brand },
+    ...(hasBrand(p) ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     category: p.categoryName,
     sku: p.id,
     url,
