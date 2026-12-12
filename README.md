@@ -85,6 +85,7 @@ Customers sign in with their phone, pay by M-Pesa and collect or get delivery (�
 | --- | --- | --- |
 | Sign in with a phone code: hashed 6-digit codes, 10-minute expiry, 5 tries, limits per phone and IP; sessions; recycled-number check | `app/[lang]/sign-in`, `lib/auth/*`, `app/[lang]/account/verify` | A2.1, §9, §12 |
 | Cart: guest cart by cookie merged on sign-in, quick add with the travel motion, upgrades, quantities, cart count in the nav | `app/[lang]/cart`, `lib/cart.ts`, `components/QuickAdd.tsx` | A2.2, A2.3, §14.5 |
+| Cart summary: pick up (free) or delivery (fee from `DELIVERY_FEE_NAIROBI`) with the total following the choice, and how to pay (M-Pesa, card, Financing); both carry into checkout as `?get=&pay=`, through sign-in, with no client code. Card shows "Coming soon" on the real ERP until `CARD_PROVIDER_HOSTS` is set; Financing until `FINANCING_PARTNER_HOSTS` lists a signed-up partner | `app/[lang]/cart/page.tsx`, `lib/erp/commerce.ts` (`cardSwitchedOn`), `lib/erp/financing.ts` (`financingSwitchedOn`) | A2.2, A2.4 |
 | Checkout: collect or Nairobi delivery, personal or business (KRA PIN) receipt, M-Pesa | `app/[lang]/checkout`, `components/checkout/CheckoutForm.tsx` | A2.4, A2.5 |
 | Payment: ERP hold re-prices, ERP order with idempotency key, STK prompt, 10-minute hold timer, one resend (+5 min), declined / expired / booked outcomes | `lib/orders.ts`, `lib/erp/commerce.ts`, `components/checkout/PaymentStatus.tsx` | §4, §5, §6, A2.6 |
 | Order tracking and collection pass with code and QR | `app/[lang]/orders/[number]` | A2.7 |

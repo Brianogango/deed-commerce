@@ -9,7 +9,8 @@ import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { getLocations } from "@/lib/erp/client";
-import { getFinancingOffers } from "@/lib/erp/financing";
+import { cardSwitchedOn } from "@/lib/erp/commerce";
+import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
@@ -25,7 +26,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">
 export default async function CheckoutPage({ params, searchParams }: PageProps<"/[lang]/checkout">) {
   const { lang, t: d } = await pageLang(params);
   const t = d.checkout;
-  const session = await requireSession("/checkout");
+  // Pickup or delivery and the payment method chosen on the cart (?get=, ?pay=) survive the sign-in.
+  const sp = await searchParams;
+  const get = sp.get === "delivery" ? "delivery" : "collect";
+  const pay = sp.pay === "card" ? "card" : sp.pay === "financing" ? "paylater" : "mpesa";
+  const choices = new URLSearchParams();
+  if (typeof sp.get === "string") choices.set("get", sp.get);
+  if (typeof sp.pay === "string") choices.set("pay", sp.pay);
+  if (typeof sp.point === "string") choices.set("point", sp.point);
+  const session = await requireSession(`/checkout${choices.size ? `?${choices}` : ""}`);
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
@@ -37,13 +46,14 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     kind: l.kind,
     hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
   }));
-  const point = (await searchParams).point;
+  const point = sp.point;
   if (typeof point === "string") {
     const i = locations.findIndex((l) => l.id === point);
     if (i > 0) locations.unshift(...locations.splice(i, 1));
   }
   // Pay later only where a licensed partner accepts this basket (A2.4, A3.8).
-  const offer = (await getFinancingOffers({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total }).catch(() => []))[0];
+  // Financing shows "Coming soon" until a partner is signed up.
+  const offer = await financingFor({ lines: lines.map((l) => ({ productId: l.product.id, quantity: l.quantity })), total: cart.total });
   const c = session.customer;
   // Saved addresses only past the recycled-number check (§9).
   const saved = session.fullAccess ? await defaultAddress(c.id) : null;
@@ -91,6 +101,10 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" /> }}
           t={t}
           payLater={offer ? { partnerId: offer.partnerId, partnerName: offer.partnerName } : undefined}
+          financingNote={offer ? undefined : financingSwitchedOn() ? t.financingNotHere : t.financingSoon}
+          initialFulfilment={get}
+          cardOn={cardSwitchedOn()}
+          initialMethod={(pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>

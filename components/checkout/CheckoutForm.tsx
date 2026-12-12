@@ -31,6 +31,13 @@ interface Props {
   lppHref?: string;
   /** Pay later (A3.8): offered only when a licensed partner accepts this basket. */
   payLater?: { partnerId: string; partnerName: string };
+  /** Without a partner for this basket: why Financing can't be picked ("Coming soon"). */
+  financingNote?: string;
+  /** False until a card provider is set up: Card shows "Coming soon". */
+  cardOn?: boolean;
+  /** Chosen on the cart. */
+  initialFulfilment?: "collect" | "delivery";
+  initialMethod?: "mpesa" | "card" | "paylater";
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
@@ -43,12 +50,12 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, cardOn = true, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
-  const [fulfilment, setFulfilment] = useState<"collect" | "delivery">("collect");
+  const [fulfilment, setFulfilment] = useState<"collect" | "delivery">(initialFulfilment);
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [receipt, setReceipt] = useState<"personal" | "business">("personal");
-  const [method, setMethod] = useState<"mpesa" | "card" | "paylater">("mpesa");
+  const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
   const e = state.errors;
   const fee = fulfilment === "delivery" ? deliveryFee : 0;
@@ -235,16 +242,22 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <span className="segment-delta">{t.lppHint}</span>
               </a>
             ) : null}
-            <label className="segment">
-              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} />
+            <label className={`segment${cardOn ? "" : " is-soon"}`}>
+              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn} />
               <span className="segment-label">{t.card}</span>
-              <span className="segment-delta">{t.cardHint}</span>
+              <span className="segment-delta">{cardOn ? t.cardHint : t.financingSoon}</span>
             </label>
             {payLater ? (
               <label className="segment">
                 <input type="radio" name="method" value="paylater" checked={method === "paylater"} onChange={() => setMethod("paylater")} />
                 <span className="segment-label">{t.payLater}</span>
                 <span className="segment-delta">{partner(t.payLaterHint)}</span>
+              </label>
+            ) : financingNote ? (
+              <label className="segment is-soon">
+                <input type="radio" name="method" value="paylater" disabled />
+                <span className="segment-label">{t.payLater}</span>
+                <span className="segment-delta">{financingNote}</span>
               </label>
             ) : null}
           </div>

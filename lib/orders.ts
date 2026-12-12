@@ -8,8 +8,8 @@ import { productHref } from "./catalog";
 import { db } from "./db";
 import { loadCart } from "./cart";
 import { getLocations } from "./erp/client";
-import { createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
-import { getFinancingOffers, startFinancing } from "./erp/financing";
+import { cardSwitchedOn, createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
+import { financingSwitchedOn, getFinancingOffers, startFinancing } from "./erp/financing";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
 import { absoluteUrl } from "./site";
@@ -106,6 +106,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
 
   const card = input.method === "card";
   const later = input.method === "paylater";
+  // Card waits for a card provider, financing for a signed-up partner; until then no order can use them.
+  if (card && !cardSwitchedOn()) return { ok: false, errors: { form: "Card payments aren't available yet. Pay by M-Pesa instead." } };
+  if (later && !financingSwitchedOn()) return { ok: false, errors: { form: "Financing isn't available yet. Pay by M-Pesa or card instead." } };
   // The ERP keys holds to a phone; card and pay-later customers use their verified sign-in number.
   const mpesaPhone = card || later ? customer.phone : normaliseKenyanPhone(input.mpesaPhone)!;
   const location = input.fulfilment === "collect" ? (await getLocations()).find((l) => l.id === input.locationId) : undefined;
