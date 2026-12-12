@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NotServedError, createRfq, getInvoices, getQuotations, notServedYet } from "@/lib/erp/business";
+import { KraPinRefusedError, NotServedError, createRfq, getInvoices, getQuotations, notServedYet, registerCompany } from "@/lib/erp/business";
 
 /** The test ERP grows the business endpoints one at a time; until then it answers 404. */
 describe("business portal against an ERP that doesn't serve the endpoint yet", () => {
@@ -56,5 +56,11 @@ describe("talking to the ERP", () => {
     await createRfq("c2", { text: "Toner for 3 printers", contactName: "Jane", contactPhone: "+254700000000", deliverTo: "Upper Hill", neededBy: "2027-01-20" });
     expect(f).toHaveBeenCalledTimes(1);
     expect(JSON.parse(String(f.mock.calls[0]![1].body))).toEqual({ text: "Toner for 3 printers", contactName: "Jane", contactPhone: "+254700000000", deliverTo: "Upper Hill", neededBy: "2027-01-20" });
+  });
+
+  it("tells the applicant when KRA doesn't know the PIN", async () => {
+    process.env.ERP_BASE_URL = "https://test-erp.example";
+    global.fetch = vi.fn(async () => new Response(JSON.stringify({ error: "kra_pin_not_found" }), { status: 422 })) as unknown as typeof fetch;
+    await expect(registerCompany({ name: "Ghost Ltd", kraPin: "P000000000X", contactName: "G", contactEmail: "g@ghost.example", contactPhone: "+254700000001" })).rejects.toBeInstanceOf(KraPinRefusedError);
   });
 });
