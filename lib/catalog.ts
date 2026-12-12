@@ -234,6 +234,8 @@ export interface ListingQuery {
   collectToday: boolean;
   /** Ready in a few days (ordered in). With collectToday, both are shown. */
   orderIn: boolean;
+  /** Show sold-out items too (they are hidden by default, with a count and a link to show them). */
+  soldOut: boolean;
   min?: number;
   max?: number;
   sort: SortKey;
@@ -247,14 +249,46 @@ const facetCache = new WeakMap<Product, Record<string, string>>();
 function facetValuesOf(p: Product): Record<string, string> {
   let v = facetCache.get(p);
   if (!v) {
-    v = productFacetValues(p.attributes);
+    v = { ...productFacetValues(p.attributes), ...derivedFacetValues(p) };
     facetCache.set(p, v);
   }
   return v;
 }
 
+/**
+ * Filters the store can read off the listing itself, without an ERP attribute: condition (renewed, new,
+ * refurbished), and for tested renewed units their grade and battery health (the passport, §3).
+ * An ERP "condition" attribute, when a category carries one, wins.
+ */
+function derivedFacetValues(p: Product): Record<string, string> {
+  const out: Record<string, string> = {};
+  const condition = conditionLabel(p);
+  if (condition && !Object.keys(p.attributes).some((k) => k.toLowerCase() === "condition")) out.condition = condition;
+  const pp = p.unit?.passport;
+  if (pp) {
+    out.grade = `Grade ${pp.grade}`;
+    out.battery = batteryBand(pp.batteryHealthPct);
+  }
+  return out;
+}
+
+export const BATTERY_BANDS = ["90% or more", "80–89%", "Under 80%"] as const;
+export function batteryBand(pct: number): string {
+  return pct >= 90 ? BATTERY_BANDS[0] : pct >= 80 ? BATTERY_BANDS[1] : BATTERY_BANDS[2];
+}
+
 /** Values that differ only in case or spacing are one value ("6th Gen" and "6th GEN"). */
 const valueKey = (v: string) => v.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Placeholder brands the ERP uses for unbranded stock: never offered as a brand to filter by. */
+const NOT_A_BRAND = new Set(["generic", "unbranded", "no brand", "none", "n/a", "na", "other", "others", "oem", "-", "unknown"]);
+export const isRealBrand = (b: string) => Boolean(b.trim()) && !NOT_A_BRAND.has(valueKey(b));
+
+/** Sold and gone: not orderable, and not an "Ask for a price" listing either. Hidden from lists unless asked for. */
+export function isSoldOut(p: Product): boolean {
+  const a = availability(p);
+  return !a.orderable && !a.askForPrice;
+}
 
 /** Facets come from the attributes the products in this list actually carry (their category's attribute schema). */
 export function buildFacets(products: Product[]): Facet[] {
@@ -279,17 +313,21 @@ export function buildFacets(products: Product[]): Facet[] {
       id,
       label: facetLabel(id, keyOf.get(id) ?? id),
       rank: def?.rank ?? 50,
-      values: [...values.values()].sort((a, b) => compareValues(def?.sort ?? "alpha", a.value, b.value)),
+      values: [...values.values()].sort((a, b) => compareValues(def?.sort ?? "alpha", a.value, b.value, def?.order)),
     });
   }
-  // Condition first: it matters most for laptops (A1.4). Then processor, generation, memory, storage, screen.
+  // The ERP's own condition values may already carry the grade ("Renewed · Grade A"): then no second Grade filter.
+  const condition = facets.find((f) => f.id === "condition");
+  if (condition?.values.some((v) => /grade/i.test(v.value))) facets.splice(facets.findIndex((f) => f.id === "grade"), facets.some((f) => f.id === "grade") ? 1 : 0);
+  // Condition first: it matters most for laptops (A1.4). Then grade, battery, processor, generation, memory, storage, screen.
   return facets.sort((a, b) => a.rank - b.rank).map(({ rank: _rank, ...f }) => f);
 }
 
 export function brandFacet(products: Product[]): Facet {
-  // "HP" and "Hp" are one brand: the most common spelling is the one shown.
+  // "HP" and "Hp" are one brand: the most common spelling is the one shown. "Generic" is not a brand.
   const counts = new Map<string, { value: string; count: number; spellings: Map<string, number> }>();
   for (const p of products) {
+    if (!isRealBrand(p.brand)) continue;
     const e = counts.get(valueKey(p.brand)) ?? { value: p.brand, count: 0, spellings: new Map() };
     e.count += 1;
     e.spellings.set(p.brand, (e.spellings.get(p.brand) ?? 0) + 1);
@@ -317,7 +355,7 @@ function positiveInt(v: string | string[] | undefined): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-const RESERVED = new Set(["category", "sale", "today", "order", "min", "max", "sort", "brand", "q"]);
+const RESERVED = new Set(["category", "sale", "today", "order", "min", "max", "sort", "brand", "q", "sold"]);
 
 export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery {
   const attrs: Record<string, string[]> = {};
@@ -328,42 +366,116 @@ export function parseListingQuery(params: Params, facets: Facet[]): ListingQuery
     if (chosen.length) attrs[f.id] = chosen;
   }
   const sort = list(params.sort)[0];
+  let min = positiveInt(params.min);
+  let max = positiveInt(params.max);
+  // "From 60,000 to 30,000" is a slip, not a wish for nothing: read it the right way round.
+  if (min !== undefined && max !== undefined && min > max) [min, max] = [max, min];
   return {
     category: list(params.category)[0],
     sale: list(params.sale)[0] === "1",
     collectToday: list(params.today)[0] === "1",
     orderIn: list(params.order)[0] === "1",
-    min: positiveInt(params.min),
-    max: positiveInt(params.max),
+    soldOut: list(params.sold)[0] === "1",
+    min,
+    max,
     sort: sort && sort in SORTS ? (sort as SortKey) : "best",
     attrs,
     brands: list(params.brand),
   };
 }
 
-export function applyListingQuery(products: Product[], q: ListingQuery, facets: Facet[], now?: number): Product[] {
-  const filtered = products.filter((p) => {
-    if (q.category && p.categorySlug !== q.category) return false;
-    if (q.sale && !activeCampaign(p, now)) return false;
-    if (q.collectToday || q.orderIn) {
-      const a = availability(p);
-      const today = a.collectToday;
-      const later = a.orderable && !a.collectToday;
-      if (!((q.collectToday && today) || (q.orderIn && later))) return false;
-    }
+/** Which part of the query to leave out, to count what choosing another value of it would give. */
+type Skip = "category" | "sale" | "availability" | "sold" | "price" | "brand" | (string & {});
+
+function matchesQuery(p: Product, q: ListingQuery, now: number | undefined, skip?: Skip): boolean {
+  if (skip !== "category" && q.category && p.categorySlug !== q.category) return false;
+  if (skip !== "sale" && q.sale && !activeCampaign(p, now)) return false;
+  if (skip !== "sold" && !q.soldOut && isSoldOut(p)) return false;
+  if (skip !== "availability" && (q.collectToday || q.orderIn)) {
+    const a = availability(p);
+    const today = a.collectToday;
+    const later = a.orderable && !a.collectToday;
+    if (!((q.collectToday && today) || (q.orderIn && later))) return false;
+  }
+  if (skip !== "price") {
     const price = currentPrice(p, now);
     if (q.min !== undefined && price < q.min) return false;
     if (q.max !== undefined && price > q.max) return false;
-    if (q.brands.length && !q.brands.some((b) => valueKey(b) === valueKey(p.brand))) return false;
-    const own = facetValuesOf(p);
-    for (const [id, values] of Object.entries(q.attrs)) {
-      const v = own[id];
-      if (!v || !values.some((x) => valueKey(x) === valueKey(v))) return false;
-    }
-    return true;
-  });
+  }
+  if (skip !== "brand" && q.brands.length && !q.brands.some((b) => valueKey(b) === valueKey(p.brand))) return false;
+  const own = facetValuesOf(p);
+  for (const [id, values] of Object.entries(q.attrs)) {
+    if (id === skip) continue;
+    const v = own[id];
+    if (!v || !values.some((x) => valueKey(x) === valueKey(v))) return false;
+  }
+  return true;
+}
+
+/**
+ * Filtered and sorted. With `keepOrder` (search results, already ranked by relevance), "Best value" keeps
+ * the given order and only moves what can't be bought to the end.
+ */
+export function applyListingQuery(products: Product[], q: ListingQuery, facets: Facet[], now?: number, keepOrder = false): Product[] {
   void facets;
+  const filtered = products.filter((p) => matchesQuery(p, q, now));
+  if (keepOrder && q.sort === "best") {
+    const sellable = (p: Product) => (availability(p).orderable ? 0 : 1);
+    return filtered.map((p, i) => ({ p, i })).sort((a, b) => sellable(a.p) - sellable(b.p) || a.i - b.i).map((x) => x.p);
+  }
   return sortProducts(filtered, q.sort, now);
+}
+
+/** Cards (one per model, see oneCardPerModel) among `products` that pass the query, leaving `skip` out, and `extra`. */
+function countCards(products: Product[], q: ListingQuery, now: number | undefined, skip: Skip | undefined, extra: (p: Product) => boolean): number {
+  const keys = new Set<string>();
+  for (const p of products) if (extra(p) && matchesQuery(p, q, now, skip)) keys.add(modelKey(p));
+  return keys.size;
+}
+
+export interface LiveCounts {
+  /** Each facet with the counts the shopper would get by also ticking that value; values that would give nothing are left out (unless chosen). */
+  facets: Facet[];
+  sale: number;
+  collectToday: number;
+  orderIn: number;
+  /** Sold-out cards hidden by the current filters. */
+  soldOut: number;
+  /** Cards per category tab, with the other filters applied. */
+  categories: Record<string, number>;
+}
+
+/**
+ * Counts that follow the filters (A1.4): every number next to an option says how many cards the list
+ * would show if that option were ticked too, so no combination leads to "Nothing matches". Within one
+ * filter the choices add up (Core i5 or Core i7), so a filter's own choices don't shrink its counts.
+ */
+export function liveCounts(products: Product[], q: ListingQuery, facets: Facet[], now?: number): LiveCounts {
+  const chosen = (f: Facet, v: string) => (f.id === "brand" ? q.brands : (q.attrs[f.id] ?? [])).some((x) => valueKey(x) === valueKey(v));
+  const out = facets.map((f) => {
+    const values = f.values
+      .map((v) => ({
+        value: v.value,
+        count: countCards(products, q, now, f.id, (p) => (f.id === "brand" ? valueKey(p.brand) === valueKey(v.value) : valueKey(facetValuesOf(p)[f.id] ?? "") === valueKey(v.value))),
+      }))
+      .filter((v) => v.count > 0 || chosen(f, v.value));
+    return { ...f, values };
+  });
+  const categories: Record<string, number> = {};
+  for (const p of products) categories[p.categorySlug] ??= 0;
+  for (const slug of Object.keys(categories)) categories[slug] = countCards(products, q, now, "category", (p) => p.categorySlug === slug);
+  return {
+    // A filter stays in view while it still has a value to show, so the shopper sees what is left (16 GB · 1).
+    facets: out.filter((f) => f.values.length > 0),
+    sale: countCards(products, q, now, "sale", (p) => Boolean(activeCampaign(p, now))),
+    collectToday: countCards(products, q, now, "availability", (p) => availability(p).collectToday),
+    orderIn: countCards(products, q, now, "availability", (p) => {
+      const a = availability(p);
+      return a.orderable && !a.collectToday;
+    }),
+    soldOut: q.soldOut ? 0 : countCards(products, q, now, "sold", isSoldOut),
+    categories,
+  };
 }
 
 export function sortProducts(products: Product[], sort: SortKey, now?: number): Product[] {
@@ -406,89 +518,47 @@ export function withParam(base: string, params: Params, key: string, value: stri
   return s ? `${base}?${s}` : base;
 }
 
-// ---------------------------------------------------------------- search
-
-export interface SearchInterpretation {
-  terms: string[];
-  maxPrice?: number;
-  chips: { label: string; removeQuery: string }[];
+/**
+ * The model a renewed listing belongs to, without its configuration: "HP EliteBook 830 G5 — Core i5,
+ * 8 GB, 256 GB" and "Hp EliteBook 830 G5 Non" are both "hp elitebook 830 g5". Processor, memory and
+ * storage words, and touch / non-touch, are options of the model, not a different model.
+ */
+export function baseModelName(name: string): string {
+  const head = name.toLowerCase().split(/\s+[—–]\s+|\s+-\s+|,|\(|\|/)[0] ?? "";
+  const base = head
+    .replace(/\b(?:intel\s*)?(?:core\s*)?i[3579](?:[- ]?\d{4,5}[a-z]{0,2})?\b/g, " ")
+    .replace(/\b(?:amd\s*)?ryzen\s*[3579](?:\s*(?:pro\s*)?\d{4}[a-z]{0,2})?\b/g, " ")
+    .replace(/\b\d{1,2}\s*(?:st|nd|rd|th)\s*gen(?:eration)?\b/g, " ")
+    .replace(/\b\d+(?:\.\d+)?\s*(?:gb|tb)\b/g, " ")
+    .replace(/\b(?:ssd|hdd|nvme|emmc|ram|ddr\d|memory|storage)\b/g, " ")
+    .replace(/\b(?:non[- ]?touch(?:screen)?|touch(?:screen)?|non|renewed|refurbished|ex[- ]?uk|used)\b/g, " ")
+    .replace(/[^a-z0-9.]+/g, " ")
+    .trim();
+  return base || name.trim().toLowerCase();
 }
-
-const STOP = new Set(["a", "an", "the", "for", "my", "with", "and", "of", "to", "in", "laptop?"]);
 
 /**
- * Turns a plain-words query into structured filters the customer can see and
- * correct (A1.6). Only real catalogue products match; nothing is invented.
+ * Renewed units of the same model share a card on lists, whatever their memory, storage or grade:
+ * the card opens the model's page, where every unit is listed to pick from.
  */
-export function interpretQuery(raw: string): SearchInterpretation {
-  let q = raw.toLowerCase().trim();
-  let maxPrice: number | undefined;
-  const price = q.match(/(?:under|below|less than|max)\s*(?:kes|ksh|sh)?\s*([\d,.]+)\s*(k)?/);
-  if (price) {
-    const n = Number(price[1]!.replace(/,/g, ""));
-    maxPrice = price[2] ? n * 1000 : n;
-    q = q.replace(price[0], " ");
-  }
-  const terms = q
-    .split(/[^a-z0-9.]+/)
-    .map((t) => t.replace(/\.$/, ""))
-    .filter((t) => t.length > 1 && !STOP.has(t));
-
-  const chips: SearchInterpretation["chips"] = [];
-  if (maxPrice) chips.push({ label: `Under KES ${maxPrice.toLocaleString("en-KE")}`, removeQuery: raw.replace(price![0], "").trim() });
-  for (const t of terms) {
-    const rest = raw.replace(new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"), "").replace(/\s+/g, " ").trim();
-    chips.push({ label: t, removeQuery: rest });
-  }
-  return { terms, maxPrice, chips };
-}
-
-/** Lower-case text a product can be found by (name, specs, condition). */
-export function haystack(p: Product): string {
-  return [
-    p.name,
-    p.brand,
-    p.categoryName,
-    conditionLabel(p),
-    p.keySpecs.join(" "),
-    Object.values(p.attributes).join(" "),
-    p.specs.map((s) => s.value).join(" "),
-    p.unit ? `grade ${p.unit.passport.grade}` : "",
-  ]
-    .join(" ")
-    .toLowerCase()
-    .replace(/(\d+)\s+(gb|tb)/g, "$1$2");
-}
-
-export function searchProducts(products: Product[], interpretation: SearchInterpretation, now?: number): Product[] {
-  const { maxPrice } = interpretation;
-  const hay = new Map(products.map((p) => [p.id, haystack(p)]));
-  const has = (p: Product, t: string) => hay.get(p.id)!.includes(t.replace(/\s+/g, ""));
-
-  // Words the catalogue doesn't know ("for my daughter") are ignored, but if most of
-  // the query is unknown ("macbook pro m3"), we show nothing rather than near-misses.
-  const known = interpretation.terms.filter((t) => products.some((p) => has(p, t)));
-  const unknown = interpretation.terms.length - known.length;
-  if (unknown > known.length) return [];
-  if (!known.length && !maxPrice) return [];
-
-  const matches = products.filter((p) => known.every((t) => has(p, t)) && (!maxPrice || currentPrice(p, now) <= maxPrice));
-  return sortProducts(matches, "best", now);
-}
-
-/** Renewed units of the same model and configuration share a card on lists. */
 export function modelKey(p: Product): string {
-  return p.mode === "deed_renewed" ? `${splitListingId(p.id).productId}|${p.name.trim().toLowerCase()}` : p.id;
+  return p.mode === "deed_renewed" ? `renewed|${valueKey(p.brand)}|${p.categorySlug}|${baseModelName(p.name)}` : p.id;
 }
 
 const GRADE_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };
 
+/** Units a customer would most likely pick first: buyable, then lowest price today, then best grade, then battery. */
+const byUnitChoice = (now?: number) => (a: Product, b: Product) =>
+  Number(!availability(a).orderable) - Number(!availability(b).orderable) ||
+  currentPrice(a, now) - currentPrice(b, now) ||
+  (GRADE_RANK[a.unit?.passport.grade ?? ""] ?? 9) - (GRADE_RANK[b.unit?.passport.grade ?? ""] ?? 9) ||
+  (b.unit?.passport.batteryHealthPct ?? 0) - (a.unit?.passport.batteryHealthPct ?? 0);
+
 /**
- * Lists show one card per renewed model and configuration, not one per tested unit: the card is
- * the unit a customer would most likely pick (lowest price today, then best grade, then battery),
- * and says how many more there are. Its product page lists the other units to choose from.
- * Other products pass through unchanged; the list keeps its order (each card takes its model's
- * first place).
+ * Lists show one card per renewed model, not one per tested unit or configuration: the card is the unit
+ * a customer would most likely pick (byUnitChoice), and says how many more there are. Its product page
+ * lists the other units to choose from. Other products pass through unchanged; the list keeps its
+ * order (each card takes its model's first place).
  */
 export function oneCardPerModel(products: Product[], now?: number): Product[] {
   const groups = new Map<string, Product[]>();
@@ -504,15 +574,19 @@ export function oneCardPerModel(products: Product[], now?: number): Product[] {
       out.push(g[0]!);
       continue;
     }
-    const best = [...g].sort(
-      (a, b) =>
-        currentPrice(a, now) - currentPrice(b, now) ||
-        (GRADE_RANK[a.unit?.passport.grade ?? ""] ?? 9) - (GRADE_RANK[b.unit?.passport.grade ?? ""] ?? 9) ||
-        (b.unit?.passport.batteryHealthPct ?? 0) - (a.unit?.passport.batteryHealthPct ?? 0),
-    )[0]!;
-    out.push({ ...best, unitsOfModel: g.length });
+    const best = [...g].sort(byUnitChoice(now))[0]!;
+    const buyable = g.filter((p) => availability(p).orderable);
+    const configs = new Set((buyable.length ? buyable : g).map((p) => configLabel(p))).size;
+    out.push({ ...best, unitsOfModel: buyable.length || g.length, configsOfModel: configs > 1 ? configs : undefined });
   }
   return out;
+}
+
+/** A unit's configuration, for telling the options of one model apart: "Core i5 · 16 GB · 512 GB". */
+export function configLabel(p: Product): string {
+  const tail = p.name.split(/\s+[—–]\s+/).slice(1).join(", ");
+  if (tail) return tail.replace(/,\s*/g, " · ");
+  return p.keySpecs.slice(0, 3).join(" · ");
 }
 
 /**
@@ -527,16 +601,9 @@ export function modelPage(product: Product, all: Product[], now?: number): Produ
   return oneCardPerModel(forSale, now)[0] ?? product;
 }
 
-/** The other tested units of a renewed listing's model and configuration, best value first. */
+/** The other tested units of a renewed listing's model (any configuration), best value first. */
 export function siblingUnits(product: Product, all: Product[], now?: number): Product[] {
   if (product.mode !== "deed_renewed") return [];
   const k = modelKey(product);
-  return all
-    .filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available && modelKey(p) === k)
-    .sort(
-      (a, b) =>
-        currentPrice(a, now) - currentPrice(b, now) ||
-        (GRADE_RANK[a.unit?.passport.grade ?? ""] ?? 9) - (GRADE_RANK[b.unit?.passport.grade ?? ""] ?? 9) ||
-        (b.unit?.passport.batteryHealthPct ?? 0) - (a.unit?.passport.batteryHealthPct ?? 0),
-    );
+  return all.filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available && modelKey(p) === k).sort(byUnitChoice(now));
 }

@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Listing } from "@/components/Listing";
-import { availability, oneCardPerModel } from "@/lib/catalog";
+import { availability, isSoldOut, oneCardPerModel } from "@/lib/catalog";
 import { departmentPhoto } from "@/lib/home-photos";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import type { MenuCategory, MenuDepartment } from "@/lib/erp/types";
@@ -67,8 +67,8 @@ export default async function DepartmentPage({ params, searchParams }: PageProps
   if (department.kind === "services") redirect("/services");
 
   const sp = await searchParams;
-  // Counted as the list shows them: one card per renewed model (oneCardPerModel).
-  const cards = oneCardPerModel(products);
+  // Counted as the list shows them: one card per renewed model (oneCardPerModel), sold-out ones left out as the list leaves them out.
+  const cards = oneCardPerModel(products.filter((p) => !isSoldOut(p)));
   const inStock = cards.filter((p) => availability(p).collectToday).length;
 
   return (

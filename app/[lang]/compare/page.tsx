@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CompareRestore } from "@/components/compare/CompareRestore";
 import { CompareSync } from "@/components/compare/CompareSync";
 import { CompareAdd } from "@/components/compare/CompareAdd";
 import { ProductImage } from "@/components/ProductImage";
-import { activeCampaign, availability, conditionLabel, currentPrice, discountPct, productHref } from "@/lib/catalog";
-import { getProduct } from "@/lib/erp/client";
+import { activeCampaign, availability, conditionLabel, currentPrice, discountPct, modelKey, productHref } from "@/lib/catalog";
+import { getProduct, getProducts } from "@/lib/erp/client";
+import { memorySize, processorFamily, processorGeneration, screenSize, storageSize } from "@/lib/facets";
+import { whatsappLink } from "@/lib/site";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { CURRENT_PHASE } from "@/lib/site";
@@ -18,7 +21,7 @@ const T = texts({
     nothing: "Nothing to compare yet",
     nothingText: "Choose “Compare” on up to four product pages, then come back here.",
     shop: "Shop laptops",
-    nouns: { laptops: "laptops", "desktops-monitors": "desktops and monitors", "printers-scanners": "printers", networking: "networking", "cctv-security": "security kits" } as Record<string, string>,
+    nouns: { laptops: "laptops", "desktops-monitors": "desktops and monitors", "printers-scanners": "printers", networking: "networking", "cctv-security": "security kits", "parts-accessories": "accessories", software: "software" } as Record<string, string>,
     products: "products",
     heading: (noun: string, n: number) => `Compare ${noun} · ${n}`,
     diffOnly: "Show differences only",
@@ -31,13 +34,26 @@ const T = texts({
     months: (n: number) => `${n} months`,
     none: "None",
     availability: "Availability",
+    checks: "Checks passed",
+    checksOf: (a: number, b: number) => `${a} of ${b}`,
+    cycles: "Battery charge cycles",
+    processor: "Processor",
+    memory: "Memory",
+    storage: "Storage",
+    screen: "Screen",
+    mixed: (kinds: string) => `These are different kinds of product (${kinds}), so most rows won't line up.`,
+    onlyKind: (noun: string) => `Compare only the ${noun}`,
+    otherUnits: (n: number) => `${n} more of this model in stock ›`,
+    askBack: "Ask when it's back ›",
+    askBackText: (name: string) => `Hello Deed, please tell me when the ${name} is back in stock.`,
+    restoring: "Loading your compare list…",
   },
   sw: {
     title: "Linganisha",
     nothing: "Bado hakuna cha kulinganisha",
     nothingText: "Chagua “Linganisha” kwenye kurasa za bidhaa hadi nne, kisha urudi hapa.",
     shop: "Nunua laptop",
-    nouns: { laptops: "laptop", "desktops-monitors": "kompyuta za mezani na skrini", "printers-scanners": "printa", networking: "vifaa vya mtandao", "cctv-security": "vifaa vya usalama" } as Record<string, string>,
+    nouns: { laptops: "laptop", "desktops-monitors": "kompyuta za mezani na skrini", "printers-scanners": "printa", networking: "vifaa vya mtandao", "cctv-security": "vifaa vya usalama", "parts-accessories": "vifaa vya ziada", software: "programu" } as Record<string, string>,
     products: "bidhaa",
     heading: (noun: string, n: number) => `Linganisha ${noun} · ${n}`,
     diffOnly: "Onyesha tofauti tu",
@@ -50,6 +66,19 @@ const T = texts({
     months: (n: number) => `Miezi ${n}`,
     none: "Hakuna",
     availability: "Upatikanaji",
+    checks: "Vipimo vilivyofaulu",
+    checksOf: (a: number, b: number) => `${a} kati ya ${b}`,
+    cycles: "Mizunguko ya kuchaji betri",
+    processor: "Prosesa",
+    memory: "RAM",
+    storage: "Hifadhi",
+    screen: "Skrini",
+    mixed: (kinds: string) => `Hizi ni bidhaa za aina tofauti (${kinds}), kwa hivyo safu nyingi hazitalingana.`,
+    onlyKind: (noun: string) => `Linganisha ${noun} pekee`,
+    otherUnits: (n: number) => `Vingine ${n} vya modeli hii vipo ›`,
+    askBack: "Uliza ikirudi ›",
+    askBackText: (name: string) => `Habari Deed, tafadhali niambie ${name} ikirudi.`,
+    restoring: "Tunapakia orodha yako ya kulinganisha…",
   },
 });
 
@@ -75,6 +104,8 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
   if (!products.length) {
     return (
       <div className="container" style={{ padding: "40px 0" }}>
+        {/* Arriving without a list in the address (a bookmark, Back, typing /compare): the browser's saved list is used. */}
+        {ids.length ? null : <CompareRestore />}
         <p className="eyebrow">{t.title}</p>
         <h1 className="t-h1">{t.nothing}</h1>
         <p className="t-body2">{t.nothingText}</p>
@@ -87,7 +118,26 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
 
   const depts = new Set(products.map((p) => p.departmentSlug));
   const noun = depts.size === 1 ? (DEPT_NOUN[[...depts][0]!] ?? t.products) : t.products;
-  const specLabels = [...new Set(products.flatMap((p) => p.specs.map((s) => s.label)))];
+  const deptKinds = [...depts].map((d) => DEPT_NOUN[d] ?? d);
+  const mainDept = [...depts].sort((a, b) => products.filter((p) => p.departmentSlug === b).length - products.filter((p) => p.departmentSlug === a).length)[0]!;
+  const all = products.some((p) => !availability(p).orderable && p.mode === "deed_renewed") ? await getProducts() : [];
+
+  // The specs that matter most, in a fixed order: from the spec sheet, then the filter attributes, then the
+  // product's own name ("HP EliteBook 830 G8 — Core i5, 16 GB, 512 GB"), so a missing sheet doesn't show "—".
+  const MAIN = [
+    { key: "processor", label: t.processor, find: (p: Product) => fromName(p).processor },
+    { key: "memory", label: t.memory, find: (p: Product) => fromName(p).memory },
+    { key: "storage", label: t.storage, find: (p: Product) => fromName(p).storage },
+    { key: "screen", label: t.screen, find: (p: Product) => fromName(p).screen },
+  ];
+  const specOf = (p: Product, key: string) =>
+    p.specs.find((s) => s.label.toLowerCase() === key)?.value ?? Object.entries(p.attributes).find(([k]) => k.toLowerCase() === key)?.[1];
+  const mainRows = MAIN.flatMap((m) => {
+    const vals = products.map((p) => specOf(p, m.key) ?? m.find(p) ?? "—");
+    return vals.every((v) => v === "—") ? [] : [{ label: m.label, keys: vals, cells: vals }];
+  });
+  const specLabels = [...new Set(products.flatMap((p) => p.specs.map((s) => s.label)))].filter((l) => !MAIN.some((m) => m.key === l.toLowerCase()));
+  const renewed = products.some((p) => p.unit);
   const rows: { label: string; cells: React.ReactNode[]; keys: string[] }[] = [
     {
       label: t.price,
@@ -101,26 +151,60 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
         );
       }),
     },
-    { label: products.some((p) => p.unit) ? t.grade : t.condition, keys: products.map((p) => p.unit?.passport.grade ?? conditionLabel(p)), cells: products.map((p) => p.unit?.passport.grade ?? conditionLabel(p, lang)) },
+    { label: t.condition, keys: products.map((p) => conditionLabel(p)), cells: products.map((p) => conditionLabel(p, lang)) },
+    // For renewed laptops these are what buyers compare first: grade, battery and the bench checks (§3).
+    ...(renewed
+      ? [
+          (() => {
+            const vals = products.map((p) => (p.unit ? `${t.grade} ${p.unit.passport.grade}` : "—"));
+            return { label: t.grade, keys: vals, cells: products.map((p, i) => (p.unit ? <span key={p.id} className={`badge ${p.unit.passport.grade === "A" ? "badge-grade-a" : "badge-grade"}`}>{vals[i]}</span> : "—")) };
+          })(),
+          (() => {
+            const vals = products.map((p) => (p.unit ? `${p.unit.passport.batteryHealthPct}%` : "—"));
+            return { label: t.battery, keys: vals, cells: vals };
+          })(),
+          (() => {
+            const vals = products.map((p) => {
+              const c = p.unit?.passport.checks;
+              return c?.length ? t.checksOf(c.filter((x) => x.passed).length, c.length) : "—";
+            });
+            return { label: t.checks, keys: vals, cells: vals };
+          })(),
+          ...(products.some((p) => p.unit?.passport.batteryCycles != null)
+            ? [(() => {
+                const vals = products.map((p) => (p.unit?.passport.batteryCycles != null ? String(p.unit.passport.batteryCycles) : "—"));
+                return { label: t.cycles, keys: vals, cells: vals };
+              })()]
+            : []),
+        ]
+      : []),
+    ...mainRows,
     ...specLabels.map((label) => {
       const vals = products.map((p) => p.specs.find((s) => s.label === label)?.value ?? "—");
       return { label, keys: vals, cells: vals };
     }),
-    ...(products.some((p) => p.unit)
-      ? [(() => {
-          const vals = products.map((p) => (p.unit ? `${p.unit.passport.batteryHealthPct}%` : "—"));
-          return { label: t.battery, keys: vals, cells: vals };
-        })()]
-      : []),
     { label: t.warranty, keys: products.map((p) => `${p.warranty.months}`), cells: products.map((p) => (p.warranty.months ? t.months(p.warranty.months) : t.none)) },
     {
       label: t.availability,
       keys: products.map((p) => availability(p).short),
       cells: products.map((p) => {
         const a = availability(p, lang);
+        if (a.orderable) return <span key={p.id} className={`stock stock-${a.tone}`}>{a.short}</span>;
+        // Sold out: somewhere to go next, not just a label. Other tested units of the same model, else ask on WhatsApp.
+        const others = p.mode === "deed_renewed" ? all.filter((x) => x.id !== p.id && modelKey(x) === modelKey(p) && availability(x).orderable) : [];
+        const name = p.unit ? p.name.split(" — ")[0]! : p.name;
         return (
-          <span key={p.id} className={`stock stock-${a.tone}`}>
-            {a.short}
+          <span key={p.id} className="compare-sold">
+            <span className={`stock stock-${a.tone}`}>{a.short}</span>
+            {others.length ? (
+              <Link href={productHref(others.sort((x, y) => currentPrice(x, now) - currentPrice(y, now))[0]!)} className="t-small">
+                {t.otherUnits(others.length)}
+              </Link>
+            ) : (
+              <a href={whatsappLink(t.askBackText(name))} className="t-small" target="_blank" rel="noopener noreferrer">
+                {t.askBack}
+              </a>
+            )}
           </span>
         );
       }),
@@ -139,8 +223,20 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
           <input type="checkbox" id="diff-only" /> {t.diffOnly}
         </label>
       </div>
+      {depts.size > 1 ? (
+        <p className="compare-mixed notice notice-warning" role="note">
+          {t.mixed(deptKinds.join(", "))}{" "}
+          <Link href={`/compare?ids=${products.filter((p) => p.departmentSlug === mainDept).map((p) => encodeURIComponent(p.id)).join(",")}`}>{t.onlyKind(DEPT_NOUN[mainDept] ?? t.products)} ›</Link>
+        </p>
+      ) : null}
       <div className="table-wrap card">
-        <table className="table compare-table">
+        <table className={`table compare-table compare-cols-${products.length}`}>
+          <colgroup>
+            <col className="compare-label-col" />
+            {products.map((p) => (
+              <col key={p.id} />
+            ))}
+          </colgroup>
           <thead>
             <tr>
               <td />
@@ -181,4 +277,25 @@ export default async function ComparePage({ params, searchParams }: PageProps<"/
       </div>
     </div>
   );
+}
+
+/** Processor, memory, storage and screen read from a product's name, for listings whose spec sheet is empty. */
+function fromName(p: Product): Partial<Record<"processor" | "memory" | "storage" | "screen", string>> {
+  const out: Partial<Record<"processor" | "memory" | "storage" | "screen", string>> = {};
+  const fam = processorFamily(p.name);
+  if (fam) {
+    const gen = processorGeneration(p.name);
+    out.processor = gen ? `${fam}, ${gen}` : fam;
+  }
+  // Each part of the name on its own: "16 GB" is memory, "512 GB SSD" or "1 TB" storage.
+  for (const part of p.name.split(/\s+[—–-]\s+|,|·|\//)) {
+    const s = part.trim();
+    if (!/\d\s*(gb|tb)/i.test(s)) continue;
+    const size = storageSize(s);
+    const gb = Number(s.match(/(\d+(?:\.\d+)?)\s*gb/i)?.[1] ?? NaN);
+    if (/ssd|hdd|nvme|emmc|tb/i.test(s) || gb >= 120) out.storage ??= size;
+    else out.memory ??= memorySize(s);
+  }
+  out.screen = screenSize(p.name);
+  return out;
 }

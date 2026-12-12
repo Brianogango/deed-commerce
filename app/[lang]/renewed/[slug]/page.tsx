@@ -15,7 +15,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
-import { activeCampaign, availability, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
+import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
@@ -67,6 +67,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const all = await getProducts();
   // The other tested units of this model and configuration: the customer picks the exact machine.
   const siblings = siblingUnits(product, all, now);
+  // Units of one model can differ in memory or storage: then each row says which it has.
+  const showConfig = new Set([product, ...siblings].map(configLabel)).size > 1;
   // Similar: other models only (this model's units are in the picker), one card each.
   const similar = oneCardPerModel(
     all
@@ -211,6 +213,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               <ul>
                 <li className="is-current" aria-current="page">
                   <span className="unit-picker-grade">{t.grade} {pp.grade}</span>
+                  {showConfig ? <span className="unit-picker-config">{configLabel(product)}</span> : null}
                   <span>{t.pickerBattery(pp.batteryHealthPct)}</span>
                   <span className="unit-picker-serial">{pp.serialMasked}</span>
                   <strong>{formatKes(currentPrice(product, now))}</strong>
@@ -219,6 +222,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                   <li key={s.id}>
                     <Link href={productHref(s)} prefetch={false}>
                       <span className="unit-picker-grade">{t.grade} {s.unit!.passport.grade}</span>
+                      {showConfig ? <span className="unit-picker-config">{configLabel(s)}</span> : null}
                       <span>{t.pickerBattery(s.unit!.passport.batteryHealthPct)}</span>
                       <span className="unit-picker-serial">{s.unit!.passport.serialMasked}</span>
                       <strong>{formatKes(currentPrice(s, now))}</strong>
