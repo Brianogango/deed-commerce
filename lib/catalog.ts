@@ -1,4 +1,5 @@
 import type { CampaignPrice, Product } from "./erp/types";
+import { splitListingId } from "./erp/from-erp";
 import { compareValues, FACET_DEFS, facetLabel, productFacetValues } from "./facets";
 
 /**
@@ -473,4 +474,57 @@ export function searchProducts(products: Product[], interpretation: SearchInterp
 
   const matches = products.filter((p) => known.every((t) => has(p, t)) && (!maxPrice || currentPrice(p, now) <= maxPrice));
   return sortProducts(matches, "best", now);
+}
+
+/** Renewed units of the same model and configuration share a card on lists. */
+export function modelKey(p: Product): string {
+  return p.mode === "deed_renewed" ? `${splitListingId(p.id).productId}|${p.name.trim().toLowerCase()}` : p.id;
+}
+
+const GRADE_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };
+
+/**
+ * Lists show one card per renewed model and configuration, not one per tested unit: the card is
+ * the unit a customer would most likely pick (lowest price today, then best grade, then battery),
+ * and says how many more there are. Its product page lists the other units to choose from.
+ * Other products pass through unchanged; the list keeps its order (each card takes its model's
+ * first place).
+ */
+export function oneCardPerModel(products: Product[], now?: number): Product[] {
+  const groups = new Map<string, Product[]>();
+  for (const p of products) {
+    const k = modelKey(p);
+    const g = groups.get(k);
+    if (g) g.push(p);
+    else groups.set(k, [p]);
+  }
+  const out: Product[] = [];
+  for (const g of groups.values()) {
+    if (g.length === 1) {
+      out.push(g[0]!);
+      continue;
+    }
+    const best = [...g].sort(
+      (a, b) =>
+        currentPrice(a, now) - currentPrice(b, now) ||
+        (GRADE_RANK[a.unit?.passport.grade ?? ""] ?? 9) - (GRADE_RANK[b.unit?.passport.grade ?? ""] ?? 9) ||
+        (b.unit?.passport.batteryHealthPct ?? 0) - (a.unit?.passport.batteryHealthPct ?? 0),
+    )[0]!;
+    out.push({ ...best, unitsOfModel: g.length });
+  }
+  return out;
+}
+
+/** The other tested units of a renewed listing's model and configuration, best value first. */
+export function siblingUnits(product: Product, all: Product[], now?: number): Product[] {
+  if (product.mode !== "deed_renewed") return [];
+  const k = modelKey(product);
+  return all
+    .filter((p) => p.id !== product.id && p.mode === "deed_renewed" && p.unit?.available && modelKey(p) === k)
+    .sort(
+      (a, b) =>
+        currentPrice(a, now) - currentPrice(b, now) ||
+        (GRADE_RANK[a.unit?.passport.grade ?? ""] ?? 9) - (GRADE_RANK[b.unit?.passport.grade ?? ""] ?? 9) ||
+        (b.unit?.passport.batteryHealthPct ?? 0) - (a.unit?.passport.batteryHealthPct ?? 0),
+    );
 }

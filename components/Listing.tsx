@@ -7,6 +7,7 @@ import {
   applyListingQuery,
   brandFacet,
   buildFacets,
+  oneCardPerModel,
   currentPrice,
   type Facet,
   parseListingQuery,
@@ -61,10 +62,13 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const lang = getRequestLang();
   const t = dict(lang).listing;
   const sorts = lang === "sw" ? SORTS_SW : SORTS;
-  const facets = buildFacets(products);
-  const brands = brandFacet(products);
+  // One card per renewed model and configuration (oneCardPerModel): counts are of cards, as the grid shows them.
+  // Filters still run on every unit, so a card stands for the best unit that matches them.
+  const cards = oneCardPerModel(products, now);
+  const facets = buildFacets(cards);
+  const brands = brandFacet(cards);
   const query = parseListingQuery(params, facets);
-  const results = applyListingQuery(products, query, facets, now);
+  const results = oneCardPerModel(applyListingQuery(products, query, facets, now), now);
   const onSale = products.filter((p) => activeCampaign(p, now));
   const campaign = onSale[0] ? activeCampaign(onSale[0], now) : undefined;
 
@@ -216,11 +220,11 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <nav className="segmented-links" aria-label={t.category}>
             {/* Counted from the products on this page, so the tabs agree with the list and the subtitle. */}
             <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
-              {t.all} · {products.length}
+              {t.all} · {cards.length}
             </Link>
             {categories.map((c) => (
               <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
-                {c.name.replace(/ laptops$/i, "")} · {products.filter((p) => p.categorySlug === c.slug).length}
+                {c.name.replace(/ laptops$/i, "")} · {cards.filter((p) => p.categorySlug === c.slug).length}
               </Link>
             ))}
           </nav>

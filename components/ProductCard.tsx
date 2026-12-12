@@ -70,6 +70,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </h3>
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
         {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
+        {!note && product.unitsOfModel && product.unitsOfModel > 1 ? (
+          <span className="card-note is-info">{sw ? `Vifaa ${product.unitsOfModel} vilivyopimwa · bei kuanzia hii` : `${product.unitsOfModel} tested units · from this price`}</span>
+        ) : null}
         <div className="foot">
           <Price product={product} now={now} />
           {CURRENT_PHASE >= 2 && avail.orderable ? (

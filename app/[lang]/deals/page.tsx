@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
 import { ProductGrid } from "@/components/ProductCard";
-import { activeCampaign, liveCampaign, sortProducts } from "@/lib/catalog";
+import { activeCampaign, liveCampaign, oneCardPerModel, sortProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { itemListLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
@@ -34,9 +34,12 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
   const now = Date.now();
   const products = await getProducts();
   const campaign = liveCampaign(products, now);
-  const deals = sortProducts(
-    products.filter((p) => activeCampaign(p, now)),
-    "best",
+  const deals = oneCardPerModel(
+    sortProducts(
+      products.filter((p) => activeCampaign(p, now)),
+      "best",
+      now,
+    ),
     now,
   );
 

@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { localePath, pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { ProductGrid } from "@/components/ProductCard";
-import { sortProducts } from "@/lib/catalog";
+import { oneCardPerModel, sortProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { itemListLd } from "@/lib/structured-data";
@@ -61,7 +61,7 @@ export default async function BrandPage({ params, searchParams }: PageProps<"/[l
     ...(hasNew && hasRenewed ? [{ key: "new", label: t.newItems }] : []),
     ...otherCategories.map(([slug, label]) => ({ key: slug, label })),
   ];
-  const shown = sortProducts(products.filter((p) => matches(p, show)), "best", now);
+  const shown = oneCardPerModel(sortProducts(products.filter((p) => matches(p, show)), "best", now), now);
   const kinds = [...new Set(products.map((p) => p.categoryName.toLowerCase().replace(/^(renewed|new) /, "")))].slice(0, 3).join(", ");
 
   return (

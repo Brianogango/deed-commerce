@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Icon } from "@/components/Icon";
 import { ProductGrid } from "@/components/ProductCard";
-import { interpretQuery, searchProducts } from "@/lib/catalog";
+import { interpretQuery, oneCardPerModel, searchProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
@@ -26,7 +26,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const q = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 120).trim() ?? "";
   const now = Date.now();
   const interpretation = interpretQuery(q);
-  const results = q ? searchProducts(await getProducts(), interpretation, now) : [];
+  const results = q ? oneCardPerModel(searchProducts(await getProducts(), interpretation, now), now) : [];
 
   const parts: string[] = [];
   if (interpretation.terms.length) parts.push(t.matching(interpretation.terms.join(" ")));
