@@ -13,7 +13,7 @@ import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
-import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
@@ -435,6 +435,26 @@ export async function payInvoiceAction(invoiceNumber: string, phoneRaw: string, 
   }
 }
 
+/** Orders → Pay: an M-Pesa prompt for an approved order paid upfront, for its whole proforma. */
+export async function payOrderAction(orderNumber: string, phoneRaw: string): Promise<PayStart> {
+  const s = await session();
+  if (!can(s.user.roles, "pay")) return { error: "Only finance and administrators can pay orders." };
+  const companyId = s.user.organisation.erpCompanyId;
+  if (!companyId) return { error: NOT_YET };
+  const phone = normaliseKenyanPhone(phoneRaw);
+  if (!phone) return { error: "Enter the Safaricom number to send the M-Pesa prompt to." };
+  try {
+    const r = await payOrderByMpesa(companyId, orderNumber.slice(0, 40), phone);
+    await db.businessInvoicePayment.create({ data: { ref: r.paymentRef, organisationId: s.user.organisationId, invoiceNumber: r.invoiceNumber, userId: s.user.id, amount: Math.round(r.amount) } });
+    return { paymentRef: r.paymentRef, amount: r.amount };
+  } catch (e) {
+    if (e instanceof NotServedError) return { error: NOT_YET };
+    if (e instanceof ErpRefusal && e.reason) return { error: e.reason };
+    console.error("[business] order M-Pesa prompt failed", e);
+    return { error: "We couldn't send the M-Pesa prompt just now. Try again, or pay by paybill or bank transfer." };
+  }
+}
+
 /** Where the prompt stands (the page asks every few seconds until it is answered). */
 export async function invoicePaymentAction(paymentRef: string) {
   const s = await session();
@@ -442,7 +462,10 @@ export async function invoicePaymentAction(paymentRef: string) {
   const companyId = s.user.organisation.erpCompanyId;
   if (!mine || !companyId) return null;
   const r = await invoicePaymentStatus(companyId, paymentRef).catch(() => null);
-  if (r?.status === "booked") revalidatePath("/b/statements");
+  if (r?.status === "booked") {
+    revalidatePath("/b/statements");
+    revalidatePath("/b/orders");
+  }
   return r;
 }
 

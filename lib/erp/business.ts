@@ -229,7 +229,7 @@ interface MockBiz {
   accepted?: Set<string>;
   /** Test site: what has been paid on each invoice ("companyId:number"), and the prompts. */
   paid?: Map<string, number>;
-  prompts?: Map<string, InvoicePayment & { companyId: string; polls: number }>;
+  prompts?: Map<string, InvoicePayment & { companyId: string; polls: number; orderNumber?: string }>;
   /** Test site: bulk repair collections asked for on Devices. */
   repairRequests?: Map<string, CompanyRepairs["requests"]>;
 }
@@ -440,6 +440,21 @@ export async function getInvoices(id: string): Promise<Invoice[]> {
 }
 
 /**
+ * Pay an upfront order (its proforma) by M-Pesa, in full: when it is paid the
+ * ERP issues the order's invoice, books the payment and confirms the order.
+ * Poll invoicePaymentStatus with the paymentRef, as for an invoice.
+ */
+export async function payOrderByMpesa(id: string, orderNumber: string, phone: string): Promise<{ paymentRef: string; amount: number; invoiceNumber: string }> {
+  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/orders/${encodeURIComponent(orderNumber)}/mpesa`, { phone });
+  const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber && x.status === "awaiting_payment");
+  if (!o?.payment) throw new ErpRefusal("Not awaiting payment", 409, "This order isn't waiting for payment.");
+  const paymentRef = `PAY-${randomBytes(4).toString("hex").toUpperCase()}`;
+  const invoiceNumber = `INV-T-${o.orderNumber.slice(-4)}`;
+  (mock.prompts ??= new Map()).set(paymentRef, { paymentRef, invoiceNumber, amount: o.payment.amount, status: "pending", companyId: id, polls: 0, orderNumber });
+  return { paymentRef, amount: o.payment.amount, invoiceNumber };
+}
+
+/**
  * GET /companies/{id}/invoices/{number}/pdf: the tax invoice as the ERP prints it.
  * Null when the ERP doesn't know it (or, on a test site, there is no ERP to print it).
  */
@@ -493,10 +508,13 @@ export async function invoicePaymentStatus(id: string, paymentRef: string): Prom
   if (p.status === "pending" && ++p.polls >= 3) {
     p.status = "booked";
     p.mpesaReceipt = `TEST${paymentRef.slice(-6)}`;
-    const key = `${id}:${p.invoiceNumber}`;
-    (mock.paid ??= new Map()).set(key, (mock.paid.get(key) ?? 0) + p.amount);
+    if (p.orderNumber) mockMarkPaid(id, p.orderNumber);
+    else {
+      const key = `${id}:${p.invoiceNumber}`;
+      (mock.paid ??= new Map()).set(key, (mock.paid.get(key) ?? 0) + p.amount);
+    }
   }
-  const { companyId: _c, polls: _p, ...out } = p;
+  const { companyId: _c, polls: _p, orderNumber: _o, ...out } = p;
   return out;
 }
 
