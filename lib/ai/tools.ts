@@ -1,6 +1,6 @@
 import "server-only";
 
-import { activeCampaign, availability, conditionLabel, currentPrice, haystack, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, conditionLabel, currentPrice, haystack, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { findModel, fitsFor, isPartType, listModels, PART_TYPES } from "@/lib/erp/parts";
 import type { Product } from "@/lib/erp/types";
@@ -79,6 +79,7 @@ function summary(p: Product, now: number) {
     ...(camp ? { usual_price_kes: camp.referencePrice, campaign: camp.campaignName } : {}),
     key_specs: [...p.keySpecs, ...Object.entries(p.attributes).filter(([k]) => k !== "condition").map(([, v]) => v)].slice(0, 6),
     ...(p.unit ? { grade: p.unit.passport.grade, battery_health_pct: p.unit.passport.batteryHealthPct } : {}),
+    ...((p.unitsOfModel ?? 1) > 1 ? { tested_units_of_this_model: p.unitsOfModel } : {}),
     availability: availability(p).short,
     orderable: availability(p).orderable,
     url: productHref(p),
@@ -140,8 +141,10 @@ export async function searchCatalogue(input: { query: string; max_price: number 
   );
   const rank = new Map(best.map((p, i) => [p.id, i]));
   scored.sort((a, b) => b.score - a.score || rank.get(a.p.id)! - rank.get(b.p.id)!);
-  const results = scored.slice(0, 8).map((x) => summary(x.p, now));
-  return { count: scored.length, results, ...(results.length ? {} : { note: "Nothing in the catalogue matches. Say so honestly; suggest widening the budget or a different kind of product." }) };
+  // One result per renewed model (its best-value unit), so the answer isn't three copies of one machine.
+  const cards = oneCardPerModel(scored.map((x) => x.p), now);
+  const results = cards.slice(0, 8).map((p) => summary(p, now));
+  return { count: cards.length, results, ...(results.length ? {} : { note: "Nothing in the catalogue matches. Say so honestly; suggest widening the budget or a different kind of product." }) };
 }
 
 export async function productDetails(ids: string[], now = Date.now()) {

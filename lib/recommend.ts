@@ -1,4 +1,4 @@
-import { availability, currentPrice } from "./catalog";
+import { availability, currentPrice, modelKey, oneCardPerModel } from "./catalog";
 import type { Product } from "./erp/types";
 
 /**
@@ -140,8 +140,9 @@ export function relatedTo(product: Product, all: Product[], now?: number, max = 
       Math.min(gap, 2) * 2
     );
   };
-  return all
-    .filter((p) => p.id !== product.id && p.departmentSlug === product.departmentSlug && sellable(p))
+  // Other tested units of this same renewed model are picked on its own page, and the rest show one card per model.
+  const own = modelKey(product);
+  return oneCardPerModel(all.filter((p) => p.id !== product.id && p.departmentSlug === product.departmentSlug && sellable(p) && modelKey(p) !== own), now)
     .filter((p) => {
       const gap = Math.abs(currentPrice(p, now) - price) / Math.max(price, 1);
       return modelOf(p) === model || gap <= 0.5;

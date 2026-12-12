@@ -24,14 +24,15 @@ export function RecentlyViewed({ title, exclude, limit = 6 }: { title?: string; 
   const t = useText({ en: { title: "Recently viewed", gone: "No longer available" }, sw: { title: "Ulivyoangalia hivi karibuni", gone: "Haipatikani tena" } });
   const [items, setItems] = useState<Summary[] | null>(null);
   useEffect(() => {
-    const ids = readIds(RECENT_KEY).filter((x) => x !== exclude).slice(0, limit);
+    // Ask for more than shown: units of one model come back once, so the list can shrink.
+    const ids = readIds(RECENT_KEY).filter((x) => x !== exclude).slice(0, 12);
     if (!ids.length) {
       setItems([]);
       return;
     }
-    fetch(`/api/products/summary?ids=${ids.map(encodeURIComponent).join(",")}`)
+    fetch(`/api/products/summary?ids=${ids.map(encodeURIComponent).join(",")}${exclude ? `&exclude=${encodeURIComponent(exclude)}` : ""}`)
       .then((r) => r.json())
-      .then((j: { data: Summary[] }) => setItems(j.data))
+      .then((j: { data: Summary[] }) => setItems(j.data.slice(0, limit)))
       .catch(() => setItems([]));
   }, [exclude, limit]);
   if (!items?.length) return null;

@@ -256,7 +256,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     defaults.push({ id: "new", label: t.slideNew.label, eyebrow: t.slideNew.eyebrow(Math.max(1, testedThisWeek)), title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
   }
   if (CURRENT_PHASE >= 3) {
-    const saving = renewed.find((p) => p.id !== freshUnit?.id && p.id !== heroDeal?.id) ?? renewed[0];
+    // Another model than the other slides show, so the carousel doesn't repeat a machine.
+    const saving = renewed.find((p) => ![freshUnit, heroDeal].some((x) => x && modelKey(x) === modelKey(p))) ?? renewed[0];
     defaults.push({ id: "lipa", label: t.slideLipa.label, eyebrow: t.slideLipa.eyebrow, title: t.slideLipa.title, text: t.slideLipa.text, button: t.slideLipa.button, link: saving ? `/lipa-pole-pole?product=${saving.id}` : "/lipa-pole-pole", tone: "light", productId: saving?.id });
     defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
   }
@@ -359,7 +360,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // The best of everything, not only laptops; at most three laptops, so toner, routers and cameras get seen too.
   let laptopsInFast = 0;
   const fast = take(
-    ranked.filter((p) => !isLaptop(p) || laptopsInFast++ < 3),
+    // Grouped first, so three units of one model don't use up the three laptop places.
+    oneCardPerModel(ranked, now).filter((p) => !isLaptop(p) || laptopsInFast++ < 3),
     8,
   );
   const notes = new Map<string, CardNote>();
@@ -374,7 +376,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // ------------------------------------------------ the aisles: every product department, busiest first
   // Each takes products not shown above first, then tops up from its own department, so a small
   // department still fills its row. Laptops have their own sections (deals, by need, selling fast).
-  const inDept = (slug: string) => sortProducts(sellable.filter((p) => p.departmentSlug === slug), "best", now);
+  // One card per renewed model here too, so the top-up and the "shop all" count don't repeat a model.
+  const inDept = (slug: string) => sortProducts(oneCardPerModel(sellable.filter((p) => p.departmentSlug === slug), now), "best", now);
   const fromPrice = (list: Product[]) => (list.length ? Math.min(...list.map((p) => currentPrice(p, now))) : undefined);
   const aisles = menu.departments
     .filter((d) => d.kind === "products" && departmentKey(d.slug, d.name) !== "laptops")
@@ -383,7 +386,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     .sort((a, b) => b.all.length - a.all.length)
     .map(({ dept, all }) => {
       const fresh = take(all, AISLE_SIZE, 0);
-      const products = [...fresh, ...all.filter((p) => !fresh.includes(p))].slice(0, AISLE_SIZE);
+      const freshKeys = new Set(fresh.map(modelKey));
+      const products = [...fresh, ...all.filter((p) => !freshKeys.has(modelKey(p)))].slice(0, AISLE_SIZE);
       const key = departmentKey(dept.slug, dept.name);
       return { dept, products, count: all.length, from: fromPrice(all), headline: (key && t.aisleHeadlines[key]) || dept.name };
     });
@@ -397,7 +401,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   // Small extras: things under KES 5,000 that go with what's in the cart (mice, bags, toner, RAM, licences).
   const extrasAll = sortProducts(
-    sellable.filter((p) => !isLaptop(p) && currentPrice(p, now) <= EXTRAS_MAX),
+    oneCardPerModel(sellable.filter((p) => !isLaptop(p) && currentPrice(p, now) <= EXTRAS_MAX), now),
     "best",
     now,
   );
