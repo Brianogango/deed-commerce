@@ -118,9 +118,6 @@ export function HeroCarousel({
               ))}
             </div>
             <div className="hc-arrows">
-              <span className="hc-count" aria-hidden="true">
-                <strong>{String(active + 1).padStart(2, "0")}</strong> / {String(count).padStart(2, "0")}
-              </span>
               <button type="button" className="btn btn-icon btn-ring" aria-label={t.prev} onClick={() => go(active - 1)}>
                 {icons.prev}
               </button>

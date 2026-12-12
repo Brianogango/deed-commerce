@@ -9524,7 +9524,7 @@ body:has(.nav-secure) .footer-legal {
   box-shadow: var(--shadow-hover);
 }
 /* The row under the slides. Default: a card per slide with its picture, name and price, and a Deed
-   blue line filling along the playing one. .nav-dots and .nav-bar are the other two looks. */
+   blue line filling along the playing one. */
 .hc-controls {
   display: flex;
   align-items: center;
@@ -9664,110 +9664,6 @@ body:has(.nav-secure) .footer-legal {
   align-items: center;
   gap: 8px;
 }
-.hc-count {
-  display: none;
-  margin-right: 6px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.hc-count strong {
-  color: var(--ink);
-}
-
-/* Look B, dots: a dot per slide, the playing one stretches into a navy pill that fills blue;
-   a 01 / 04 counter beside the arrows. */
-.nav-dots .hc-tabs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.nav-dots .hc-tab {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: var(--line);
-  box-shadow: none;
-  transition: width 300ms var(--spring), background-color 160ms;
-}
-.nav-dots .hc-tab:hover {
-  background: var(--body-2);
-}
-.nav-dots .hc-tab[aria-current="true"] {
-  width: 56px;
-  background: var(--navy);
-}
-.nav-dots .hc-thumb,
-.nav-dots .hc-tab-text {
-  display: none;
-}
-.nav-dots .hc-bar {
-  inset: 0;
-  height: auto;
-  background: none;
-}
-.nav-dots .hc-tab.is-done .hc-fill {
-  transform: scaleX(0);
-}
-.nav-dots .hc-count {
-  display: inline;
-}
-
-/* Look C, one bar: the slide names sit in a single navy strip; the playing one is Deed blue. */
-.nav-bar .hc-tabs {
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: var(--r-pill);
-  background: var(--navy);
-}
-.nav-bar .hc-tab {
-  flex: 1 0 auto;
-  justify-content: center;
-  height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: var(--r-pill);
-  background: transparent;
-  box-shadow: none;
-  color: #d6d3ec;
-}
-.nav-bar .hc-tab:hover {
-  color: var(--white);
-  background: rgba(255, 255, 255, 0.08);
-}
-.nav-bar .hc-tab[aria-current="true"] {
-  background: var(--cyan);
-  color: var(--navy);
-}
-.nav-bar .hc-thumb,
-.nav-bar .hc-sub {
-  display: none;
-}
-.nav-bar .hc-tab-text {
-  align-items: center;
-}
-.nav-bar .hc-bar {
-  left: 18px;
-  right: 18px;
-  bottom: 6px;
-  height: 2px;
-  background: none;
-}
-.nav-bar .hc-fill {
-  background: var(--navy);
-}
-.nav-bar .hc-tab:not([aria-current="true"]) .hc-bar {
-  display: none;
-}
-.nav-bar .hc-arrows .btn {
-  border-color: var(--navy);
-  background: var(--navy);
-  color: var(--white);
-}
 
 /* The pause button, keyboard focus inside, or pointing at it with a mouse pause the slide.
    (Not plain :hover or :focus-within: on phones a tap leaves both behind and it would never move again.) */
@@ -9870,11 +9766,6 @@ body:has(.nav-secure) .footer-legal {
   .hc-thumb {
     width: 40px;
     height: 40px;
-  }
-  .nav-bar .hc-tab {
-    height: 34px;
-    padding: 0 14px;
-    font-size: 13px;
   }
 }
 
