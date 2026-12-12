@@ -13,6 +13,7 @@ import { finishSignup, resendSignupCode, startSignup } from "@/lib/business/sign
 import { db } from "@/lib/db";
 import { addCompanyContact, lookupCompany } from "@/lib/erp/business";
 import { normaliseKenyanPhone } from "@/lib/phone";
+import { PHONE_TAKEN, phoneTaken } from "@/lib/business/phone-owner";
 
 export interface FormState {
   error?: string;
@@ -188,10 +189,14 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   const name = str(form, "name", 120);
   const phone = normaliseKenyanPhone(str(form, "phone", 30));
   const password = String(form.get("password") ?? "");
+  // Signed in as someone else on this browser: joining would quietly swap accounts, so they sign out first.
+  const current = await getBizSession();
+  if (current) return { error: `You're signed in as ${current.user.email}. Sign out first, then open the invite link again.` };
   const invite = await db.businessInvite.findUnique({ where: { tokenHash: hashToken(token) } });
   if (!invite || invite.acceptedAt || invite.expiresAt.getTime() < Date.now()) return { error: "This invite has expired. Ask your administrator for a new one." };
   if (name.length < 2) return { error: "Enter your name." };
   if (!phone) return { error: "Enter your Kenyan mobile number. It's how you reset a forgotten password." };
+  if (await phoneTaken(phone)) return { error: PHONE_TAKEN };
   const pw = passwordProblem(password);
   if (pw) return { error: pw };
   if (await db.businessUser.findUnique({ where: { email: invite.email } })) return { error: "That email already has an account. Sign in instead." };
@@ -206,6 +211,13 @@ export async function acceptInvite(_prev: FormState, form: FormData): Promise<Fo
   }
   await startBizSession(user.id);
   redirect(needsSecondFactor(user.roles) ? "/b/security/setup?next=/b" : "/b");
+}
+
+/** On an invite page while signed in: sign out of that account and come back to the invite. */
+export async function signOutForInvite(form: FormData): Promise<void> {
+  const token = str(form, "token", 100).replace(/[^A-Za-z0-9_-]/g, "");
+  await endBizSession();
+  redirect(token ? `/b/invite/${token}` : "/b/sign-in");
 }
 
 export async function signOutBusiness(): Promise<void> {

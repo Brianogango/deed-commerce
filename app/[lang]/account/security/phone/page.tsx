@@ -29,6 +29,7 @@ const T = texts({
     addHow: "We use it for M-Pesa payments and SMS updates on your orders and repairs. We'll text a code to check it's yours.",
     phone: "Phone number",
     backPlain: "‹ Back",
+    usePhoneAccount: "Sign in with that number instead",
   },
   sw: {
     title: "Badilisha namba yako ya simu",
@@ -44,6 +45,7 @@ const T = texts({
     addHow: "Tunaitumia kwa malipo ya M-Pesa na taarifa za SMS kuhusu oda na matengenezo yako. Tutatuma namba ya siri kuhakikisha ni yako.",
     phone: "Namba ya simu",
     backPlain: "‹ Rudi",
+    usePhoneAccount: "Ingia kwa namba hiyo badala yake",
   },
 });
 
@@ -84,7 +86,7 @@ export default async function ChangePhonePage({ params, searchParams }: PageProp
         ) : (
           <>
             <p className="t-small">{t.sentTo(maskPhone(pending!))}</p>
-            <CodeForm next={next} action={confirmNewPhone} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue }} />
+            <CodeForm next={next} action={confirmNewPhone} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue, usePhoneAccount: t.usePhoneAccount }} />
             {dev ? (
               <p className="dev-note" role="note">
                 {t.devCode} <strong>{dev}</strong>

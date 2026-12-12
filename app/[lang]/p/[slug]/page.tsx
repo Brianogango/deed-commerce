@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { CompareToggle } from "@/components/compare/CompareToggle";
 import { RecordView } from "@/components/compare/RecordView";
 import { SaveButton } from "@/components/SaveButton";
+import { NotifyBack } from "@/components/saved/NotifyBack";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
@@ -154,6 +155,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             t={d.buy}
           />
           <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
+          {/* Sold out with nothing to order in: ask for a text when it's back, rather than a dead end. */}
+          {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? <NotifyBack productId={product.id} icon={<Icon name="bell" />} /> : null}
           <div className="product-actions">
             {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
             <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />

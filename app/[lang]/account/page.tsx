@@ -17,6 +17,9 @@ import { IN_PROGRESS } from "@/lib/order-view";
 const T = texts({
   en: {
     title: "My account",
+    addPhone: "Add your phone number",
+    addPhoneWhy: "For M-Pesa payments, Lipa Pole Pole and SMS updates on your orders. It's optional: you can also give one at checkout.",
+    addPhoneGo: "Add phone number ›",
     partial: "We're showing only what you've done since signing in.",
     confirm: "Confirm a past order",
     partialEnd: "to see your full history.",
@@ -58,6 +61,9 @@ const T = texts({
   },
   sw: {
     title: "Akaunti yangu",
+    addPhone: "Ongeza namba yako ya simu",
+    addPhoneWhy: "Kwa malipo ya M-Pesa, Lipa Pole Pole na taarifa za SMS kuhusu oda zako. Si lazima: unaweza pia kuiweka wakati wa kulipa.",
+    addPhoneGo: "Ongeza namba ya simu ›",
     partial: "Tunaonyesha tu ulichofanya tangu uingie.",
     confirm: "Thibitisha oda ya zamani",
     partialEnd: "ili kuona historia yako yote.",
@@ -137,6 +143,13 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
         <p className="notice notice-warning" style={{ marginBottom: 20 }}>
           {t.partial} <Link href="/account/verify">{t.confirm}</Link> {t.partialEnd}
         </p>
+      ) : null}
+
+      {!c.phone ? (
+        <div className="notice notice-info add-phone-note" style={{ marginBottom: 20 }}>
+          <strong>{t.addPhone}</strong> {t.addPhoneWhy}{" "}
+          <Link href="/account/security/phone?next=/account">{t.addPhoneGo}</Link>
+        </div>
       ) : null}
 
       {now ? (

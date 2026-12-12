@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
+import { SearchSuggest } from "@/components/header/SearchSuggest";
+import { MiniCart } from "@/components/header/MiniCart";
 
 export interface NavDepartment {
   slug: string;
@@ -63,7 +65,7 @@ interface Props {
   business: { href: string; label: string; icon: ReactNode };
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check", ReactNode>;
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
@@ -103,7 +105,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <div className="hdr-cols">
       {d.groups.map((g) => (
         <div key={g.name} className="hdr-grp">
-          <h3>{g.name}</h3>
+          <p className="hdr-h">{g.name}</p>
           {g.links.map((c) => (
             <Link key={c.href} href={c.href}>
               {c.name} <span>{c.count}</span>
@@ -141,6 +143,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     <CheckoutGate checkout={checkoutHeader}>
       <div className="nav-wrap hdr-wrap">
         <HeaderEffects commerce={commerce} />
+        {commerce ? <MiniCart icons={{ check: icons.check, close: icons.close }} /> : null}
         <header className="hdr">
           <div className="container hdr-r1">
             <Link href="/" className="nav-logo" aria-label={t.home} prefetch={false}>
@@ -150,13 +153,16 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
             <div className="hdr-search">
               {searchForm("site-search")}
               <div className="search-panel" role="group" aria-label={t.searchDialog}>
-                <p className="eyebrow">{t.popular}</p>
-                <div className="chips">
-                  {popularSearches.map((s) => (
-                    <Link key={s.href} href={s.href} className="chip">
-                      {s.label}
-                    </Link>
-                  ))}
+                <SearchSuggest inputId="site-search" />
+                <div className="search-popular">
+                  <p className="eyebrow">{t.popular}</p>
+                  <div className="chips">
+                    {popularSearches.map((s) => (
+                      <Link key={s.href} href={s.href} className="chip">
+                        {s.label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -212,7 +218,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                               <span className="chev">{icons.chevRight}</span>
                             </Link>
                             <div className="mega-panel">
-                              <h2>{d.name}</h2>
+                              <p className="hdr-title">{d.name}</p>
                               <p className="t-small t-muted">
                                 {d.blurb}
                                 {d.countLabel ? ` · ${d.countLabel}` : ""}
@@ -240,7 +246,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                   <div className="hdr-panel" role="region" aria-label={d.name}>
                     <div className="container hdr-panel-in">
                       <div className="hdr-intro">
-                        <h2>{d.name}</h2>
+                        <p className="hdr-title">{d.name}</p>
                         {d.blurb ? <p>{d.blurb}</p> : null}
                         <Link href={d.href} className="text-link">
                           {t.seeAll.replace("{name}", d.name)} {icons.arrow}

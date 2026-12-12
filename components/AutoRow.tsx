@@ -3,8 +3,9 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useText } from "@/components/LangProvider";
 
-/** Pixels a second: slow enough to read a card as it passes. */
-const SPEED = 30;
+/** The row moves one card at a time: a card's worth of movement takes STEP_MS, then it rests STEP_EVERY_MS. */
+const STEP_MS = 700;
+const STEP_EVERY_MS = 3500;
 /** After a swipe, a wheel or an arrow press, a row waits this long before moving again. */
 const RESUME_MS = 5000;
 /** Fewer items than this and the row stays still: three products going round and round looks broken. */
@@ -14,7 +15,7 @@ const PAUSED_ATTR = "shelvesPaused";
 const PAUSE_EVENT = "deed:shelves-paused";
 
 /**
- * A home-page product row (a `.shelf` of product cards) that moves by itself, looping, and stays a
+ * A home-page product row (a `.shelf` of product cards) that moves by itself a card at a time, looping, and stays a
  * normal row a shopper can swipe or move with the arrows. It moves only when it has a few cards
  * (drawing them again after themselves as often as the width needs; the copies are inert and hidden
  * from screen readers, so each product is read and tabbed to once). It stops while the pointer or
@@ -52,7 +53,6 @@ export function AutoRow({ id, className, reverse, children }: { id: string; clas
     const root = document.documentElement;
     let pos = 0;
     let period = 0;
-    let last = 0;
     let frame = 0;
     let held = false;
     let resumeAt = 0;
@@ -64,20 +64,52 @@ export function AutoRow({ id, className, reverse, children }: { id: string; clas
       period = first && copy ? copy.offsetLeft - first.offsetLeft : 0;
     };
     measure();
+    // A step is one card and its gap: the row moves a card at a time and rests with a whole card at
+    // its left edge, so a shopper never sees the first card cut in half ("P EliteBook 845 G8").
+    const stepOf = () => {
+      const [a, b] = el.children as unknown as HTMLElement[];
+      return a && b ? b.offsetLeft - a.offsetLeft : 0;
+    };
     if (reverse) el.scrollLeft = pos = period;
     else pos = el.scrollLeft;
+    let from = pos;
+    let to = pos;
+    let moveStart = 0;
+    let nextMove = 0;
 
     const tick = (t: number) => {
       frame = requestAnimationFrame(tick);
-      const dt = last ? Math.min(64, t - last) : 0;
-      last = t;
-      if (held || !visible || document.hidden || reduced.matches || root.dataset[PAUSED_ATTR] === "true" || t < resumeAt || period <= 0) return;
-      // The shopper may have swiped or pressed an arrow since the last frame: carry on from there.
-      if (Math.abs(el.scrollLeft - pos) > 2) pos = el.scrollLeft;
-      pos += ((reverse ? -1 : 1) * SPEED * dt) / 1000;
-      if (pos >= period) pos -= period;
-      if (pos <= 0) pos += period;
+      if (!nextMove) nextMove = t + STEP_EVERY_MS;
+      // A move under way always finishes, so the row never stops with a card cut in half.
+      const stopped = held || !visible || document.hidden || reduced.matches || root.dataset[PAUSED_ATTR] === "true" || t < resumeAt || period <= 0;
+      if (stopped && !moveStart) {
+        nextMove = Math.max(nextMove, t + STEP_EVERY_MS);
+        return;
+      }
+      if (!moveStart) {
+        if (t < nextMove) return;
+        const step = stepOf();
+        if (step <= 0) return;
+        // The shopper may have swiped: start from the nearest card edge to where the row is now.
+        pos = Math.round(el.scrollLeft / step) * step;
+        if (reverse && pos <= 0) pos += period;
+        if (!reverse && pos >= period) pos -= period;
+        el.scrollLeft = pos;
+        from = pos;
+        to = pos + (reverse ? -step : step);
+        moveStart = t;
+      }
+      const k = Math.min(1, (t - moveStart) / STEP_MS);
+      const eased = 1 - Math.pow(1 - k, 3);
+      pos = from + (to - from) * eased;
       el.scrollLeft = pos;
+      if (k >= 1) {
+        moveStart = 0;
+        nextMove = t + STEP_EVERY_MS;
+        // The copies match the originals, so a whole loop later is the same picture: jump back unseen.
+        if (pos >= period) el.scrollLeft = pos = pos - period;
+        if (pos <= 0) el.scrollLeft = pos = pos + period;
+      }
     };
     frame = requestAnimationFrame(tick);
 

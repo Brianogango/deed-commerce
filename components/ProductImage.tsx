@@ -2,7 +2,7 @@ import { getImageProps } from "@/lib/image";
 import { preload } from "react-dom";
 
 import type { Product } from "@/lib/erp/types";
-import { displayImages } from "@/lib/standin";
+import { displayImages, placeholderIcon } from "@/lib/standin";
 
 import { Icon } from "./Icon";
 
@@ -42,7 +42,7 @@ export function ProductImage({
   if (!img) {
     return (
       <div className="ph" role="img" aria-label={`${product.name}: photo coming soon`}>
-        <Icon name={DEPARTMENT_ICON[product.departmentSlug] ?? "box-open"} />
+        <Icon name={placeholderIcon(product) ?? DEPARTMENT_ICON[product.departmentSlug] ?? "box-open"} />
       </div>
     );
   }

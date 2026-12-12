@@ -1,38 +1,41 @@
+import Link from "next/link";
+
+import { businessCatalogue } from "@/lib/business/catalogue";
 import { requireBiz } from "@/lib/business/session";
-import { getCatalogue } from "@/lib/erp/business";
 import { KES_NUMBER } from "@/lib/format";
 
-/** The company catalogue (A4.9). Deed doesn't see or show the company's own budgets. Prices are agreed with Deed sales and maintained in the ERP; read-only here. */
+/**
+ * Price list (A4.9): everything on Deed's store that can be bought now, at store
+ * prices. A discount, when Deed gives one, comes on a quotation for that purchase.
+ */
 export default async function CataloguesPage() {
-  const s = await requireBiz("/b/catalogues");
-  const id = s.user.organisation.erpCompanyId;
-  const catalogue = id ? await getCatalogue(id) : [];
+  await requireBiz("/b/catalogues");
+  const items = await businessCatalogue();
   return (
     <div>
       <section className="card" style={{ padding: 18 }}>
-        <h1 className="t-h3">
-          {s.user.organisation.name} catalogue · {catalogue.length} items
-        </h1>
+        <h1 className="t-h3">Price list · {items.length} items</h1>
+        <p className="t-small t-muted" style={{ marginTop: 4 }}>
+          The same prices as on the store. Buying in quantity? <Link href="/b/quotations">Ask for a quotation</Link> and Deed sales will price it for you.
+        </p>
         <table className="table" style={{ marginTop: 8 }}>
           <thead>
             <tr>
               <th scope="col">Item</th>
-              <th scope="col">List</th>
-              <th scope="col">Contract</th>
-              <th scope="col">Valid to</th>
+              <th scope="col">Category</th>
+              <th scope="col">KES</th>
             </tr>
           </thead>
           <tbody>
-            {catalogue.map((c) => (
+            {items.map((c) => (
               <tr key={c.productId}>
                 <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
                   {c.name}
                 </th>
-                <td className="t-muted">{KES_NUMBER.format(c.listPrice)}</td>
+                <td className="t-muted">{c.category}</td>
                 <td>
-                  <strong>{KES_NUMBER.format(c.contractPrice)}</strong>
+                  <strong>{KES_NUMBER.format(c.price)}</strong>
                 </td>
-                <td>{new Date(c.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td>
               </tr>
             ))}
           </tbody>

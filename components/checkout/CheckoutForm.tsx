@@ -3,7 +3,7 @@
 import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
-import { type DeliveryRate, matchesRate } from "@/lib/erp/delivery-rates";
+import { type DeliveryRate, matchesRate, nearRate } from "@/lib/erp/delivery-rates";
 import { vatOn } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
@@ -42,6 +42,10 @@ interface Props {
   financingNote?: string;
   /** Signed in by email or Google with no phone on the account: ask one for SMS updates. */
   needsPhone?: boolean;
+  /** Google sign-in is set up (else guests are told to sign in with email). */
+  googleOn?: boolean;
+  /** Connected to a test ERP: M-Pesa prompts still reach real phones, so say so. */
+  testSite?: boolean;
   /** Not signed in: the guest gives a name and M-Pesa number here; card and financing need a sign-in. */
   guestSignInHref?: string;
   /** False until a card provider is set up: Card shows "Coming soon". */
@@ -64,7 +68,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
@@ -92,12 +96,21 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const rate = deliveryRates.find((r) => r.id === rateId);
   const aq = areaQuery.trim().toLowerCase();
   // Places that start with what's typed come first; at most 8, and the chosen one stays in view.
-  const shownRates = aq
-    ? deliveryRates
-        .filter((r) => matchesRate(r, aq))
-        .sort((a, b) => Number(!a.place.toLowerCase().startsWith(aq)) - Number(!b.place.toLowerCase().startsWith(aq)) || a.price - b.price)
-        .slice(0, 8)
-    : [];
+  // Nothing matches exactly? Show places a typo away ("kilimni" → Kilimani) rather than "we don't deliver".
+  const exactRates = aq ? deliveryRates.filter((r) => matchesRate(r, aq)) : [];
+  const closeRates = aq && !exactRates.length ? deliveryRates.filter((r) => nearRate(r, aq)) : [];
+  const shownRates = (exactRates.length ? exactRates : closeRates)
+    .sort((a, b) => Number(!a.place.toLowerCase().startsWith(aq)) - Number(!b.place.toLowerCase().startsWith(aq)) || a.price - b.price)
+    .slice(0, 8);
+  const areaStatus = !aq
+    ? ""
+    : exactRates.length === 1
+      ? t.areaFound
+      : exactRates.length
+        ? t.areasFound.replace("{n}", String(exactRates.length))
+        : closeRates.length
+          ? t.areasClose
+          : t.noArea;
   if (rate && !shownRates.includes(rate)) shownRates.unshift(rate);
   const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
   const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
@@ -301,7 +314,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                     <label htmlFor="areaSearch" className="visually-hidden">{t.findArea}</label>
                     <input id="areaSearch" type="search" value={areaQuery} onChange={(ev) => setAreaQuery(ev.target.value)} placeholder={t.findArea} autoComplete="off" {...inv("rateId")} />
                     <span className="t-small t-muted" aria-live="polite">
-                      {aq ? (shownRates.length ? t.areasFound.replace("{n}", String(shownRates.length)) : t.noArea) : rate ? "" : t.areaHint}
+                      {aq ? areaStatus : rate ? "" : t.areaHint}
                     </span>
                   </div>
                   {shownRates.length ? (
@@ -432,7 +445,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
             <label className={`segment${cardOn && !guest ? "" : " is-soon"}`}>
               <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn || guest} />
               <span className="segment-label">{t.card}</span>
-              <span className="segment-delta">{!cardOn ? t.financingSoon : guest ? <a href={guestSignInHref}>{t.signInToUse}</a> : t.cardHint}</span>
+              <span className="segment-delta">{!cardOn ? t.financingSoon : guest ? <a href={guestSignInHref}>{googleOn ? t.signInToUse : t.signInToUseEmail}</a> : t.cardHint}</span>
             </label>
             {payLater && !guest ? (
               <label className="segment">
@@ -444,11 +457,12 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <label className="segment is-soon">
                 <input type="radio" name="method" value="paylater" disabled />
                 <span className="segment-label">{t.payLater}</span>
-                <span className="segment-delta">{financingNote ?? <a href={guestSignInHref}>{t.signInToUse}</a>}</span>
+                <span className="segment-delta">{financingNote ?? <a href={guestSignInHref}>{googleOn ? t.signInToUse : t.signInToUseEmail}</a>}</span>
               </label>
             ) : null}
           </div>
           {method === "paylater" && payLater ? <input type="hidden" name="partnerId" value={payLater.partnerId} /> : null}
+          {method === "mpesa" && testSite ? <p className="notice notice-warning t-small" role="note">{t.testMpesa}</p> : null}
           {method === "mpesa" && guest ? <p className="t-small t-muted">{t.guestPrompt}</p> : null}
           {method === "mpesa" && !guest ? (
             <div className="field">

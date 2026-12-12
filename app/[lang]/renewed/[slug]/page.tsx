@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { hasBrand } from "@/lib/erp/from-erp";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -7,13 +8,14 @@ import { Icon } from "@/components/Icon";
 import { CompareToggle } from "@/components/compare/CompareToggle";
 import { RecordView } from "@/components/compare/RecordView";
 import { SaveButton } from "@/components/SaveButton";
+import { NotifyBack } from "@/components/saved/NotifyBack";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
-import { activeCampaign, availability, currentPrice, discountPct, modelKey, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
+import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
@@ -32,12 +34,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/renewed/[s
   const product = await getProductBySlug((await params).slug);
   if (!product?.unit) return {};
   const pp = product.unit.passport;
+  // One canonical page per model: the unit its listing card shows (see modelPage).
+  const canonical = modelPage(product, await getProducts());
   return {
     title: (lang === "en" && product.seoTitle) || t.renewed.metaTitle(product.name, pp.grade),
     description:
       (lang === "en" && product.seoDescription) ||
       t.renewed.metaDescription(product.name, pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(product.price)),
     ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
+    ...(canonical.id !== product.id ? { alternates: pageMeta(lang, productHref(canonical)).alternates } : {}),
   };
 }
 
@@ -62,6 +67,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const all = await getProducts();
   // The other tested units of this model and configuration: the customer picks the exact machine.
   const siblings = siblingUnits(product, all, now);
+  // Units of one model can differ in memory or storage: then each row says which it has.
+  const showConfig = new Set([product, ...siblings].map(configLabel)).size > 1;
   // Similar: other models only (this model's units are in the picker), one card each.
   const similar = oneCardPerModel(
     all
@@ -85,7 +92,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
       <div className="pdp pdp-renewed">
         <div className="gallery-wrap">
-          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} />
+          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} modelCaption={t.modelCaption} />
           <span className="pdp-tag">
             <Icon name="rotate-left" /> {t.renewed}
           </span>
@@ -148,34 +155,6 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </p>
           </section>
 
-          {siblings.length ? (
-            <section className="unit-picker" aria-labelledby="unit-picker-title">
-              <h2 className="eyebrow" id="unit-picker-title">
-                {t.pickerTitle(siblings.length + 1)}
-              </h2>
-              <ul>
-                <li className="is-current" aria-current="page">
-                  <span className="unit-picker-grade">{t.grade} {pp.grade}</span>
-                  <span>{t.pickerBattery(pp.batteryHealthPct)}</span>
-                  <span className="unit-picker-serial">{pp.serialMasked}</span>
-                  <strong>{formatKes(currentPrice(product, now))}</strong>
-                </li>
-                {siblings.slice(0, 11).map((s) => (
-                  <li key={s.id}>
-                    <Link href={productHref(s)} prefetch={false}>
-                      <span className="unit-picker-grade">{t.grade} {s.unit!.passport.grade}</span>
-                      <span>{t.pickerBattery(s.unit!.passport.batteryHealthPct)}</span>
-                      <span className="unit-picker-serial">{s.unit!.passport.serialMasked}</span>
-                      <strong>{formatKes(currentPrice(s, now))}</strong>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              {siblings.length > 11 ? <p className="t-small t-muted">{t.pickerMore(siblings.length - 11)}</p> : null}
-            </section>
-          ) : null}
-
-          <KeySpecs product={product} />
 
           {avail.orderable ? (
             <Configurator
@@ -216,16 +195,53 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               <p>
                 <strong>{t.soldTitle}</strong> {t.soldText(pp.grade, product.name.split(" — ")[0]!)}
               </p>
-              <a className="btn btn-secondary btn-block" href={whatsappLink(t.notifyMessage(pp.grade, product.name.split(" — ")[0]!))}>
-                <Icon name="whatsapp" /> {t.notify}
-              </a>
+              {CURRENT_PHASE >= 2 ? (
+                <NotifyBack productId={product.id} icon={<Icon name="bell" />} />
+              ) : (
+                <a className="btn btn-secondary btn-block" href={whatsappLink(t.notifyMessage(pp.grade, product.name.split(" — ")[0]!))}>
+                  <Icon name="whatsapp" /> {t.notify}
+                </a>
+              )}
             </div>
           )}
 
+          {siblings.length ? (
+            <section className="unit-picker" aria-labelledby="unit-picker-title">
+              <h2 className="eyebrow" id="unit-picker-title">
+                {t.pickerTitle(siblings.length + 1)}
+              </h2>
+              <ul>
+                <li className="is-current" aria-current="page">
+                  <span className="unit-picker-grade">{t.grade} {pp.grade}</span>
+                  {showConfig ? <span className="unit-picker-config">{configLabel(product)}</span> : null}
+                  <span>{t.pickerBattery(pp.batteryHealthPct)}</span>
+                  <span className="unit-picker-serial">{pp.serialMasked}</span>
+                  <strong>{formatKes(currentPrice(product, now))}</strong>
+                </li>
+                {siblings.slice(0, 11).map((s) => (
+                  <li key={s.id}>
+                    <Link href={productHref(s)} prefetch={false}>
+                      <span className="unit-picker-grade">{t.grade} {s.unit!.passport.grade}</span>
+                      {showConfig ? <span className="unit-picker-config">{configLabel(s)}</span> : null}
+                      <span>{t.pickerBattery(s.unit!.passport.batteryHealthPct)}</span>
+                      <span className="unit-picker-serial">{s.unit!.passport.serialMasked}</span>
+                      <strong>{formatKes(currentPrice(s, now))}</strong>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {siblings.length > 11 ? <p className="t-small t-muted">{t.pickerMore(siblings.length - 11)}</p> : null}
+            </section>
+          ) : null}
+
+          <KeySpecs product={product} />
+
           <div className="pdp-meta">
-            <span>
-              {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
-            </span>
+            {hasBrand(product) ? (
+              <span>
+                {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
+              </span>
+            ) : null}
             <span>
               {t.categoryLabel} <Link href={`/c/laptops?category=${product.categorySlug}`}>{product.categoryName}</Link>
             </span>

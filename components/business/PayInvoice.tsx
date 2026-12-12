@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { invoicePaymentAction, payInvoiceAction } from "@/app/b/portal-actions";
+import { invoicePaymentAction, payInvoiceAction, payOrderAction } from "@/app/b/portal-actions";
 
 const KES = new Intl.NumberFormat("en-KE");
 const POLL_MS = 3000;
@@ -15,8 +15,9 @@ type Stage = { kind: "form"; error?: string } | { kind: "sending" } | { kind: "w
 /**
  * Statements → Pay: send an M-Pesa prompt for an invoice to a phone, then wait
  * for the ERP to book it. Part payments are allowed (the amount starts at the balance).
+ * With `order`, it pays an upfront order's proforma instead, always in full.
  */
-export function PayInvoice({ invoiceNumber, balance, phone }: { invoiceNumber: string; balance: number; phone: string }) {
+export function PayInvoice({ invoiceNumber, balance, phone, order = false }: { invoiceNumber: string; balance: number; phone: string; order?: boolean }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ kind: "form" });
   const [tel, setTel] = useState(phone);
@@ -47,7 +48,7 @@ export function PayInvoice({ invoiceNumber, balance, phone }: { invoiceNumber: s
   async function send(e: React.FormEvent) {
     e.preventDefault();
     setStage({ kind: "sending" });
-    const r = await payInvoiceAction(invoiceNumber, tel, amount).catch(() => ({ error: "We couldn't send the M-Pesa prompt just now. Try again." }));
+    const r = await (order ? payOrderAction(invoiceNumber, tel) : payInvoiceAction(invoiceNumber, tel, amount)).catch(() => ({ error: "We couldn't send the M-Pesa prompt just now. Try again." }));
     if ("error" in r) setStage({ kind: "form", error: r.error });
     else setStage({ kind: "waiting", ref: r.paymentRef, amount: r.amount, since: Date.now() });
   }
@@ -68,7 +69,7 @@ export function PayInvoice({ invoiceNumber, balance, phone }: { invoiceNumber: s
     return (
       <p className="notice notice-success" role="status">
         Paid KES {KES.format(stage.amount)}
-        {stage.receipt ? ` (M-Pesa ${stage.receipt})` : ""}. The receipt is on its way by email.
+        {stage.receipt ? ` (M-Pesa ${stage.receipt})` : ""}. {order ? "Deed is preparing your order; the invoice and receipt are on their way by email." : "The receipt is on its way by email."}
       </p>
     );
 
@@ -89,11 +90,13 @@ export function PayInvoice({ invoiceNumber, balance, phone }: { invoiceNumber: s
           <label htmlFor={`pay-tel-${invoiceNumber}`}>M-Pesa number</label>
           <input id={`pay-tel-${invoiceNumber}`} type="tel" inputMode="tel" autoComplete="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="0712 345 678" />
         </div>
+        {order ? null : (
         <div className="field">
           <label htmlFor={`pay-amt-${invoiceNumber}`}>Amount (KES)</label>
           <input id={`pay-amt-${invoiceNumber}`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} />
           {Number(amount) < balance ? <span className="hint">Part payment. KES {KES.format(Math.max(0, balance - Number(amount || 0)))} will still be open.</span> : null}
         </div>
+        )}
       </div>
       <button type="submit" className="btn btn-primary" disabled={stage.kind === "sending"}>
         {stage.kind === "sending" ? "Sending the prompt…" : `Send M-Pesa prompt for KES ${KES.format(Number(amount || 0))}`}

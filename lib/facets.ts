@@ -92,11 +92,15 @@ export interface FacetDef {
   label: string;
   /** Order in the sidebar; lower first. */
   rank: number;
-  sort: "alpha" | "size" | "generation";
+  sort: "alpha" | "size" | "generation" | "fixed";
+  /** For "fixed": the values in the order they are shown. */
+  order?: readonly string[];
 }
 
 export const FACET_DEFS: Record<string, FacetDef> = {
-  condition: { id: "condition", label: "Condition", rank: 0, sort: "alpha" },
+  condition: { id: "condition", label: "Condition", rank: 0, sort: "fixed", order: ["Renewed", "New", "Refurbished"] },
+  grade: { id: "grade", label: "Grade", rank: 1, sort: "alpha" },
+  battery: { id: "battery", label: "Battery health", rank: 2, sort: "fixed", order: ["90% or more", "80–89%", "Under 80%"] },
   processor: { id: "processor", label: "Processor", rank: 10, sort: "alpha" },
   generation: { id: "generation", label: "Generation", rank: 11, sort: "generation" },
   memory: { id: "memory", label: "Memory", rank: 12, sort: "size" },
@@ -106,9 +110,13 @@ export const FACET_DEFS: Record<string, FacetDef> = {
 
 const GENERATION_RANK = (v: string) => (v.startsWith("Series") ? 100 + Number(v.replace(/\D/g, "")) : Number(v.replace(/\D/g, "")) || 999);
 
-export function compareValues(sort: FacetDef["sort"], a: string, b: string): number {
+export function compareValues(sort: FacetDef["sort"], a: string, b: string, order?: readonly string[]): number {
+  if (sort === "fixed" && order) {
+    const rank = (v: string) => (order.indexOf(v) + 1 || order.length + 1);
+    return rank(a) - rank(b) || a.localeCompare(b);
+  }
   if (sort === "size") return sizeRank(a) - sizeRank(b) || a.localeCompare(b);
-  if (sort === "generation") return GENERATION_RANK(a) - GENERATION_RANK(b);
+  if (sort === "generation") return GENERATION_RANK(a) - GENERATION_RANK(b) || a.localeCompare(b);
   return a.localeCompare(b, "en", { numeric: true });
 }
 

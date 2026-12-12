@@ -14,7 +14,7 @@ const T = {
     crumb: "Renewed grades",
     eyebrow: "Help · Renewed grades",
     grade: "Grade",
-    checked: "Every unit is checked against these at quality assurance before release. If yours doesn't meet its grade, return it within 7 days.",
+    checked: "Every unit is checked against these at quality assurance before release. If yours doesn't meet its grade, return it within 30 days.",
     how: "How we test",
     howText:
       "Each renewed laptop goes through our bench test: battery and storage health, every port, key and hinge, the screen, camera, speakers and microphone, and a clean, licensed install. The results are published on the laptop's own page as its unit passport, with the technician's name and the date.",
@@ -27,7 +27,7 @@ const T = {
     crumb: "Madaraja",
     eyebrow: "Msaada · Madaraja",
     grade: "Daraja",
-    checked: "Kila kifaa hukaguliwa dhidi ya vigezo hivi kabla ya kuuzwa. Ikiwa chako hakifikii daraja lake, kirudishe ndani ya siku 7.",
+    checked: "Kila kifaa hukaguliwa dhidi ya vigezo hivi kabla ya kuuzwa. Ikiwa chako hakifikii daraja lake, kirudishe ndani ya siku 30.",
     how: "Jinsi tunavyopima",
     howText:
       "Kila laptop iliyopimwa upya hupitia majaribio yetu ya benchi: afya ya betri na hifadhi, kila port, kitufe na bawaba, skrini, kamera, spika na maikrofoni, na usakinishaji safi wenye leseni. Matokeo yanachapishwa kwenye ukurasa wa laptop hiyo kama pasipoti ya kifaa, pamoja na jina la fundi na tarehe.",

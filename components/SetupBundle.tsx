@@ -87,7 +87,7 @@ export function SetupBundle({
               );
               if (r.status === "added") {
                 setState({ kind: "done" });
-                if (r.count !== undefined) window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count } }));
+                if (r.count !== undefined) window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: r.count, added: picked.map((x) => x.id) } }));
               } else setState({ kind: "error", message: r.message });
             })
           }

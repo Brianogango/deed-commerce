@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { checkCode, type SignInState } from "@/app/[lang]/sign-in/actions";
+import { checkCode, type SignInState, switchToPhoneSignIn } from "@/app/[lang]/sign-in/actions";
 import { OtpBoxes } from "@/components/auth/OtpBoxes";
 
 /** Six boxes, one digit each; paste and SMS autofill fill them all, and the sixth digit submits (A2.1). */
@@ -13,7 +13,7 @@ export function CodeForm({
   fields,
 }: {
   next: string;
-  t?: { sixDigit: string; digit: string; checking: string; continue: string };
+  t?: { sixDigit: string; digit: string; checking: string; continue: string; usePhoneAccount?: string };
   /** Another check, e.g. an email code. Defaults to the SMS sign-in code. */
   action?: (prev: SignInState, form: FormData) => Promise<SignInState>;
   /** Hidden values the action needs, e.g. which channel the code went to. */
@@ -23,6 +23,7 @@ export function CodeForm({
   const [code, setCode] = useState("");
 
   return (
+    <>
     <form action={action} className="stack-4">
       <input type="hidden" name="next" value={next} />
       {Object.entries(fields ?? {}).map(([k, v]) => (
@@ -38,5 +39,13 @@ export function CodeForm({
         {pending ? (t?.checking ?? "Checking…") : (t?.continue ?? "Continue")}
       </button>
     </form>
+    {state.signInWithPhone ? (
+      <form action={switchToPhoneSignIn}>
+        <button type="submit" className="btn btn-outline btn-block">
+          {t?.usePhoneAccount ?? "Sign in with that number instead"}
+        </button>
+      </form>
+    ) : null}
+    </>
   );
 }

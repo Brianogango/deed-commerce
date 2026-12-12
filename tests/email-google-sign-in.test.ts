@@ -4,7 +4,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 
 import { accountForVerifiedEmail } from "@/lib/auth/accounts";
 import { googleStandIn, profileFromIdToken } from "@/lib/auth/google";
-import { factorsOf } from "@/lib/auth/security";
+import { factorsOf, joinPhoneAccount } from "@/lib/auth/security";
 import { db } from "@/lib/db";
 import { validateCheckout } from "@/lib/orders";
 
@@ -80,4 +80,24 @@ describe("accounts without a phone number", () => {
     expect(validateCheckout({ ...base, contactPhone: "0712 345 678" }).contactPhone).toBeUndefined();
     expect(validateCheckout(base).contactPhone).toBeUndefined();
   });
+
+  it("an email account that holds nothing joins the number's existing account; one with orders doesn't", async () => {
+    const phone = `+2547${String(Date.now()).slice(-8)}`;
+    const phoneAccount = await db.customer.create({ data: { phone, firstName: "Brian" } });
+    made.push(phoneAccount.id);
+    await db.address.create({ data: { customerId: phoneAccount.id, recipient: "B", phone, county: "Nairobi", town: "CBD", street: "Moi Ave" } });
+    const fresh = await accountForVerifiedEmail(`join-${email}`, { googleSub: `g-join-${email}` });
+    made.push(fresh.id);
+    expect(await joinPhoneAccount(fresh.id, phone)).toEqual({ ok: true, customerId: phoneAccount.id });
+    const joined = await db.customer.findUniqueOrThrow({ where: { id: phoneAccount.id } });
+    expect([joined.email, joined.googleSub, Boolean(joined.emailVerifiedAt)]).toEqual([`join-${email}`, `g-join-${email}`, true]);
+    // The email now signs in to the number's account.
+    expect((await accountForVerifiedEmail(`join-${email}`)).id).toBe(phoneAccount.id);
+
+    const busy = await accountForVerifiedEmail(`busy-${email}`);
+    made.push(busy.id);
+    await db.address.create({ data: { customerId: busy.id, recipient: "X", phone, county: "Nairobi", town: "CBD", street: "Moi Ave" } });
+    expect((await joinPhoneAccount(busy.id, phone)).ok).toBe(false);
+  });
 });
+

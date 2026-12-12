@@ -37,7 +37,7 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
       <div className={`auth-card${checkout ? " auth-checkout" : ""}`}>
         {checkout ? <p className="eyebrow">{t.checkoutStep}</p> : null}
         <h1 className="t-h2">{checkout ? t.checkoutHeading : t.heading}</h1>
-        <p className="t-small t-muted">{checkout ? t.checkoutSub : t.sub}</p>
+        <p className="t-small t-muted">{checkout ? (google ? t.checkoutSub : t.checkoutSubNoGoogle) : google ? t.sub : t.subNoGoogle}</p>
         {sp.google === "failed" ? (
           <p className="notice notice-warning" role="alert">
             {t.googleFailed}
@@ -59,7 +59,7 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
           <Link href={`/sign-in/phone?next=${encodeURIComponent(next)}`}>{t.phoneLink}</Link>
         </p>
         <p className="t-small t-muted">
-          {t.terms} <Link href="/privacy">{t.privacy}</Link>.
+          {t.terms} <Link href="/terms">{t.termsLink}</Link> {t.and} <Link href="/privacy">{t.privacy}</Link>.
         </p>
         {checkout ? null : (
           <div className="card auth-alt">

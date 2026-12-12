@@ -1,9 +1,11 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useId, useMemo, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 import { flyToCart, galleryPicture } from "@/lib/fly";
+
+import { useBuyRowAway } from "./useBuyRowAway";
 
 interface Option {
   id: string;
@@ -110,8 +112,12 @@ export function Configurator(props: Props) {
   useEffect(() => {
     if (added.status !== "added") return;
     flyToCart(galleryPicture());
-    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count, added: [productId, ...extras] } }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [added]);
+  // On wide screens the price and buy button stay in reach (a bar at the bottom) until the buy box itself is on screen.
+  const buyRow = useRef<HTMLDivElement>(null);
+  const away = useBuyRowAway(buyRow);
   const [choice, setChoice] = useState<Record<string, string>>(() =>
     Object.fromEntries(groups.map((g) => [g.id, g.options.find((o) => o.included)!.id])),
   );
@@ -237,7 +243,7 @@ export function Configurator(props: Props) {
           {extras.map((id) => (
             <input key={id} type="hidden" name="addon" value={id} />
           ))}
-          <div className="buy-row">
+          <div className="buy-row" ref={buyRow}>
             <div className="stepper" aria-label={t.quantity}>
               <button type="button" disabled aria-label="−">
                 −
@@ -285,15 +291,20 @@ export function Configurator(props: Props) {
       )}
 
       {available ? (
-        <div className="buy-bar" role="region" aria-label={t.buyThis}>
+        <div className={`buy-bar${away ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">{kes(total)}</span>
             <span>{upgraded ? readyLine : t.collectToday}</span>
           </div>
           {commerce ? (
-            <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
-              {t.buyMpesa}
-            </button>
+            <>
+              <button type="submit" form={formId} name="intent" value="cart" className="btn btn-outline buy-bar-cart" disabled={adding}>
+                {icons.cart} {t.addToCart}
+              </button>
+              <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
+                {t.buyMpesa}
+              </button>
+            </>
           ) : (
             <a className="btn btn-primary" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`} rel="noopener">
               {icons.whatsapp} {t.orderWhatsapp}
@@ -304,3 +315,4 @@ export function Configurator(props: Props) {
     </div>
   );
 }
+

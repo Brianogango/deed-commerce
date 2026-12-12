@@ -25,7 +25,7 @@ export async function GET() {
   lines.push("- Prices are in Kenyan shillings (KES) and exclude VAT. Customers who need VAT add 16% at checkout. Tax invoices through KRA eTIMS.");
   lines.push("- Deed-tested renewed laptops are sold as individual units. Each has a published unit passport: grade (A, B or C), battery health, storage health and every check passed.");
   lines.push("- Warranty: 6 months from Deed on renewed laptops; manufacturer warranty on new items, with claims handled by Deed.");
-  lines.push("- Returns: renewed laptops within 7 days for any reason; new sealed items within 7 days if unopened.");
+  lines.push("- Returns: renewed laptops within 30 days for any reason; new sealed items within 7 days if unopened.");
   lines.push(`- Contact: ${site.email}, call or WhatsApp ${site.phoneDisplay}.`);
   lines.push("");
   lines.push("## Answers and buying guides");

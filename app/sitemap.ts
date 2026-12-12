@@ -1,6 +1,7 @@
+import { hasBrand } from "@/lib/erp/from-erp";
 import type { MetadataRoute } from "next";
 
-import { availability, productHref } from "@/lib/catalog";
+import { availability, modelPage, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { GUIDES } from "@/lib/guides/content";
 import { isTranslated, localePath } from "@/lib/i18n/config";
@@ -18,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified, changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/deals"), lastModified, changeFrequency: "daily", priority: 0.8 },
+    { url: absoluteUrl("/renewed"), lastModified, changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/business"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/repairs"), changeFrequency: "monthly", priority: 0.6 },
@@ -26,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/xpress"), changeFrequency: "weekly", priority: 0.5 },
     { url: absoluteUrl("/xpress/apply"), changeFrequency: "monthly", priority: 0.4 },
     { url: absoluteUrl("/help"), changeFrequency: "monthly", priority: 0.4 },
+    { url: absoluteUrl("/terms"), changeFrequency: "yearly", priority: 0.2 },
     { url: absoluteUrl("/help/grades"), changeFrequency: "monthly", priority: 0.5 },
     { url: absoluteUrl("/guides"), changeFrequency: "weekly", priority: 0.6 },
     // Guides quote today's prices, so they change when the catalogue does.
@@ -39,13 +42,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pages.push({ url: absoluteUrl(`/c/${d.slug}`), lastModified: new Date(updated), changeFrequency: "daily", priority: 0.8 });
   }
 
-  for (const brand of new Set(products.map((p) => p.brandSlug))) {
+  for (const brand of new Set(products.filter(hasBrand).map((p) => p.brandSlug))) {
     pages.push({ url: absoluteUrl(`/brands/${brand}`), changeFrequency: "weekly", priority: 0.5 });
   }
 
   for (const p of products) {
     // A sold renewed unit's page stays up (it shows similar units) but leaves the sitemap.
     if (p.mode === "deed_renewed" && !availability(p).orderable) continue;
+    // One page per renewed model: the others point to it as canonical, so only it is listed.
+    if (p.mode === "deed_renewed" && modelPage(p, products).id !== p.id) continue;
     // The product's own photos (not illustrations), so they can show in Google Images and Shopping.
     const images = p.images.filter((i) => !isStandin(i)).map((i) => (/^https?:\/\//.test(i.url) ? i.url : absoluteUrl(i.url)));
     pages.push({ url: absoluteUrl(productHref(p)), lastModified: new Date(p.updatedAt), changeFrequency: "daily", priority: 0.7, ...(images.length ? { images } : {}) });

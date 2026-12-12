@@ -66,7 +66,8 @@ describe("other options", () => {
 describe("stand-in art", () => {
   it("draws accessories and UPS units as what they are", async () => {
     const all = await getProducts();
-    expect(displayImages(all.find((p) => p.id === "p-sleeve-14")!)[0]!.url).toContain("/standin/part-");
+    // A sleeve has no drawing of its own: no picture rather than a RAM stick.
+    expect(displayImages(all.find((p) => p.id === "p-sleeve-14")!)[0]).toBeUndefined();
     const ups = {
       ...all.find((p) => p.departmentSlug === "laptops")!,
       images: [],

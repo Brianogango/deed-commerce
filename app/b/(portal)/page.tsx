@@ -209,8 +209,8 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
             ))}
             <li>
               <span>
-                <strong>Your catalogue</strong>
-                <span className="t-small t-muted">Contract prices agreed with Deed</span>
+                <strong>Price list</strong>
+                <span className="t-small t-muted">Everything on Deed&apos;s store, at store prices</span>
               </span>
               <Link href="/b/catalogues" className="text-link">
                 Open

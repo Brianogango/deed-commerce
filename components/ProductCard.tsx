@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
@@ -52,7 +53,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
       </div>
       <div className="body">
         <div className="card-top">
-          <span className="brand">{product.brand}</span>
+          {hasBrand(product) ? <span className="brand">{product.brand}</span> : <span />}
           {product.rating ? (
             <span className="rating">
               <Icon name="star" />
@@ -71,7 +72,15 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
         {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
         {!note && product.unitsOfModel && product.unitsOfModel > 1 ? (
-          <span className="card-note is-info">{sw ? `Vifaa ${product.unitsOfModel} vilivyopimwa · bei kuanzia hii` : `${product.unitsOfModel} tested units · from this price`}</span>
+          <span className="card-note is-info">
+            {product.configsOfModel
+              ? sw
+                ? `Chaguo ${product.configsOfModel} · RAM, hifadhi na daraja · kuanzia bei hii`
+                : `${product.configsOfModel} options · memory, storage, grade · from this price`
+              : sw
+                ? `Vifaa ${product.unitsOfModel} vilivyopimwa · bei kuanzia hii`
+                : `${product.unitsOfModel} tested units · from this price`}
+          </span>
         ) : null}
         <div className="foot">
           <Price product={product} now={now} />
@@ -81,7 +90,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <div className="card-meta">
           <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
-          <span className={`stock stock-${avail.tone}`}>{avail.short}</span>
+          <span className={`stock stock-${avail.collectToday ? "success" : avail.tone}`}>{avail.short}</span>
         </div>
       </div>
     </article>
@@ -90,12 +99,19 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
 
 /**
  * ERP names run on with specs after a dash ("HP Omen 16 - Gaming Laptop 16 - am0073dx - ...").
- * The card shows the model, the part before the first dash, when that reads as a name; the specs line
+ * The card shows the model, the part before the first dash, when that reads as a name (two words or more); the specs line
  * and the product page carry the rest.
  */
 export function cardName(name: string): string {
-  const head = name.split(/\s+[-–—|]\s+/)[0]!.trim();
-  return head !== name.trim() && head.length >= 6 && /\s/.test(head) ? head : name;
+  const parts = name.split(/\s+[-–—|]\s+/);
+  const head = parts[0]!.trim();
+  // A short variant with no numbers ("Epson 103 Ink Bottle - Cyan", "… - Black") is what tells the item apart
+  // from its neighbours: it stays. Spec lists ("— Core i5, 8 GB, 256 GB") are what the card's spec line shows.
+  const tail = parts.slice(1).join(" ").trim();
+  if (tail && !/\d/.test(tail) && tail.split(/\s+/).length <= 3) return name;
+  // A model reads as words: at least two with letters in them ("HP Omen 16"), never sizes alone ('15.6" 30').
+  const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
+  return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
 }
 
 export function ProductGrid({ products, now }: { products: Product[]; now?: number }) {

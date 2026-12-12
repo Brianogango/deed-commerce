@@ -53,8 +53,9 @@ export default async function PortalLayout({ children }: { children: React.React
               label: "Finance and devices",
               items: [
                 { href: "/b/statements", label: "Statements", icon: <Icon name="file-invoice" /> },
-                { href: "/b/catalogues", label: "Catalogue", icon: <Icon name="tag" /> },
+                { href: "/b/catalogues", label: "Price list", icon: <Icon name="tag" /> },
                 { href: "/b/devices", label: "Devices", icon: <Icon name="laptop" /> },
+                { href: "/b/repairs", label: "Repairs", icon: <Icon name="screwdriver-wrench" /> },
               ],
             },
             {

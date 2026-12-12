@@ -1,9 +1,11 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useId, useState } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 import { flyToCart, galleryPicture } from "@/lib/fly";
+
+import { useBuyRowAway } from "./useBuyRowAway";
 
 export interface BuyOption {
   id: "stocked" | "vendor";
@@ -70,11 +72,13 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
   const formId = useId();
+  const buyRow = useRef<HTMLFormElement>(null);
+  const away = useBuyRowAway(buyRow);
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
     if (added.status !== "added") return;
     flyToCart(galleryPicture());
-    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count } }));
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count, added: [productId] } }));
   }, [added]);
 
   const chosen = options.find((o) => o.id === selected);
@@ -114,7 +118,7 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
           {t.outOfStock}
         </button>
       ) : viaCart ? (
-        <form id={formId} action={addAction} className="buy-form">
+        <form id={formId} action={addAction} className="buy-form" ref={buyRow}>
           <input type="hidden" name="productId" value={productId} />
           {maxQuantity > 1 ? (
             <div className="stepper" aria-label={t.quantity}>
@@ -152,15 +156,20 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
       ) : null}
 
       {chosen?.orderable ? (
-        <div className="buy-bar" role="region" aria-label={t.buyThis}>
+        <div className={`buy-bar${away && viaCart ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">KES {KES.format(viaCart ? total : chosen.price)}</span>
             <span>{split ?? (chosen.id === "stocked" ? t.collectToday : chosen.detail.split(" · ")[0])}</span>
           </div>
           {viaCart ? (
-            <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
-              {t.buyMpesa}
-            </button>
+            <>
+              <button type="submit" form={formId} name="intent" value="cart" className="btn btn-outline buy-bar-cart" disabled={adding}>
+                {icons.cart} {t.addToCart}
+              </button>
+              <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
+                {t.buyMpesa}
+              </button>
+            </>
           ) : (
             <a className="btn btn-primary" href={wa} rel="noopener">
               {icons.whatsapp} {t.orderWhatsapp}

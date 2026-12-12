@@ -25,7 +25,7 @@ export const HELP = {
     returnsRows: [
       ["New, sealed (unopened)", "7 days, any reason", "Full refund"],
       ["New, opened", "Faulty or not as described", "Dead on arrival within 7 days: swap from stock. Later faults: warranty."],
-      ["Deed-tested renewed", "7 days, any reason, returned as received with accessories", "Full refund, or swap for another unit"],
+      ["Deed-tested renewed", "30 days, any reason, returned as received with accessories", "Full refund, or swap for another unit"],
       ["From a partner", "The partner's terms shown on the page; at least faulty or not as described", "Refund or replacement through Deed"],
       ["Software licences", "Unused and unactivated only", "Refund"],
       ["IT services", "Covered by the service agreement", "Re-do or credit"],
@@ -70,7 +70,7 @@ export const HELP = {
     returnsRows: [
       ["Mpya, imefungwa (haijafunguliwa)", "Siku 7, kwa sababu yoyote", "Kurejeshewa pesa zote"],
       ["Mpya, imefunguliwa", "Ikiwa na hitilafu au si kama ilivyoelezwa", "Ikifika haifanyi kazi ndani ya siku 7: tunabadilisha kutoka stoo. Hitilafu za baadaye: dhamana."],
-      ["Zilizopimwa upya na Deed", "Siku 7, kwa sababu yoyote, ikirudishwa kama ulivyoipokea pamoja na vifaa vyake", "Kurejeshewa pesa zote, au kubadilisha na kifaa kingine"],
+      ["Zilizopimwa upya na Deed", "Siku 30, kwa sababu yoyote, ikirudishwa kama ulivyoipokea pamoja na vifaa vyake", "Kurejeshewa pesa zote, au kubadilisha na kifaa kingine"],
       ["Kutoka kwa mshirika", "Masharti ya mshirika yaliyoonyeshwa kwenye ukurasa; angalau ikiwa na hitilafu au si kama ilivyoelezwa", "Kurejeshewa pesa au kubadilishiwa kupitia Deed"],
       ["Leseni za programu", "Zisizotumika na zisizoamilishwa tu", "Kurejeshewa pesa"],
       ["Huduma za IT", "Kulingana na mkataba wa huduma", "Kufanya upya au salio"],

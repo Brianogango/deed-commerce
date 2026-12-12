@@ -12,6 +12,7 @@ import { asLang, type Lang, LANG_COOKIE } from "./config";
  */
 const SW: Record<string, string> = {
   // checkout validation (lib/orders)
+  "This number already has its own Deed account with orders or saved details. Sign in with the number instead, or visit a Deed shop with your ID and we'll combine them.": "Namba hii tayari ina akaunti yake ya Deed yenye oda au maelezo yaliyohifadhiwa. Ingia kwa namba hiyo badala yake, au tembelea duka la Deed na kitambulisho chako tuziunganishe.",
   "Choose your delivery area.": "Chagua eneo la kuletewa.",
   "We no longer deliver to that area online. Choose another, or collect instead.": "Hatuleti tena eneo hilo mtandaoni. Chagua jingine, au uchukue mwenyewe.",
   "We can't load delivery areas right now. Collect instead, or try again shortly.": "Hatuwezi kupakia maeneo ya kuletewa sasa hivi. Chukua mwenyewe, au jaribu tena baadaye.",
@@ -99,6 +100,7 @@ const SW: Record<string, string> = {
   "We can't reach our after-sales system right now. Try again shortly.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Jaribu tena baada ya muda mfupi.",
   "You can ask for a return once you have it.": "Utaweza kuomba kurudisha ukishaipokea.",
   "The 7-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 7 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
+  "The 30-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 30 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
   "Licences can be returned only unused and unactivated.": "Leseni zinaweza kurudishwa tu zikiwa hazijatumika wala kuamilishwa.",
   // Lipa Pole Pole
   "Please read and accept the plan terms.": "Tafadhali soma na ukubali masharti ya mpango.",

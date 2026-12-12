@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HomePhoto } from "@/components/HomePhoto";
@@ -31,10 +30,7 @@ const T = texts({
     honestText: "If it's as described, the offer stands. If not, we explain the new price and you can say no and take it home.",
     wiped: "Your data is wiped",
     wipedText: "Every trade-in is wiped before it's refurbished, so nothing of yours goes to the next owner.",
-    getOffer: "Get an offer",
     worth: "What's yours worth?",
-    signInText: "Sign in with your phone to value your device and add photos. It takes about a minute.",
-    signIn: "Sign in to start",
     privateNote: "Your offer and photos stay in your account and go only to Deed's technicians, by private links.",
   },
   sw: {
@@ -56,10 +52,7 @@ const T = texts({
     honestText: "Ikiwa kama ulivyoeleza, bei inabaki. Vinginevyo, tunakueleza bei mpya na unaweza kukataa na kuirudisha nyumbani.",
     wiped: "Data yako inafutwa",
     wipedText: "Kila kifaa kinacholetwa kinafutwa kabla ya kutengenezwa upya, kwa hivyo hakuna chako kinachomfikia mmiliki anayefuata.",
-    getOffer: "Pata bei",
     worth: "Yako ina thamani gani?",
-    signInText: "Ingia kwa simu yako upate thamani ya kifaa chako na kuongeza picha. Inachukua takriban dakika moja.",
-    signIn: "Ingia kuanza",
     privateNote: "Bei na picha zako zinabaki kwenye akaunti yako na zinatumwa kwa mafundi wa Deed pekee, kwa viungo vya siri.",
   },
 });
@@ -151,18 +144,9 @@ export default async function TradeInPage({ params }: PageProps<"/[lang]/trade-i
             </li>
           </ul>
         </div>
-        <div className="card lp-quote-form" style={{ padding: 24, alignSelf: session ? "stretch" : "center" }}>
-          {session ? (
-            <TradeInFlow />
-          ) : (
-            <div className="stack-4">
-              <h3 className="t-h2">{t.getOffer}</h3>
-              <p className="t-body2">{t.signInText}</p>
-              <Link href="/sign-in?next=/trade-in" className="btn btn-secondary btn-lg btn-block">
-                {t.signIn}
-              </Link>
-            </div>
-          )}
+        <div className="card lp-quote-form" style={{ padding: 24, alignSelf: "stretch" }}>
+          {/* Guests see their estimate first; signing in is only to add photos and book the inspection. */}
+          <TradeInFlow guest={!session} />
         </div>
       </section>
     </div>

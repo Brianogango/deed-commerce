@@ -7,7 +7,13 @@
 export type ReturnReason = "damaged" | "defective" | "unwanted";
 export type Resolution = "refund" | "replace";
 
+/** Deed-tested renewed laptops: any reason, within 30 days (Brian, 12 Dec 2026). */
+export const RENEWED_RETURN_DAYS = 30;
+/** Everything else (new sealed, opened faulty, licences, vendor items): 7 days. */
 export const RETURN_WINDOW_DAYS = 7;
+
+export const returnDaysFor = (item: Pick<ReturnableItem, "sellingMode" | "isSoftware">): number =>
+  item.sellingMode === "DEED_RENEWED" && !item.isSoftware ? RENEWED_RETURN_DAYS : RETURN_WINDOW_DAYS;
 /** §6: refunds up to KES 10,000 are approved when the return is accepted; larger ones need Finance. */
 export const AUTO_APPROVE_LIMIT = 10_000;
 
@@ -40,14 +46,15 @@ export interface Eligibility {
 
 export function returnEligibility(item: ReturnableItem, handedOverAt: Date | null, now: Date = new Date()): Eligibility {
   if (!handedOverAt) return { eligible: false, reasons: [], why: "You can ask for a return once you have it." };
-  const until = new Date(handedOverAt.getTime() + RETURN_WINDOW_DAYS * 86_400_000);
+  const days = returnDaysFor(item);
+  const until = new Date(handedOverAt.getTime() + days * 86_400_000);
   if (now > until) {
-    return { eligible: false, reasons: [], until, warrantyRoute: true, why: "The 7-day return window has passed. Faults are covered by the warranty instead." };
+    return { eligible: false, reasons: [], until, warrantyRoute: true, why: `The ${days}-day return window has passed. Faults are covered by the warranty instead.` };
   }
   if (item.isSoftware) return { eligible: true, reasons: ["unwanted"], until, why: "Licences can be returned only unused and unactivated." };
   switch (item.sellingMode) {
     case "DEED_RENEWED":
-      // 7 days, any reason, returned as received with accessories.
+      // 30 days, any reason, returned as received with accessories.
       return { eligible: true, reasons: ["damaged", "defective", "unwanted"], until };
     case "NEW_STOCKED":
       // Sealed: any reason. Opened: faulty or not as described only (dead on arrival → swap).

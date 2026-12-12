@@ -7,6 +7,7 @@
  * the rule in §10: the commerce API never returns Internal or Restricted data,
  * and if it ever did, the store would still not show it.
  */
+import { technicianName } from "./technician";
 import type {
   CampaignPrice,
   Grade,
@@ -172,7 +173,7 @@ function parsePassport(v: unknown, path: string): UnitPassport {
     serialMasked: `••${visible}`,
     grade: oneOf<Grade>(o, "grade", GRADES, path),
     testedAt: str(o, "testedAt", path),
-    technician: str(o, "technician", path),
+    technician: technicianName(str(o, "technician", path)),
     batteryHealthPct: num(o, "batteryHealthPct", path),
     batteryRuntimeMinutes: optNum(o, "batteryRuntimeMinutes"),
     storageHealthPct: optNum(o, "storageHealthPct") ?? null,

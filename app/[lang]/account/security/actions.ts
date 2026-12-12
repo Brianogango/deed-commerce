@@ -10,8 +10,8 @@ import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { finishRegistration, reauthOptions, registrationOptions, verifyPasskey } from "@/lib/auth/passkeys";
 import { requestMeta, safeNext } from "@/lib/auth/request";
-import { alertFactorAdded, changePhone, factorsOf, lockFromLink, markVerified, recentlyVerified } from "@/lib/auth/security";
-import { getSession } from "@/lib/auth/session";
+import { alertFactorAdded, changePhone, factorsOf, isEmptyAccount, joinPhoneAccount, lockFromLink, markVerified, recentlyVerified } from "@/lib/auth/security";
+import { getSession, startSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { normaliseEmail } from "@/lib/email";
 import { actionLang, localize, translateMessage } from "@/lib/i18n/messages";
@@ -198,11 +198,22 @@ async function confirmNewPhoneInner(_prev: SignInState, form: FormData): Promise
   if (!phone) redirect(`${HOME}/phone`);
   const r = await verifyCode(phone, String(form.get("code") ?? "").replace(/\D/g, ""), "PHONE_CHANGE");
   if (!r.ok) return { error: codeProblem(r) };
+  const next = safeNext(form.get("next"), HOME);
+  // The number already has an account (an earlier phone sign-up). The code proved it's theirs, so only
+  // now is that said: an empty email or Google account joins it, and they carry on signed in to it.
+  const owner = await db.customer.findUnique({ where: { phone }, select: { id: true } });
+  if (owner && owner.id !== session.customerId && !(await isEmptyAccount(owner.id))) {
+    const joined = await joinPhoneAccount(session.customerId, phone);
+    if (!joined.ok) return { error: joined.error, signInWithPhone: true };
+    jar.delete(NEW_PHONE);
+    await startSession(joined.customerId, true, await requestMeta(), session.method === "google" ? "google" : "email");
+    redirect(next === HOME ? `${HOME}?done=joined` : next);
+  }
+  const adding = !session.customer.phone;
   const changed = await changePhone({ customerId: session.customerId, newPhone: phone, by: "self", keepSessionId: session.id });
   if (!changed.ok) return { error: changed.error };
   jar.delete(NEW_PHONE);
-  const next = safeNext(form.get("next"), HOME);
-  redirect(next === HOME ? `${HOME}?done=phone` : next);
+  redirect(next === HOME ? `${HOME}?done=${adding ? "added" : "phone"}` : next);
 }
 
 export async function confirmNewPhone(...args: Parameters<typeof confirmNewPhoneInner>) {
