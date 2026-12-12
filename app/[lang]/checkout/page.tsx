@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
+import { type BasketLine, CheckoutBasket } from "@/components/checkout/CheckoutBasket";
 import { CheckoutForm } from "@/components/checkout/CheckoutForm";
+import { fill } from "@/components/checkout/fill";
+import { ForgotSomething, type Suggestion } from "@/components/checkout/ForgotSomething";
+import { Kes } from "@/components/checkout/Kes";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
@@ -10,7 +15,9 @@ import { maskEmail } from "@/lib/email";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
 import { googleAvailable } from "@/lib/auth/google";
-import { getDeliveryRates, getLocations, isMockMode } from "@/lib/erp/client";
+import { getDeliveryRates, getLocations, getProducts, isMockMode } from "@/lib/erp/client";
+import { currentPrice, productHref } from "@/lib/catalog";
+import { setupFor } from "@/lib/recommend";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
@@ -64,11 +71,46 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Delivery by area (ERP rates): the fee is known once the customer picks their area in the form.
   const rates = await getDeliveryRates().catch(() => []);
   const fromFee = cheapestRate(rates);
-  const deliveryTotal = (items: number) => (fromFee === undefined ? formatKes(items + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(items)));
+  const deliveryTotal = (items: number) => (fromFee === undefined ? <Kes value={items + DELIVERY_FEE} /> : fill(t.plusDelivery, "total", <Kes value={items} />));
   // Prices are without VAT; ticking "Add VAT" in the form adds 16% on the items (CSS shows the matching total).
   const vat = vatOn(cart.total);
   // Saved addresses only past the recycled-number check (§9); never for a guest.
   const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
+
+  // The order, editable in place (quantities, remove), and "Forgot something?".
+  const basket: BasketLine[] = lines.map((l) => ({
+    itemId: l.itemId,
+    name: l.product.unit ? `${l.product.name.split(" — ")[0]} · ${d.cart.grade} ${l.product.unit.passport.grade}` : l.product.name,
+    detail: l.product.unit ? `${l.product.name.split(" — ")[1] ?? ""} · S/N ${l.product.unit.passport.serialMasked}` : undefined,
+    extras: [
+      ...l.upgrades.map((u) => `${u.label} ${u.group.toLowerCase()} ${t.upgrade}`),
+      ...(l.care && l.care.priceDelta ? [`Deed Care+ ${l.care.label} · ${l.care.months} ${lang === "sw" ? "miezi" : "months"}`] : []),
+    ],
+    href: l.href,
+    image: <ProductImage product={l.product} sizes="56px" />,
+    quantity: l.quantity,
+    maxQuantity: l.maxQuantity,
+    unit: Boolean(l.product.unit),
+    lineTotal: l.lineTotal,
+  }));
+  const inOrder = lines.map((l) => l.product.id);
+  const catalogue = await getProducts().catch(() => []);
+  const suggestions: Suggestion[] = [];
+  for (const l of lines)
+    for (const s of setupFor(l.product, catalogue))
+      if (suggestions.length < 3 && !inOrder.includes(s.product.id) && !suggestions.some((x) => x.id === s.product.id))
+        suggestions.push({ id: s.product.id, name: s.product.name, price: currentPrice(s.product), href: productHref(s.product), image: <ProductImage product={s.product} sizes="56px" /> });
+  const basketT = { basket: t.basket, more: t.more, fewer: t.fewer, remove: t.remove, thisUnit: t.thisUnit, maxed: t.maxed, updating: t.updating, qty: t.qty };
+  const basketIcons = { plus: <Icon name="plus" />, minus: <Icon name="minus" />, trash: <Icon name="trash" /> };
+  const forgot = (id: string) => (
+    <ForgotSomething
+      id={id}
+      suggestions={suggestions}
+      inOrder={inOrder}
+      icons={{ plus: <Icon name="plus" />, check: <Icon name="check" />, search: <Icon name="magnifying-glass" /> }}
+      t={{ forgot: t.forgot, forgotSub: t.forgotSub, goesWith: t.goesWith, searchAdd: t.searchAdd, searchLabel: t.searchLabel, noMatch: t.noMatch, add: t.add, adding: t.adding, added: t.added, addName: t.addName, choose: t.choose }}
+    />
+  );
 
   return (
     <div className="container checkout-page">
@@ -81,23 +123,10 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
               <strong>{t.yourOrder}</strong> · {d.cart.items(cart.itemCount)}
             </span>
             <Total items={cart.total} vat={vat} delivery={deliveryTotal} />
+            <span className="peek-edit t-small">{t.editOrder}</span>
           </summary>
-          <ul className="checkout-items">
-            {lines.map((l) => (
-              <li key={l.itemId}>
-                <span className="mini-well">
-                  <ProductImage product={l.product} sizes="56px" />
-                </span>
-                <span>
-                  <strong>{l.product.unit ? `${l.product.name.split(" — ")[0]} · ${d.cart.grade} ${l.product.unit.passport.grade}` : l.product.name}</strong>
-                  <span className="t-small t-muted">
-                    {l.quantity > 1 ? `${t.qty} ${l.quantity} · ` : ""}
-                    {formatKes(l.lineTotal)}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <CheckoutBasket lines={basket} icons={basketIcons} t={basketT} />
+          {forgot("peek")}
         </details>
         <CheckoutForm
           phoneMasked={c?.phone ? maskPhone(c.phone) : c?.email ? maskEmail(c.email) : ""}
@@ -127,48 +156,15 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
         />
       </div>
       <aside className="card checkout-summary" aria-label={t.yourOrder}>
-        <ul className="checkout-items">
-          {lines.map((l) => (
-            <li key={l.itemId}>
-              <span className="mini-well">
-                <ProductImage product={l.product} sizes="56px" />
-              </span>
-              <span>
-                <strong>{l.product.unit ? `${l.product.name.split(" — ")[0]} · ${d.cart.grade} ${l.product.unit.passport.grade}` : l.product.name}</strong>
-                <span className="t-small t-muted">
-                  {l.product.unit ? `${l.product.name.split(" — ")[1]} · S/N ${l.product.unit.passport.serialMasked}` : `${t.qty} ${l.quantity}`}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <h2 className="t-h4 basket-title">{t.yourOrder}</h2>
+        <CheckoutBasket lines={basket} icons={basketIcons} t={basketT} />
         <dl className="summary-rows">
-          {lines.map((l) => (
-            <div key={l.itemId}>
-              <dt>{l.product.unit ? t.laptop : l.product.name.split(" ")[0] + (l.quantity > 1 ? ` × ${l.quantity}` : "")}</dt>
-              <dd>{formatKes(l.lineTotal - (l.upgrades.reduce((n, u) => n + u.priceDelta, 0) + (l.care?.priceDelta ?? 0)) * l.quantity)}</dd>
-            </div>
-          ))}
-          {lines.flatMap((l) =>
-            l.upgrades.map((u) => (
-              <div key={`${l.itemId}-${u.label}`}>
-                <dt>
-                  {u.label} {u.group.toLowerCase()} {t.upgrade}
-                </dt>
-                <dd>{u.priceDelta >= 0 ? `+ ${formatKes(u.priceDelta)}` : `− ${formatKes(-u.priceDelta)}`}</dd>
-              </div>
-            )),
-          )}
-          {lines.flatMap((l) =>
-            l.care && l.care.priceDelta ? (
-              <div key={`${l.itemId}-care`}>
-                <dt>
-                  Deed Care+ {l.care.label} · {l.care.months} {lang === "sw" ? "miezi" : "months"}
-                </dt>
-                <dd>+ {formatKes(l.care.priceDelta)}</dd>
-              </div>
-            ) : [],
-          )}
+          <div>
+            <dt>{t.itemsRow.replace("{n}", String(cart.itemCount))}</dt>
+            <dd>
+              <Kes value={cart.total} />
+            </dd>
+          </div>
           {cart.savings.map((s) => (
             <div key={s.campaignName}>
               <dt>
@@ -181,7 +177,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             <dt>{t.vat}</dt>
             <dd>
               <span className="if-novat">{t.vatNotAdded}</span>
-              <span className="if-vat">+ {formatKes(vat)}</span>
+              <span className="if-vat">
+                + <Kes value={vat} />
+              </span>
             </dd>
           </div>
           <div className="if-delivery">
@@ -201,17 +199,22 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           <span className="chip chip-sm">{t.chipReturns}</span>
           <span className="chip chip-sm">{t.chipEtims}</span>
         </div>
+        <div className="aside-forgot">{forgot("aside")}</div>
       </aside>
     </div>
   );
 }
 
-/** The total for collection or delivery, with or without VAT; CSS shows the one that matches the choices in the form (no client code). */
-function Total({ items, vat, delivery }: { items: number; vat: number; delivery: (items: number) => string }) {
+/** The total for collection or delivery, with or without VAT; CSS shows the one that matches the choices in the form. Amounts count to their new value when the order changes. */
+function Total({ items, vat, delivery }: { items: number; vat: number; delivery: (items: number) => ReactNode }) {
   return (
     <>
-      <span className="if-collect if-novat">{formatKes(items)}</span>
-      <span className="if-collect if-vat">{formatKes(items + vat)}</span>
+      <span className="if-collect if-novat">
+        <Kes value={items} />
+      </span>
+      <span className="if-collect if-vat">
+        <Kes value={items + vat} />
+      </span>
       <span className="if-delivery if-novat">{delivery(items)}</span>
       <span className="if-delivery if-vat">{delivery(items + vat)}</span>
     </>
