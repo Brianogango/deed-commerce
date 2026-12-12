@@ -17,14 +17,17 @@ describe("returns by condition (§8)", () => {
   it("nothing can be returned before the customer has it", () => {
     expect(returnEligibility(renewed, null, now).eligible).toBe(false);
   });
-  it("renewed: 7 days, any reason", () => {
-    const e = returnEligibility(renewed, new Date(now.getTime() - 6 * day), now);
+  it("renewed: 30 days, any reason", () => {
+    const e = returnEligibility(renewed, new Date(now.getTime() - 29 * day), now);
     expect(e.eligible).toBe(true);
     expect(e.reasons).toEqual(["damaged", "defective", "unwanted"]);
   });
-  it("after 7 days, faults go to the warranty", () => {
-    const e = returnEligibility(renewed, new Date(now.getTime() - 8 * day), now);
+  it("after 30 days, faults go to the warranty", () => {
+    const e = returnEligibility(renewed, new Date(now.getTime() - 31 * day), now);
     expect(e).toMatchObject({ eligible: false, warrantyRoute: true });
+  });
+  it("new items keep 7 days", () => {
+    expect(returnEligibility(fresh, new Date(now.getTime() - 8 * day), now)).toMatchObject({ eligible: false, why: "The 7-day return window has passed. Faults are covered by the warranty instead." });
   });
   it("licences: unused and unactivated only", () => {
     expect(returnEligibility({ sellingMode: "NEW_STOCKED", isSoftware: true }, new Date(now.getTime() - day), now).reasons).toEqual(["unwanted"]);
