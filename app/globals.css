@@ -9523,8 +9523,8 @@ body:has(.nav-secure) .footer-legal {
   font-weight: 700;
   box-shadow: var(--shadow-hover);
 }
-/* The row under the slides. Default: a card per slide with its picture, name and price, and a Deed
-   blue line filling along the playing one. */
+/* The row under the slides: pause, a dot per slide (the playing one stretches into a navy pill
+   that fills Deed blue), then a 01 / 04 counter and the arrows. The names stay for screen readers. */
 .hc-controls {
   display: flex;
   align-items: center;
@@ -9554,94 +9554,45 @@ body:has(.nav-secure) .footer-legal {
 .hc-tabs {
   flex: 1;
   min-width: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(180px, 1fr);
-  gap: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.hc-tabs::-webkit-scrollbar {
-  display: none;
-}
-.hc-tab {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px 14px 12px 10px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--white);
-  overflow: hidden;
-  font: inherit;
-  text-align: left;
-  color: var(--ink);
-  cursor: pointer;
-  transition: border-color 160ms, box-shadow 200ms var(--spring), transform var(--press);
+  gap: 4px;
 }
-.hc-tab:hover {
-  border-color: var(--navy);
-}
-.hc-tab:active {
-  transform: scale(0.98);
-}
-.hc-tab[aria-current="true"] {
-  border-color: var(--navy);
-  box-shadow: var(--shadow-hover);
-}
-.hc-thumb {
+/* A 44px-tall hit area around each small dot. */
+.hc-tab {
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--off-white);
-  color: var(--cyan-text);
-  overflow: hidden;
-}
-.hc-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.hc-thumb .icon {
-  width: 20px;
-  height: 20px;
-}
-.hc-tab[aria-current="true"] .hc-thumb {
-  background: var(--cyan);
-  color: var(--navy);
-}
-.hc-tab-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+  height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 .hc-label {
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.hc-sub {
-  font-size: 13px;
-  color: var(--muted);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .hc-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: var(--off-white);
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--line);
+  overflow: hidden;
+  transition: width 300ms var(--spring), background-color 160ms;
+}
+.hc-tab:hover .hc-bar {
+  background: var(--muted);
+}
+.hc-tab[aria-current="true"] .hc-bar {
+  width: 56px;
+  background: var(--navy);
 }
 .hc-fill {
   display: block;
@@ -9651,10 +9602,6 @@ body:has(.nav-secure) .footer-legal {
   transform: scaleX(0);
   transform-origin: left;
 }
-.hc-tab.is-done .hc-fill {
-  transform: none;
-  background: var(--line);
-}
 .hc-tab[aria-current="true"] .hc-fill {
   animation: hc-fill 6s linear forwards;
 }
@@ -9663,6 +9610,15 @@ body:has(.nav-secure) .footer-legal {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.hc-count {
+  margin-right: 6px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.hc-count strong {
+  color: var(--ink);
 }
 
 /* The pause button, keyboard focus inside, or pointing at it with a mouse pause the slide.
@@ -9749,23 +9705,13 @@ body:has(.nav-secure) .footer-legal {
   body:has(.hc-card.is-campaign) .campaign-bar {
     display: none;
   }
-  .hc-arrows {
+  /* Phones swipe, so no arrow buttons; the counter stays. */
+  .hc-arrows .btn {
     display: none;
   }
   .hc-controls {
     margin-top: 10px;
     gap: 8px;
-  }
-  .hc-tabs {
-    margin-right: calc(var(--gutter) * -1);
-    padding-right: var(--gutter);
-  }
-  .hc-tabs {
-    grid-auto-columns: 168px;
-  }
-  .hc-thumb {
-    width: 40px;
-    height: 40px;
   }
 }
 
