@@ -3035,6 +3035,31 @@ main {
   font-size: 14px;
   margin-bottom: 6px;
 }
+/* Case, software, in the box: short facts under the meters, one per row. */
+.passport-facts {
+  margin: 0;
+  border-top: 1px solid var(--line);
+}
+.passport-facts > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.passport-facts dt {
+  flex: none;
+  color: var(--body-2);
+}
+.passport-facts dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .meter-track {
   height: 8px;
   border-radius: 8px;
