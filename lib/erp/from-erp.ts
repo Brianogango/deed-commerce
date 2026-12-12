@@ -79,7 +79,7 @@ export interface ErpCommerceItem {
 }
 
 export interface ErpVendorOffer {
-  /** KES, VAT included: what the customer pays (the ERP adds Deed's margin to the vendor's cost). */
+  /** KES, excluding VAT: what the customer pays before any VAT they ask for (the ERP adds Deed's margin to the vendor's cost). */
   price: number;
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;

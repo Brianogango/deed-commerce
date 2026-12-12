@@ -105,7 +105,7 @@ const students: Guide = {
     { q: "Is a renewed laptop good enough for university?", a: "Yes, if it has been tested. Every Deed renewed laptop shows its battery health and the result of each check on its own page, carries a 6-month Deed warranty, and can be returned within 30 days for any reason." },
     { q: "Can I pay for a laptop in instalments?", a: "With Lipa Pole Pole you save towards the laptop by M-Pesa and collect it once it's fully paid. There's no interest and no credit check; Deed doesn't lend money." },
     { q: "Do I need 8 GB or 16 GB of memory?", a: "8 GB is enough for documents, browsing, video classes and Office. Choose 16 GB for programming, design or video editing." },
-    ...(renewed(c)[0] ? [{ q: "What's the cheapest laptop Deed has today?", a: `The ${model(renewed(c)[0]!)} (Grade ${renewed(c)[0]!.unit!.passport.grade}) at ${price(c, renewed(c)[0]!)}, including VAT.` }] : []),
+    ...(renewed(c)[0] ? [{ q: "What's the cheapest laptop Deed has today?", a: `The ${model(renewed(c)[0]!)} (Grade ${renewed(c)[0]!.unit!.passport.grade}) at ${price(c, renewed(c)[0]!)}, excluding VAT.` }] : []),
   ],
   cta: { label: "See all renewed laptops", href: "/c/laptops?category=renewed-laptops" },
 };
@@ -316,7 +316,7 @@ const cctvCost: Guide = {
       <>
         {kits[0] ? (
           <>
-            The equipment starts at {price(c, kits[0])} for the <Link href={productHref(kits[0])}>{kits[0].name}</Link> at Deed today, including VAT.{" "}
+            The equipment starts at {price(c, kits[0])} for the <Link href={productHref(kits[0])}>{kits[0].name}</Link> at Deed today, excluding VAT.{" "}
           </>
         ) : null}
         Installation is quoted for your site, because it depends on how many cameras you need, how far the cables run and where the recorder goes. Ask for a quote and we&apos;ll price it with you before any work starts.
