@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 
 import { isMockMode } from "./client";
 import { ErpCommerceError } from "./commerce";
+import { isRepairState, type Repair } from "./repairs";
 
 /**
  * Business portal data from the ERP (A4). Figures come from the ERP: credit from
@@ -229,6 +230,8 @@ interface MockBiz {
   /** Test site: what has been paid on each invoice ("companyId:number"), and the prompts. */
   paid?: Map<string, number>;
   prompts?: Map<string, InvoicePayment & { companyId: string; polls: number }>;
+  /** Test site: bulk repair collections asked for on Devices. */
+  repairRequests?: Map<string, CompanyRepairs["requests"]>;
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
@@ -514,9 +517,41 @@ export async function getDevices(id: string): Promise<Device[]> {
 }
 
 /** One repair request for several devices; the workshop calls `contact` to arrange one collection. */
+export interface CompanyRepairs {
+  /** The workshop's jobs for the company's devices, newest first. */
+  jobs: Repair[];
+  /** Collection requests from Devices that the workshop hasn't closed yet. */
+  requests: { number: string; subject: string; state: "open" | "answered"; at: string }[];
+}
+
+/** GET /companies/{id}/repairs: the company's repairs, read live (never stored here). */
+export async function getCompanyRepairs(id: string): Promise<CompanyRepairs> {
+  if (!isMockMode()) {
+    try {
+      const r = await call<Partial<CompanyRepairs>>("GET", `/companies/${encodeURIComponent(id)}/repairs`);
+      return { jobs: (Array.isArray(r?.jobs) ? r.jobs : []).filter((j) => j && typeof j.number === "string" && isRepairState(j.state)), requests: Array.isArray(r?.requests) ? r.requests : [] };
+    } catch (e) {
+      // An ERP that only takes bookings (POST) answers 404 or 405 for the list.
+      if (e instanceof ErpCommerceError && (e.status === 404 || e.status === 405)) return { jobs: [], requests: [] };
+      throw e;
+    }
+  }
+  if (isFreshMockCompany(id)) return { jobs: [], requests: (mock.repairRequests ??= new Map()).get(id) ?? [] };
+  return {
+    jobs: [
+      { repairId: "rp1", number: "REP-2026-00412", device: "HP EliteBook 840 G8", serialMasked: "5CG•••7Q", reported: "Won't charge", state: "quote_ready", quote: 6500, updatedAt: iso(-1) },
+      { repairId: "rp2", number: "REP-2026-00398", device: "Lenovo ThinkPad T14", serialMasked: "PF2•••K1", reported: "Cracked screen", state: "in_repair", quote: 14200, updatedAt: iso(-3) },
+      { repairId: "rp3", number: "REP-2026-00301", device: "Dell Latitude 5490", serialMasked: "8XL•••22", state: "collected", quote: 3500, updatedAt: iso(-30) },
+    ],
+    requests: (mock.repairRequests ??= new Map()).get(id) ?? [],
+  };
+}
+
 export async function bookBulkRepair(id: string, serialRefs: string[], note: string, contact: { name: string; phone: string }): Promise<{ repairRef: string }> {
   if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/repairs`, { serials: serialRefs, note, contactName: contact.name, contactPhone: contact.phone });
-  return { repairRef: `REP-${new Date().getFullYear()}-${String(100 + Math.floor(Math.random() * 900)).padStart(5, "0")}` };
+  const repairRef = `T-${String(1000 + Math.floor(Math.random() * 9000))}`;
+  (mock.repairRequests ??= new Map()).set(id, [{ number: repairRef, subject: `Bulk repair: ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}`, state: "open", at: new Date().toISOString() }, ...((mock.repairRequests ??= new Map()).get(id) ?? [])]);
+  return { repairRef };
 }
 
 function isFreshMockCompany(id: string) {

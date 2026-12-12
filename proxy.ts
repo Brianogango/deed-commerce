@@ -5,7 +5,7 @@ import { LANG_COOKIE } from "@/lib/i18n/config";
 
 /** Top-level pages of the business portal (app/b), as served at business.deed.africa/<page>. */
 export const PORTAL_PAGES = [
-  "approvals", "catalogues", "company", "credit", "devices", "orders", "profile", "quotations", "requests", "settings", "statements",
+  "approvals", "catalogues", "company", "credit", "devices", "orders", "profile", "quotations", "repairs", "requests", "settings", "statements",
   "forgot", "invite", "register", "reset", "security", "sign-in",
 ];
 

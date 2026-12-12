@@ -140,7 +140,7 @@ export async function bulkRepairAction(serialRefs: string[], note: string): Prom
   const phone = s.user.phone;
   const r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500), { name: s.user.name, phone }));
   if ("error" in r) return { error: r.error };
-  return { ok: `Repair request ${r.repairRef} opened for ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}. We'll call to arrange one collection.` };
+  return { ok: `Repair request ${r.repairRef} opened for ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}. We'll call to arrange one collection; follow it under Repairs.` };
 }
 
 export async function inviteAction(_prev: ActionState, form: FormData): Promise<ActionState> {
