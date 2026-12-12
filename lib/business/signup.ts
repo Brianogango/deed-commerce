@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { requestCode, verifyCode } from "../auth/otp";
 import { hashToken, newToken } from "../auth/tokens";
 import { db } from "../db";
-import { AlreadyRegisteredError, registerCompany } from "../erp/business";
+import { AlreadyRegisteredError, KraPinRefusedError, registerCompany } from "../erp/business";
 import { normaliseKenyanPhone } from "../phone";
 import { hashPassword, passwordProblem } from "./crypto";
 import { DEFAULT_RULES } from "./routing";
@@ -38,6 +38,11 @@ export interface SignupDetails {
 export type StartResult = { ok: true; token: string; phone: string } | { ok: false; error: string };
 
 /** Message when the company already has an account: the person should be invited, not start a second one. */
+export const KRA_REFUSED = {
+  kra_pin_not_found: "KRA doesn't recognise that PIN. Check it against the company's KRA PIN certificate.",
+  kra_pin_inactive: "KRA lists that PIN as inactive. Sort it out with KRA, or call Deed.",
+} as const;
+
 export const ALREADY_REGISTERED = "Your organisation is already registered on Deed Business. Ask its administrator to invite you from Users and rules. If you don't know who that is, call Deed.";
 
 async function problem(v: SignupDetails, phone: string | null): Promise<string | null> {
@@ -121,6 +126,10 @@ export async function finishSignup(token: string | undefined, code: string): Pro
     if (e instanceof AlreadyRegisteredError) {
       await db.businessSignup.delete({ where: { id: s.id } });
       return { ok: false, error: ALREADY_REGISTERED, restart: true };
+    }
+    if (e instanceof KraPinRefusedError) {
+      await db.businessSignup.delete({ where: { id: s.id } });
+      return { ok: false, error: KRA_REFUSED[e.reason], restart: true };
     }
     return { ok: false, error: "We can't reach our system right now. Your phone is confirmed; try again shortly." };
   }

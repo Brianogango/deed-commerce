@@ -225,7 +225,7 @@ export async function resetMfaAction(userId: string): Promise<ActionState> {
   const s = await adminSession();
   const u = await db.businessUser.findFirst({ where: { id: userId, organisationId: s.user.organisationId } });
   if (!u) return { error: "Unknown user." };
-  await db.businessUser.update({ where: { id: userId }, data: { totpSecretEnc: null, totpEnabledAt: null } });
+  await db.businessUser.update({ where: { id: userId }, data: { totpSecretEnc: null, totpEnabledAt: null, backupCodes: [], backupCodesAt: null } });
   await db.businessSession.updateMany({ where: { userId }, data: { revokedAt: new Date() } });
   revalidatePath("/b/settings");
   return { ok: `${u.name} will set up a new authenticator at their next sign-in.` };

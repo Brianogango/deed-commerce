@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { RenewBackupCodesForm } from "@/components/business/AuthForms";
 import { EmailForm, PasswordForm, ProfileForm } from "@/components/business/ProfileForms";
 import { ROLE_LABEL, type Role } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
@@ -9,6 +10,7 @@ import { nationalPhone } from "@/lib/phone";
 export default async function ProfilePage() {
   const s = await requireBiz("/b/profile");
   const u = s.user;
+  const lowBackup = u.totpEnabledAt !== null && u.backupCodes.length <= 2;
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 6 }}>
@@ -24,9 +26,21 @@ export default async function ProfilePage() {
         <section className="card stack-3" style={{ padding: 18 }}>
           <h2 className="t-h3">Authenticator app</h2>
           {u.totpEnabledAt ? (
-            <p className="t-body2">
-              On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Lost your phone? Ask your administrator to reset it from Users and rules.
-            </p>
+            <>
+              <p className="t-body2">
+                On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Without your phone, sign in with a backup code; with none left, ask your administrator to reset it from Users and rules.
+              </p>
+              {lowBackup ? (
+                <p className="notice notice-warning" role="status">
+                  You have {u.backupCodes.length} backup {u.backupCodes.length === 1 ? "code" : "codes"} left. Make new ones now.
+                </p>
+              ) : (
+                <p className="t-small t-muted">
+                  {u.backupCodes.length} of 10 backup codes unused{u.backupCodesAt ? `, made ${u.backupCodesAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. New codes replace the old ones.
+                </p>
+              )}
+              <RenewBackupCodesForm />
+            </>
           ) : (
             <p className="t-body2">
               Not set up. Your role doesn&apos;t need one, but you can still turn it on. <Link href="/b/security/setup?next=/b/profile">Set up an authenticator</Link>
