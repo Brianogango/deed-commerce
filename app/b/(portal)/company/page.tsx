@@ -1,6 +1,6 @@
 import { ActionButton } from "@/components/ActionButton";
 import { AddAddressForm, CompanyAddressForm, DocEmailsForm } from "@/components/business/ProfileForms";
-import { removeAddressAction } from "@/app/b/portal-actions";
+import { removeAddressAction, setVatInvoicesAction } from "@/app/b/portal-actions";
 import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
@@ -48,6 +48,27 @@ export default async function CompanyPage() {
           The legal name, KRA PIN and registration number are on your eTIMS tax invoices, so Deed changes them. Call {site.phoneDisplay} or write to <a href={`mailto:${site.email}`}>{site.email}</a>.
         </p>
         {admin ? <CompanyAddressForm address={org.address ?? ""} /> : null}
+      </section>
+
+      <section className="card stack-3" style={{ padding: 18, marginTop: 16 }} aria-labelledby="vat-head">
+        <div className="section-head">
+          <h2 className="t-h3" id="vat-head">
+            VAT invoices
+          </h2>
+          <span className={`status-chip ${org.vatInvoices ? "tone-success" : "tone-muted"}`}>{org.vatInvoices ? "On" : "Off"}</span>
+        </div>
+        <p className="t-body2">
+          {org.vatInvoices
+            ? "16% VAT is added to every order from the price list, and shows on its invoice so you can claim it. Quotations from Deed already state their own VAT."
+            : "Prices are without VAT. Turn this on if your company needs VAT invoices: 16% VAT is then added to every order and shown on its invoice."}
+        </p>
+        {admin ? (
+          <ActionButton action={setVatInvoicesAction} fields={{ on: org.vatInvoices ? "0" : "1" }} className="btn btn-outline">
+            {org.vatInvoices ? "Stop adding VAT" : "Add VAT to our orders"}
+          </ActionButton>
+        ) : (
+          <p className="t-small t-muted">An administrator can change this.</p>
+        )}
       </section>
 
       {admin ? (

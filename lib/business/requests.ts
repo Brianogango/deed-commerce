@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 
 import { db } from "../db";
 import { businessCatalogue } from "./catalogue";
+import { linesVat, VAT_RATE } from "./vat";
 import { createBusinessOrder, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
@@ -75,7 +76,9 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   if (!input.costCentre) return { ok: false, error: "Choose a cost centre." };
   if (input.deliverTo.length < 3) return { ok: false, error: "Tell us where to deliver." };
   if (input.reason.length < 3) return { ok: false, error: "Add a short reason for the approver." };
-  const total = quoted ?? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+  // A company that wants VAT invoices pays 16% on top of store prices; a quotation is taken as Deed priced it.
+  const vatAmount = quoted === null && org.vatInvoices ? linesVat(lines) : 0;
+  const total = quoted ?? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) + vatAmount;
   // Routed by amount like any request: a quotation is priced, not off-catalogue guesswork.
   const preview = await routePreview(s, total, input.costCentre);
   if (preview.route.some((r) => !r.approverId)) return { ok: false, error: `No active approver is set up for ${preview.route.find((r) => !r.approverId)!.position}. Ask your administrator to add one.` };
@@ -98,6 +101,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
           deliverTo: input.deliverTo.slice(0, 200),
           lines: lines as unknown as Prisma.InputJsonValue,
           total,
+          vatAmount,
           route: preview.route as unknown as Prisma.InputJsonValue,
           paymentMethod: preview.upfront ? "upfront" : "company_credit",
           creditWithin: preview.creditWithin,
@@ -149,7 +153,7 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
     const method = paysUpfront(company) ? "upfront" : "company_credit";
     let o: Awaited<ReturnType<typeof createBusinessOrder>>;
     try {
-      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo, ...(req.quotationNumber ? { quotationNumber: req.quotationNumber } : {}) });
+      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo, ...(req.quotationNumber ? { quotationNumber: req.quotationNumber } : {}), ...(req.vatAmount > 0 ? { vat: { rate: VAT_RATE, amount: req.vatAmount } } : {}) });
     } catch (e) {
       // Nothing is saved, so the approval can be given again once the ERP takes orders.
       if (e instanceof NotServedError) return { ok: false, error: "Deed can't receive business orders online yet. Your approval wasn't saved; call us and we'll place it." };

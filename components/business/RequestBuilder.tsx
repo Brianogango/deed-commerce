@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 
 import { type ActionState, createRequestAction, previewRoute, rfqAction } from "@/app/b/portal-actions";
+import { linesVat } from "@/lib/business/vat";
 
 interface Item {
   productId: string;
@@ -26,7 +27,7 @@ export interface AcceptingQuotation {
   lines: { name: string; quantity: number; unitPrice: number }[];
 }
 
-export function RequestBuilder({ catalogue, costCentres, addresses, quotation }: { catalogue: Item[]; costCentres: { code: string; label: string }[]; addresses: string[]; quotation?: AcceptingQuotation }) {
+export function RequestBuilder({ catalogue, costCentres, addresses, quotation, vatInvoices = false }: { catalogue: Item[]; costCentres: { code: string; label: string }[]; addresses: string[]; quotation?: AcceptingQuotation; vatInvoices?: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createRequestAction, {});
   const [rfq, rfqSubmit, rfqPending] = useActionState<ActionState, FormData>(rfqAction, {});
   const categories = [...new Set(catalogue.map((c) => c.category))];
@@ -43,7 +44,10 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation }:
 
   const shown = catalogue.filter((c) => (q ? c.name.toLowerCase().includes(q.toLowerCase()) : c.category === cat));
   const lines = useMemo(() => catalogue.filter((c) => (qty[c.productId] ?? 0) > 0).map((c) => ({ ...c, quantity: qty[c.productId]! })), [catalogue, qty]);
-  const total = quotation ? quotation.total : lines.reduce((n, l) => n + l.price * l.quantity, 0);
+  const items = lines.reduce((n, l) => n + l.price * l.quantity, 0);
+  // Same rounding as the server (lib/business/vat.ts), so the total shown is the total approved.
+  const vat = !quotation && vatInvoices ? linesVat(lines.map((l) => ({ unitPrice: l.price, quantity: l.quantity }))) : 0;
+  const total = quotation ? quotation.total : items + vat;
 
   useEffect(() => {
     let alive = true;
@@ -189,8 +193,14 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation }:
           <label htmlFor="reason">Reason</label>
           <input id="reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. New finance analysts starting 1 Dec" />
         </div>
+        {vat > 0 ? (
+          <p className="t-small t-muted" style={{ display: "flex", justifyContent: "space-between", margin: 0 }}>
+            <span>Items KES {KES.format(items)}</span>
+            <span>VAT 16% KES {KES.format(vat)}</span>
+          </p>
+        ) : null}
         <div className="req-total">
-          <span className="t-small t-muted">Total incl. VAT</span>
+          <span className="t-small t-muted">{quotation ? "Quoted total" : vat > 0 ? "Total incl. VAT" : "Total excl. VAT"}</span>
           <span className="price" style={{ fontSize: 26 }}>
             KES {KES.format(total)}
           </span>

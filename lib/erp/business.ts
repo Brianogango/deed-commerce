@@ -375,6 +375,8 @@ export interface OrderInput {
   lpo?: string;
   /** Accepting a quotation Deed sent: the ERP turns that quotation into the order, at its prices. */
   quotationNumber?: string;
+  /** The company wants VAT invoices: 16% VAT, included in total. The ERP puts it on the order and its invoice. */
+  vat?: { rate: number; amount: number };
 }
 
 /**

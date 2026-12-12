@@ -132,4 +132,14 @@ describe("approving needs a verified second factor (§18.4 done-when)", () => {
     expect(a.ok && b.ok).toBe(true);
     expect(a.ok && b.ok && a.number !== b.number).toBe(true);
   });
+
+  it("a company that wants VAT invoices gets 16% VAT on store prices, and the order carries it", async () => {
+    await db.organisation.update({ where: { id: orgId }, data: { vatInvoices: true } });
+    const r = await createRequest(await sessionFor("req", false), { lines: [{ productId: "p-dell-p2422h", quantity: 2 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Monitors with VAT" });
+    await db.organisation.update({ where: { id: orgId }, data: { vatInvoices: false } });
+    expect(r.ok).toBe(true);
+    const req = await db.purchaseRequest.findFirstOrThrow({ where: { organisationId: orgId, reason: "Monitors with VAT" } });
+    expect(req.vatAmount).toBe(8_800);
+    expect(req.total).toBe(55_000 + 8_800);
+  });
 });

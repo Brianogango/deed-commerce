@@ -53,6 +53,7 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/b/req
         catalogue={catalogue.map((c) => ({ productId: c.productId, name: c.name, category: c.category, price: c.price }))}
         costCentres={costCentres(people.map((p) => p.department))}
         addresses={addresses.map((a) => `${a.label} · ${a.address}`)}
+        vatInvoices={s.user.organisation.vatInvoices}
         quotation={acceptable ? { number: acceptable.number, forText: acceptable.forText, validTo: acceptable.validTo, total: acceptable.total ?? acceptable.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0), lines: acceptable.lines } : undefined}
       />
     </>

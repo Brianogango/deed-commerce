@@ -494,3 +494,11 @@ export async function saveDocEmailsAction(_prev: ActionState, form: FormData): P
   revalidatePath("/b/company");
   return { ok: emails.length ? `Saved. Invoices, statements and updates go to ${emails.join(", ")}.` : "Saved. Documents go to the company email Deed holds." };
 }
+
+/** Company → VAT invoices: an administrator turns 16% VAT on the company's orders on or off. */
+export async function setVatInvoicesAction(form: FormData): Promise<void> {
+  const s = await adminSession();
+  await db.organisation.update({ where: { id: s.user.organisationId }, data: { vatInvoices: form.get("on") === "1" } });
+  revalidatePath("/b/company");
+  revalidatePath("/b/requests/new");
+}
