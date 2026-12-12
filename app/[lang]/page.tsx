@@ -14,7 +14,7 @@ import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, ty
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { MenuDepartment, Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
-import { DEPARTMENT_PHOTOS, departmentKey, departmentPhoto, type HomePhoto as ScenePhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS, PLAN_PHOTOS, TRADEIN_PHOTOS } from "@/lib/home-photos";
+import { departmentKey, departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { departmentHref } from "@/lib/nav";
@@ -40,16 +40,6 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">) {
 /** Products with their own photo first: they sell the page better than an illustration. */
 const hasPhoto = (p: Product) => Boolean(p.images[0] && !isStandin(p.images[0]));
 const byPhoto = (a: Product, b: Product) => Number(hasPhoto(b)) - Number(hasPhoto(a));
-
-/** A scene photo for a carousel slide that has no poster or product photo, chosen by where it links. */
-function slideScene(link: string, p?: Product): ScenePhoto {
-  if (/trade/i.test(link)) return TRADEIN_PHOTOS.hero;
-  if (/lipa|plan/i.test(link)) return PLAN_PHOTOS.hero;
-  if (/business|\/b\b|xpress|agent/i.test(link)) return PANEL_PHOTOS.business;
-  if (/deal|sale/i.test(link)) return PANEL_PHOTOS.deals;
-  const dept = /\/c\/([^/?#]+)/.exec(link)?.[1] ?? p?.departmentSlug;
-  return (dept && departmentPhoto(dept, dept)) || DEPARTMENT_PHOTOS.laptops!;
-}
 
 function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: string; eyebrow: React.ReactNode; title: string; href?: string; linkLabel?: string; arrows?: string }) {
   return (
@@ -290,12 +280,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     const p = slideProduct(s.productId, sellable, (x) => currentPrice(x, now));
     const deal = p ? activeCampaign(p, now) : undefined;
     const chip = chipFor(s, p);
-    // A product shows on a white stage only with its own photo; otherwise (and on slides with no
-    // product or poster, such as trade-in or a slide the ERP added) a scene photo fills the panel.
-    const stageProduct = p && hasPhoto(p) ? p : undefined;
-    const scene = s.image || stageProduct ? undefined : slideScene(s.link, p);
+    const visualProduct = p ?? (s.id === "trade" ? renewed[renewed.length - 1] : undefined);
     return (
-      <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}${scene ? " has-scene" : ""}`}>
+      <div key={s.id} className={`hc-card${s.tone === "campaign" ? " is-campaign" : ""}`}>
         <div className="hc-copy">
           {s.eyebrow ? <p className="eyebrow hc-eyebrow">{saleEyebrow(s) ?? s.eyebrow}</p> : null}
           <h2 className="hc-title">{s.title}</h2>
@@ -308,14 +295,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <div className="hc-visual" aria-hidden={s.image && s.imageAlt ? undefined : true}>
           {s.image ? (
             <CampaignPoster image={s.image} alt={s.imageAlt ?? ""} sizes="(max-width: 900px) 90vw, 560px" className="hc-poster" priority={i === 0} />
-          ) : stageProduct ? (
-            <span className="hc-stage">
-              <span className="hc-product">
-                <ProductImage product={stageProduct} sizes="(max-width: 900px) 60vw, 420px" priority={i === 0} />
-              </span>
+          ) : visualProduct ? (
+            <span className="hc-product">
+              <ProductImage product={visualProduct} sizes="(max-width: 900px) 80vw, 520px" priority={i === 0} />
             </span>
-          ) : scene ? (
-            <HomePhoto photo={scene} sizes="(max-width: 900px) 100vw, 640px" className="hc-scene" priority={i === 0} />
           ) : null}
           {p ? (
             <span className="hc-price">
