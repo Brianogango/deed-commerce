@@ -41,12 +41,17 @@ const DEPARTMENT_KEYWORDS: [RegExp, string][] = [
   [/accessor|\bparts?\b|memory|\bram\b|ssd|storage|charger|batter|keyboard|mouse|audio|headphone|bag/i, "parts-accessories"],
 ];
 
+/** Which of the known departments above an ERP department is, by its slug or else by keywords in its slug or name. */
+export function departmentKey(slug: string, name: string): string | undefined {
+  if (DEPARTMENT_PHOTOS[slug]) return slug;
+  const text = `${slug.replace(/-/g, " ")} ${name}`;
+  return DEPARTMENT_KEYWORDS.find(([re]) => re.test(text))?.[1];
+}
+
 /** The scene photo for a department, by its slug, or else by keywords in its slug or name. */
 export function departmentPhoto(slug: string, name: string): HomePhoto | undefined {
-  if (DEPARTMENT_PHOTOS[slug]) return DEPARTMENT_PHOTOS[slug];
-  const text = `${slug.replace(/-/g, " ")} ${name}`;
-  const hit = DEPARTMENT_KEYWORDS.find(([re]) => re.test(text));
-  return hit ? DEPARTMENT_PHOTOS[hit[1]] : undefined;
+  const key = departmentKey(slug, name);
+  return key ? DEPARTMENT_PHOTOS[key] : undefined;
 }
 
 export const NEED_PHOTOS = {
