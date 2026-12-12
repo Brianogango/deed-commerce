@@ -14,7 +14,7 @@ import { getDeliveryRates, getLocations, isMockMode } from "@/lib/erp/client";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
-import { formatKes, fullName } from "@/lib/format";
+import { formatKes, fullName, vatOn } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -64,7 +64,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Delivery by area (ERP rates): the fee is known once the customer picks their area in the form.
   const rates = await getDeliveryRates().catch(() => []);
   const fromFee = cheapestRate(rates);
-  const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
+  const deliveryTotal = (items: number) => (fromFee === undefined ? formatKes(items + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(items)));
+  // Prices are without VAT; ticking "Add VAT" in the form adds 16% on the items (CSS shows the matching total).
+  const vat = vatOn(cart.total);
   // Saved addresses only past the recycled-number check (§9); never for a guest.
   const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
@@ -78,7 +80,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             <span>
               <strong>{t.yourOrder}</strong> · {d.cart.items(cart.itemCount)}
             </span>
-            <Total collect={cart.total} delivery={deliveryTotal} />
+            <Total items={cart.total} vat={vat} delivery={deliveryTotal} />
           </summary>
           <ul className="checkout-items">
             {lines.map((l) => (
@@ -177,7 +179,10 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           ))}
           <div>
             <dt>{t.vat}</dt>
-            <dd>{t.included}</dd>
+            <dd>
+              <span className="if-novat">{t.vatNotAdded}</span>
+              <span className="if-vat">+ {formatKes(vat)}</span>
+            </dd>
           </div>
           <div className="if-delivery">
             <dt>{t.delivery}</dt>
@@ -186,7 +191,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           <div className="summary-total">
             <dt>{t.toPay}</dt>
             <dd className="price">
-              <Total collect={cart.total} delivery={deliveryTotal} />
+              <Total items={cart.total} vat={vat} delivery={deliveryTotal} />
             </dd>
           </div>
         </dl>
@@ -201,12 +206,14 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   );
 }
 
-/** The total for collection or for delivery; CSS shows the one that matches the choice in the form (no client code). */
-function Total({ collect, delivery }: { collect: number; delivery: string }) {
+/** The total for collection or delivery, with or without VAT; CSS shows the one that matches the choices in the form (no client code). */
+function Total({ items, vat, delivery }: { items: number; vat: number; delivery: (items: number) => string }) {
   return (
     <>
-      <span className="if-collect">{formatKes(collect)}</span>
-      <span className="if-delivery">{delivery}</span>
+      <span className="if-collect if-novat">{formatKes(items)}</span>
+      <span className="if-collect if-vat">{formatKes(items + vat)}</span>
+      <span className="if-delivery if-novat">{delivery(items)}</span>
+      <span className="if-delivery if-vat">{delivery(items + vat)}</span>
     </>
   );
 }

@@ -19,7 +19,7 @@ export const TOOL_DEFS = [
   {
     name: "search_catalogue",
     description:
-      "Search Deed's live catalogue. Returns real products with their current price in KES (VAT included), condition, key specs and availability. " +
+      "Search Deed's live catalogue. Returns real products with their current price in KES (excluding VAT), condition, key specs and availability. " +
       "Use short keywords (e.g. 'core i7 16gb', 'thinkpad', 'laser printer'), not whole sentences. Leave query empty to browse by price and department. " +
       "Results are the only products you may recommend.",
     strict: true,

@@ -36,6 +36,12 @@ export async function GET(request: Request) {
       const mine = phone ? (await listRepairs(phone)).some((r) => r.number === ref) : false;
       if (!mine) return NextResponse.redirect(new URL(session?.fullAccess ? "/account/repairs" : "/account/verify?next=/account/repairs", url), 303);
     }
+    // A warranty certificate names the buyer: only for the verified number that bought it. The ERP
+    // matches the serial to that number; without one it would open any serial's certificate.
+    if (kind === "warranty" && !phone) {
+      const to = !session?.fullAccess ? "/account/verify?next=/account/warranty" : `/account/security/phone?next=${encodeURIComponent("/account/warranty")}`;
+      return NextResponse.redirect(new URL(to, url), 303);
+    }
     return NextResponse.redirect(new URL(await portalLinkFor({ kind, customerPhone: phone, ref, serial, returnPath: back }), url), 303);
   } catch (err) {
     console.error("[portal] could not get a link", err);

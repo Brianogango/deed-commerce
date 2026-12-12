@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import {
   activeCampaign,
+  availability,
   applyListingQuery,
   brandFacet,
   buildFacets,
@@ -36,6 +37,8 @@ interface Props {
   banner?: HomePhotoType;
   title: string;
   subtitle?: string;
+  /** The subtitle with what is showing now (cards shown, of them ready today), so it follows the filters. */
+  subtitleFor?: (shown: number, ready: number) => string;
   basePath: string;
   /** Every product in scope (the department, brand or deal list). */
   products: Product[];
@@ -67,7 +70,7 @@ const PRICE_BANDS = [
  * products carry and write to the URL, so a filtered list can be shared and
  * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
-export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner, ranked, head, empty, keep = [] }: Props) {
+export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner, ranked, head, empty, keep = [], subtitleFor }: Props) {
   const lang = getRequestLang();
   const t = dict(lang).listing;
   const sorts = { ...(lang === "sw" ? SORTS_SW : SORTS), ...(ranked ? { best: t.bestMatch } : {}) };
@@ -76,8 +79,12 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const cards = oneCardPerModel(products, now);
   const facets = buildFacets(products);
   const brands = brandFacet(cards);
-  const query = parseListingQuery(params, [...facets, brands]);
-  const results = oneCardPerModel(applyListingQuery(products, query, facets, now, ranked), now);
+  const asked = parseListingQuery(params, [...facets, brands], ranked);
+  const askedResults = oneCardPerModel(applyListingQuery(products, asked, facets, now, ranked), now);
+  // Everything here is sold out (and no filter was set): show it, with Notify me on each card, rather than an empty page.
+  const onlySoldOut = !askedResults.length && !asked.soldOut && params.sold === undefined && products.length > 0 && Object.keys(params).every((k) => k === "sort" || k === "category" || keep.includes(k));
+  const query = onlySoldOut ? { ...asked, soldOut: true } : asked;
+  const results = onlySoldOut ? oneCardPerModel(applyListingQuery(products, query, facets, now, ranked), now) : askedResults;
   // Counts follow the filters: each says what ticking that option would give, and options that would give nothing are hidden.
   const live = liveCounts(products, query, hideBrand || brands.values.length < 2 ? facets : [...facets, brands], now);
   const onSale = cards.filter((p) => activeCampaign(p, now));
@@ -161,7 +168,9 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <FilterOption variant={variant} href={href("today", query.collectToday ? null : "1")} checked={query.collectToday} label={t.collectToday} count={live.collectToday} />
         ) : null}
         {live.orderIn || query.orderIn ? <FilterOption variant={variant} href={href("order", query.orderIn ? null : "1")} checked={query.orderIn} label={t.readyInDays} count={live.orderIn} /> : null}
-        {live.soldOut || query.soldOut ? <FilterOption variant={variant} href={href("sold", query.soldOut ? null : "1")} checked={query.soldOut} label={t.showSoldOut} count={query.soldOut ? undefined : live.soldOut} /> : null}
+        {(live.soldOut || query.soldOut) && !onlySoldOut ? (
+          <FilterOption variant={variant} href={href("sold", query.soldOut ? (ranked ? "0" : null) : ranked ? null : "1")} checked={query.soldOut} label={t.showSoldOut} count={query.soldOut ? undefined : live.soldOut} />
+        ) : null}
       </FilterGroup>
       {leadFacets.map((f) => facetGroup(f, variant))}
       <FilterGroup label={t.price} open>
@@ -191,7 +200,8 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     ...(query.sale ? [{ key: "sale", label: t.onSale, href: href("sale", null) }] : []),
     ...(query.collectToday ? [{ key: "today", label: t.collectToday, href: href("today", null) }] : []),
     ...(query.orderIn ? [{ key: "order", label: t.readyInDays, href: href("order", null) }] : []),
-    ...(query.soldOut ? [{ key: "sold", label: t.withSoldOut, href: href("sold", null) }] : []),
+    ...(query.soldOut && !ranked && !onlySoldOut ? [{ key: "sold", label: t.withSoldOut, href: href("sold", null) }] : []),
+    ...(!query.soldOut && ranked ? [{ key: "sold", label: t.inStockOnly, href: href("sold", null) }] : []),
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),
@@ -238,7 +248,11 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         {head ?? (
           <div className="listing-head-copy">
             <h1 className="t-display listing-title">{title}</h1>
-            {subtitle ? <p className="t-body2">{subtitle}</p> : null}
+            {subtitleFor ? (
+              <p className="t-body2">{subtitleFor(results.filter((p) => availability(p).orderable).length, results.filter((p) => availability(p).collectToday).length)}</p>
+            ) : subtitle ? (
+              <p className="t-body2">{subtitle}</p>
+            ) : null}
           </div>
         )}
         {banner ? (
@@ -336,6 +350,11 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           ) : null}
           {results.length ? (
             <>
+              {onlySoldOut ? (
+                <p className="notice notice-info listing-all-sold" role="status">
+                  {t.allSoldOut}
+                </p>
+              ) : null}
               <ProductGrid products={results} now={now} />
               {live.soldOut && !query.soldOut ? (
                 <p className="listing-sold-note t-small t-muted">
@@ -353,8 +372,8 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
               <div className="state-mark">
                 <Icon name="magnifying-glass" />
               </div>
-              <h2 className="t-h3">{live.soldOut && !query.soldOut ? t.nothingAvailable : t.nothing}</h2>
-              <p>{live.soldOut && !query.soldOut ? t.soldOutHidden(live.soldOut) : t.nothingText}</p>
+              <h2 className="t-h3">{live.soldOut && !query.soldOut ? t.matchesSoldOut(live.soldOut) : t.nothing}</h2>
+              <p>{live.soldOut && !query.soldOut ? t.matchesSoldOutText : t.nothingText}</p>
               <div className="action-row" style={{ gap: 12, justifyContent: "center" }}>
                 {live.soldOut && !query.soldOut ? (
                   <Link href={href("sold", "1")} className="btn btn-outline" scroll={false}>

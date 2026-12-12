@@ -5,7 +5,7 @@ import { localize } from "@/lib/i18n/messages";
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
-import { getSession } from "@/lib/auth/session";
+import { getSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { signedUploadUrl } from "@/lib/uploads";
 import { type Answers, bookTradeIn, type Device, lookupSerial, mockAdvanceTradeIn, quote, respondToOffer, type TradeInCondition } from "@/lib/erp/tradeins";
@@ -82,7 +82,7 @@ async function bookTradeInActionInner(_prev: BookState, form: FormData): Promise
 async function ownTrade(id: string) {
   const s = await getSession();
   if (!s) return null;
-  return db.tradeInRequest.findFirst({ where: { id, customerId: s.customerId } });
+  return db.tradeInRequest.findFirst({ where: { id, customerId: s.customerId, ...sinceSignIn(s) } });
 }
 
 export async function respondAction(id: string, accept: boolean, settlement: "store_credit" | "mpesa"): Promise<void> {

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { AccountHeader } from "@/components/AccountTabs";
 import { Icon } from "@/components/Icon";
 import { CancelPlan, MockPlan, TopUp } from "@/components/plans/PlanControls";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { isMockMode } from "@/lib/erp/client";
 import { getPlan, pendingRise } from "@/lib/erp/plans";
@@ -76,7 +76,7 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/account/li
   const { lang } = await pageLang(params);
   const t = T[lang];
   const session = await requireSession(`/account/lipa-pole-pole/${id}`);
-  const ref = await db.savingsPlan.findFirst({ where: { id, customerId: session.customerId } });
+  const ref = await db.savingsPlan.findFirst({ where: { id, customerId: session.customerId, ...sinceSignIn(session) } });
   if (!ref) notFound();
   const plan = await getPlan(ref.erpPlanId);
   if (!plan) notFound();

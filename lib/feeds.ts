@@ -51,7 +51,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     items.push({
       id: p.id,
       title: renewedName.slice(0, 150),
-      description: `${p.description || p.keySpecs.join(" · ")} ${facts} Prices include VAT.`.replace(/\s+/g, " ").trim().slice(0, 5000),
+      description: `${p.description || p.keySpecs.join(" · ")} ${facts} Prices exclude VAT.`.replace(/\s+/g, " ").trim().slice(0, 5000),
       link: absoluteUrl(productHref(p)),
       image: images[0],
       extraImages: images.slice(1, 11),

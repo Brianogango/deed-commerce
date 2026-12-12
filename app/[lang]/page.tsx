@@ -11,7 +11,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { ShelfArrows } from "@/components/ShelfArrows";
-import { activeCampaign, availability, campaignIn, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, campaignIn, modelName, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getDeliveryRates, getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { MenuDepartment, Product } from "@/lib/erp/types";
@@ -284,7 +284,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           ) : null}
           {p ? (
             <span className="hc-price">
-              <span className="hc-price-name">{p.name.split(" — ")[0]}</span>
+              <span className="hc-price-name">{modelName(p.name)}</span>
               <span className="hc-price-row">
                 <strong>{formatKes(currentPrice(p, now))}</strong>
                 {deal ? <span className="price-was">{formatKes(deal.referencePrice)}</span> : null}
@@ -630,7 +630,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </div>
             <div className="home-passport-card">
               <p className="t-small t-muted">{t.testedEyebrow(formatDate(freshUnit.unit.passport.testedAt, lang), freshUnit.unit.passport.serialMasked)}</p>
-              <p className="t-h3">{freshUnit.name.split(" — ")[0]}</p>
+              <p className="t-h3">{modelName(freshUnit.name)}</p>
               <dl>
                 <div>
                   <dt>{t.grade}</dt>

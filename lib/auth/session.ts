@@ -29,6 +29,15 @@ export const getSession = cache(async () => {
   return session;
 });
 
+/**
+ * What a session may see of the account's history: everything once past the recycled-number
+ * check (§9), otherwise only what was made since this session signed in. A reassigned number
+ * must not see, cancel or be paid for the previous owner's plans, trade-ins or applications.
+ */
+export function sinceSignIn(session: { fullAccess: boolean; createdAt: Date }): { createdAt?: { gte: Date } } {
+  return session.fullAccess ? {} : { createdAt: { gte: session.createdAt } };
+}
+
 export async function requireSession(next: string) {
   const s = await getSession();
   if (!s) {

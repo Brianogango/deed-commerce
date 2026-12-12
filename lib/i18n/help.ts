@@ -45,7 +45,7 @@ export const HELP = {
     memoryNote: "Not sure? Tell us what you use your laptop for on WhatsApp and we'll suggest a build. Upgrades are fitted and tested in our workshop before collection.",
     paying: "Paying",
     payingText:
-      "All prices are in Kenyan shillings and include VAT. Pay online by M-Pesa or card, save with Lipa Pole Pole, or order on WhatsApp or at the shop. Every purchase gets a tax invoice through KRA eTIMS; give us your KRA PIN and company name for a business invoice.",
+      "All prices are in Kenyan shillings and exclude VAT. If you need VAT on your invoice, tick “Add VAT” at checkout and 16% is added. Pay online by M-Pesa or card, save with Lipa Pole Pole, or order on WhatsApp or at the shop. Every purchase gets a tax invoice through KRA eTIMS; give us your KRA PIN and company name for a business invoice.",
     contact: "Contact us",
     contactCall: "Call or WhatsApp",
     contactEmail: "or email",
@@ -91,7 +91,7 @@ export const HELP = {
     memoryNote: "Huna uhakika? Tuambie kwa WhatsApp unatumia laptop kwa kazi gani tukupendekezee. Nyongeza zinawekwa na kupimwa kwenye karakana yetu kabla ya kuchukua.",
     paying: "Malipo",
     payingText:
-      "Bei zote ni kwa shilingi za Kenya na zinajumuisha VAT. Lipa mtandaoni kwa M-Pesa au kadi, weka akiba kwa Lipa Pole Pole, au agiza kwa WhatsApp au dukani. Kila ununuzi unapata ankara ya kodi kupitia KRA eTIMS; tupe KRA PIN na jina la kampuni kwa ankara ya biashara.",
+      "Bei zote ni kwa shilingi za Kenya bila VAT. Ukihitaji VAT kwenye ankara, chagua “Ongeza VAT” wakati wa kulipa na 16% inaongezwa. Lipa mtandaoni kwa M-Pesa au kadi, weka akiba kwa Lipa Pole Pole, au agiza kwa WhatsApp au dukani. Kila ununuzi unapata ankara ya kodi kupitia KRA eTIMS; tupe KRA PIN na jina la kampuni kwa ankara ya biashara.",
     contact: "Wasiliana nasi",
     contactCall: "Piga simu au WhatsApp",
     contactEmail: "au barua pepe",

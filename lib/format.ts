@@ -1,4 +1,15 @@
-/** Writing rules from §14.6: prices as "KES 33,750" (VAT included), dates as "Sat 29 Nov". */
+/** Writing rules from §14.6: prices as "KES 33,750" (excluding VAT), dates as "Sat 29 Nov". */
+
+/**
+ * Prices are shown and charged without VAT. VAT (16% in Kenya) is added only
+ * when the customer asks for it at checkout, on the items (not on delivery).
+ */
+export const VAT_RATE = 0.16;
+
+/** The VAT added on `amount` (whole shillings) when the customer asks for it. */
+export function vatOn(amount: number): number {
+  return Math.round(amount * VAT_RATE);
+}
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 export const KES_NUMBER = KES;

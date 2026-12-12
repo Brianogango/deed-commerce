@@ -194,6 +194,12 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
               <span className="price">{formatKes(order.deliveryFee)}</span>
             </li>
           ) : null}
+          {order.vatAmount ? (
+            <li className="card">
+              <span>{t.vat}</span>
+              <span className="price">{formatKes(order.vatAmount)}</span>
+            </li>
+          ) : null}
         </ul>
         <p className="t-small t-muted" style={{ marginTop: 12 }}>
           {t.status} {(lang === "sw" ? STATE_LABEL_SW : STATE_LABEL)[order.state]} · <Link href="/account/orders">{t.allOrders}</Link> ·{" "}
