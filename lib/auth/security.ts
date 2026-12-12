@@ -7,6 +7,7 @@ import { maskEmail, sendEmailQuietly } from "../email";
 import { erpPhoneChange } from "../erp/accounts";
 import { absoluteUrl, site } from "../site";
 import { sendSms } from "../sms";
+import { RECYCLED_AFTER_MS } from "./session";
 import { hashToken, maskPhone, newToken } from "./tokens";
 
 /**
@@ -245,6 +246,10 @@ export async function applyStaffPhoneMove(d: { oldPhone: string; newPhone: strin
 
 export type JoinResult = { ok: true; customerId: string } | { ok: false; error: string };
 
+const JOIN_LOCKED = "This number's Deed account is locked for its owner's safety. Sign in with its passkey or confirmed email, or visit a Deed shop with your ID.";
+const JOIN_IDLE = "This number's Deed account hasn't been used for a long time, so we need to check it's yours. Sign in with the number instead, or visit a Deed shop with your ID.";
+const JOIN_PROTECTED = "This number's Deed account is protected by a passkey or a confirmed email. Sign in with the number and confirm it's you there, or visit a Deed shop with your ID.";
+
 /**
  * The customer proved both their email (or Google) and a number that already has a Deed account:
  * when the email account holds nothing yet, its sign-in moves onto the number's account, so they
@@ -254,6 +259,12 @@ export type JoinResult = { ok: true; customerId: string } | { ok: false; error: 
 export async function joinPhoneAccount(fromCustomerId: string, phone: string): Promise<JoinResult> {
   const [from, to] = await Promise.all([db.customer.findUnique({ where: { id: fromCustomerId } }), db.customer.findUnique({ where: { phone } })]);
   if (!from || !to || from.id === to.id) return { ok: false, error: "Unknown account." };
+  // The SMS code proves only that they hold the SIM, which is all an SMS sign-in proves. So joining
+  // opens no more than an SMS sign-in would: not a locked account, not one whose number may have
+  // been recycled (§9), and not one already protected by a passkey or a confirmed email.
+  if (to.lockedAt) return { ok: false, error: JOIN_LOCKED };
+  if (to.lastActiveAt && Date.now() - to.lastActiveAt.getTime() >= RECYCLED_AFTER_MS) return { ok: false, error: JOIN_IDLE };
+  if ((await factorsOf(to)).smsAllowed === false) return { ok: false, error: JOIN_PROTECTED };
   if (!(await isEmptyAccount(from.id, true))) {
     return { ok: false, error: "This number already has its own Deed account with orders or saved details. Sign in with the number instead, or visit a Deed shop with your ID and we'll combine them." };
   }

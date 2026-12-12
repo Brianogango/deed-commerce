@@ -5,7 +5,7 @@ import { localize } from "@/lib/i18n/messages";
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
-import { getSession } from "@/lib/auth/session";
+import { getSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { cancelPlan, createPlan, getPlan, MIN_TOPUP, mockPlanPriceChange, mockSettleTopUp, topUpPlan } from "@/lib/erp/plans";
 import { normaliseKenyanPhone } from "@/lib/phone";
@@ -17,7 +17,7 @@ export interface PlanFormState {
 async function ownPlan(id: string) {
   const s = await getSession();
   if (!s) return null;
-  const ref = await db.savingsPlan.findFirst({ where: { id, customerId: s.customerId } });
+  const ref = await db.savingsPlan.findFirst({ where: { id, customerId: s.customerId, ...sinceSignIn(s) } });
   return ref ? { ref, session: s } : null;
 }
 

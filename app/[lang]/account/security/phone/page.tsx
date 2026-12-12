@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { CodeForm } from "@/components/auth/CodeForm";
 import { PhoneForm } from "@/components/auth/PhoneForm";
 import { recentlyVerified } from "@/lib/auth/security";
+import { safeNext } from "@/lib/auth/request";
 import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { pageLang } from "@/lib/i18n/request";
@@ -59,7 +60,7 @@ export default async function ChangePhonePage({ params, searchParams }: PageProp
   const t = T[lang];
   const sp = await searchParams;
   // Sent here to add a first number (an email or Google account): come back to where they were.
-  const next = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/account/security";
+  const next = safeNext(sp.next, "/account/security");
   const here = `/account/security/phone${next === "/account/security" ? "" : `?next=${encodeURIComponent(next)}`}`;
   const session = await requireSession(here);
   if (!session.fullAccess) redirect(`/account/verify?next=${encodeURIComponent(here)}`);

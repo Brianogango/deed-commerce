@@ -88,9 +88,9 @@ export interface FinancingView {
 }
 
 /** The customer's applications, newest first, each brought up to date with the ERP. */
-export async function myFinancing(customerId: string): Promise<FinancingView[]> {
+export async function myFinancing(customerId: string, since: { createdAt?: { gte: Date } } = {}): Promise<FinancingView[]> {
   const apps = await db.financingApplication.findMany({
-    where: { customerId },
+    where: { customerId, ...since },
     orderBy: { createdAt: "desc" },
     take: 20,
     include: { order: { include: { items: { take: 2 }, payments: { orderBy: { createdAt: "desc" } } } } },
