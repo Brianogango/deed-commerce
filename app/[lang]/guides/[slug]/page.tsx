@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductGrid } from "@/components/ProductCard";
+import { oneCardPerModel } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { formatLongDate } from "@/lib/format";
 import { DEFAULT_SHARE_IMAGE } from "@/lib/i18n";
@@ -30,7 +31,8 @@ export default async function GuidePage({ params }: PageProps<"/[lang]/guides/[s
   if (!g) notFound();
   const products = await getProducts();
   const ctx = { products, now: Date.now() };
-  const picks = g.picks?.(ctx) ?? [];
+  // One card per renewed model among the picks (oneCardPerModel); the FAQs still count every unit.
+  const picks = g.picks?.({ ...ctx, products: oneCardPerModel(products, ctx.now) }) ?? [];
   const faqs = g.faqs(ctx);
   // The page changes when its wording or the stock it quotes changes.
   const catalogueUpdated = products.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), g.updated);

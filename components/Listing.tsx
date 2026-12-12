@@ -69,7 +69,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const brands = brandFacet(cards);
   const query = parseListingQuery(params, facets);
   const results = oneCardPerModel(applyListingQuery(products, query, facets, now), now);
-  const onSale = products.filter((p) => activeCampaign(p, now));
+  const onSale = cards.filter((p) => activeCampaign(p, now));
   const campaign = onSale[0] ? activeCampaign(onSale[0], now) : undefined;
 
   const href = (key: string, value: string | null, multi = false) => withParam(basePath, params, key, value, multi);

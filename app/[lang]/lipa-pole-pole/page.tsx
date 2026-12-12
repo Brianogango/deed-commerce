@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon, type IconName } from "@/components/Icon";
 import { Planner } from "@/components/plans/Planner";
-import { availability, currentPrice } from "@/lib/catalog";
+import { availability, currentPrice, oneCardPerModel } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { PLAN_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
@@ -75,7 +75,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/lipa-pole-
 export default async function LipaPolePolePage({ params, searchParams }: PageProps<"/[lang]/lipa-pole-pole">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const products = (await getProducts()).filter((p) => p.departmentSlug === "laptops" && availability(p).orderable);
+  // One option per renewed model (oneCardPerModel): the same laptop listed per tested unit would repeat.
+  const products = oneCardPerModel((await getProducts()).filter((p) => p.departmentSlug === "laptops" && availability(p).orderable));
   const options = products.map((p) => ({
     id: p.id,
     label: p.unit ? `${p.name.split(" — ")[0]} · ${t.grade} ${p.unit.passport.grade} · ${p.name.split(" — ")[1]}` : p.name,
