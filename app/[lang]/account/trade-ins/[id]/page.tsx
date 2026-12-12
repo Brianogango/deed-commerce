@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AccountHeader } from "@/components/AccountTabs";
 import { Icon } from "@/components/Icon";
 import { MockTradeIn, OfferChoice } from "@/components/tradein/TradeInControls";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { isMockMode } from "@/lib/erp/client";
 import { tradeInStatus } from "@/lib/erp/tradeins";
@@ -66,7 +66,7 @@ export default async function TradeInStatusPage({ params }: PageProps<"/[lang]/a
   const tx = T[lang];
   const STEPS = tx.steps;
   const session = await requireSession(`/account/trade-ins/${id}`);
-  const t = await db.tradeInRequest.findFirst({ where: { id, customerId: session.customerId } });
+  const t = await db.tradeInRequest.findFirst({ where: { id, customerId: session.customerId, ...sinceSignIn(session) } });
   if (!t) notFound();
   const st = t.erpBuyBackId ? await tradeInStatus(t.erpBuyBackId).catch(() => null) : null;
   const state = st?.state ?? "booked";

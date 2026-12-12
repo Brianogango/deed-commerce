@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { getPlan } from "@/lib/erp/plans";
 import { formatKes } from "@/lib/format";
@@ -46,7 +46,7 @@ export default async function PlansPage({ params }: PageProps<"/[lang]/account/l
   const { lang } = await pageLang(params);
   const t = T[lang];
   const session = await requireSession("/account/lipa-pole-pole");
-  const refs = await db.savingsPlan.findMany({ where: { customerId: session.customerId }, orderBy: { createdAt: "desc" } });
+  const refs = await db.savingsPlan.findMany({ where: { customerId: session.customerId, ...sinceSignIn(session) }, orderBy: { createdAt: "desc" } });
   const plans = (await Promise.all(refs.map(async (r) => ({ r, p: await getPlan(r.erpPlanId).catch(() => null) })))).filter((x) => x.p);
   return (
     <div className="container">

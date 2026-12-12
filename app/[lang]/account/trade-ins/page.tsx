@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
-import { requireSession } from "@/lib/auth/session";
+import { requireSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { formatKes } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
@@ -39,7 +39,7 @@ export default async function TradeInsPage({ params }: PageProps<"/[lang]/accoun
   const { lang } = await pageLang(params);
   const tx = T[lang];
   const session = await requireSession("/account/trade-ins");
-  const trades = await db.tradeInRequest.findMany({ where: { customerId: session.customerId }, orderBy: { createdAt: "desc" } });
+  const trades = await db.tradeInRequest.findMany({ where: { customerId: session.customerId, ...sinceSignIn(session) }, orderBy: { createdAt: "desc" } });
   return (
     <div className="container">
       <AccountHeader name={session.customer.firstName} since={session.customer.createdAt} current="/account/trade-ins" />

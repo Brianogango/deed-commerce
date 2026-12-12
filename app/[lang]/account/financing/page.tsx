@@ -5,7 +5,7 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { DepositButton } from "@/components/financing/DepositButton";
 import { Icon } from "@/components/Icon";
-import { requirePhoneSession } from "@/lib/auth/session";
+import { requirePhoneSession, sinceSignIn } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { isMockMode } from "@/lib/erp/client";
 import type { FinancingState } from "@/lib/erp/financing";
@@ -94,7 +94,7 @@ export default async function FinancingPage({ params, searchParams }: PageProps<
   const { lang } = await pageLang(params);
   const t = T[lang];
   const session = await requirePhoneSession("/account/financing");
-  const apps = await myFinancing(session.customerId);
+  const apps = await myFinancing(session.customerId, sinceSignIn(session));
   const want = (await searchParams).order;
   const app = apps.find((a) => a.orderNumber === want) ?? apps[0];
   const mock = isMockMode() && process.env.SITE_ENV !== "production";
