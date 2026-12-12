@@ -86,7 +86,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
       <div className="pdp pdp-renewed">
         <div className="gallery-wrap">
-          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} />
+          <Gallery product={product} badge={campaign ? <span className="deal-pill">−{discountPct(campaign)}%</span> : undefined} caption={t.caption(pp.serialMasked)} modelCaption={t.modelCaption} />
           <span className="pdp-tag">
             <Icon name="rotate-left" /> {t.renewed}
           </span>

@@ -434,6 +434,7 @@ export const sw: Dict = {
     metaDescription: (name, g, b, s, passed, total, price) => `${name} iliyopimwa upya, Daraja ${g}. Betri ${b}%${s != null ? `, SSD ${s}%` : ""}, ukaguzi ${passed} kati ya ${total} umepita. ${price} pamoja na dhamana ya Deed ya miezi 6.`,
     grade: "Daraja",
     caption: (serial) => `Picha za laptop hii hii, namba ya siri ${serial}, zilizopigwa baada ya majaribio.`,
+    modelCaption: "Picha ya modeli, si kifaa hiki. Hali ya laptop hii yenyewe iko kwenye rekodi yake ya kupimwa hapa chini.",
     renewed: "Iliyopimwa upya",
     battery: "Betri",
     health: (n) => `afya ${n}%`,

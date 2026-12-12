@@ -64,6 +64,11 @@ export function placeholderIcon(product: Product): string | undefined {
   return PLACEHOLDER_ICONS.find(([re]) => re.test(name))?.[1];
 }
 
+/** A photo from the ERP's catalogue photo pack: the model, not a particular unit. */
+export function isModelPhoto(image: ProductImage): boolean {
+  return /\/catalog-photos\//.test(image.url);
+}
+
 export function isStandin(image: ProductImage): boolean {
   return image.url.startsWith(STANDIN_PREFIX);
 }
