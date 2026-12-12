@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AutoRow, AutoRowsToggle } from "@/components/AutoRow";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -14,6 +15,7 @@ import { getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, ty
 import { splitListingId } from "@/lib/erp/from-erp";
 import type { MenuDepartment, Product } from "@/lib/erp/types";
 import { formatDate, formatKes, formatTimeLeft } from "@/lib/format";
+import { homeLines, type HomeLine } from "@/lib/home-lines";
 import { departmentKey, departmentPhoto, IDEA_PHOTOS, NEED_PHOTOS, PANEL_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -131,6 +133,70 @@ function Aisle({ dept, headline, from, products, now, labels }: { dept: MenuDepa
             ))}
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** A small product card for the moving rows: photo, name and today's price. */
+function LineCard({ product: p, now }: { product: Product; now: number }) {
+  const deal = activeCampaign(p, now);
+  return (
+    <Link href={productHref(p)} className="hm-line-card" role="listitem" prefetch={false}>
+      <span className="hm-line-img" aria-hidden="true">
+        <ProductImage product={p} sizes="200px" />
+        {deal ? <span className="deal-pill hm-line-pill">−{discountPct(deal)}%</span> : null}
+      </span>
+      <span className="hm-line-name">{p.name.split(" — ")[0]}</span>
+      <span className="hm-line-price">
+        <strong>{formatKes(currentPrice(p, now))}</strong>
+        {deal ? <span className="price-was">{formatKes(deal.referencePrice)}</span> : null}
+      </span>
+    </Link>
+  );
+}
+
+/**
+ * A sample of every line the store carries (power backup, monitors, desktops, laptops, accessories…),
+ * a row each, moving slowly by itself. Rows go in turn left and right; one button pauses them all.
+ */
+function MovingLines({ lines, now, t, icons }: { lines: HomeLine[]; now: number; t: { eyebrow: string; title: string; seeAll: (n: number) => string; names: Record<string, string> }; icons: { pause: React.ReactNode; play: React.ReactNode } }) {
+  if (lines.length < 2) return null;
+  return (
+    <section className="section container hm-lines" aria-labelledby="lines" data-auto-rows>
+      <div className="section-head">
+        <div>
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h2 className="t-h2" id="lines">
+            {t.title}
+          </h2>
+        </div>
+        <span className="section-actions">
+          <AutoRowsToggle pauseIcon={icons.pause} playIcon={icons.play} />
+        </span>
+      </div>
+      <div className="hm-lines-list">
+        {lines.map((l, i) => {
+          const name = l.name ?? t.names[l.key] ?? l.key;
+          const id = `line-${l.key.replace(/[^a-z0-9]+/gi, "-")}`;
+          return (
+            <div key={l.key} className="hm-line">
+              <div className="hm-line-head">
+                <h3 className="hm-line-title">{name}</h3>
+                {l.key === "more" ? null : (
+                  <Link href={l.href} className="text-link hm-line-all" prefetch={false}>
+                    {t.seeAll(l.count)} <Icon name="arrow-right" />
+                  </Link>
+                )}
+              </div>
+              <AutoRow id={id} label={name} reverse={i % 2 === 1}>
+                {l.products.map((p) => (
+                  <LineCard key={p.id} product={p} now={now} />
+                ))}
+              </AutoRow>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
@@ -320,6 +386,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </div>
     );
   });
+
+  // A sample of every line, for the moving rows (these may repeat products from the shelves: it's a tour of the store).
+  const lines = homeLines(sellable, menu.departments, now);
 
   // ------------------------------------------------ each product once across the shelves
   // (the carousel rotates, so its products still appear below: the deals shelf always shows the deals)
@@ -516,6 +585,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           now={now}
         />
       )}
+
+      {/* ------------------------------------------------ a moving row for every line: power backup, monitors, desktops, laptops, accessories… */}
+      <MovingLines
+        lines={lines}
+        now={now}
+        t={{ eyebrow: t.linesEyebrow, title: t.linesTitle, seeAll: t.linesSeeAll, names: t.lines }}
+        icons={{ pause: <Icon name="pause" />, play: <Icon name="play" /> }}
+      />
 
       {/* ------------------------------------------------ laptops by need */}
       {needs.length ? (

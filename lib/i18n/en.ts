@@ -208,6 +208,24 @@ export const en = {
     waysEyebrow: "Easier ways to own it",
     waysTitle: "Pay slowly, trade in, or equip a team.",
     aisleFrom: "From",
+    linesEyebrow: "A bit of everything",
+    linesTitle: "Something from every shelf.",
+    linesSeeAll: (n: number) => `See all ${n}`,
+    /** The moving rows' names, by line (lib/home-lines.ts). */
+    lines: {
+      power: "Power backup",
+      monitors: "Monitors",
+      desktops: "Desktops and CPUs",
+      laptops: "Laptops",
+      accessories: "Accessories",
+      storage: "Memory and storage",
+      printers: "Printers and ink",
+      networking: "Networking",
+      cctv: "CCTV and security",
+      parts: "Laptop parts",
+      software: "Software",
+      more: "More from the store",
+    },
     aisleShopAll: (n: number) => `Shop all ${n}`,
     /** A line for each department's aisle on the home page, by the department's key in lib/home-photos.ts. */
     aisleHeadlines: {
