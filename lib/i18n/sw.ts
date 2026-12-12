@@ -70,6 +70,8 @@ export const sw: Dict = {
       contact: "Wasiliana nasi",
       privacy: "Faragha",
       legal: "Nairobi · Bei zote ni KES na zinajumuisha VAT · Ankara za kodi kupitia KRA eTIMS",
+      payWith: "Lipa kwa",
+      card: "Kadi",
       warrantyCheck: "Kuangalia dhamana",
       opensPortal: "inafungua tovuti ya wateja wa Deed",
       whyLabel: "Kwa nini ununue kwa Deed",

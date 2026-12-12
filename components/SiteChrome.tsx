@@ -226,17 +226,34 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   {site.email}
                 </a>
               </div>
+              {CURRENT_PHASE >= 2 ? (
+                <p className="footer-pay">
+                  <span>{t.payWith}</span>
+                  <span className="footer-pay-chip">
+                    <Icon name="mobile-screen-button" /> M-Pesa
+                  </span>
+                  <span className="footer-pay-chip">
+                    <Icon name="credit-card" /> {t.card}
+                  </span>
+                </p>
+              ) : null}
             </div>
             <nav aria-label={t.shop}>
               <h2>{t.shop}</h2>
               <ul>
                 {productDepts.map((d) => (
                   <li key={d.slug}>
-                    <Link href={`/c/${d.slug}`}>{d.name}</Link>
+                    <Link href={`/c/${d.slug}`} className="footer-dept">
+                      <Icon name={d.icon} />
+                      {d.name}
+                    </Link>
                   </li>
                 ))}
                 <li>
-                  <Link href="/deals">{t.deals}</Link>
+                  <Link href="/deals" className="footer-dept">
+                    <Icon name="tag" />
+                    {t.deals}
+                  </Link>
                 </li>
               </ul>
             </nav>
@@ -314,10 +331,10 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   {dict(lang).lang.switchLabel}
                 </a>
               </span>
-              <a href={`https://www.instagram.com/${site.social.instagram}`} rel="noopener">
+              <a className="footer-social" href={`https://www.instagram.com/${site.social.instagram}`} rel="noopener">
                 Instagram @{site.social.instagram}
               </a>
-              <a href={`https://www.tiktok.com/@${site.social.tiktok}`} rel="noopener">
+              <a className="footer-social" href={`https://www.tiktok.com/@${site.social.tiktok}`} rel="noopener">
                 TikTok @{site.social.tiktok}
               </a>
             </span>

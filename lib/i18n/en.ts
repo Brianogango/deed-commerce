@@ -71,6 +71,8 @@ export const en = {
       contact: "Contact us",
       privacy: "Privacy",
       legal: "Nairobi · All prices in KES and include VAT · Tax invoices issued through KRA eTIMS",
+      payWith: "Pay with",
+      card: "Card",
       warrantyCheck: "Warranty check",
       opensPortal: "opens the Deed customer portal",
       whyLabel: "Why buy from Deed",
