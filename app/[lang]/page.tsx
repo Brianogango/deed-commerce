@@ -7,6 +7,8 @@ import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { GUIDES } from "@/lib/guides/content";
+import { Stars } from "@/components/reviews/Stars";
+import { latestPublishedReviews, storeReviewSummary } from "@/lib/reviews";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { TrendingRotator } from "@/components/TrendingRotator";
@@ -94,13 +96,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang, t: dict } = await pageLang(params);
   const t = dict.home;
   const now = Date.now();
-  const [products, menu, campaigns, erpSlides, locations, rates] = await Promise.all([
+  const [products, menu, campaigns, erpSlides, locations, rates, reviews, reviewSummary] = await Promise.all([
     getProducts(),
     getMenu(),
     getLiveCampaigns(now),
     getHomeSlides(now, lang),
     getLocations().catch(() => []),
     getDeliveryRates().catch(() => []),
+    latestPublishedReviews(3),
+    storeReviewSummary(),
   ]);
   const faqs = homeFaqs(lang, deliverySummary(rates), Number(process.env.DELIVERY_FEE_NAIROBI ?? 350), RENEWED_WARRANTY_MONTHS).filter((f) => CURRENT_PHASE >= 3 || f.href !== "/trade-in");
   const sellable = products.filter((p) => availability(p).orderable);
@@ -383,7 +387,21 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         />
       </div>
 
-      {/* ------------------------------------------------ popular searches and why Deed, as one band under the offers */}
+      {/* ------------------------------------------------ offers first: products in the first screen, straight under the carousel */}
+      {deals.length ? (
+        <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(oneCardPerModel(allDeals, now).length)} products={deals} now={now} />
+      ) : (
+        <Shelf
+          eyebrow={freshRenewed.length ? t.renewedEyebrow : t.spotlight}
+          title={freshRenewed.length ? t.renewedTitle : t.slideNew.title}
+          href={freshRenewed.length ? "/renewed" : "/c/laptops"}
+          linkLabel={freshRenewed.length ? t.allRenewed : t.allLaptops}
+          products={freshRenewed.length ? freshRenewed : freshLaptops}
+          now={now}
+        />
+      )}
+
+      {/* ------------------------------------------------ popular searches and why Deed, as one band under the first products */}
       <div className="container hm-strip">
         <nav className="hm-picks" aria-label={t.popular}>
           <p className="hm-picks-title">{t.popular}</p>
@@ -421,20 +439,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       <div className="container hm-recent">
         <RecentlyViewed title={t.pickUp} availableOnly limit={4} />
       </div>
-
-      {/* ------------------------------------------------ offers first */}
-      {deals.length ? (
-        <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(oneCardPerModel(allDeals, now).length)} products={deals} now={now} />
-      ) : (
-        <Shelf
-          eyebrow={freshRenewed.length ? t.renewedEyebrow : t.spotlight}
-          title={freshRenewed.length ? t.renewedTitle : t.slideNew.title}
-          href={freshRenewed.length ? "/renewed" : "/c/laptops"}
-          linkLabel={freshRenewed.length ? t.allRenewed : t.allLaptops}
-          products={freshRenewed.length ? freshRenewed : freshLaptops}
-          now={now}
-        />
-      )}
 
       {/* ------------------------------------------------ what's selling, and why (every department) */}
       {fast.length ? (
@@ -493,6 +497,39 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </dl>
             </div>
           </div>
+        </section>
+      ) : null}
+
+      {/* ------------------------------------------------ what verified buyers say: only real, published reviews, so it shows once there are some */}
+      {reviews.length ? (
+        <section className="section container" aria-labelledby="home-reviews">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">{t.reviewsNote}</p>
+              <h2 className="t-h2" id="home-reviews">
+                {t.reviewsTitle}
+              </h2>
+            </div>
+            {reviewSummary.count ? (
+              <span className="home-reviews-score">
+                <Stars value={reviewSummary.average} size={16} />
+                <strong>{reviewSummary.average.toFixed(1)}</strong>
+                <span>{t.reviewsCount(reviewSummary.count)}</span>
+              </span>
+            ) : null}
+          </div>
+          <ul className="home-reviews">
+            {reviews.map((r) => (
+              <li key={r.id}>
+                <Stars value={r.rating} />
+                {r.title ? <strong>{r.title}</strong> : null}
+                <p>{r.body}</p>
+                <span className="t-small t-muted">
+                  {r.displayName} · {r.productName}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 

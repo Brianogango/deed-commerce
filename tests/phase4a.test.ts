@@ -18,6 +18,7 @@ describe("message preferences (A3.11, §20)", () => {
     expect(p.collection).toEqual(["sms"]);
     expect(p.repairs).toEqual(["email"]);
     expect(p.savings).toEqual(["sms", "whatsapp"]);
+    expect(p.reviews).toEqual(["sms", "email"]);
   });
   it("offers need consent", () => {
     expect(resolvePrefs({ offers: ["sms"] }, false).offers).toEqual([]);

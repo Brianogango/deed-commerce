@@ -179,6 +179,7 @@ export const en = {
     guides: "Buying guides",
     reviewsTitle: "What buyers say",
     reviewsNote: "Verified purchases only",
+    reviewsCount: (n: number) => `from ${n} verified ${n === 1 ? "review" : "reviews"}`,
     bought: (name: string) => `bought ${name}`,
     quick: { students: "For students", work: "For work", under30: "Under 30k", i7: "Core i7", gb16: "16 GB memory", today: "In stock now" },
     popular: "Popular searches",

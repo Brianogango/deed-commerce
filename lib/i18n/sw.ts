@@ -178,6 +178,7 @@ export const sw: Dict = {
     guides: "Miongozo ya kununua",
     reviewsTitle: "Wanunuzi wanasemaje",
     reviewsNote: "Ununuzi uliothibitishwa tu",
+    reviewsCount: (n: number) => `kutoka maoni ${n} yaliyothibitishwa`,
     bought: (name: string) => `alinunua ${name}`,
     quick: { students: "Kwa wanafunzi", work: "Kwa kazi", under30: "Chini ya 30k", i7: "Core i7", gb16: "Memory ya 16 GB", today: "Zipo sasa" },
     popular: "Utafutaji maarufu",

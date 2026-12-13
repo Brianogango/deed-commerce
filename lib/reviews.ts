@@ -7,6 +7,7 @@ import { db } from "./db";
 import type { Product, Rating } from "./erp/types";
 import { wants } from "./messages";
 import { absoluteUrl } from "./site";
+import { sendEmailQuietly } from "./email";
 import { sendSms } from "./sms";
 
 /**
@@ -189,13 +190,20 @@ export async function latestPublishedReviews(take = 3) {
     .catch(() => []);
 }
 
+/** The store's average rating and how many verified reviews it rests on (published reviews only). */
+export async function storeReviewSummary(): Promise<{ average: number; count: number }> {
+  const a = await db.review.aggregate({ where: { status: "PUBLISHED" }, _avg: { rating: true }, _count: { _all: true } }).catch(() => null);
+  return { average: Math.round((a?._avg.rating ?? 0) * 10) / 10, count: a?._count._all ?? 0 };
+}
+
 // ---------------------------------------------------------------- review requests (Phase 4)
 
 export const REVIEW_REQUEST_AFTER_DAYS = 3;
 
 /**
- * One SMS per order, a few days after hand-over, asking for a review of what
- * hasn't been reviewed. Respects the customer's "Review requests" preference.
+ * One request per order, a few days after hand-over, asking for a review of what
+ * hasn't been reviewed: by SMS, or by email when the buyer has no phone on the
+ * account or chose email instead. Respects the customer's "Review requests" preference.
  * Run daily by the scheduled job. Returns how many were sent.
  */
 export async function sendReviewRequests(now = new Date(), limit = 200): Promise<number> {
@@ -203,16 +211,25 @@ export async function sendReviewRequests(now = new Date(), limit = 200): Promise
   const to = new Date(now.getTime() - REVIEW_REQUEST_AFTER_DAYS * 86_400_000);
   const orders = await db.order.findMany({
     where: { reviewRequestedAt: null, events: { some: { state: { in: [...HANDED_OVER] }, occurredAt: { gte: from, lte: to } } } },
-    include: { items: { include: { review: { select: { id: true } } } }, customer: { select: { id: true, phone: true } } },
+    include: { items: { include: { review: { select: { id: true } } } }, customer: { select: { id: true, phone: true, email: true, emailVerifiedAt: true } } },
     take: limit,
   });
   let sent = 0;
   for (const o of orders) {
     const open = o.items.filter((i) => !i.review && i.refundedQuantity < i.quantity);
-    if (open.length && o.customer.phone && (await wants(o.customer.id, "reviews", "sms"))) {
+    if (open.length) {
       const name = open[0]!.name.split(" · ")[0];
-      await sendSms(o.customer.phone!, `Deed: How's your ${name}? A short review helps other buyers: ${absoluteUrl("/account/reviews")} Stop these: ${absoluteUrl("/account/messages")}`);
-      sent += 1;
+      if (o.customer.phone && (await wants(o.customer.id, "reviews", "sms"))) {
+        await sendSms(o.customer.phone, `Deed: How's your ${name}? A short review helps other buyers: ${absoluteUrl("/account/reviews")} Stop these: ${absoluteUrl("/account/messages")}`);
+        sent += 1;
+      } else if (o.customer.email && o.customer.emailVerifiedAt && (await wants(o.customer.id, "reviews", "email"))) {
+        await sendEmailQuietly({
+          to: o.customer.email,
+          subject: `How's your ${name}?`,
+          text: `Thanks for buying from Deed. A short review of your ${name} helps other buyers choose, and takes a minute: ${absoluteUrl("/account/reviews")}\n\nYou can stop review requests in your message settings: ${absoluteUrl("/account/messages")}`,
+        });
+        sent += 1;
+      }
     }
     await db.order.update({ where: { id: o.id }, data: { reviewRequestedAt: now } });
   }

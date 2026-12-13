@@ -20,7 +20,7 @@ export const TOPICS = [
   { id: "support", label: "Replies to your support requests", defaults: ["sms", "whatsapp", "email"] },
   { id: "savings", label: "Savings reminders", defaults: ["sms", "whatsapp"] },
   { id: "price_alerts", label: "Price alerts you set", defaults: ["sms"] },
-  { id: "reviews", label: "Review requests", defaults: ["sms"] },
+  { id: "reviews", label: "Review requests", defaults: ["sms", "email"] },
   { id: "offers", label: "Offers", defaults: [], consent: true },
 ] as const satisfies readonly { id: string; label: string; locked?: boolean; defaults: readonly Channel[]; only?: readonly Channel[]; consent?: boolean }[];
 
