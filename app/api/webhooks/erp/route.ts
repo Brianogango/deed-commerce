@@ -89,6 +89,7 @@ export async function POST(request: Request) {
     case "menu.changed":
       // The ERP counts campaign banners (names, dates, placements, posters) as part of the menu and sends
       // menu.changed when one is saved, starts or ends; the home carousel and top bar read them.
+      // The store's contact details (E-commerce → Settings → Contact details) are tagged with the menu too.
       revalidateTag(CACHE_TAGS.menu, EXPIRE_NOW);
       revalidateTag(CACHE_TAGS.campaigns, EXPIRE_NOW);
       revalidateTag(CACHE_TAGS.home, EXPIRE_NOW);

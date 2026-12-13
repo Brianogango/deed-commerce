@@ -29,6 +29,7 @@ export const CACHE_TAGS = {
   locations: "locations",
   campaigns: "campaigns",
   home: "home",
+  profile: "profile",
   product: (id: string) => `product:${id}`,
 } as const;
 
@@ -487,6 +488,18 @@ export async function getMenu(): Promise<Menu> {
   if (isMockMode()) return buildMockMenu();
   const body = await erpGet("/menu", [CACHE_TAGS.menu]);
   return parseMenu(unwrapOne(body) ?? { departments: [] });
+}
+
+// ---------------------------------------------------------------- store profile
+
+/**
+ * GET /store-profile: the phone, WhatsApp, email, support hours and social links set in the ERP
+ * (E-commerce → Settings → Contact details / Social links). Tagged with the menu, so the ERP's
+ * menu.changed webhook refreshes it too. Null in sample mode or when the ERP doesn't serve it yet.
+ */
+export async function getStoreProfileBody(): Promise<unknown | null> {
+  if (isMockMode()) return null;
+  return erpGet("/store-profile", [CACHE_TAGS.menu, CACHE_TAGS.profile]);
 }
 
 // ---------------------------------------------------------------- locations

@@ -30,7 +30,7 @@ export function organizationLd(): Json {
     email: site.email,
     contactPoint: { "@type": "ContactPoint", contactType: "customer service", telephone: `+${site.whatsapp}`, email: site.email, areaServed: "KE", availableLanguage: ["en", "sw"] },
     areaServed: { "@type": "Country", name: "Kenya" },
-    sameAs: [`https://www.instagram.com/${site.social.instagram}`, `https://www.tiktok.com/@${site.social.tiktok}`],
+    sameAs: site.social.map((s) => s.url),
   };
 }
 
