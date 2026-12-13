@@ -71,6 +71,7 @@ import {
   faDownload,
   faListUl,
   faUsers,
+  faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
 import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
@@ -161,6 +162,7 @@ const ICONS = {
   "file-lines": faFileLines,
   "file-invoice": faFileInvoice,
   users: faUsers,
+  sparkles: faWandMagicSparkles,
 } satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof ICONS;

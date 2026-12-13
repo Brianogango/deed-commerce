@@ -96,7 +96,7 @@ export interface AiReply {
 
 export const shortName = (p: Pick<Product, "name">) => p.name.split(" — ")[0]!;
 
-function card(p: Product, lang: Lang, now: number): AiCard {
+export function card(p: Product, lang: Lang, now: number): AiCard {
   const camp = activeCampaign(p, now);
   const a = p.attributes;
   const specs = p.unit ? [a.processor, a.memory, a.storage].filter(Boolean).join(" · ") : p.keySpecs.join(" · ");

@@ -3,8 +3,11 @@ import Link from "next/link";
 
 import { Icon } from "@/components/Icon";
 import { Listing } from "@/components/Listing";
+import { AiSearch } from "@/components/search/AiSearch";
+import { assistantMode } from "@/lib/ai/assistant";
 import { getProducts } from "@/lib/erp/client";
 import { runSearch } from "@/lib/search";
+import { looksLikeANeed } from "@/lib/search-need";
 import { formatKes } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -18,6 +21,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/search">):
 /**
  * Search results (A1.6). The query is turned into chips the customer can see
  * and remove. Only real catalogue products appear; nothing is invented to fit.
+ *
+ * Searches written in plain words ("laptop for design school under 60k"), searches the keywords barely
+ * answer, and searches sent from the header's "Ask Deed AI" row also get the AI reading above the results
+ * (components/search/AiSearch.tsx): what was understood, picks with reasons, and searches to try next.
  */
 export default async function SearchPage({ params, searchParams }: PageProps<"/[lang]/search">) {
   const { t: d } = await pageLang(params);
@@ -27,6 +34,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const q = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 120).trim() ?? "";
   const now = Date.now();
   const { interpretation, results, corrected } = q ? runSearch(await getProducts(), q, now) : { interpretation: { terms: [], chips: [] as { label: string; removeQuery: string }[], maxPrice: undefined }, results: [], corrected: undefined };
+
+  const ai = Boolean(q) && assistantMode() !== "off" && (sp.ai === "1" || looksLikeANeed(q) || results.length < 4);
 
   const parts: string[] = [];
   if (interpretation.terms.length) parts.push(t.matching(interpretation.terms.join(" ")));
@@ -84,6 +93,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           ))}
         </div>
       ) : null}
+      {ai ? <AiSearch q={q} icons={{ sparkles: <Icon name="sparkles" />, comment: <Icon name="comment" /> }} /> : null}
     </div>
   );
 
@@ -106,5 +116,5 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   );
 
   // The same filters and sorting as a category page, over the ranked results ("Best match" keeps the ranking).
-  return <Listing title={`“${q}”`} basePath="/search" products={results} params={sp} now={now} ranked head={head} empty={empty} keep={["q"]} />;
+  return <Listing title={`“${q}”`} basePath="/search" products={results} params={sp} now={now} ranked head={head} empty={empty} keep={["q", "ai"]} />;
 }
