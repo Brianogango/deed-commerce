@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CollectWhen } from "@/components/CollectWhen";
+import { heldAt } from "@/lib/collection";
 import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, modelName, productHref } from "@/lib/catalog";
@@ -95,7 +97,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <div className="card-meta">
           <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
-          <span className={`stock stock-${avail.collectToday ? "success" : avail.tone}`}>{avail.short}</span>
+          <span className={`stock stock-${avail.collectToday ? "success" : avail.tone}`}>
+            {avail.collectToday ? <CollectWhen stock={heldAt(product)} short fallback={avail.short} template={`{when}${avail.short.includes(" · ") ? ` · ${avail.short.split(" · ")[1]}` : ""}`} /> : avail.short}
+          </span>
         </div>
       </div>
     </article>

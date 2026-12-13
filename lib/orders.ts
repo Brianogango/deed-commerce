@@ -18,6 +18,9 @@ import { sendSms } from "./sms";
 import { sendEmailQuietly } from "./email";
 import { fullName } from "./format";
 import { linesVat, VAT_RATE } from "./business/vat";
+import { collectionAt, collectionContext } from "./collection";
+import { collectionDate } from "./hours";
+import type { Location, Product } from "./erp/types";
 
 /**
  * Orders (§5, §6, §7). The store creates its order record, asks the ERP to
@@ -105,6 +108,14 @@ async function newOrderNumber(): Promise<string> {
 }
 
 /** `days` working days (Monday to Friday) after `from`. */
+/** When a shop collection is ready: null when it is ready now, the next open day otherwise. */
+function shopReadyAt(location: Location, lines: Array<{ product: Product; quantity: number }>, upgraded: boolean): Date | null {
+  const ctx = collectionContext();
+  const day = collectionAt(location, lines, upgraded ? 1 : 0, ctx);
+  if (!day) return upgraded ? new Date(ctx.now.getTime() + 86_400_000) : null;
+  return day.offset === 0 && day.from === null ? null : collectionDate(day, ctx.now);
+}
+
 export function addWorkingDays(from: Date, days: number): Date {
   const d = new Date(from);
   let left = Math.max(0, Math.floor(days));
@@ -241,8 +252,9 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       holdExpiresAt: new Date(hold.expiresAt),
       idempotencyKey,
       agentCode: agentLink?.agentId,
-      // Something ordered in: ready after the slowest vendor's working days; an upgrade: tomorrow.
-      readyAt: orderedIn ? addWorkingDays(new Date(), orderedIn) : upgraded ? new Date(Date.now() + 86_400_000) : null,
+      // Something ordered in: ready after the slowest vendor's working days. At a shop: its next open day
+      // (hours, holidays, cut-off, stock at the other location, an upgrade's day); null when it's ready now.
+      readyAt: orderedIn ? addWorkingDays(new Date(), orderedIn) : location?.kind === "shop" ? shopReadyAt(location, lines, upgraded) : upgraded ? new Date(Date.now() + 86_400_000) : null,
       items: {
         // One item per hold line: a cart line can be part from Deed's stock and part ordered in.
         create: lines.flatMap((l) => {

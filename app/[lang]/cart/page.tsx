@@ -8,7 +8,9 @@ import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
 import { formatKes } from "@/lib/format";
-import { getDeliveryRates } from "@/lib/erp/client";
+import { getDeliveryRates, getLocations } from "@/lib/erp/client";
+import { collectionAt, collectionContext } from "@/lib/collection";
+import { collectLine, earliest } from "@/lib/hours";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
 import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
@@ -30,11 +32,18 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/cart">): P
  * Stock is not held in the cart.
  */
 export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
-  const { t: d } = await pageLang(params);
+  const { lang, t: d } = await pageLang(params);
   const t = d.cart;
   const cart = await loadCart();
   // Delivery by area (ERP rates): only "from" is known here; the area is picked at checkout.
   const fromFee = cheapestRate(await getDeliveryRates().catch(() => []));
+  // "Collect today / tomorrow / Monday" from the shops' opening hours, holidays, cut-off and where the stock is.
+  const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop");
+  const ctx = collectionContext();
+  const collectWhen = (l: (typeof cart.lines)[number]) => {
+    const when = collectLine(earliest(shops.map((s) => collectionAt(s, [l], l.upgrades.length ? 1 : 0, ctx))), lang);
+    return l.upgrades.length ? `${when} · ${t.afterUpgrade}` : when;
+  };
   const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
   const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
   const live = cart.lines.filter((l) => l.available);
@@ -88,7 +97,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   {l.upgrades.length ? <span className="t-small">{t.upgrades} {l.upgrades.map((u) => `${u.group} ${u.label}`).join(", ")}</span> : null}
                   {l.care && l.care.priceDelta ? <span className="t-small">Deed Care+ {l.care.label}</span> : null}
                   <span className="cart-tags">
-                    {l.available ? <span className="badge badge-soft">{l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : l.upgrades.length ? t.readyTomorrow : t.collectToday}</span> : <span className="badge badge-soft">{t.gone}</span>}
+                    {l.available ? <span className="badge badge-soft">{l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : collectWhen(l)}</span> : <span className="badge badge-soft">{t.gone}</span>}
                     {(l.care?.months ?? l.product.warranty.months) ? <span className="badge badge-soft">{t.warranty(l.care?.months ?? l.product.warranty.months)}</span> : null}
                     {l.campaignName ? <span className="badge badge-soft">{l.campaignName}</span> : null}
                   </span>

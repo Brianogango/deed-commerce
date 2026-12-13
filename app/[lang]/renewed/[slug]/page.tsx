@@ -15,6 +15,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
+import { heldAt } from "@/lib/collection";
 import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
 import { getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
@@ -166,6 +167,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               available={unit.available}
               readyDays={unit.upgradeReadyDays}
               locationName={unit.locationName}
+              held={heldAt(product)}
               productName={product.name}
               serialMasked={pp.serialMasked}
               pageUrl={absoluteUrl(productHref(product))}

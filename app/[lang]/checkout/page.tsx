@@ -27,6 +27,8 @@ import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { nationalPhone } from "@/lib/phone";
+import { collectionAt, collectionContext } from "@/lib/collection";
+import { openLine, pointLine } from "@/lib/hours";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
@@ -52,6 +54,11 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
   if (!lines.length) redirect("/cart");
+  // Every point stays listed on a closed day, with when the order is ready there ("Closed today · Ready Monday from 09:00").
+  // Shops: from their opening hours, holidays, the cut-off and where the stock is; an upgrade adds a day.
+  // Xpress points: when they're open (they get the order from Deed, so no same-day promise).
+  const ctx = collectionContext();
+  const extraDays = cart.lines.some((l) => l.available && l.upgrades.length) ? 1 : 0;
   const locations = (await getLocations().catch(() => [])).map((l) => ({
     id: l.id,
     name: l.name,
@@ -59,6 +66,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     kind: l.kind,
     town: l.town,
     hours: l.hours.map((h) => `${h.days} ${h.hours}`).join(" · "),
+    status: l.kind === "shop" ? pointLine(l.hours, collectionAt(l, lines, extraDays, ctx), lang, ctx.now, ctx.holidays) : openLine(l.hours, lang, ctx.now, ctx.holidays),
   }));
   const point = sp.point;
   if (typeof point === "string") {
@@ -143,7 +151,6 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           vat={vat}
           deliveryFee={DELIVERY_FEE}
           deliveryRates={rates}
-          readyLabel={cart.readyLabel}
           readyIn={cart.readyIn}
           locations={locations}
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" />, shop: <Icon name="store" />, point: <Icon name="location-dot" />, truck: <Icon name="truck-fast" /> }}

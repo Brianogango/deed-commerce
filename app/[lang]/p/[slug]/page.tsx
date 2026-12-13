@@ -21,6 +21,8 @@ import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
 import { pageMeta, productShareImage, type Dict } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
+import { CollectWhen } from "@/components/CollectWhen";
+import { heldAt } from "@/lib/collection";
 
 export const revalidate = 3600;
 
@@ -83,7 +85,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   const v = product.vendorOption;
   if (qty > 0) {
     const where = product.stock.filter((s) => s.quantity > 0).map((s) => t.atLocation(s.quantity, s.locationName.split(",")[0]!));
-    options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.collectTodayAt(where.join(", ")), good: true, price: currentPrice(product, now), orderable: true });
+    options.push({ id: "stocked", title: t.inStockAtDeed, detail: where.join(", "), good: true, price: currentPrice(product, now), orderable: true });
   } else if (v?.orderable) {
     options.push({ id: "vendor", title: t.fromPartner, detail: t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
   } else if (product.mode === "new_stocked" && !v) {
@@ -148,13 +150,14 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             whatsappNumber={site.whatsapp}
             maxQuantity={maxOrderable(product)}
             stockQty={qty}
+            held={heldAt(product)}
             orderIn={v?.orderable ? { price: v.price, days: v.leadTimeDaysMin === v.leadTimeDaysMax ? `${v.leadTimeDaysMax}` : `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}` } : undefined}
             askForPrice={askForPrice}
             commerce={CURRENT_PHASE >= 2}
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
             t={d.buy}
           />
-          <p className={`stock stock-${avail.tone}`}>{avail.label}</p>
+          <p className={`stock stock-${avail.tone}`}>{avail.collectToday ? <CollectWhen stock={heldAt(product)} template={`${avail.label} · {when}`} fallback={avail.label} /> : avail.label}</p>
           {/* Sold out with nothing to order in: ask for a text when it's back, rather than a dead end. */}
           {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? (
             <div id="notify" className="notify-anchor">

@@ -10,8 +10,8 @@ const products = parseProductList(mockProducts);
 const byId = (id: string) => products.find((p) => p.id === id)!;
 
 describe("availability lines (§14.4)", () => {
-  it("renewed unit available → collect today", () => {
-    expect(availability(byId("r-t480-7f2")).label).toBe("In stock at Deed · Collect today");
+  it("renewed unit available → in stock (the day comes from the shop's hours, lib/hours.ts)", () => {
+    expect(availability(byId("r-t480-7f2")).label).toBe("In stock at Deed");
   });
   it("renewed unit sold → not orderable", () => {
     expect(availability(byId("r-t14g1-x8p")).orderable).toBe(false);
@@ -20,7 +20,7 @@ describe("availability lines (§14.4)", () => {
     const a = availability(byId("p-samsung-870-1tb"));
     expect(a.tone).toBe("warning");
     expect(a.label).toBe("In stock at Deed · Only 3 left");
-    expect(a.short).toBe("Collect today");
+    expect(a.short).toBe("In stock");
   });
   it("supplier stock is never labelled in stock", () => {
     const base = structuredClone(mockProducts.find((p) => (p as Product).id === "p-epson-l3250")) as Record<string, unknown>;

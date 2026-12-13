@@ -2,6 +2,7 @@
 
 import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
 
+import { CollectWhen, type Held } from "@/components/CollectWhen";
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 import { flyToCart, galleryPicture } from "@/lib/fly";
 
@@ -32,7 +33,7 @@ export interface BuyText {
   reserveShort: string;
   orderWhatsapp: string;
   reserveNote: string;
-  /** "{own} ready today, {rest} in {days} working days" */
+  /** "{own} in stock now, {rest} in {days} working days" */
   splitReady: string;
   askPrice: string;
   added: string;
@@ -53,6 +54,8 @@ interface Props {
   maxQuantity: number;
   /** Deed's own stock; more than this is ordered in. */
   stockQty: number;
+  /** Where that stock is, for "Collect today / Monday" (components/CollectWhen.tsx). */
+  held?: Held;
   /** Can be ordered in: at this price, ready in these working days ("2–3"). */
   orderIn?: { price: number; days: string };
   /** No current price: ask on WhatsApp. */
@@ -67,7 +70,7 @@ interface Props {
  * than Deed holds is ordered in for the rest, shown as "2 ready today, 3 in
  * 2–3 working days". The customer is never told where an item comes from.
  */
-export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, stockQty, orderIn, askForPrice, commerce, icons, t }: Props) {
+export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, stockQty, held, orderIn, askForPrice, commerce, icons, t }: Props) {
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
@@ -101,7 +104,7 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
               <input type="radio" name="buy-option" value={o.id} checked={selected === o.id} disabled={!o.orderable} onChange={() => setSelected(o.id)} />
               <span className="option-text">
                 <strong>{o.title}</strong>
-                <span className={o.good ? "t-success" : "t-muted"}>{o.detail}</span>
+                <span className={o.good ? "t-success" : "t-muted"}>{o.id === "stocked" && o.orderable && held ? <CollectWhen stock={held} template={`{when} · ${o.detail}`} fallback={o.detail} /> : o.detail}</span>
               </span>
               <span className="price">KES {KES.format(o.price)}</span>
             </label>
@@ -159,7 +162,7 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
         <div className={`buy-bar${away && viaCart ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">KES {KES.format(viaCart ? total : chosen.price)}</span>
-            <span>{split ?? (chosen.id === "stocked" ? t.collectToday : chosen.detail.split(" · ")[0])}</span>
+            <span>{split ?? (chosen.id === "stocked" ? <CollectWhen stock={held ?? []} fallback={t.collectToday} /> : chosen.detail.split(" · ")[0])}</span>
           </div>
           {viaCart ? (
             <>

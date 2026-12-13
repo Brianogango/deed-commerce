@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ChromeMotion } from "@/components/ChromeMotion";
+import { CollectionHoursProvider } from "@/components/CollectWhen";
 import { CompareBar } from "@/components/compare/CompareBar";
 import { JsonLd } from "@/components/JsonLd";
 import { LangProvider } from "@/components/LangProvider";
@@ -10,6 +11,8 @@ import { asLang, DEFAULT_SHARE_IMAGE, dict, LANGS } from "@/lib/i18n";
 import { setRequestLang } from "@/lib/i18n/request";
 import { assertLaunchSettings } from "@/lib/site";
 import { loadStoreProfile } from "@/lib/store-profile";
+import { getLocations } from "@/lib/erp/client";
+import { collectCutoff, storeHolidays } from "@/lib/hours";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
@@ -44,8 +47,11 @@ export default async function LangLayout({
   assertLaunchSettings();
   const lang = asLang((await params).lang);
   setRequestLang(lang);
+  // The shops' opening hours for "Collect today / tomorrow / Monday" on product pages and cards (components/CollectWhen.tsx).
+  const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop").map((l) => ({ id: l.id, hours: l.hours }));
   return (
     <LangProvider lang={lang}>
+    <CollectionHoursProvider value={{ shops, holidays: storeHolidays(), cutoffMins: collectCutoff() }}>
       <div lang={lang === "sw" ? "sw-KE" : "en-KE"} className="lang-root">
         <a href="#main" className="skip-link">
           {dict(lang).chrome.skip}
@@ -58,6 +64,7 @@ export default async function LangLayout({
         {lang === "sw" ? <RememberLang /> : null}
         <JsonLd data={[organizationLd(), websiteLd()]} />
       </div>
+    </CollectionHoursProvider>
     </LangProvider>
   );
 }

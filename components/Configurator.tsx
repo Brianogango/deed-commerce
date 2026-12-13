@@ -2,6 +2,9 @@
 
 import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { type Held, useCollectionDay } from "@/components/CollectWhen";
+import { useLang } from "@/components/LangProvider";
+import { collectLine, readyLine as readyWhen } from "@/lib/hours";
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 import { flyToCart, galleryPicture } from "@/lib/fly";
 
@@ -40,6 +43,8 @@ interface Props {
   available: boolean;
   readyDays: number;
   locationName: string;
+  /** Where the unit is (for "Collect today / Monday", components/CollectWhen.tsx). */
+  held: Held;
   productName: string;
   serialMasked: string;
   pageUrl: string;
@@ -90,6 +95,9 @@ export interface ConfigText {
   addToCartTotal: string;
   exactUnit: string;
   collectAt: string;
+  /** "{when} at {l} · or get it delivered" */
+  collectWhenAt: string;
+  afterUpgrade: string;
   readyAt: string;
   excludesVat: string;
   quantity: string;
@@ -105,7 +113,7 @@ export interface ConfigText {
  * The button shows the running total; the cart and checkout re-check every price.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, saveButton, commerce, productId, t } = props;
+  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, saveButton, commerce, productId, t } = props;
   const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
@@ -132,8 +140,11 @@ export function Configurator(props: Props) {
   const addOnTotal = addOns.filter((a) => extras.includes(a.id)).reduce((n, a) => n + a.price, 0);
   const total = price + (care?.option.priceDelta ?? 0) + addOnTotal;
   const upgraded = parts.some((c) => !c.option.included);
-  const readyLine = upgraded ? (readyDays <= 1 ? t.readyTomorrow : t.readyIn.replace("{n}", String(readyDays))) : t.inStock;
-  const whereLine = upgraded ? t.readyAt.replace("{r}", readyLine).replace("{l}", locationName) : t.collectAt.replace("{l}", locationName);
+  // The collection day from the shop's hours, holidays and cut-off; an upgrade takes its working days first.
+  const lang = useLang();
+  const day = useCollectionDay(held, upgraded ? Math.max(1, readyDays) : 0);
+  const readyLine = upgraded ? (day ? `${readyWhen(day, lang)} · ${t.afterUpgrade}` : readyDays <= 1 ? t.readyTomorrow : t.readyIn.replace("{n}", String(readyDays))) : t.inStock;
+  const whereLine = upgraded ? t.readyAt.replace("{r}", readyLine).replace("{l}", locationName) : day ? t.collectWhenAt.replace("{when}", collectLine(day, lang)).replace("{l}", locationName) : t.collectAt.replace("{l}", locationName);
 
   const message = [
     t.msgIntro,
@@ -294,7 +305,7 @@ export function Configurator(props: Props) {
         <div className={`buy-bar${away ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
             <span className="price">{kes(total)}</span>
-            <span>{upgraded ? readyLine : t.collectToday}</span>
+            <span>{upgraded ? readyLine : day ? collectLine(day, lang) : t.collectToday}</span>
           </div>
           {commerce ? (
             <>
