@@ -30,7 +30,7 @@ export function GuestSaved({ heart }: { heart: ReactNode }) {
       signIn: "Sign in to keep them",
       why: "Signing in keeps your saved items on every device, and we can text you when a price drops.",
       remove: "Remove",
-      sold: "Out of stock",
+      sold: "Sold out",
       browse: "Browse laptops",
     },
     sw: {

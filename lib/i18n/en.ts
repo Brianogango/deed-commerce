@@ -415,7 +415,7 @@ export const en = {
   buy: {
     orderMessage: "Hello Deed, I'd like to order:",
     howYoudLike: "How you'd like it",
-    outOfStock: "Out of stock",
+    outOfStock: "Sold out",
     quantity: "Quantity",
     fewer: "One fewer",
     more: "One more",
@@ -463,7 +463,7 @@ export const en = {
     warranty: "Warranty",
     months: (n: number) => `${n} months`,
     warrantyLabel: (n: number) => `${n}-month Deed warranty`,
-    outOfStock: "Out of stock",
+    outOfStock: "Sold out",
     soldTitle: "This unit has been sold.",
     soldText: (g: string, model: string) => `Get a message when another ${model} is tested (this one was Grade ${g}).`,
     notifyMessage: (g: string, model: string) => `Hello Deed, please tell me when another Grade ${g} ${model} is in stock.`,
@@ -512,7 +512,7 @@ export const en = {
     buyThis: "Buy this laptop",
     collectToday: "In stock",
     buyMpesa: "Buy with M-Pesa",
-    sold: "Sold",
+    sold: "Sold out",
     delivery: "Nairobi delivery",
   },
   passport: {
