@@ -41,7 +41,10 @@ export interface Availability {
   /** Short line for cards and lists. */
   short: string;
   tone: AvailabilityTone;
-  /** Deed holds it now and it can be collected today. */
+  /**
+   * Deed holds it now. Which day it can be collected depends on the shops' hours, so `label` and `short`
+   * say only "In stock"; components/CollectWhen.tsx adds "Collect today / Monday" where the customer looks.
+   */
   collectToday: boolean;
   /** Can be ordered at all (from Deed's stock, or ordered in). */
   orderable: boolean;
@@ -54,12 +57,12 @@ const LOW_STOCK = 3;
 type L = "en" | "sw";
 const AV = {
   en: {
-    inStock: "In stock at Deed · Collect today",
-    collectToday: "Collect today",
+    inStock: "In stock at Deed",
+    collectToday: "In stock",
     sold: "Sold · this unit has found a home",
     soldShort: "Sold",
     onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
-    collectTodayN: (n: number) => `Collect today · ${n}`,
+    collectTodayN: (n: number) => `In stock · ${n}`,
     orderIn: (d: string) => `Ready in ${d} working day${d === "1" ? "" : "s"}`,
     orderInShort: (d: string) => `Ready in ${d} days`,
     ask: "Ask for a price",
@@ -67,12 +70,12 @@ const AV = {
     out: "Out of stock",
   },
   sw: {
-    inStock: "Ipo kwa Deed · Chukua leo",
-    collectToday: "Chukua leo",
+    inStock: "Ipo kwa Deed",
+    collectToday: "Ipo",
     sold: "Imeuzwa · kifaa hiki kimepata mwenyewe",
     soldShort: "Imeuzwa",
     onlyLeft: (n: number) => `Ipo kwa Deed · Zimebaki ${n} tu`,
-    collectTodayN: (n: number) => `Chukua leo · ${n}`,
+    collectTodayN: (n: number) => `Ipo · ${n}`,
     orderIn: (d: string) => `Tayari baada ya siku ${d} za kazi`,
     orderInShort: (d: string) => `Tayari baada ya siku ${d}`,
     ask: "Uliza bei",

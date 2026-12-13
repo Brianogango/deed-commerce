@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Icon } from "@/components/Icon";
 import { getLocations } from "@/lib/erp/client";
 import type { Location } from "@/lib/erp/types";
-import { isOpenNow, opensLate, opensSunday, todayLine } from "@/lib/hours";
+import { isOpenNow, openLine, opensLate, opensSunday, storeHolidays } from "@/lib/hours";
 import { whatsappLink } from "@/lib/site";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -89,6 +89,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
   const sp = await searchParams;
   const filter = typeof sp.open === "string" && sp.open in FILTERS ? (sp.open as Filter) : undefined;
   const all = await getLocations().catch(() => [] as Location[]);
+  const holidays = storeHolidays();
   const shown = all.filter((l) => (filter === "now" ? isOpenNow(l.hours) : filter === "late" ? opensLate(l.hours) : filter === "sunday" ? opensSunday(l.hours) : true));
   const selected = shown.find((l) => l.id === sp.point) ?? shown[0];
   const pos = all.length ? project(all) : () => ({ x: 50, y: 50 });
@@ -119,7 +120,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
           {shown.length ? (
             <ul>
               {shown.map((l, i) => {
-                const open = isOpenNow(l.hours);
+                const open = isOpenNow(l.hours, undefined, holidays);
                 return (
                   <li key={l.id}>
                     <Link href={href({ point: l.id })} scroll={false} aria-current={l.id === selected?.id ? "true" : undefined} className="point">
@@ -127,7 +128,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
                       <span className="point-text">
                         <strong>{l.name.split(",")[0]}</strong>
                         <span className="t-small t-muted">{l.kind === "shop" ? t.shop : l.address}</span>
-                        <span className="t-small t-muted">{todayLine(l.hours, undefined, lang)}</span>
+                        <span className="t-small t-muted">{openLine(l.hours, lang, undefined, holidays)}</span>
                       </span>
                       <span className={`stock ${open ? "stock-success" : "stock-muted"}`}>{open ? t.openNow : t.closed}</span>
                     </Link>
@@ -162,7 +163,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
           {selected ? (
             <div className={`pin-card${pos(selected).y < 45 ? " below" : ""}`} style={{ left: `${Math.min(78, Math.max(22, pos(selected).x))}%`, top: `${pos(selected).y}%` }}>
               <strong>{selected.name.split(",")[0]}</strong>
-              <span className="t-small t-muted">{todayLine(selected.hours, undefined, lang)}</span>
+              <span className="t-small t-muted">{openLine(selected.hours, lang, undefined, holidays)}</span>
               <span className="action-row" style={{ marginTop: 8 }}>
                 <Link href={`/checkout?point=${selected.id}`} className="btn btn-primary btn-sm">
                   {t.collectHere}

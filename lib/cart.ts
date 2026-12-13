@@ -161,14 +161,13 @@ export interface CartView {
   subtotalBeforeDeals: number;
   savings: { campaignName: string; amount: number }[];
   total: number;
-  readyLabel: string;
   /** Something is ordered in: "2–3" (working days until all of it is ready). */
   readyIn: string | null;
 }
 
 export async function loadCart(): Promise<CartView> {
   const cart = await findCart(false);
-  const empty: CartView = { cartId: null, lines: [], removed: 0, itemCount: 0, subtotalBeforeDeals: 0, savings: [], total: 0, readyLabel: "", readyIn: null };
+  const empty: CartView = { cartId: null, lines: [], removed: 0, itemCount: 0, subtotalBeforeDeals: 0, savings: [], total: 0, readyIn: null };
   if (!cart) return empty;
   const items = await db.cartItem.findMany({ where: { cartId: cart.id }, orderBy: { createdAt: "asc" } });
   const lines: CartLine[] = [];
@@ -213,7 +212,6 @@ export async function loadCart(): Promise<CartView> {
   for (const l of live) if (l.referencePrice && l.campaignName) savingsMap.set(l.campaignName, (savingsMap.get(l.campaignName) ?? 0) + (l.referencePrice - l.unitPrice) * l.quantity);
   const total = live.reduce((n, l) => n + l.lineTotal, 0);
   const savings = [...savingsMap.entries()].map(([campaignName, amount]) => ({ campaignName, amount }));
-  const upgraded = live.some((l) => l.upgrades.length);
   const readyMax = Math.max(0, ...live.map((l) => l.readyIn?.max ?? 0));
   const readyMin = Math.max(0, ...live.map((l) => l.readyIn?.min ?? 0));
   return {
@@ -225,6 +223,5 @@ export async function loadCart(): Promise<CartView> {
     savings,
     total,
     readyIn: readyMax ? (readyMin === readyMax ? `${readyMax}` : `${readyMin}–${readyMax}`) : null,
-    readyLabel: readyMax ? `Ready in ${readyMin === readyMax ? readyMax : `${readyMin}–${readyMax}`} working days` : upgraded ? "Ready tomorrow · after the upgrade" : "Collect today",
   };
 }

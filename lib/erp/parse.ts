@@ -426,6 +426,18 @@ export function parseLocation(v: unknown, path = "location"): Location {
   };
 }
 
+/**
+ * One point the ERP sends half filled in (an Xpress agent's point with no town, say) is left out and logged;
+ * it never takes the shop and the other points out of checkout with it.
+ */
 export function parseLocationList(v: unknown): Location[] {
-  return arr(v, "locations").map((l, i) => parseLocation(l, `locations[${i}]`));
+  return arr(v, "locations").flatMap((l, i) => {
+    try {
+      return [parseLocation(l, `locations[${i}]`)];
+    } catch (err) {
+      if (!(err instanceof ErpDataError)) throw err;
+      console.error(`[erp] collection point skipped: ${err.message}`);
+      return [];
+    }
+  });
 }

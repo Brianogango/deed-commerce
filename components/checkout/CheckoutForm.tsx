@@ -16,6 +16,8 @@ interface LocationOption {
   town: string;
   hours: string;
   kind: "shop" | "xpress";
+  /** "Open today 08:30–18:30 · Ready today", "Closed today · Ready Monday from 09:00" (lib/hours.ts). */
+  status: string;
 }
 
 interface Props {
@@ -31,7 +33,6 @@ interface Props {
   deliveryFee: number;
   /** Delivery areas with their own fees (from the ERP). Empty: the flat `deliveryFee`. */
   deliveryRates?: DeliveryRate[];
-  readyLabel: string;
   /** Something is ordered in: working days until it is all ready ("2–3"). */
   readyIn?: string | null;
   locations: LocationOption[];
@@ -72,12 +73,13 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, vat, deliveryFee, deliveryRates = [], readyLabel, readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, vat, deliveryFee, deliveryRates = [], readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
   const startPoint = points.find((p) => p.id === initialPointId);
-  const [mode, setMode] = useState<"shop" | "xpress" | "delivery">(initialFulfilment === "delivery" ? "delivery" : startPoint || !shops.length ? "xpress" : "shop");
+  // Collection stays on offer on a closed day (ready the next open day); only no points at all leaves delivery.
+  const [mode, setMode] = useState<"shop" | "xpress" | "delivery">(initialFulfilment === "delivery" || !locations.length ? "delivery" : startPoint || !shops.length ? "xpress" : "shop");
   const fulfilment = mode === "delivery" ? "delivery" : "collect";
   const [shopId, setShopId] = useState(shops[0]?.id ?? "");
   const [pointId, setPointId] = useState(startPoint?.id ?? (points.length === 1 ? points[0]!.id : ""));
@@ -118,7 +120,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
   const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
   const total = state.newTotal ?? subtotal + fee + (addVat ? vat : 0);
-  const ready = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : readyLabel === "Collect today" ? t.readyToday : t.readyTomorrow;
+  // Ordered in: working days. Otherwise each point's own line says when (opening hours, cut-off, holidays).
+  const orderedIn = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : null;
   const formRef = useRef<HTMLFormElement>(null);
 
   // Submitting through onSubmit, not the form action alone, so React does not
@@ -209,11 +212,11 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
         <h2 id="step-get">{t.howGet}</h2>
         <div className="step-body">
           <div className="segments get-modes" role="radiogroup" aria-label={t.collectOrDeliver}>
-            {shops.length ? (
+            {shops.length || !points.length ? (
               <label className="segment">
-                <input type="radio" name="choice" value="shop" checked={mode === "shop"} onChange={() => setMode("shop")} />
+                <input type="radio" name="choice" value="shop" checked={mode === "shop"} onChange={() => setMode("shop")} disabled={!shops.length} />
                 <span className="segment-label">{icons.shop} {t.modeShop}</span>
-                <span className="segment-delta">{t.modeShopHint}</span>
+                <span className="segment-delta">{shops.length ? t.modeShopHint : t.collectUnavailable}</span>
               </label>
             ) : null}
             {points.length ? (
@@ -241,8 +244,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                   <span className="option-text">
                     <strong>{l.name}</strong>
                     <span className="t-muted">{l.address}</span>
-                    <span className="t-muted">{l.hours}</span>
-                    <span className="t-cyan">{ready}</span>
+                    {l.hours ? <span className="t-muted">{l.hours}</span> : null}
+                    <span className="t-cyan">{orderedIn ?? l.status}</span>
                   </span>
                 </label>
               ))}
@@ -266,11 +269,11 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                     <span className="option-text">
                       <strong>{l.name}</strong>
                       <span className="t-muted">{l.address} · {l.town}</span>
-                      <span className="t-muted">{l.hours}</span>
+                      {l.status ? <span className="t-muted">{l.status}</span> : null}
                     </span>
                   </label>
                 ))}
-                {!shownPoints.length ? <p className="t-small t-muted">{t.noPoints}</p> : null}
+                {q && !shownPoints.length ? <p className="t-small t-muted">{t.noPoints}</p> : null}
               </div>
               <a href="/xpress" className="text-link t-small">{t.seeMap}</a>
             </fieldset>

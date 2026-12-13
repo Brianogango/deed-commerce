@@ -66,8 +66,8 @@ describe("Kiswahili (Phase 4)", () => {
   it("catalogue labels, dates and countdowns speak Kiswahili", async () => {
     delete process.env.ERP_BASE_URL;
     const renewed = (await getProducts()).find((p) => p.unit?.available)!;
-    expect(availability(renewed, "sw").label).toBe("Ipo kwa Deed · Chukua leo");
-    expect(availability(renewed).label).toBe("In stock at Deed · Collect today");
+    expect(availability(renewed, "sw").label).toBe("Ipo kwa Deed");
+    expect(availability(renewed).label).toBe("In stock at Deed");
     expect(conditionLabel(renewed, "sw")).toBe("Iliyopimwa upya");
     expect(formatDate("2026-11-30T09:00:00Z", "sw")).toMatch(/Nov/);
     expect(formatTimeLeft(new Date(Date.now() + 2 * 86_400_000 + 3 * 3_600_000 + 60_000).toISOString(), Date.now(), "sw")).toBe("siku 2 saa 3");
