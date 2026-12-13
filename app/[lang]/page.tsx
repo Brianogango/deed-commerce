@@ -6,6 +6,7 @@ import { HeroCarousel } from "@/components/HeroCarousel";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
+import { GUIDES } from "@/lib/guides/content";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
 import { TrendingRotator } from "@/components/TrendingRotator";
@@ -520,6 +521,23 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </details>
           ))}
         </div>
+        {/* The buying guides, linked from the home page so shoppers (and search engines) find them. */}
+        <nav className="home-guides" aria-labelledby="home-guides">
+          <p className="eyebrow" id="home-guides">
+            {t.guides}
+          </p>
+          <ul>
+            {GUIDES.map((g) => (
+              <li key={g.slug}>
+                <Link href={`/guides/${g.slug}`} prefetch={false}>
+                  <span className="home-guide-topic">{g.topic}</span>
+                  <strong>{g.title}</strong>
+                  <Icon name="arrow-right" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <JsonLd data={faqLd(faqs)} />
       </section>
     </>
