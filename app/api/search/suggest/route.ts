@@ -1,3 +1,4 @@
+import { assistantMode } from "@/lib/ai/assistant";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { getImageProps } from "@/lib/image";
 import { suggest } from "@/lib/search";
@@ -14,6 +15,8 @@ export async function GET(request: Request) {
   const byId = new Map(products.map((p) => [p.id, p]));
   const data = {
     ...s,
+    /** Whether AI search is on, so the panel can offer "Ask Deed AI" for plain-words searches. */
+    ai: assistantMode() !== "off",
     products: s.products.map((x) => {
       const p = byId.get(x.id);
       const img = p ? displayImages(p)[0] : undefined;

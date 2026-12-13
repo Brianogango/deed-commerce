@@ -5,12 +5,22 @@ import { useEffect, useRef, useState } from "react";
 
 import { useText } from "@/components/LangProvider";
 import { formatKes } from "@/lib/format";
+import { looksLikeANeed } from "@/lib/search-need";
 
 interface Data {
   query: string;
   corrected?: string;
   categories: { name: string; href: string; count: number }[];
   products: { id: string; name: string; href: string; price: number; image?: string; note: string }[];
+  ai?: boolean;
+}
+
+function Sparkles() {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M9 2l1.8 4.7L15.5 8.5l-4.7 1.8L9 15l-1.8-4.7L2.5 8.5l4.7-1.8zM18 12l1 2.6 2.6 1-2.6 1L18 19.2l-1-2.6-2.6-1 2.6-1zM17 2l.7 1.8 1.8.7-1.8.7L17 7l-.7-1.8-1.8-.7 1.8-.7z" />
+    </svg>
+  );
 }
 
 /**
@@ -20,8 +30,8 @@ interface Data {
  */
 export default function SearchSuggestPanel({ inputId }: { inputId: string }) {
   const t = useText({
-    en: { products: "Products", categories: "Categories", all: (q: string) => `See all results for “${q}”`, fixed: (q: string) => `Showing results for “${q}”`, items: (n: number) => `${n} items` },
-    sw: { products: "Bidhaa", categories: "Aina", all: (q: string) => `Ona matokeo yote ya “${q}”`, fixed: (q: string) => `Tunaonyesha matokeo ya “${q}”`, items: (n: number) => `bidhaa ${n}` },
+    en: { products: "Products", categories: "Categories", all: (q: string) => `See all results for “${q}”`, fixed: (q: string) => `Showing results for “${q}”`, items: (n: number) => `${n} items`, askAi: "Ask Deed AI", askAiHint: "Picks for this need, with why each fits" },
+    sw: { products: "Bidhaa", categories: "Aina", all: (q: string) => `Ona matokeo yote ya “${q}”`, fixed: (q: string) => `Tunaonyesha matokeo ya “${q}”`, items: (n: number) => `bidhaa ${n}`, askAi: "Uliza Deed AI", askAiHint: "Mapendekezo na sababu zake" },
   });
   const [data, setData] = useState<Data | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -72,7 +82,10 @@ export default function SearchSuggestPanel({ inputId }: { inputId: string }) {
   }, [inputId]);
 
   // The popular searches hide while there are suggestions to show.
-  const has = Boolean(data && (data.products.length || data.categories.length));
+  const found = Boolean(data && (data.products.length || data.categories.length));
+  // Plain-words searches, and searches the catalogue words don't answer, can go to AI search instead.
+  const askAi = Boolean(data?.ai && data.query.length >= 2 && (looksLikeANeed(data.query) || !found));
+  const has = found || askAi;
   useEffect(() => {
     box.current?.closest(".search-panel")?.toggleAttribute("data-suggesting", has);
   }, [has]);
@@ -90,10 +103,23 @@ export default function SearchSuggestPanel({ inputId }: { inputId: string }) {
   return (
     <div ref={box} className="search-suggest" onKeyDown={onListKey}>
       <p className="visually-hidden" role="status" aria-live="polite">
-        {has ? `${data!.products.length + data!.categories.length} suggestions` : ""}
+        {has ? `${data!.products.length + data!.categories.length + (askAi ? 1 : 0)} suggestions` : ""}
       </p>
       {has ? (
         <>
+          {askAi ? (
+            <Link className="search-suggest-ai" href={`/search?q=${encodeURIComponent(data!.query)}&ai=1`} prefetch={false}>
+              <span className="search-suggest-ai-mark" aria-hidden="true">
+                <Sparkles />
+              </span>
+              <span className="search-suggest-name">
+                <strong>
+                  {t.askAi}: “{data!.query}”
+                </strong>
+                <span className="t-small t-muted">{t.askAiHint}</span>
+              </span>
+            </Link>
+          ) : null}
           {data!.corrected ? <p className="search-suggest-fixed t-small t-muted">{t.fixed(data!.corrected)}</p> : null}
           {data!.categories.length ? (
             <>
@@ -132,9 +158,11 @@ export default function SearchSuggestPanel({ inputId }: { inputId: string }) {
               </ul>
             </>
           ) : null}
+          {found ? (
           <Link className="search-suggest-all" href={`/search?q=${encodeURIComponent(data!.query)}`} prefetch={false}>
             {t.all(data!.query)} ›
           </Link>
+          ) : null}
         </>
       ) : null}
     </div>
