@@ -68,7 +68,7 @@ function authHeaders(): HeadersInit {
   return { Authorization: `Bearer ${key}`, Accept: "application/json" };
 }
 
-/** The ERP allows 120 API requests a minute per key; a 429 says how long to wait (Retry-After). */
+/** The ERP allows 120 API requests a minute per key; a 429 says how long to wait (Retry-After). 502/503/504 are retried too. */
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 30_000;
 
@@ -89,6 +89,13 @@ async function erpGet(path: string, tags: string[], query?: Record<string, strin
       const after = Number(res.headers.get("retry-after"));
       const wait = Math.min(MAX_WAIT_MS, (Number.isFinite(after) && after > 0 ? after * 1000 : 2000 * attempt) + Math.floor(Math.random() * 500));
       await new Promise((r) => setTimeout(r, wait));
+      continue;
+    }
+    // 502/503/504 come from the ERP's proxy while the ERP restarts (a deploy, a PM2 restart). Try once
+    // more a second later, as lib/erp/business does; only once, so a real outage can't stall a page
+    // that reads hundreds of products.
+    if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt === 1) {
+      await new Promise((r) => setTimeout(r, 1000 + Math.floor(Math.random() * 300)));
       continue;
     }
     if (res.status === 404) return null;
@@ -361,7 +368,7 @@ async function mapLimited<T, R>(items: T[], limit: number, fn: (t: T) => Promise
 async function toListings(items: unknown[]): Promise<unknown[]> {
   const ctx = await erpContext();
   const erpItems = items.filter(isErpItem);
-  const full = await mapLimited(erpItems, 4, (i) => withUnits(i).catch((err) => (console.error(`[erp] units for ${i.id} unavailable`, err), { ...i, units: [] })));
+  const full = await mapLimited(erpItems, 4, (i) => withUnits(i).catch((err) => (console.warn(`[erp] units for ${i.id} unavailable, listed without units: ${(err as Error).message}`), { ...i, units: [] })));
   const raw = [...items.filter((x) => !isErpItem(x)), ...full.flatMap((i) => listingsFor(i, ctx))];
   const seen = new Set<string>();
   for (const r of raw as { slug?: string; id?: string }[]) {
