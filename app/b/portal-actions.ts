@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { hashToken, maskPhone, newToken } from "@/lib/auth/tokens";
 import { createRequest, decide, routePreview } from "@/lib/business/requests";
 import { can, ROLES } from "@/lib/business/roles";
-import { routeSummary, type RouteStep } from "@/lib/business/routing";
+import { gapMessage, routeSummary, type RouteStep } from "@/lib/business/routing";
 import { getBizSession, secondFactorDone } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
@@ -60,7 +60,7 @@ export async function previewRoute(total: number, costCentre: string, offCatalog
   const s = await session();
   if (!s.user.organisation.erpCompanyId || total <= 0) return null;
   const p = await routePreview(s, total, costCentre, offCatalogue);
-  return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, unassigned: p.route.filter((r) => !r.approverId).map((r) => r.position) };
+  return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, unassigned: p.route.filter((r) => !r.approverId).map(gapMessage) };
 }
 
 export async function createRequestAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -181,9 +181,10 @@ export async function addRuleAction(_prev: ActionState, form: FormData): Promise
   const maxRaw = String(form.get("max") ?? "").trim();
   const max = maxRaw ? Math.round(Number(maxRaw)) : null;
   const steps = String(form.get("steps") ?? "").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 4);
+  const fallback = String(form.get("fallback") ?? "").trim().slice(0, 60) || null;
   if (!steps.length) return { error: "Name who approves, e.g. Department head, Finance head." };
   if (max !== null && max <= min) return { error: "The upper amount must be above the lower one." };
-  await db.approvalRule.create({ data: { organisationId: s.user.organisationId, minAmount: min, maxAmount: max, offCatalogue: form.get("offCatalogue") === "on", steps } });
+  await db.approvalRule.create({ data: { organisationId: s.user.organisationId, minAmount: min, maxAmount: max, offCatalogue: form.get("offCatalogue") === "on", steps, fallback } });
   revalidatePath("/b/settings");
   return { ok: "Rule added." };
 }
@@ -192,6 +193,14 @@ export async function toggleRuleAction(id: string): Promise<void> {
   const s = await adminSession();
   const r = await db.approvalRule.findFirst({ where: { id, organisationId: s.user.organisationId } });
   if (r) await db.approvalRule.update({ where: { id }, data: { active: !r.active } });
+  revalidatePath("/b/settings");
+}
+
+/** Who approves when nobody in the rule's steps can. Empty: no fallback. */
+export async function setRuleFallbackAction(id: string, fallback: string): Promise<void> {
+  const s = await adminSession();
+  const value = fallback.trim().slice(0, 60) || null;
+  await db.approvalRule.updateMany({ where: { id, organisationId: s.user.organisationId }, data: { fallback: value } });
   revalidatePath("/b/settings");
 }
 

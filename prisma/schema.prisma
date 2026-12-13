@@ -886,6 +886,9 @@ model ApprovalRule {
   /// Applies to requests with an off-catalogue line.
   offCatalogue   Boolean      @default(false)
   steps          String[]
+  /// Who approves a step nobody else can (the only holder raised the request, or nobody holds
+  /// the position). Also covers amounts no active rule matches. Empty: no fallback.
+  fallback       String?      @default("Managing Director")
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
 }

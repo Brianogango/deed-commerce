@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useEffect, useState, useTransition } from "react";
 
-import { type ActionState, addRuleAction, assignDeviceAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, toggleRuleAction } from "@/app/b/portal-actions";
+import { type ActionState, addRuleAction, assignDeviceAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, setRuleFallbackAction, toggleRuleAction } from "@/app/b/portal-actions";
 import { ROLE_LABEL, ROLES } from "@/lib/business/roles";
 
 function Msg({ s }: { s: ActionState | null }) {
@@ -246,6 +247,11 @@ export function UserActions({ userId, others, hasMfa }: { userId: string; others
 
 export function AddRule() {
   const [s, action, pending] = useActionState<ActionState, FormData>(addRuleAction, {});
+  const router = useRouter();
+  // See ToggleRule: show the new rule without a reload.
+  useEffect(() => {
+    if (s.ok) router.refresh();
+  }, [s, router]);
   return (
     <form action={action} className="card stack-3" style={{ padding: 18 }}>
       <h3 className="t-h3">Add a rule</h3>
@@ -262,6 +268,10 @@ export function AddRule() {
           <label htmlFor="r-steps">Who approves, in order</label>
           <input id="r-steps" name="steps" placeholder="Department head, Finance head" />
         </div>
+        <div className="field full">
+          <label htmlFor="r-fallback">If nobody in a step can approve (for example they raised the request)</label>
+          <input id="r-fallback" name="fallback" defaultValue="Managing Director" />
+        </div>
       </div>
       <label className="check-row">
         <input type="checkbox" name="offCatalogue" /> Applies to off-catalogue items
@@ -274,11 +284,53 @@ export function AddRule() {
   );
 }
 
+/**
+ * The portal is served at business.deed.africa/settings and rewritten to /b/settings,
+ * so the action's revalidatePath doesn't refresh what the admin sees. Refresh here.
+ */
 export function ToggleRule({ id, active }: { id: string; active: boolean }) {
+  const router = useRouter();
   const [busy, start] = useTransition();
   return (
-    <button type="button" className="link-btn" disabled={busy} onClick={() => start(() => toggleRuleAction(id))}>
-      {active ? "Turn off" : "Turn on"}
+    <button
+      type="button"
+      className="link-btn"
+      disabled={busy}
+      onClick={() =>
+        start(async () => {
+          await toggleRuleAction(id);
+          router.refresh();
+        })
+      }
+    >
+      {busy ? "Saving…" : active ? "Turn off" : "Turn on"}
     </button>
+  );
+}
+
+export function RuleFallback({ id, value, titles }: { id: string; value: string | null; titles: string[] }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+  const options = value && !titles.includes(value) ? [value, ...titles] : titles;
+  return (
+    <select
+      aria-label="Fallback approver"
+      value={value ?? ""}
+      disabled={busy}
+      onChange={(e) => {
+        const v = e.target.value;
+        start(async () => {
+          await setRuleFallbackAction(id, v);
+          router.refresh();
+        });
+      }}
+    >
+      <option value="">No fallback</option>
+      {options.map((t) => (
+        <option key={t} value={t}>
+          {t}
+        </option>
+      ))}
+    </select>
   );
 }

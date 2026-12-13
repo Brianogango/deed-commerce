@@ -5,7 +5,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 import { decryptSecret, encryptSecret, hashPassword, passwordProblem, totpCode, verifyPassword, verifyTotp } from "@/lib/business/crypto";
 import { createRequest, decide } from "@/lib/business/requests";
 import { can, needsSecondFactor } from "@/lib/business/roles";
-import { buildRoute, DEFAULT_RULES, pickRule, resolve } from "@/lib/business/routing";
+import { buildRoute, DEFAULT_RULES, gapMessage, pickRule, resolve, ruleWarnings, stepLabel } from "@/lib/business/routing";
 import type { BizSession } from "@/lib/business/session";
 import { db } from "@/lib/db";
 
@@ -61,6 +61,35 @@ describe("approval routing (A4.8)", () => {
   });
   it("routes by the approval rules alone: Deed doesn't see the company's budgets", () => {
     expect(buildRoute(rules, people, { total: 50_000, offCatalogue: false, requesterId: "r" }).map((s) => s.position)).toEqual(["Department head"]);
+  });
+
+  it("a request below every active rule goes to the fallback approver, not the next rule up", () => {
+    const off = rules.map((r, i) => (i === 0 ? { ...r, active: false } : r));
+    expect(pickRule(off, 400, false)).toBeNull();
+    const route = buildRoute(off, people, { total: 400, offCatalogue: false, requesterId: "fh" });
+    expect(route.map((s) => [s.position, s.approverId])).toEqual([["Managing Director", "md-new"]]);
+    expect(stepLabel(route[0]!)).toContain("no active rule covers this amount");
+  });
+  it("the fallback stands in when the only holder raised the request, and signs once", () => {
+    const route = buildRoute(rules, people, { total: 600_000, offCatalogue: false, requesterId: "fh" });
+    expect(route.map((s) => [s.position, s.approverId, s.standingInFor])).toEqual([["Managing Director", "md-new", "Finance head"]]);
+  });
+  it("tells 'your own request' apart from 'nobody holds the role'", () => {
+    const noFallback = rules.map((r) => ({ ...r, fallback: null }));
+    const own = buildRoute(noFallback, people, { total: 200_000, offCatalogue: false, requesterId: "fh" });
+    expect(own[1]).toMatchObject({ position: "Finance head", approverId: null, gap: "own_request" });
+    expect(gapMessage(own[1]!)).toMatch(/^You can't approve your own request\. Ask your administrator to add another Finance head/);
+    const none = buildRoute(noFallback, people.filter((p) => p.id !== "fh"), { total: 200_000, offCatalogue: false, requesterId: "r" });
+    expect(none[1]).toMatchObject({ gap: "nobody" });
+    expect(gapMessage(none[1]!)).toBe("No Finance head is set up yet. Your administrator can invite one or change the rule.");
+  });
+  it("warns the admin when a rule has nobody who can approve", () => {
+    const fhOnly = people.filter((p) => p.id !== "dh");
+    const fhStep = { ...rules[2]!, steps: ["Finance head"] };
+    expect(ruleWarnings(fhStep, fhOnly).length).toBe(0); // the MD (via delegate) covers the Finance head's own requests
+    expect(ruleWarnings({ ...fhStep, fallback: null }, fhOnly).some((w) => w.blocking && w.text.startsWith("Fin Head is the only Finance head"))).toBe(true);
+    expect(ruleWarnings({ ...rules[0]!, fallback: null }, fhOnly)[0]).toMatchObject({ blocking: true });
+    expect(ruleWarnings(rules[0]!, fhOnly)[0]).toMatchObject({ blocking: false });
   });
 });
 
