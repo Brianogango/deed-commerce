@@ -19,7 +19,19 @@ export interface NavDepartment {
   navLabel: string;
   inBar: boolean;
   /** Group headings with their sub-links. A group with no links is a heading that links itself. */
-  groups: { name: string; href: string; count: number; links: { href: string; name: string; count: number }[] }[];
+  groups: {
+    name: string;
+    href: string;
+    count: number;
+    links: { href: string; name: string; count: number }[];
+    /** A product photo for the heading (from the catalogue), and "12 in stock · from KES 8,500". */
+    thumb?: ReactNode;
+    meta?: string;
+  }[];
+  /** The brands the department sells, most items first, each linking to the department filtered by it. */
+  brands?: { name: string; href: string; count: number; logo?: string }[];
+  /** One product to lead with when the ERP sets no feature: this week's best seller, else the best in stock. */
+  topPick?: { href: string; name: string; brand: string; price: string; was?: string; label: string; thumb: ReactNode };
 }
 
 export interface NavText {
@@ -54,6 +66,8 @@ export interface NavText {
   switchLabel: string;
   allCategories: string;
   departments: string;
+  shopByBrand: string;
+  viewProduct: string;
 }
 
 interface Props {
@@ -101,17 +115,31 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
     </form>
   );
 
-  const deptLinks = (d: NavDepartment) => (
-    <div className="hdr-cols">
+  // Group headings with their links. With photos (the bar panels), each heading leads with a product photo,
+  // what's in stock and the lowest price; a heading with no links of its own becomes a tile that links itself.
+  const deptLinks = (d: NavDepartment, rich = false) => (
+    <div className={`hdr-cols${rich ? " hdr-cols-rich" : ""}`}>
       {d.groups.map((g) => (
-        <div key={g.name} className="hdr-grp">
-          <p className="hdr-h">{g.name}</p>
+        <div key={g.name} className={`hdr-grp${rich && !g.links.length ? " hdr-grp-tile" : ""}`}>
+          {rich ? (
+            <Link href={g.href} className="hdr-grp-head">
+              <span className="hdr-grp-ph" aria-hidden="true">
+                {g.thumb ?? d.icon}
+              </span>
+              <span className="hdr-grp-txt">
+                <span className="hdr-h">{g.name}</span>
+                {g.meta ? <span className="hdr-grp-meta">{g.meta}</span> : null}
+              </span>
+            </Link>
+          ) : (
+            <p className="hdr-h">{g.name}</p>
+          )}
           {g.links.map((c) => (
             <Link key={c.href} href={c.href}>
               {c.name} <span>{c.count}</span>
             </Link>
           ))}
-          {(g.links.length > 1 && d.groups.length > 1) || !g.links.length ? (
+          {!rich && ((g.links.length > 1 && d.groups.length > 1) || !g.links.length) ? (
             <Link href={g.href} className="hdr-see">
               {t.seeAll.replace("{name}", g.name)}
             </Link>
@@ -120,6 +148,42 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       ))}
     </div>
   );
+
+  const brandRow = (d: NavDepartment) =>
+    d.brands && d.brands.length > 1 ? (
+      <div className="hdr-brands">
+        <p className="hdr-brands-h">{t.shopByBrand}</p>
+        <div className="hdr-brands-list">
+          {d.brands.map((b) => (
+            <Link key={b.name} href={b.href} className="hdr-brand">
+              {b.logo ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={b.logo} alt="" width={20} height={20} loading="lazy" />
+              ) : null}
+              {b.name}
+              <span>{b.count}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
+    ) : null;
+
+  const pickCard = (d: NavDepartment) =>
+    d.topPick ? (
+      <Link href={d.topPick.href} className="hdr-pick">
+        <span className="hdr-pick-ph">{d.topPick.thumb}</span>
+        <span className="hdr-pick-label">{d.topPick.label}</span>
+        <span className="hdr-pick-brand">{d.topPick.brand}</span>
+        <span className="hdr-pick-name">{d.topPick.name}</span>
+        <span className="hdr-pick-price">
+          <strong>{d.topPick.price}</strong>
+          {d.topPick.was ? <s>{d.topPick.was}</s> : null}
+        </span>
+        <span className="text-link">
+          {t.viewProduct} {icons.arrow}
+        </span>
+      </Link>
+    ) : null;
 
   const checkoutHeader = (
     <div className="nav-wrap">
@@ -224,6 +288,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                                 {d.countLabel ? ` · ${d.countLabel}` : ""}
                               </p>
                               {d.groups.length ? deptLinks(d) : <div style={{ height: 18 }} />}
+                              {brandRow(d)}
                               <Link href={d.href} className="text-link">
                                 {t.seeAll.replace("{name}", d.name.toLowerCase())} {icons.arrow}
                               </Link>
@@ -238,7 +303,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               <span className="hdr-sep" aria-hidden="true" />
               {bar.map((d) => (
                 <details key={d.slug} className="hdr-dd" name="hdr-menu">
-                  <summary className="hdr-dp">
+                  <summary className="hdr-dp" data-href={d.href}>
                     <span className="hdr-dp-ic">{d.icon}</span>
                     {d.navLabel}
                     <span className="hdr-cv">{icons.chevDown}</span>
@@ -252,7 +317,10 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                           {t.seeAll.replace("{name}", d.name)} {icons.arrow}
                         </Link>
                       </div>
-                      {deptLinks(d)}
+                      <div className="hdr-main">
+                        {deptLinks(d, true)}
+                        {brandRow(d)}
+                      </div>
                       {d.featured ? (
                         <Link href={d.featured.href} className="mega-feature" style={{ textDecoration: "none" }}>
                           <span className="eyebrow">{d.featured.eyebrow}</span>
@@ -261,7 +329,9 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                             {d.featured.cta} {icons.arrow}
                           </span>
                         </Link>
-                      ) : null}
+                      ) : (
+                        pickCard(d)
+                      )}
                     </div>
                   </div>
                 </details>

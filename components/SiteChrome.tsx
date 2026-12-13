@@ -1,7 +1,9 @@
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
-import { activeCampaign, campaignIn, liveCampaign } from "@/lib/catalog";
+import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref } from "@/lib/catalog";
+import { departmentExtras } from "@/lib/menu-extras";
+import { formatKes } from "@/lib/format";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { getLiveCampaigns, getMenu, getProducts, isMockMode, type StoreCampaign } from "@/lib/erp/client";
 import { smsConfigured } from "@/lib/sms";
@@ -12,6 +14,7 @@ import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
 
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
+import { ProductImage } from "./ProductImage";
 import { SubscribeForm } from "./SubscribeForm";
 
 const POPULAR_SEARCHES = [
@@ -58,33 +61,54 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
   const { menu, products, campaigns } = await loadChrome();
   const campaign = campaignIn(products, campaigns, "top_bar");
 
-  const departments: NavDepartment[] = menu.departments.map((d) => ({
-    slug: d.slug,
-    name: d.name,
-    href: departmentHref(d.slug, d.kind),
-    blurb: d.blurb,
-    count: d.count,
-    countLabel: d.kind === "services" ? t.requestQuote : d.count ? t.inStockCount(d.count) : "",
-    icon: <Icon name={d.icon} />,
-    categories:
-      d.kind === "services"
-        ? []
-        : d.categories.map((c) => ({ href: `/c/${d.slug}?category=${c.slug}`, name: c.name, count: c.count })),
-    featured: d.featured,
-    navLabel: d.navLabel,
-    inBar: d.inBar,
-    groups: d.groups.map((g) => {
-      const href = (slug: string) => (d.kind === "services" ? "/services" : `/c/${d.slug}?category=${slug}`);
-      const first = g.categories[0];
-      return {
-        name: g.name,
-        count: g.count,
-        // A heading alone links to its one category (or the department when the ERP sent no category).
-        href: g.categories.length === 1 && first ? href(first.slug) : departmentHref(d.slug, d.kind),
-        links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: c.count })),
-      };
-    }),
-  }));
+  const now = Date.now();
+  const departments: NavDepartment[] = menu.departments.map((d) => {
+    const extras = d.kind === "services" ? undefined : departmentExtras(d, products, now);
+    const pick = extras?.topPick;
+    return {
+      slug: d.slug,
+      name: d.name,
+      href: departmentHref(d.slug, d.kind),
+      blurb: d.blurb,
+      count: d.count,
+      countLabel: d.kind === "services" ? t.requestQuote : d.count ? t.inStockCount(d.count) : "",
+      icon: <Icon name={d.icon} />,
+      categories:
+        d.kind === "services"
+          ? []
+          : d.categories.map((c) => ({ href: `/c/${d.slug}?category=${c.slug}`, name: c.name, count: c.count })),
+      featured: d.featured,
+      navLabel: d.navLabel,
+      inBar: d.inBar,
+      groups: d.groups.map((g, gi) => {
+        const href = (slug: string) => (d.kind === "services" ? "/services" : `/c/${d.slug}?category=${slug}`);
+        const first = g.categories[0];
+        const extra = extras?.groups[gi];
+        // A heading alone links to its own category when the catalogue has it, else to its one link, else the department.
+        const own = !g.categories.length && extra?.categorySlugs[0] && products.some((p) => p.departmentSlug === d.slug && p.categorySlug === extra.categorySlugs[0]);
+        return {
+          name: g.name,
+          count: g.count,
+          href: own ? href(extra!.categorySlugs[0]!) : g.categories.length === 1 && first ? href(first.slug) : departmentHref(d.slug, d.kind),
+          links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: c.count })),
+          thumb: extra?.photo ? <ProductImage product={extra.photo} sizes="56px" /> : undefined,
+          meta: [g.count ? t.inStockCount(g.count) : "", extra?.fromPrice ? t.fromPrice(formatKes(extra.fromPrice)) : ""].filter(Boolean).join(" · "),
+        };
+      }),
+      brands: (extras?.brands ?? []).map((b) => ({ name: b.name, count: b.count, logo: b.logo, href: `/c/${d.slug}?brand=${encodeURIComponent(b.name)}` })),
+      topPick: pick
+        ? {
+            href: productHref(pick),
+            name: pick.name.split(" — ")[0]!,
+            brand: pick.brand,
+            price: formatKes(currentPrice(pick, now)),
+            was: activeCampaign(pick, now) ? formatKes(pick.price) : undefined,
+            label: (pick.soldLast7Days ?? 0) > 0 ? t.sellingFast : t.topPick,
+            thumb: <ProductImage product={pick} sizes="200px" />,
+          }
+        : undefined,
+    };
+  });
 
   // Deals only shows while something is on sale, so the menu never leads to an empty page.
   const dealsOn = hasDeals(products);
@@ -183,6 +207,8 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           main: t.main,
           searchDialog: t.searchDialog,
           allCategories: t.allCategories,
+          shopByBrand: t.shopByBrand,
+          viewProduct: t.viewProduct,
           departments: t.departmentsNav,
           savedShort: t.savedShort,
           switchLabel: dict(lang).lang.switchLabel,

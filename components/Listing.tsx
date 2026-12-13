@@ -160,8 +160,23 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     );
   };
 
+  // Category: the department's ERP categories as one-pick options with live counts, so the sidebar
+  // can narrow a department as well as the tabs above the list do.
+  const categoryGroup = (variant: "list" | "chips") =>
+    categories.length > 1 ? (
+      <FilterGroup label={t.category} open>
+        <FilterOption variant={variant} href={href("category", null)} checked={!query.category} label={t.all} count={Object.values(live.categories).reduce((a, b) => a + b, 0)} radio />
+        {categories
+          .filter((c) => (live.categories[c.slug] ?? 0) > 0 || query.category === c.slug)
+          .map((c) => (
+            <FilterOption key={c.slug} variant={variant} href={href("category", query.category === c.slug ? null : c.slug)} checked={query.category === c.slug} label={c.name} count={live.categories[c.slug] ?? 0} radio />
+          ))}
+      </FilterGroup>
+    ) : null;
+
   const filterGroups = (variant: "list" | "chips") => (
     <div className={`filters filters-${variant}`}>
+      {categoryGroup(variant)}
       <FilterGroup label={t.show} open>
         {campaign && (live.sale || query.sale) ? <FilterOption variant={variant} href={href("sale", query.sale ? null : "1")} checked={query.sale} label={t.onSale} count={live.sale} /> : null}
         {live.collectToday || query.collectToday ? (
@@ -174,6 +189,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       </FilterGroup>
       {leadFacets.map((f) => facetGroup(f, variant))}
       <FilterGroup label={t.price} open>
+        {bands.map((b) => {
+          const on = query.min === b.min && query.max === b.max;
+          return <FilterOption key={b.i} variant={variant} href={on ? priceHref() : priceHref(b.min, b.max)} checked={on} label={t.bands[b.i]!} radio />;
+        })}
         <form action={basePath} method="get" className="price-form">
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
@@ -408,17 +427,18 @@ function FilterGroup({ label, open, extra, children }: { label: string; open: bo
   );
 }
 
-function FilterOption({ variant, href, checked, label, count }: { variant: "list" | "chips"; href: string; checked: boolean; label: string; count?: number }) {
+function FilterOption({ variant, href, checked, label, count, radio }: { variant: "list" | "chips"; href: string; checked: boolean; label: string; count?: number; radio?: boolean }) {
+  const role = radio ? "radio" : "checkbox";
   if (variant === "chips") {
     return (
-      <Link href={href} className={`chip chip-sm${checked ? " is-selected" : ""}`} role="checkbox" aria-checked={checked} scroll={false}>
+      <Link href={href} className={`chip chip-sm${checked ? " is-selected" : ""}`} role={role} aria-checked={checked} scroll={false}>
         {label}
         {count !== undefined ? <span className="chip-num">{count}</span> : null}
       </Link>
     );
   }
   return (
-    <Link href={href} className="filter-link" role="checkbox" aria-checked={checked} scroll={false}>
+    <Link href={href} className={`filter-link${radio ? " is-radio" : ""}`} role={role} aria-checked={checked} scroll={false}>
       <span className="box" aria-hidden="true">
         {checked ? <Icon name="check" /> : null}
       </span>
