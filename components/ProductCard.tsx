@@ -90,8 +90,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
           ) : CURRENT_PHASE >= 2 && !avail.askForPrice ? (
             // Sold out: Notify me lives on the product page (one SMS when it's back); the card leads there.
-            <Link href={`${productHref(product)}#notify`} className="card-notify" prefetch={false}>
-              <Icon name="bell" /> {sw ? "Nijulishe" : "Notify me"}
+            <Link href={`${productHref(product)}#notify`} className="card-notify" prefetch={false} aria-label={sw ? "Nijulishe ikirudi" : "Notify me when it's back"} title={sw ? "Nijulishe ikirudi" : "Notify me when it's back"}>
+              <Icon name="bell" />
+              <span className="card-notify-text">{sw ? "Nijulishe" : "Notify me"}</span>
             </Link>
           ) : null}
         </div>

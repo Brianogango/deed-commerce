@@ -233,7 +233,7 @@ const KNOWN_BRANDS: Record<string, string> = Object.fromEntries(
     "APC", "Eaton", "Mecer", "Vertiv",
     "Logitech", "Kingston", "SanDisk", "Seagate", "WD", "Crucial", "Transcend", "Lexar", "ADATA", "Samsung", "Intel", "AMD", "Nvidia", "Corsair",
     "Kaspersky", "ESET", "Norton", "McAfee", "Bitdefender", "Avast", "Adobe", "Sage", "QuickBooks",
-    "Avita", "Infinix", "Tecno", "Itel", "Chuwi", "Hisense", "Panasonic", "Vention", "Baseus", "Oraimo", "JBL", "Sony", "LG", "Philips", "AOC", "ViewSonic", "BenQ", "Targus", "Anker", "Ugreen", "Orico", "Verbatim", "Synology", "QNAP", "Genius", "Rapoo", "A4Tech", "Redragon", "Havit",
+    "Avita", "Infinix", "Tecno", "Itel", "Chuwi", "Hisense", "Panasonic", "Vention", "Baseus", "Oraimo", "JBL", "Sony", "LG", "Philips", "AOC", "ViewSonic", "BenQ", "Targus", "Anker", "Ugreen", "Orico", "Verbatim", "Synology", "QNAP", "Genius", "Rapoo", "A4Tech", "Redragon", "Havit", "ARZOPA",
   ].map((b) => [b.toLowerCase(), b]),
 );
 const TWO_WORD_BRANDS: Record<string, string> = { "western digital": "WD", "hewlett packard": "HP", "hewlett-packard": "HP" };
@@ -356,12 +356,16 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
 }
 
 /**
- * Names as the ERP typed them, with two slips tidied for display: a stray stock number in front of a
+ * Names as the ERP typed them, with three slips tidied for display: doubled inch marks (21.5""), a stray stock number in front of a
  * model code ("39 TL-WN725N TP-Link…") and the maker's name in the wrong case ("Hp EliteBook").
  * Spelling mistakes ("Kerboard") are left for the ERP to correct: the store doesn't guess words.
  */
 export function tidyName(name: string, brand: string): string {
   let s = name.trim().replace(/\s+/g, " ");
+  // Spreadsheet-escaped quotes: inch marks typed as "" ('Dell SE2225HM 21.5"" FHD') and a whole name
+  // wrapped in quotes by an import. One inch mark is what the name means.
+  s = s.replace(/"{2,}/g, '"');
+  if (/^".*"$/.test(s) && (s.match(/"/g) ?? []).length === 2) s = s.slice(1, -1).trim();
   s = s.replace(/^\d{1,4}\s+(?=[A-Za-z]*\d*[A-Za-z]+[-\d][\w-]*\b)(?=\S*[A-Za-z])(?=\S*[\d-])/, "");
   if (/[A-Z]/.test(brand) && brand !== "Generic") {
     const re = new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
