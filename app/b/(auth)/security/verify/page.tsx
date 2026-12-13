@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BackupCodeEntry, CodeEntry } from "@/components/business/AuthForms";
 import { safeNext } from "@/lib/auth/request";
 import { getBizSession } from "@/lib/business/session";
+import { site } from "@/lib/site";
 
 export default async function VerifyPage({ searchParams }: PageProps<"/b/security/verify">) {
   const next = safeNext((await searchParams).next, "/b");
@@ -19,7 +20,10 @@ export default async function VerifyPage({ searchParams }: PageProps<"/b/securit
         <summary className="t-small">Don&apos;t have your phone? Use a backup code</summary>
         <BackupCodeEntry next={next} />
       </details>
-      <p className="t-small t-muted">No backup codes either? Your administrator can reset your authenticator after checking it&apos;s you.</p>
+      <p className="t-small t-muted">
+        No backup codes either? Ask your company&apos;s administrator to reset your authenticator from Users and rules. If you are the administrator, or nobody else can, call Deed on{" "}
+        <a href={`tel:+${site.whatsapp}`}>{site.phoneDisplay}</a>: after checking it&apos;s you, we reset it. You then sign in with your password and set up a new one.
+      </p>
     </div>
   );
 }
