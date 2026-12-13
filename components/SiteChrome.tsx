@@ -371,6 +371,18 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
           </div>
+          {site.social.length ? (
+            <div className="footer-socials">
+              {site.social.map((s) => {
+                const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
+                return (
+                  <a key={s.network} className="footer-social" href={s.url} rel="noopener" aria-label={name} title={name}>
+                    <Icon name={s.network} />
+                  </a>
+                );
+              })}
+            </div>
+          ) : null}
           <div className="footer-legal">
             <span>
               © {year} Deed Technologies Ltd · {t.legal}
@@ -382,18 +394,6 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   {dict(lang).lang.switchLabel}
                 </a>
               </span>
-              {site.social.length ? (
-                <span className="footer-socials">
-                  {site.social.map((s) => {
-                    const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
-                    return (
-                      <a key={s.network} className="footer-social" href={s.url} rel="noopener" aria-label={name} title={name}>
-                        <Icon name={s.network} />
-                      </a>
-                    );
-                  })}
-                </span>
-              ) : null}
             </span>
           </div>
         </div>

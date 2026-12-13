@@ -81,7 +81,7 @@ export const sw: Dict = {
       contact: "Wasiliana nasi",
       privacy: "Faragha",
       terms: "Masharti ya mauzo",
-      legal: "Nairobi · Bei zote ni KES bila VAT · VAT huongezwa wakati wa kulipa ukiomba tu · Ankara za kodi kupitia KRA eTIMS",
+      legal: "Nairobi",
       payWith: "Lipa kwa",
       card: "Kadi",
       warrantyCheck: "Kuangalia dhamana",

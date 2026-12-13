@@ -82,7 +82,7 @@ export const en = {
       contact: "Contact us",
       privacy: "Privacy",
       terms: "Terms of sale",
-      legal: "Nairobi · All prices in KES, excluding VAT · VAT added at checkout only if you ask · Tax invoices issued through KRA eTIMS",
+      legal: "Nairobi",
       payWith: "Pay with",
       card: "Card",
       warrantyCheck: "Warranty check",

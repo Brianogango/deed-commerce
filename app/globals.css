@@ -1608,9 +1608,15 @@ main {
 }
 /* Social accounts: one row of small icon buttons; the name and handle are in each link's label and tooltip. */
 .footer-socials {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 40px;
+}
+/* The socials row sits above the legal line, centred; the line keeps its own top border. */
+.footer-socials + .footer-legal {
+  margin-top: 20px;
 }
 .site-footer .footer-social {
   display: inline-grid;
