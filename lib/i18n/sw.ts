@@ -224,6 +224,7 @@ export const sw: Dict = {
     catsFeatured: "Maalum",
     catsCount: (n: number) => `Zinapatikana ${n} sasa · mpya na ofa bora`,
     catsEyebrow: "Idara zote",
+    catsServices: "Ufungaji, matengenezo na msaada",
     catsTile: (n: number) => `Bidhaa ${n}`,
     lines: {
       power: "Umeme wa akiba (UPS)",

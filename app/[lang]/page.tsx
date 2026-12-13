@@ -343,10 +343,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   );
   // ------------------------------------------------ shop by department: one compact row of tiles, in place of a
   // full product row for every line (the page was ten screens long and showed products twice)
-  const deptTiles = menu.departments
-    .filter((d) => d.kind === "products" && d.count > 0)
-    .map((d) => ({ d, photo: sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) }))
-    .slice(0, 8);
+  // IT services (installation, repairs, support) keeps a tile too: it is half of what Deed sells.
+  const deptTiles = [
+    ...menu.departments.filter((d) => d.kind === "products" && d.count > 0).slice(0, 7),
+    ...menu.departments.filter((d) => d.kind === "services").slice(0, 1),
+  ].map((d) => ({ d, photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
   const deptNode = deptTiles.length ? (
     <section className="section container" aria-labelledby="shop-by-category">
       <SectionHead id="shop-by-category" eyebrow={t.catsEyebrow} title={t.catsTitle} href="/search" linkLabel={t.catsViewAll} />
@@ -358,7 +359,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 {photo ? <ProductImage product={photo} sizes="160px" /> : <Icon name={d.icon ?? "box-open"} />}
               </span>
               <strong>{d.name}</strong>
-              <span>{t.catsTile(d.count)}</span>
+              <span>{d.kind === "services" ? t.catsServices : t.catsTile(d.count)}</span>
             </Link>
           </li>
         ))}

@@ -226,6 +226,7 @@ export const en = {
     catsFeatured: "Featured",
     catsCount: (n: number) => `${n} available now · newest and best offers`,
     catsEyebrow: "Every department",
+    catsServices: "Installation, repairs and support",
     catsTile: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
     lines: {
       power: "Power backup",
