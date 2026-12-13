@@ -35,6 +35,13 @@ export const CACHE_TAGS = {
 
 const API_PREFIX = "/api/public/v1/commerce";
 const SAFETY_NET_SECONDS = 3600;
+/**
+ * Store settings (contact details, social links, menu, campaigns and their posters, home slides,
+ * shops and delivery rates): small reads, refreshed every minute off the live site. The live site
+ * hears of every change from the ERP's webhooks within seconds; a test or local store often can't be
+ * reached by the ERP (a laptop has no public address), so it would wait the full hour without this.
+ */
+const SETTINGS_REFRESH_SECONDS = process.env.SITE_ENV === "production" ? SAFETY_NET_SECONDS : 60;
 // The ERP's product record can take several seconds on a large catalogue.
 const TIMEOUT_MS = 20_000;
 
@@ -72,14 +79,14 @@ function authHeaders(): HeadersInit {
 const MAX_TRIES = 4;
 const MAX_WAIT_MS = 30_000;
 
-async function erpGet(path: string, tags: string[], query?: Record<string, string | undefined>): Promise<unknown> {
+async function erpGet(path: string, tags: string[], query?: Record<string, string | undefined>, refreshSeconds = SAFETY_NET_SECONDS): Promise<unknown> {
   const url = erpUrl(path, query);
   for (let attempt = 1; ; attempt++) {
     let res: Response;
     try {
       res = await fetch(url, {
         headers: authHeaders(),
-        next: { tags, revalidate: SAFETY_NET_SECONDS },
+        next: { tags, revalidate: refreshSeconds },
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch (err) {
@@ -213,7 +220,7 @@ function toCampaign(raw: ErpCampaign): StoreCampaign | undefined {
 
 async function getCampaigns(): Promise<ErpCampaign[]> {
   if (isMockMode()) return [];
-  const body = await erpGet("/campaigns", [CACHE_TAGS.catalog, CACHE_TAGS.campaigns]);
+  const body = await erpGet("/campaigns", [CACHE_TAGS.catalog, CACHE_TAGS.campaigns], undefined, SETTINGS_REFRESH_SECONDS);
   return unwrapPage(body).items as ErpCampaign[];
 }
 
@@ -312,7 +319,7 @@ export async function getHomeSlides(now: number = Date.now(), lang: Lang = "en")
   if (isMockMode()) return [];
   // Home slides are optional: an ERP without them (no endpoint yet, or a gateway error such as 502)
   // leaves the carousel built from live campaigns and stock. A note once, not an error on every page view.
-  const body = await erpGet("/home-slides", [CACHE_TAGS.home]).catch((err) => {
+  const body = await erpGet("/home-slides", [CACHE_TAGS.home], undefined, SETTINGS_REFRESH_SECONDS).catch((err) => {
     if (!homeSlidesWarned) console.warn(`[erp] home slides not available, using the built-in carousel (${err instanceof Error ? err.message : String(err)})`);
     homeSlidesWarned = true;
     return null;
@@ -493,7 +500,7 @@ function buildMockMenu(): Menu {
 export async function getMenu(): Promise<Menu> {
   assertNotMockInProduction();
   if (isMockMode()) return buildMockMenu();
-  const body = await erpGet("/menu", [CACHE_TAGS.menu]);
+  const body = await erpGet("/menu", [CACHE_TAGS.menu], undefined, SETTINGS_REFRESH_SECONDS);
   return parseMenu(unwrapOne(body) ?? { departments: [] });
 }
 
@@ -506,7 +513,7 @@ export async function getMenu(): Promise<Menu> {
  */
 export async function getStoreProfileBody(): Promise<unknown | null> {
   if (isMockMode()) return null;
-  return erpGet("/store-profile", [CACHE_TAGS.menu, CACHE_TAGS.profile]);
+  return erpGet("/store-profile", [CACHE_TAGS.menu, CACHE_TAGS.profile], undefined, SETTINGS_REFRESH_SECONDS);
 }
 
 // ---------------------------------------------------------------- locations
@@ -515,7 +522,7 @@ export async function getStoreProfileBody(): Promise<unknown | null> {
 export async function getLocations(): Promise<Location[]> {
   assertNotMockInProduction();
   if (isMockMode()) return parseLocationList(mockLocations);
-  const body = await erpGet("/locations", [CACHE_TAGS.locations]);
+  const body = await erpGet("/locations", [CACHE_TAGS.locations], undefined, SETTINGS_REFRESH_SECONDS);
   if (body !== null) return parseLocationList(unwrapPage(body).items);
   // The ERP doesn't serve /locations yet: its collection points, with details from STORE_LOCATIONS.
   return fallbackLocations();
@@ -525,7 +532,7 @@ export async function getLocations(): Promise<Location[]> {
 export async function getDeliveryRates(): Promise<DeliveryRate[]> {
   assertNotMockInProduction();
   if (isMockMode()) return mockDeliveryRates;
-  const body = await erpGet("/delivery-rates", [CACHE_TAGS.locations]);
+  const body = await erpGet("/delivery-rates", [CACHE_TAGS.locations], undefined, SETTINGS_REFRESH_SECONDS);
   return body === null ? [] : parseDeliveryRates(unwrapPage(body).items);
 }
 
