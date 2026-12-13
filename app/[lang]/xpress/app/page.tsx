@@ -69,7 +69,7 @@ export default async function AgentHome() {
           <div className="badge-track" role="progressbar" aria-label="Collections towards the gold badge" aria-valuemin={0} aria-valuemax={GOLD_BADGE_COLLECTIONS} aria-valuenow={Math.min(earnings.collections, GOLD_BADGE_COLLECTIONS)}>
             <span style={{ transform: `scaleX(${Math.min(1, earnings.collections / GOLD_BADGE_COLLECTIONS)})` }} />
           </div>
-          <Link href="/xpress/app/earnings" className="btn btn-secondary btn-block" style={{ marginTop: 14 }}>
+          <Link href="/xpress/app/earnings" className="btn btn-outline btn-block" style={{ marginTop: 14 }}>
             See my statement
           </Link>
         </section>

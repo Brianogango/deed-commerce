@@ -28,7 +28,6 @@ import { FilterSheet } from "./FilterSheet";
 import { Icon } from "./Icon";
 import { JsonLd } from "./JsonLd";
 import { ProductGrid } from "./ProductCard";
-import { ProductImage } from "./ProductImage";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -233,25 +232,6 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
       {campaign && !ranked ? (
         <div className="campaign-strip">
           <p className="campaign-strip-title">{campaign.campaignName.split(" ").map((w, i) => (i === 0 ? <span key={i}>{w}</span> : <span key={i} className="outline"> {w}</span>))}</p>
-          <ul className="campaign-strip-items">
-            {onSale.slice(0, 3).map((p) => {
-              const c = activeCampaign(p, now)!;
-              return (
-                <li key={p.id}>
-                  <span className="mini-well">
-                    <ProductImage product={p} sizes="56px" />
-                  </span>
-                  <span>
-                    <strong>{p.name.split(" — ")[0]}</strong> <span className="badge badge-grade-a mini">−{Math.round(((c.referencePrice - c.dealPrice) / c.referencePrice) * 100)}%</span>
-                    <br />
-                    <span className="t-small t-muted">
-                      {formatKes(c.dealPrice)} · {t.was} {formatKes(c.referencePrice).replace("KES ", "")}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
           <div className="campaign-strip-cta">
             <span className="t-small">
               {t.endsIn} <strong>{formatTimeLeft(campaign.endsAt, now, lang)}</strong>
@@ -374,6 +354,8 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
                   {t.allSoldOut}
                 </p>
               ) : null}
+              {/* Keeps the heading order h1 → h2 → h3 (product names) for screen readers. */}
+              <h2 className="visually-hidden">{lang === "sw" ? "Bidhaa" : "Products"}</h2>
               <ProductGrid products={results} now={now} />
               {live.soldOut && !query.soldOut ? (
                 <p className="listing-sold-note t-small t-muted">
@@ -399,7 +381,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
                     {t.showSoldOut}
                   </Link>
                 ) : null}
-                <Link href={clearHref} className="btn btn-secondary">
+                <Link href={clearHref} className="btn btn-outline">
                   {t.clearFilters}
                 </Link>
               </div>
@@ -417,10 +399,11 @@ function FilterGroup({ label, open, extra, children }: { label: string; open: bo
     <details className="filter-group" open={open}>
       <summary>
         <span className="filter-group-label">{label}</span>
-        {extra}
         <Icon name="chevron-down" />
       </summary>
       <div className="filter-group-body" role="group" aria-label={label}>
+        {/* A link can't sit inside <summary> (it would be a control inside a control). */}
+        {extra ? <p className="filter-group-extra">{extra}</p> : null}
         {children}
       </div>
     </details>
@@ -450,7 +433,7 @@ function FilterOption({ variant, href, checked, label, count, radio }: { variant
 
 function QuickChip({ href, on, dark, children }: { href: string; on: boolean; dark?: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={`chip${on ? " is-selected" : ""}${dark && !on ? " chip-dark" : ""}`} aria-pressed={on} scroll={false}>
+    <Link href={href} className={`chip${on ? " is-selected" : ""}${dark && !on ? " chip-dark" : ""}`} aria-current={on ? "true" : undefined} scroll={false}>
       {children}
       {on ? <Icon name="xmark" /> : null}
     </Link>

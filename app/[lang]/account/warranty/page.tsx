@@ -58,7 +58,7 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
         {t.title}
       </h2>
       {owned.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

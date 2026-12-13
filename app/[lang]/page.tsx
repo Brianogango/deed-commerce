@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Fragment } from "react";
 
-import { AutoRow, ShelfPause } from "@/components/AutoRow";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -61,25 +60,24 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
             </Link>
           ) : null}
           {arrows ? <ShelfArrows target={arrows} prevIcon={<Icon name="chevron-left" />} nextIcon={<Icon name="chevron-right" />} /> : null}
-          {arrows ? <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} /> : null}
         </span>
       ) : null}
     </div>
   );
 }
 
-/** A titled row of product cards that moves by itself (AutoRow); `reverse` sends it the other way. */
-function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid, reverse }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string; reverse?: boolean }) {
+/** A titled row of product cards. It moves only when the shopper swipes or uses the arrows. */
+function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string }) {
   if (!products.length) return null;
   const id = sid ?? href.replace(/[^a-z0-9]+/gi, "-");
   return (
     <section className="section container home-shelf" aria-labelledby={`shelf-${id}`}>
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
-      <AutoRow id={`shelf-list-${id}`} className="shelf" reverse={reverse}>
+      <div id={`shelf-list-${id}`} className="shelf">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} prefetch={false} />
         ))}
-      </AutoRow>
+      </div>
     </section>
   );
 }
@@ -103,7 +101,7 @@ const LINE_ICONS: Record<string, string> = {
  * One line in "Shop by category": an icon tile, the line's name and how many products it has, "See all",
  * then a row of the store's product cards that moves by itself, with arrows on either side.
  */
-function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { line: HomeLine; name: string; icon: string; featured: boolean; now: number; reverse: boolean; half?: boolean; t: { count: (n: number) => string; seeAll: string; featured: string } }) {
+function CategoryRow({ line, name, icon, featured, now, half, t }: { line: HomeLine; name: string; icon: string; featured: boolean; now: number; half?: boolean; t: { count: (n: number) => string; seeAll: string; featured: string } }) {
   const id = `cat-${line.key.replace(/[^a-z0-9]+/gi, "-")}`;
   return (
     <section className="hm-catrow" aria-labelledby={id}>
@@ -119,15 +117,15 @@ function CategoryRow({ line, name, icon, featured, now, reverse, half, t }: { li
           <p>{t.count(line.products.length)}</p>
         </div>
         <Link href={line.href} className="text-link hm-catrow-all" prefetch={false}>
-          {t.seeAll} <Icon name="arrow-right" />
+          {t.seeAll.replace("{name}", name.toLowerCase())} <Icon name="arrow-right" />
         </Link>
       </div>
       <div className="hm-catrow-body">
-        <AutoRow id={`${id}-list`} className={`shelf hm-catrow-shelf${half ? " is-half" : ""}`} reverse={reverse}>
+        <div id={`${id}-list`} className={`shelf hm-catrow-shelf${half ? " is-half" : ""}`}>
           {[...line.products].sort(byPhoto).slice(0, ROW_SIZE).map((p) => (
             <ProductCard key={p.id} product={p} now={now} prefetch={false} />
           ))}
-        </AutoRow>
+        </div>
         {line.products.length > (half ? 2 : 4) ? <ShelfArrows target={`${id}-list`} prevIcon={<Icon name="arrow-left" />} nextIcon={<Icon name="arrow-right" />} /> : null}
       </div>
     </section>
@@ -524,7 +522,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </ul>
         </nav>
         <section className="hm-trust" aria-label={dict.chrome.footer.whyLabel}>
-          <ul>
+          <ul tabIndex={0}>
             {dict.chrome.footer.trust.map(([title, text], i) => (
               <li key={title}>
                 <span className="hm-trust-icon" aria-hidden="true">
@@ -576,7 +574,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                     <Link href="/search" className="text-link" prefetch={false}>
                       {t.catsViewAll} <Icon name="arrow-right" />
                     </Link>
-                    <ShelfPause pauseIcon={<Icon name="pause" />} playIcon={<Icon name="play" />} />
                   </span>
                 </div>
               ) : null}
@@ -590,7 +587,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                       icon={LINE_ICONS[l.key] ?? menu.departments.find((d) => d.slug === l.departmentSlug)?.icon ?? "box-open"}
                       featured={l === featuredLine && dealsIn(l) > 0}
                       now={now}
-                      reverse={lines.indexOf(l) % 2 === 1}
                       half={block.length > 1}
                       t={{ count: t.catsCount, seeAll: t.catsSeeAll, featured: t.catsFeatured }}
                     />
@@ -607,7 +603,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       ))}
 
       {/* ------------------------------------------------ what's selling, and why (every department) */}
-      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} reverse />
+      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (

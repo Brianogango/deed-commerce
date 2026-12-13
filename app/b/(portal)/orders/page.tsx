@@ -62,7 +62,7 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
           </section>
         );
       })}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

@@ -34,7 +34,7 @@ export default async function EarningsPage() {
           <span>KES {KES.format(e.held)} is held while Deed reviews a sale that matches your own details.</span>
         </p>
       ) : null}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

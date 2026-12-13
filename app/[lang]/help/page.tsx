@@ -28,7 +28,7 @@ async function loadLocations(): Promise<Location[]> {
 
 function Table({ cols, rows }: { cols: readonly string[]; rows: readonly (readonly string[])[] }) {
   return (
-    <div className="table-wrap" style={{ marginTop: 14 }}>
+    <div className="table-wrap" tabIndex={0} style={{ marginTop: 14 }}>
       <table className="table">
         <thead>
           <tr>

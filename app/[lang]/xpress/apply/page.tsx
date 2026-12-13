@@ -376,7 +376,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
                 })}
               </ol>
               {status?.state === "approved" ? (
-                <Link href="/xpress/app" className="btn btn-secondary">
+                <Link href="/xpress/app" className="btn btn-outline">
                   {t.openApp}
                 </Link>
               ) : null}

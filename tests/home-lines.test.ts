@@ -31,7 +31,19 @@ describe("home aisles: lines", () => {
 
   const product = (id: string, c: ReturnType<typeof cat>, price = 1000) =>
     ({ id, slug: id, name: id, mode: "new_stocked", price, stock: [{ qty: 5 }], images: [], keySpecs: [], attributes: {}, ...c }) as unknown as Product;
-  const depts = [{ slug: "laptops", name: "Laptops", kind: "products" }, { slug: "misc", name: "Misc", kind: "products" }, { slug: "it", name: "IT services", kind: "services" }] as MenuDepartment[];
+  const depts = [
+    { slug: "laptops", name: "Laptops", kind: "products" },
+    { slug: "networking", name: "Networking", kind: "products" },
+    { slug: "desktops-monitors", name: "Desktops & monitors", kind: "products" },
+    { slug: "misc", name: "Misc", kind: "products" },
+    { slug: "it", name: "IT services", kind: "services" },
+  ] as MenuDepartment[];
+
+  it("links a line whose department isn't in the shop menu to a search, never to a missing page", () => {
+    const lines = homeLines([product("x1", cat("other", "spares", "Spares"))], depts, Date.now());
+    expect(lines[0]?.href).toBe("/search?q=Spares");
+    expect(lines[0]?.categories[0]?.href).toBe("/search?q=Spares");
+  });
 
   it("orders the lines (power backup first), with chips, a link, and a from price; services stay out", () => {
     const list = [

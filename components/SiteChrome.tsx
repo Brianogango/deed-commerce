@@ -285,7 +285,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               ) : null}
             </div>
             <nav aria-label={t.shop}>
-              <h2>{t.shop}</h2>
+              <p className="footer-title">{t.shop}</p>
               <ul>
                 {productDepts.map((d) => (
                   <li key={d.slug}>
@@ -306,7 +306,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
             <nav aria-label={t.help}>
-              <h2>{t.help}</h2>
+              <p className="footer-title">{t.help}</p>
               <ul>
                 <li>
                   <Link href="/help">{t.helpCentre}</Link>
@@ -333,7 +333,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
             <nav aria-label={t.deed}>
-              <h2>{t.deed}</h2>
+              <p className="footer-title">{t.deed}</p>
               <ul>
                 <li>
                   <Link href="/repairs">{t.repairs}</Link>

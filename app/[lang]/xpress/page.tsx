@@ -111,7 +111,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
         <div className="card xpress-list">
           <nav className="chips" aria-label={t.filter} style={{ padding: "14px 14px 8px" }}>
             {(Object.keys(FILTERS) as Filter[]).map((f) => (
-              <Link key={f} href={href({ open: filter === f ? undefined : f, point: undefined })} className={`chip chip-sm${filter === f ? " is-selected" : ""}`} aria-pressed={filter === f} scroll={false}>
+              <Link key={f} href={href({ open: filter === f ? undefined : f, point: undefined })} className={`chip chip-sm${filter === f ? " is-selected" : ""}`} aria-current={filter === f ? "true" : undefined} scroll={false}>
                 {FILTERS[f]}
               </Link>
             ))}
@@ -142,7 +142,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
           )}
         </div>
 
-        <div className="xpress-map" role="img" aria-label={t.map(shown.length)}>
+        <div className="xpress-map" role="group" aria-label={t.map(shown.length)}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 62 L100 38" className="road" />
             <path d="M48 0 L52 100" className="road" />
@@ -188,7 +188,7 @@ export default async function XpressPage({ params, searchParams }: PageProps<"/[
           </p>
         </div>
         <div className="action-row">
-          <Link className="btn btn-secondary" href="/xpress/apply">
+          <Link className="btn btn-outline" href="/xpress/apply">
             {t.apply}
           </Link>
           <a className="text-link" href={whatsappLink("Hello Deed, I'd like to become a Deed Xpress agent.")} rel="noopener">

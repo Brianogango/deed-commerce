@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import "./agent-app.css";
+
 import { AgentTabs } from "@/components/agent/AgentTabs";
 import { Icon } from "@/components/Icon";
 

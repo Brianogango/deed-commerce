@@ -32,7 +32,7 @@ export default async function QuotationsPage() {
         </p>
       ) : null}
       <div className="biz-two">
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

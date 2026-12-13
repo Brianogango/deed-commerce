@@ -111,7 +111,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
           <section className="bench" aria-labelledby="bench-title">
             <div className="bench-head">
-              <h2 className="eyebrow" id="bench-title">
+              <h2 className="t-h3" id="bench-title">
                 {t.benchEyebrow}
               </h2>
               <a href="#passport" className="text-link">
@@ -209,7 +209,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
           {siblings.length ? (
             <section className="unit-picker" aria-labelledby="unit-picker-title">
-              <h2 className="eyebrow" id="unit-picker-title">
+              <h2 className="t-h3" id="unit-picker-title">
                 {t.pickerTitle(siblings.length + 1)}
               </h2>
               <ul>

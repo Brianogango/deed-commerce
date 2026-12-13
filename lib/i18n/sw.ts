@@ -216,8 +216,8 @@ export const sw: Dict = {
     aisleFrom: "Kuanzia",
     catsTitle: "Nunua kwa aina",
     catsSub: "Bidhaa za leo na ofa bora kutoka kila rafu, kwa KES.",
-    catsViewAll: "Ona zote",
-    catsSeeAll: "Ona zote",
+    catsViewAll: "Aina zote",
+    catsSeeAll: "Ona zote: {name}",
     catsFeatured: "Maalum",
     catsCount: (n: number) => `Zinapatikana ${n} sasa · mpya na ofa bora`,
     lines: {

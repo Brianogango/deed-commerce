@@ -9,6 +9,7 @@ import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 import { whatsappLink } from "@/lib/site";
+import "./assistant.css";
 
 const T = texts({
   en: {

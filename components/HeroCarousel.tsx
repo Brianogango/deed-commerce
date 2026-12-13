@@ -5,10 +5,9 @@ import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 
 /**
  * The home banner slideshow (A1.2). Slides are server-rendered; this only moves between them.
  * - Swipe on phones: the track is a native scroll-snap row, so no gesture code ships.
- * - A dot per slide below (the playing one stretches and fills), a 01 / 04 counter and the arrows (6 s, a CSS animation); when the fill
- *   ends the next slide comes in. Hovering or focusing the carousel pauses the fill (CSS), and
- *   a pause button stops it for good: phones can't hover (WCAG 2.2.2).
- * - Reduced motion: no autoplay and no sliding; slides change only when asked.
+ * - A dot per slide below (the showing one stretches), a 01 / 04 counter and the arrows.
+ * - Slides change only when the shopper swipes, taps a dot or an arrow: no autoplay, so nobody misses a slide
+ *   or loses one they were reading. Reduced motion: no smooth sliding either.
  * - Slides that aren't showing are inert, so keyboard and screen readers stay on the visible one.
  */
 export function HeroCarousel({
@@ -24,7 +23,6 @@ export function HeroCarousel({
 }) {
   const track = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const id = useId();
   const count = slides.length;
@@ -60,9 +58,8 @@ export function HeroCarousel({
   );
 
   if (!count) return null;
-  const stopped = paused || reduced;
   return (
-    <section className={`hero-carousel${stopped ? " is-paused" : ""}`} aria-roledescription="carousel" aria-label={t.region}>
+    <section className="hero-carousel is-paused" aria-roledescription="carousel" aria-label={t.region}>
       <div className="hc-track" ref={track}>
         {slides.map((s, i) => (
           <div
@@ -81,11 +78,6 @@ export function HeroCarousel({
       {count > 1 ? (
         <>
           <div className="hc-controls">
-            {reduced ? null : (
-              <button type="button" className="hc-pause" aria-label={paused ? t.play : t.pause} onClick={() => setPaused(!paused)}>
-                {paused ? icons.play : icons.pause}
-              </button>
-            )}
             <div className="hc-tabs">
               {labels.map((label, i) => (
                 <button
@@ -97,7 +89,7 @@ export function HeroCarousel({
                   onClick={() => go(i)}
                 >
                   <span className="hc-bar" aria-hidden="true">
-                    <span key={i === active ? `on-${active}` : "off"} className="hc-fill" onAnimationEnd={i === active && !stopped ? () => go(active + 1) : undefined} />
+                    <span className="hc-fill" />
                   </span>
                   <span className="hc-label">{label}</span>
                 </button>
