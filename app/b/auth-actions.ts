@@ -38,9 +38,7 @@ export type LookupResult =
   | { state: "busy" }
   | { state: "on_portal"; name: string | null }
   | { state: "known"; name: string; registrationNumber: string | null; address: string | null }
-  | { state: "new"; kraName?: string; kraUnchecked?: boolean }
-  | { state: "kra_not_found" }
-  | { state: "kra_inactive"; name: string | null };
+  | { state: "new" };
 
 // Lookups per IP in a 10-minute window: enough to fix a typo, not to walk the KRA PIN space.
 const LOOKUP_LIMIT = 20;
@@ -61,16 +59,8 @@ export async function lookupCompanyAction(kraPinRaw: string): Promise<LookupResu
   if (await db.organisation.findFirst({ where: { kraPin, status: { not: "declined" } }, select: { id: true } })) return { state: "on_portal", name: null };
   try {
     const r = await lookupCompany(kraPin);
-    if (!r.found) {
-      if (r.kra?.status === "not_found") return { state: "kra_not_found" };
-      if (r.kra?.status === "inactive") return { state: "kra_inactive", name: r.kra.name };
-      if (r.kra?.status === "valid" && r.kra.name) return { state: "new", kraName: r.kra.name };
-      // Say in the store's log why no KRA name came back, so it can be fixed on the ERP side.
-      if (!r.kra) console.warn("[business] KRA PIN check: the ERP's lookup gave no KRA answer (ERP older than the KRA check?)");
-      else if (r.kra.status === "off") console.warn("[business] KRA PIN check is off on the ERP: set KRA_CONSUMER_KEY and KRA_CONSUMER_SECRET there and restart it");
-      else if (r.kra.status === "unavailable") console.warn("[business] KRA PIN check: KRA didn't answer the ERP; see E-commerce → Business accounts → Test KRA PIN check");
-      return { state: "new", kraUnchecked: r.kra?.status === "unavailable" };
-    }
+    // Only Deed's own records here; Deed checks the PIN with KRA when it reviews the registration.
+    if (!r.found) return { state: "new" };
     if (r.onPortal) return { state: "on_portal", name: r.name };
     return { state: "known", name: r.name, registrationNumber: r.registrationNumber, address: r.address };
   } catch {

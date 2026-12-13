@@ -106,8 +106,7 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
       setLookup(r);
       setEditing(false);
       if (r.state === "known") setCompany({ name: r.name, registrationNumber: r.registrationNumber ?? "", address: r.address ?? "" });
-      // KRA's registered name, when the ERP's PIN check gave one: the legal name to start from.
-      if (r.state === "new") setCompany({ name: r.kraName ?? "", registrationNumber: "", address: "" });
+      if (r.state === "new") setCompany({ name: "", registrationNumber: "", address: "" });
     });
   };
   const looksWrong = kraPin.trim().length === 11 && !pinOk;
@@ -188,17 +187,7 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
             </div>
           ) : null}
           {lookup?.state === "new" ? (
-            <p className="t-small t-body2 reg-reveal">
-              {lookup.kraName
-                ? `New to Deed. KRA has this PIN registered to ${lookup.kraName}.`
-                : lookup.kraUnchecked
-                  ? "New to Deed. We couldn't check this PIN with KRA just now, so Deed checks it before approving. Tell us about the company."
-                  : "New to Deed. Tell us about the company."}
-            </p>
-          ) : null}
-          {lookup?.state === "kra_not_found" ? <p className="notice notice-error reg-reveal">KRA doesn&apos;t recognise that PIN. Check it against the company&apos;s KRA PIN certificate.</p> : null}
-          {lookup?.state === "kra_inactive" ? (
-            <p className="notice notice-error reg-reveal">KRA lists {lookup.name ? `${lookup.name}'s` : "that"} PIN as inactive. Sort it out with KRA, or call Deed.</p>
+            <p className="t-small t-body2 reg-reveal">New to Deed. Tell us about the company, using its name as on the KRA PIN certificate: Deed checks it with KRA before approving.</p>
           ) : null}
         </div>
 
