@@ -40,7 +40,7 @@ export function MessagePrefsForm({ rows, hasEmail }: { rows: Row[]; hasEmail: bo
   const [s, action, pending] = useActionState(savePrefsAction, {});
   return (
     <form action={action} className="stack-3">
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table prefs-table">
           <thead>
             <tr>

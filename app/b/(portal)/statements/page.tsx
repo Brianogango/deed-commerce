@@ -65,7 +65,7 @@ export default async function StatementsPage() {
           </div>
         </div>
       ) : null}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

@@ -18,7 +18,8 @@ export function Countdown({ endsAt, initialNow, label = "Ends in", aria = "Ends 
   }, []);
   const [d, h, m] = parts(endsAt, now);
   return (
-    <span className="countdown" aria-label={aria.replace("{d}", String(Number(d))).replace("{h}", String(Number(h))).replace("{m}", String(Number(m)))}>
+    <span className="countdown">
+      <span className="visually-hidden">{aria.replace("{d}", String(Number(d))).replace("{h}", String(Number(h))).replace("{m}", String(Number(m)))}</span>
       <span className="t-small t-muted" aria-hidden="true">
         {label}
       </span>

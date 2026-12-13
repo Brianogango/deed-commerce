@@ -62,7 +62,7 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
         ))}
       </nav>
       {orders.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table orders-table">
             <thead>
               <tr>

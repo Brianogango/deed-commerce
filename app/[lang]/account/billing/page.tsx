@@ -98,7 +98,7 @@ export default async function BillingPage({ params }: PageProps<"/[lang]/account
         </p>
       ) : null}
       {rows.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

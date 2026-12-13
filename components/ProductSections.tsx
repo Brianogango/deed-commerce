@@ -182,8 +182,8 @@ export function DetailTabs({ details, reviews }: { details: React.ReactNode; rev
   const t = dict(getRequestLang()).product;
   return (
     <div className="pdp-tabs">
-      <input type="radio" name="pdp-tab" id="pdp-tab-specs" className="pdp-tab-input" defaultChecked />
-      <input type="radio" name="pdp-tab" id="pdp-tab-reviews" className="pdp-tab-input" />
+      <input type="radio" name="pdp-tab" id="pdp-tab-specs" className="pdp-tab-input" aria-label={t.specs} defaultChecked />
+      <input type="radio" name="pdp-tab" id="pdp-tab-reviews" className="pdp-tab-input" aria-label={t.reviewsTab} />
       <div className="pdp-tab-bar">
         <label htmlFor="pdp-tab-specs">{t.specs}</label>
         <label htmlFor="pdp-tab-reviews">{t.reviewsTab}</label>

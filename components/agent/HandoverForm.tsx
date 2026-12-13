@@ -22,7 +22,7 @@ export function HandoverForm({ order, supportHref, icons }: { order: string; sup
         <span className="outcome-mark ok">{icons.check}</span>
         <h2 className="t-h2">Released</h2>
         <p className="t-body2">Order {order} is complete. Your KES 100 fee becomes due after the return window.</p>
-        <Link href="/xpress/app/parcels" className="btn btn-secondary btn-block">
+        <Link href="/xpress/app/parcels" className="btn btn-outline btn-block">
           Back to parcels
         </Link>
       </div>

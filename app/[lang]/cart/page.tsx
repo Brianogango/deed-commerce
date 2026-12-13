@@ -49,7 +49,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           </div>
           <h1 className="t-h2">{t.emptyTitle}</h1>
           <p>{t.emptyText}</p>
-          <Link href="/c/laptops?category=renewed-laptops" className="btn btn-secondary btn-block">
+          <Link href="/c/laptops?category=renewed-laptops" className="btn btn-outline btn-block">
             {t.shopRenewed}
           </Link>
           <RecentlyViewed />

@@ -34,7 +34,7 @@ export default async function ApprovalsPage({
         </p>
       ) : null}
       {pending.length ? (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0}>
           <table className="table">
             <thead>
               <tr>

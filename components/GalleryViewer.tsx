@@ -38,7 +38,7 @@ export function GalleryViewer({ slides, thumbs, labels, badge, prevIcon, nextIco
   return (
     <>
       <div className="gallery-main">
-        <div className="gallery-track" ref={track}>
+        <div className="gallery-track" ref={track} tabIndex={0} role="region" aria-label="Photos">
           {slides.map((s, i) => (
             <div key={i} className="gallery-slide" aria-hidden={i !== index} aria-label={`${tx.photo.replace("{i}", String(i + 1)).replace("{n}", String(count))}: ${labels[i]}`} role="group">
               {s}

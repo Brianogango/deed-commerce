@@ -19,7 +19,7 @@ export default function PortalError({ error, reset }: { error: Error & { digest?
         <button type="button" className="btn btn-primary" onClick={() => reset()}>
           Try again
         </button>
-        <Link href="/b" className="btn btn-secondary">
+        <Link href="/b" className="btn btn-outline">
           Dashboard
         </Link>
       </p>

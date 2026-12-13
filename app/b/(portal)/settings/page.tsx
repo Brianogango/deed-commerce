@@ -23,7 +23,7 @@ export default async function SettingsPage() {
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Users and approval rules
       </h1>
-      <section className="table-wrap" aria-labelledby="users">
+      <section className="table-wrap" aria-labelledby="users" tabIndex={0}>
         <table className="table">
           <caption id="users" className="visually-hidden">
             Users
@@ -77,7 +77,7 @@ export default async function SettingsPage() {
       <h2 className="t-h2" style={{ margin: "32px 0 12px" }}>
         Approval rules
       </h2>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

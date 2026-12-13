@@ -95,7 +95,7 @@ export function GuestSaved({ heart }: { heart: ReactNode }) {
           <div className="state" style={{ padding: "24px 0" }}>
             <div className="state-mark">{heart}</div>
             <p>{t.empty}</p>
-            <Link href="/c/laptops" className="btn btn-secondary">
+            <Link href="/c/laptops" className="btn btn-outline">
               {t.browse}
             </Link>
           </div>

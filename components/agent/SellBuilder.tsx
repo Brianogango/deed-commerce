@@ -41,7 +41,7 @@ export function SellBuilder({ items, groups, pointName, icons }: { items: Item[]
       <div className="card stack-3" style={{ padding: 22 }} role="status">
         <h1 className="t-h2">Link sent</h1>
         <p className="t-body2">{result.ok}</p>
-        <button type="button" className="btn btn-secondary btn-block" onClick={() => { setCart({}); setPhone(""); setResult(null); setStep("pick"); }}>
+        <button type="button" className="btn btn-outline btn-block" onClick={() => { setCart({}); setPhone(""); setResult(null); setStep("pick"); }}>
           Sell something else
         </button>
       </div>

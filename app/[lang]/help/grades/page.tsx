@@ -54,7 +54,7 @@ export default async function GradesPage({ params }: PageProps<"/[lang]/help/gra
           <h1 className="t-h1" style={{ margin: "8px 0 20px" }}>
             {t.title}
           </h1>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0}>
             <table className="table">
               <thead>
                 <tr>

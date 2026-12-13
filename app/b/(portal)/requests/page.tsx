@@ -21,7 +21,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
         </Link>
       </div>
       {typeof created === "string" ? <p className="notice notice-success" style={{ marginBottom: 14 }}>Request {created} submitted. Approvers have been notified.</p> : null}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
             <tr>

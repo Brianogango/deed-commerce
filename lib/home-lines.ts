@@ -86,7 +86,7 @@ export function homeLines(sellable: Product[], departments: MenuDepartment[], no
       const cats = new Map<string, HomeLine["categories"][number]>();
       for (const p of products) {
         const id = `${p.departmentSlug}/${p.categorySlug}`;
-        const c = cats.get(id) ?? { slug: p.categorySlug, name: p.categoryName, href: `${departmentHref(p.departmentSlug, "products")}?category=${encodeURIComponent(p.categorySlug)}`, count: 0 };
+        const c = cats.get(id) ?? { slug: p.categorySlug, name: p.categoryName, href: categoryHref(p, deptBySlug), count: 0 };
         c.count++;
         cats.set(id, c);
       }
@@ -108,9 +108,21 @@ function topDepartment(list: Product[]): string {
   return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "";
 }
 
+/**
+ * A category's page. A product whose department isn't in the shop menu (an ERP catch-all such as "other")
+ * has no department page, so its link searches for the category instead of leading to a 404.
+ */
+function categoryHref(p: Product, depts: Map<string, MenuDepartment>): string {
+  const dept = depts.get(p.departmentSlug);
+  if (!dept) return `/search?q=${encodeURIComponent(p.categoryName)}`;
+  return `${departmentHref(p.departmentSlug, dept.kind)}?category=${encodeURIComponent(p.categorySlug)}`;
+}
+
 function lineHref(list: Product[], categories: HomeLine["categories"], depts: Map<string, MenuDepartment>): string {
   const only = categories.length === 1 ? categories[0] : undefined;
   if (only) return only.href;
   const top = topDepartment(list);
-  return departmentHref(top, depts.get(top)?.kind ?? "products");
+  const dept = depts.get(top);
+  if (!dept) return categories[0]?.href ?? "/search";
+  return departmentHref(top, dept.kind);
 }

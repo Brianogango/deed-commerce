@@ -218,8 +218,8 @@ export const en = {
     /** Each line's name in "Shop by category" on the home page (lib/home-lines.ts). */
     catsTitle: "Shop by category",
     catsSub: "Today's products and best offers from every shelf, all in KES.",
-    catsViewAll: "View all",
-    catsSeeAll: "See all",
+    catsViewAll: "All categories",
+    catsSeeAll: "See all {name}",
     catsFeatured: "Featured",
     catsCount: (n: number) => `${n} available now · newest and best offers`,
     lines: {

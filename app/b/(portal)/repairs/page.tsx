@@ -43,7 +43,7 @@ export default async function BizRepairsPage() {
       <span className="t-small t-muted">An approver reviews this</span>
     ) : null;
   const table = (rows: Repair[]) => (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0}>
       <table className="table">
         <thead>
           <tr>
@@ -83,7 +83,7 @@ export default async function BizRepairsPage() {
     <>
       <div className="section-head" style={{ marginBottom: 16 }}>
         <h1 className="t-h1">Repairs</h1>
-        <Link className="btn btn-secondary" href="/b/devices">
+        <Link className="btn btn-outline" href="/b/devices">
           Book a repair
         </Link>
       </div>
