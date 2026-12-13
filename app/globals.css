@@ -14556,3 +14556,42 @@ body:has(.auth-checkout) .to-top {
 .filter-link.is-radio .box {
   border-radius: 999px;
 }
+
+/* Menus opened by pointing: a soft close (fade and lift) on leaving or on choosing a link; switching
+   between departments swaps the panel without replaying its entrance. */
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+}
+@keyframes dim-out {
+  to {
+    opacity: 0;
+  }
+}
+.hdr-dd.is-switch > .hdr-panel,
+.hdr-dd.is-switch .mega {
+  animation: none;
+}
+.hdr-dd.is-closing > .hdr-panel,
+.hdr-dd.is-closing .mega {
+  animation: menu-out 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+.hdr-dd.is-closing > .hdr-dp {
+  background: transparent;
+}
+.hdr-wrap:has(.hdr-dd.is-closing) .hdr-dim {
+  animation: dim-out 170ms ease-in forwards;
+}
+.hdr-wrap:has(.hdr-dd.is-switch) .hdr-dim {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hdr-dd.is-closing > .hdr-panel,
+  .hdr-dd.is-closing .mega,
+  .hdr-wrap:has(.hdr-dd.is-closing) .hdr-dim {
+    animation: none;
+  }
+}

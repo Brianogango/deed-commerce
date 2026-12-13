@@ -303,7 +303,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               <span className="hdr-sep" aria-hidden="true" />
               {bar.map((d) => (
                 <details key={d.slug} className="hdr-dd" name="hdr-menu">
-                  <summary className="hdr-dp">
+                  <summary className="hdr-dp" data-href={d.href}>
                     <span className="hdr-dp-ic">{d.icon}</span>
                     {d.navLabel}
                     <span className="hdr-cv">{icons.chevDown}</span>
