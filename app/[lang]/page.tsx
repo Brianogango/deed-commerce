@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
 import { ProductImage } from "@/components/ProductImage";
+import { TrendingRotator } from "@/components/TrendingRotator";
 import { ShelfArrows } from "@/components/ShelfArrows";
 import { activeCampaign, availability, campaignIn, modelName, currentPrice, dealShowsIn, discountPct, modelKey, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
 import { getDeliveryRates, getHomeSlides, getLiveCampaigns, getLocations, getMenu, getProducts, type HomeSlide, slideProduct, type StoreCampaign } from "@/lib/erp/client";
@@ -328,7 +329,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     { key: "performance" as const, href: "/search?q=core+i7", pick: cheapest(laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))) },
   ].filter((n): n is typeof n & { pick: Product } => Boolean(n.pick));
 
-  // What Nairobi is buying: the ERP's laptops, ranked by this week's sales (soldLast7Days), then verified
+  // Trending now (was "What Nairobi is buying"): the ERP's laptops, ranked by this week's sales (soldLast7Days), then verified
   // reviews, then those with their own photo and the most in stock. A card says why only from real data.
   const isLaptop = (p: Product) => p.departmentSlug === "laptops" || /laptop|notebook/i.test(p.departmentSlug);
   const ranked = [...sellable].sort(
@@ -343,8 +344,11 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const fast = take(
     // Grouped first, so three units of one model don't use up the three laptop places.
     oneCardPerModel(ranked, now).filter((p) => !isLaptop(p) || laptopsInFast++ < 3),
-    8,
+    12,
   );
+  // "Trending now" turns through sets of four: only whole sets, so the grid never shows a gap.
+  // Cards left over are handed back, so the rows below can still show them.
+  if (fast.length > 4) fast.splice(fast.length - (fast.length % 4)).forEach((p) => shown.delete(modelKey(p)));
   const notes = new Map<string, CardNote>();
   for (const p of fast) {
     if ((p.soldLast7Days ?? 0) >= 1) notes.set(p.id, { text: t.reasonSold(p.soldLast7Days!), tone: "info" });
@@ -603,7 +607,17 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       ))}
 
       {/* ------------------------------------------------ what's selling, and why (every department) */}
-      <Shelf eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" sid="fast" linkLabel={t.fastAll} products={fast} now={now} notes={notes} />
+      {fast.length ? (
+        <section className="section container home-shelf home-trending" aria-labelledby="shelf-fast">
+          <SectionHead id="shelf-fast" eyebrow={t.fastEyebrow} title={t.fastTitle} href="/deals" linkLabel={t.fastAll} />
+          <TrendingRotator
+            labelledBy="shelf-fast"
+            pages={Array.from({ length: Math.ceil(fast.length / 4) }, (_, i) =>
+              fast.slice(i * 4, i * 4 + 4).map((p) => <ProductCard key={p.id} product={p} now={now} note={notes.get(p.id)} prefetch={false} />),
+            )}
+          />
+        </section>
+      ) : null}
 
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (

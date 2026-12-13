@@ -149,7 +149,7 @@ export const sw: Dict = {
     },
     fromPrice: "Kuanzia",
     fastEyebrow: "Zinazouzwa haraka",
-    fastTitle: "Nairobi inanunua nini.",
+    fastTitle: "Zinazovuma sasa",
     fastAll: "Nunua ofa za leo",
     reasonSold: (n: number) => `Imenunuliwa mara ${n} wiki hii`,
     reasonLeft: (n: number) => `Zimebaki ${n} tu`,

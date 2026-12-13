@@ -150,7 +150,7 @@ export const en = {
     },
     fromPrice: "From",
     fastEyebrow: "Selling fast",
-    fastTitle: "What Nairobi is buying.",
+    fastTitle: "Trending now",
     fastAll: "Shop today's deals",
     reasonSold: (n: number) => (n === 1 ? "Bought once this week" : `Bought ${n} times this week`),
     reasonLeft: (n: number) => `Only ${n} left`,
