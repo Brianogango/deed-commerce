@@ -20,7 +20,8 @@ interface Summary {
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
 /** "Recently viewed" (Phase 4), shown on the empty cart and the home page. Current prices from the catalogue. */
-export function RecentlyViewed({ title, exclude, limit = 6 }: { title?: string; exclude?: string; limit?: number }) {
+/** availableOnly (the home page): products still for sale only, so the list is never a row of "No longer available". */
+export function RecentlyViewed({ title, exclude, limit = 6, availableOnly = false }: { title?: string; exclude?: string; limit?: number; availableOnly?: boolean }) {
   const t = useText({ en: { title: "Recently viewed", gone: "No longer available" }, sw: { title: "Ulivyoangalia hivi karibuni", gone: "Haipatikani tena" } });
   const [items, setItems] = useState<Summary[] | null>(null);
   useEffect(() => {
@@ -32,9 +33,9 @@ export function RecentlyViewed({ title, exclude, limit = 6 }: { title?: string; 
     }
     fetch(`/api/products/summary?ids=${ids.map(encodeURIComponent).join(",")}${exclude ? `&exclude=${encodeURIComponent(exclude)}` : ""}`)
       .then((r) => r.json())
-      .then((j: { data: Summary[] }) => setItems(j.data.slice(0, limit)))
+      .then((j: { data: Summary[] }) => setItems(j.data.filter((i) => !availableOnly || i.available).slice(0, limit)))
       .catch(() => setItems([]));
-  }, [exclude, limit]);
+  }, [exclude, limit, availableOnly]);
   if (!items?.length) return null;
   return (
     <section className="recent" aria-labelledby="recent-title">

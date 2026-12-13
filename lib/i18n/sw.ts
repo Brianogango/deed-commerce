@@ -113,6 +113,7 @@ export const sw: Dict = {
     passChip: (grade: string, a: number, b: number) => `Daraja ${grade} · ukaguzi ${a} kati ya ${b} umepita`,
     slideSale: {
       title: (pct: number) => `Punguzo hadi ${pct}% kwa laptop na vifaa vilivyopimwa.`,
+      titleSave: (kes: string) => `Okoa hadi ${kes} kwa laptop na vifaa vilivyopimwa.`,
       text: (date: string) => `Majaribio yale yale, dhamana ile ile. Ofa inaisha ${date}.`,
       button: "Nunua kwa ofa",
     },
@@ -220,6 +221,8 @@ export const sw: Dict = {
     catsSeeAll: "Ona zote: {name}",
     catsFeatured: "Maalum",
     catsCount: (n: number) => `Zinapatikana ${n} sasa · mpya na ofa bora`,
+    catsEyebrow: "Idara zote",
+    catsTile: (n: number) => `Bidhaa ${n}`,
     lines: {
       power: "Umeme wa akiba (UPS)",
       monitors: "Skrini za kompyuta",

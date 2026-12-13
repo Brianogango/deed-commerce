@@ -114,6 +114,7 @@ export const en = {
     passChip: (grade: string, a: number, b: number) => `Grade ${grade} · ${a} of ${b} checks passed`,
     slideSale: {
       title: (pct: number) => `Up to ${pct}% off tested laptops and IT.`,
+      titleSave: (kes: string) => `Save up to ${kes} on tested laptops and IT.`,
       text: (date: string) => `Same bench test, same warranty. The sale ends ${date}.`,
       button: "Shop the sale",
     },
@@ -222,6 +223,8 @@ export const en = {
     catsSeeAll: "See all {name}",
     catsFeatured: "Featured",
     catsCount: (n: number) => `${n} available now · newest and best offers`,
+    catsEyebrow: "Every department",
+    catsTile: (n: number) => `${n} ${n === 1 ? "product" : "products"}`,
     lines: {
       power: "Power backup",
       monitors: "Monitors",
