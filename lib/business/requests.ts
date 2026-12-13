@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "../db";
 import { businessCatalogue } from "./catalogue";
 import { linesVat, VAT_RATE } from "./vat";
-import { createBusinessOrder, getCompany, getQuotation, NotServedError, paysUpfront } from "../erp/business";
+import { createBusinessOrder, getCompany, getQuotation, NotServedError, type OrderStatus, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -122,7 +122,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   return { ok: true, number };
 }
 
-export type DecisionResult = { ok: true; ordered?: string } | { ok: false; error: string };
+export type DecisionResult = { ok: true; ordered?: string; orderStatus?: OrderStatus } | { ok: false; error: string };
 
 /**
  * Approve, decline or ask. Only the approver at the current step may decide,
@@ -145,15 +145,30 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
   let orderNumber: string | undefined;
   let erpOrderId: string | undefined;
   let paymentMethod = req.paymentMethod;
+  let orderStatus: OrderStatus | undefined;
   if (decision === "decline") state = "declined";
   if (decision === "approve" && currentStep(route) === -1) {
     const lines = req.lines as unknown as RequestLine[];
     // Payment is decided now, not when the request was raised: a credit line granted meanwhile applies.
     const company = await getCompany(s.user.organisation.erpCompanyId!);
     const method = paysUpfront(company) ? "upfront" : "company_credit";
+    // Who asked, who approved and when, where and by when: the ERP fills the quotation's contact, reference and notes from these.
+    const requester = await db.businessUser.findUnique({ where: { id: req.requesterId }, select: { name: true, email: true, phone: true, title: true } });
     let o: Awaited<ReturnType<typeof createBusinessOrder>>;
     try {
-      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, { requestNumber: req.number, costCentre: req.costCentre, lines, total: req.total, deliverTo: req.deliverTo, ...(req.quotationNumber ? { quotationNumber: req.quotationNumber } : {}), ...(req.vatAmount > 0 ? { vat: { rate: VAT_RATE, amount: req.vatAmount } } : {}) });
+      o = await createBusinessOrder(s.user.organisation.erpCompanyId!, method, {
+        requestNumber: req.number,
+        costCentre: req.costCentre,
+        lines,
+        total: req.total,
+        deliverTo: req.deliverTo,
+        reason: req.reason,
+        ...(req.neededBy ? { neededBy: req.neededBy.toISOString().slice(0, 10) } : {}),
+        ...(requester ? { requester: { name: requester.name, email: requester.email, phone: requester.phone, jobTitle: requester.title } } : {}),
+        approver: { name: s.user.name, position: step.position ?? s.user.title ?? null, at },
+        ...(req.quotationNumber ? { quotationNumber: req.quotationNumber } : {}),
+        ...(req.vatAmount > 0 ? { vat: { rate: VAT_RATE, amount: req.vatAmount } } : {}),
+      });
     } catch (e) {
       // Nothing is saved, so the approval can be given again once the ERP takes orders.
       if (e instanceof NotServedError) return { ok: false, error: "Deed can't receive business orders online yet. Your approval wasn't saved; call us and we'll place it." };
@@ -163,7 +178,8 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
     state = "ordered";
     orderNumber = o.orderNumber;
     erpOrderId = o.erpOrderId;
+    orderStatus = o.status;
   }
   await db.purchaseRequest.update({ where: { id: req.id }, data: { route: route as unknown as Prisma.InputJsonValue, state, ...(orderNumber ? { orderNumber, erpOrderId, paymentMethod } : {}) } });
-  return { ok: true, ordered: orderNumber };
+  return { ok: true, ordered: orderNumber, ...(orderStatus ? { orderStatus } : {}) };
 }
