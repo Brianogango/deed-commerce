@@ -188,7 +188,13 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
             </div>
           ) : null}
           {lookup?.state === "new" ? (
-            <p className="t-small t-body2 reg-reveal">{lookup.kraName ? `New to Deed. KRA has this PIN registered to ${lookup.kraName}.` : "New to Deed. Tell us about the company."}</p>
+            <p className="t-small t-body2 reg-reveal">
+              {lookup.kraName
+                ? `New to Deed. KRA has this PIN registered to ${lookup.kraName}.`
+                : lookup.kraUnchecked
+                  ? "New to Deed. We couldn't check this PIN with KRA just now, so Deed checks it before approving. Tell us about the company."
+                  : "New to Deed. Tell us about the company."}
+            </p>
           ) : null}
           {lookup?.state === "kra_not_found" ? <p className="notice notice-error reg-reveal">KRA doesn&apos;t recognise that PIN. Check it against the company&apos;s KRA PIN certificate.</p> : null}
           {lookup?.state === "kra_inactive" ? (
