@@ -6,7 +6,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 import { availability, currentPrice } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
-import { feedItems, merchantFeedXml } from "@/lib/feeds";
+import { feedGap, feedItems, merchantFeedXml } from "@/lib/feeds";
 import { GUIDES } from "@/lib/guides/content";
 import { indexNowKey, submitUrls } from "@/lib/indexnow";
 
@@ -37,11 +37,24 @@ describe("Merchant Center feed (Phase 4)", () => {
     }
   });
   it("escapes text and carries no cost or supplier fields", () => {
-    const p = { id: "x&1", slug: "x", mode: "new_stocked", name: 'Cable <USB> & "C"', brand: "A&B", brandSlug: "ab", departmentSlug: "parts-accessories", categorySlug: "c", categoryName: "Cables", description: "", keySpecs: [], attributes: {}, specs: [], inTheBox: [], price: 500, stock: [{ locationId: "l", locationName: "Shop", quantity: 3 }], warranty: { months: 0, provider: "manufacturer" }, images: [], worksWith: [], updatedAt: "2026-11-30T00:00:00Z" } as unknown as Product;
+    const p = { id: "x&1", slug: "x", mode: "new_stocked", name: 'Cable <USB> & "C"', brand: "A&B", brandSlug: "ab", departmentSlug: "parts-accessories", categorySlug: "c", categoryName: "Cables", description: "", keySpecs: [], attributes: {}, specs: [], inTheBox: [], price: 500, stock: [{ locationId: "l", locationName: "Shop", quantity: 3 }], warranty: { months: 0, provider: "manufacturer" }, worksWith: [], updatedAt: "2026-11-30T00:00:00Z", images: [{ url: "/photos/cable.jpg" }] } as unknown as Product;
     const xml = merchantFeedXml([p]);
     expect(xml).toContain("Cable &lt;USB&gt; &amp; &quot;C&quot;");
     expect(xml).toContain("<g:price>500.00 KES</g:price>");
     expect(xml).not.toMatch(/cost|supplier|vendor_price|margin/i);
+  });
+});
+
+describe("Merchant Center feed gaps", () => {
+  const base = { id: "g1", slug: "g", mode: "new_stocked", name: "Mouse", brand: "Logi", brandSlug: "logi", departmentSlug: "parts-accessories", categorySlug: "c", categoryName: "Mice", description: "", keySpecs: [], attributes: {}, specs: [], inTheBox: [], price: 900, stock: [{ locationId: "l", locationName: "Shop", quantity: 3 }], warranty: { months: 0, provider: "manufacturer" }, worksWith: [], updatedAt: "2026-11-30T00:00:00Z" };
+  it("leaves out products with no photo or no price, which Google would disapprove", () => {
+    const noPhoto = { ...base, id: "a", images: [] } as unknown as Product;
+    const noPrice = { ...base, id: "b", price: 0, images: [{ url: "/p.jpg" }] } as unknown as Product;
+    const ready = { ...base, id: "c", images: [{ url: "/p.jpg" }] } as unknown as Product;
+    expect(feedGap(noPhoto)).toBe("no_photo");
+    expect(feedGap(noPrice)).toBe("no_price");
+    expect(feedGap(ready)).toBeNull();
+    expect(feedItems([noPhoto, noPrice, ready]).map((i) => i.id)).toEqual(["c"]);
   });
 });
 

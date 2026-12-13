@@ -31,9 +31,21 @@ export interface FeedItem {
   productType: string;
 }
 
+/**
+ * Why a product can't go to Merchant Center yet. Google disapproves items with
+ * no image or no price, and too many disapprovals can suspend the account, so
+ * those wait in the ERP until the photo or price is added.
+ */
+export function feedGap(p: Product, now = Date.now()): "no_photo" | "no_price" | null {
+  if (!(currentPrice(p, now) > 0)) return "no_price";
+  if (!p.images.some((i) => i.url)) return "no_photo";
+  return null;
+}
+
 export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
   const items: FeedItem[] = [];
   for (const p of products) {
+    if (feedGap(p, now)) continue;
     const a = availability(p);
     const vendor = p.mode === "new_vendor" || p.mode === "vendor_refurbished";
     // Sold renewed units and held partner offers are not offered at all.
@@ -47,7 +59,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     const facts = p.unit
       ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`
       : `${p.warranty.months ? `${p.warranty.months}-month ${p.warranty.provider === "manufacturer" ? "manufacturer" : "Deed"} warranty, claims handled by Deed. ` : ""}`;
-    const images = p.images.map((i) => (i.url.startsWith("http") ? i.url : absoluteUrl(i.url)));
+    const images = p.images.filter((i) => i.url).map((i) => (i.url.startsWith("http") ? i.url : absoluteUrl(i.url)));
     items.push({
       id: p.id,
       title: renewedName.slice(0, 150),
