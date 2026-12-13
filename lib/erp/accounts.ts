@@ -76,3 +76,68 @@ export async function erpPhoneChange(change: PhoneChangeSync): Promise<boolean> 
     return false;
   }
 }
+
+// ---------------------------------------------------------------- in-store purchases
+
+export interface InStoreOrder {
+  id: string;
+  number: string;
+  /** YYYY-MM-DD */
+  date: string;
+  status: "paid" | "part_paid" | "unpaid";
+  total: number;
+  lines: { name: string; qty: number; serialEnd: string | null }[];
+}
+
+/** One in-store purchase from GET /customers/{id}/orders; null when it can't be read. */
+export function parseInStoreOrder(x: unknown): InStoreOrder | null {
+  const o = (x ?? {}) as Record<string, unknown>;
+  const id = plainText(o.id, 80);
+  const number = plainText(o.number, 40);
+  const date = typeof o.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : undefined;
+  const total = Number(o.total);
+  if (!id || !number || !date || !Number.isFinite(total)) return null;
+  const status = o.status === "paid" || o.status === "part_paid" ? o.status : "unpaid";
+  const lines = (Array.isArray(o.lines) ? o.lines : [])
+    .map((l) => {
+      const r = (l ?? {}) as Record<string, unknown>;
+      const name = plainText(r.name, 160);
+      return name ? { name, qty: Math.max(1, Math.round(Number(r.qty) || 1)), serialEnd: plainText(r.serialEnd, 8) ?? null } : null;
+    })
+    .filter((l): l is InStoreOrder["lines"][number] => Boolean(l));
+  return { id, number, date, status, total, lines };
+}
+
+/**
+ * GET /customers/{clientId}/orders: what the customer bought in a Deed shop (A3.2).
+ * Empty when the ERP has none, doesn't know the contact, or can't be reached: the
+ * account then shows its online orders only.
+ */
+export async function erpInStoreOrders(clientId: string): Promise<InStoreOrder[]> {
+  if (isMockMode()) return [];
+  try {
+    const r = await erpCall<{ items?: unknown } | null>("GET", `/customers/${encodeURIComponent(clientId)}/orders`);
+    return (Array.isArray(r?.items) ? r.items : []).map(parseInStoreOrder).filter((o): o is InStoreOrder => Boolean(o));
+  } catch (e) {
+    console.warn(`[accounts] in-store orders not read: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------- email unsubscribe
+
+/**
+ * POST /subscribers/unsubscribe: by the token in an email's link, or by an address typed
+ * on the unsubscribe page. True when done or when the ERP had no such sign-up (the page
+ * says the same either way, so it can't be used to check who is on the list).
+ */
+export async function erpUnsubscribe(by: { token: string } | { email: string }): Promise<boolean> {
+  if (isMockMode()) return true;
+  try {
+    const r = await erpCallOrRefusal<unknown>("POST", "/subscribers/unsubscribe", by);
+    return r.ok || r.status === 404;
+  } catch (e) {
+    console.warn(`[accounts] unsubscribe not sent: ${(e as Error).message}`);
+    return false;
+  }
+}
