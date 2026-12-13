@@ -13445,9 +13445,9 @@ body:has(.auth-checkout) .to-top {
 
 /* ── Trending now (home) ─────────────────────────────────────────────────────
    Four cards at a time, two by two on a phone, turning to the next four every
-   ten seconds (components/TrendingRotator.tsx). Each new card rises 12px and
-   fades in, 70ms after the one before; cards lift on hover. Nothing moves for
-   people who ask for less motion. */
+   ten seconds (components/TrendingRotator.tsx). The current set fades up and
+   out (260ms), then each new card rises 12px and fades in, 70ms after the one
+   before; cards lift on hover. Nothing moves for people who ask for less motion. */
 .trending-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -13460,73 +13460,32 @@ body:has(.auth-checkout) .to-top {
   }
 }
 .trending-grid > * {
-  animation: trending-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: trending-in 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .trending-grid > :nth-child(2) { animation-delay: 70ms; }
 .trending-grid > :nth-child(3) { animation-delay: 140ms; }
 .trending-grid > :nth-child(4) { animation-delay: 210ms; }
+.trending-grid.is-leaving > * {
+  animation: trending-out 260ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation-delay: 0ms;
+  pointer-events: none;
+}
 @keyframes trending-in {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes trending-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-6px); }
+}
 .trending .product-card {
-  transition: box-shadow 300ms ease, transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 200ms;
+  transition: box-shadow 300ms ease, transform 300ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms;
 }
 @media (hover: hover) {
   .trending .product-card:hover { transform: translateY(-4px); }
 }
-.trending-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: var(--s4);
-}
-.trending-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--white);
-  color: var(--ink);
-  cursor: pointer;
-}
-.trending-toggle svg { width: 14px; height: 14px; }
-.trending-toggle:hover { border-color: var(--ink); }
-.trending-dots { display: inline-flex; align-items: center; gap: 6px; }
-.trending-dot {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: var(--line);
-  cursor: pointer;
-  transition: width 300ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms;
-}
-/* A bigger tap area than the dot itself. */
-.trending-dot::before { content: ""; position: absolute; inset: -12px -4px; }
-.trending-dot.is-on { width: 28px; background: color-mix(in srgb, var(--cyan) 25%, var(--line)); }
-.trending-dot-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: var(--cyan);
-  transform-origin: left;
-  animation: trending-fill linear both;
-}
-@keyframes trending-fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-.trending-toggle:focus-visible,
-.trending-dot:focus-visible { outline: 2px solid var(--cyan-text); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .trending-grid > *,
-  .trending-dot-fill { animation: none; }
+  .trending-grid.is-leaving > * { animation: none; }
   .trending .product-card:hover { transform: none; }
-  .trending-dot { transition: none; }
 }
