@@ -51,7 +51,7 @@ export interface CreditApplication {
 }
 
 /** kra: what KRA's PIN Checker says for a PIN new to Deed (absent when the ERP has the check off or KRA didn't answer). */
-export type CompanyLookup = { found: false; kra?: { status: "valid" | "inactive" | "not_found"; name: string | null } } | { found: true; companyId: string; name: string; registrationNumber: string | null; address: string | null; onPortal: boolean };
+export type CompanyLookup = { found: false; kra?: { status: "valid" | "inactive" | "not_found" | "off" | "unavailable"; name: string | null } } | { found: true; companyId: string; name: string; registrationNumber: string | null; address: string | null; onPortal: boolean };
 
 /** The ERP refused a registration because the company already has a portal account. */
 export class AlreadyRegisteredError extends Error {}

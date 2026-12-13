@@ -38,7 +38,7 @@ export type LookupResult =
   | { state: "busy" }
   | { state: "on_portal"; name: string | null }
   | { state: "known"; name: string; registrationNumber: string | null; address: string | null }
-  | { state: "new"; kraName?: string }
+  | { state: "new"; kraName?: string; kraUnchecked?: boolean }
   | { state: "kra_not_found" }
   | { state: "kra_inactive"; name: string | null };
 
@@ -64,7 +64,12 @@ export async function lookupCompanyAction(kraPinRaw: string): Promise<LookupResu
     if (!r.found) {
       if (r.kra?.status === "not_found") return { state: "kra_not_found" };
       if (r.kra?.status === "inactive") return { state: "kra_inactive", name: r.kra.name };
-      return r.kra?.name ? { state: "new", kraName: r.kra.name } : { state: "new" };
+      if (r.kra?.status === "valid" && r.kra.name) return { state: "new", kraName: r.kra.name };
+      // Say in the store's log why no KRA name came back, so it can be fixed on the ERP side.
+      if (!r.kra) console.warn("[business] KRA PIN check: the ERP's lookup gave no KRA answer (ERP older than the KRA check?)");
+      else if (r.kra.status === "off") console.warn("[business] KRA PIN check is off on the ERP: set KRA_CONSUMER_KEY and KRA_CONSUMER_SECRET there and restart it");
+      else if (r.kra.status === "unavailable") console.warn("[business] KRA PIN check: KRA didn't answer the ERP; see E-commerce → Business accounts → Test KRA PIN check");
+      return { state: "new", kraUnchecked: r.kra?.status === "unavailable" };
     }
     if (r.onPortal) return { state: "on_portal", name: r.name };
     return { state: "known", name: r.name, registrationNumber: r.registrationNumber, address: r.address };
