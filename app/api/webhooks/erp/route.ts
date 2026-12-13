@@ -28,6 +28,7 @@ import { applyStaffPhoneMove } from "@/lib/auth/security";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { revalidateStore } from "@/lib/revalidate";
 import { applyCompanyStatus } from "@/lib/business/organisation";
+import { applyDeedAuthenticatorReset } from "@/lib/business/mfa-reset";
 import { isCompanyStatus } from "@/lib/erp/business";
 
 /**
@@ -221,6 +222,19 @@ export async function POST(request: Request) {
         const d = (event.data ?? {}) as Record<string, unknown>;
         if (typeof d.company_id !== "string" || !isCompanyStatus(d.status)) return false;
         return applyCompanyStatus(d.company_id, d.status, typeof d.reason === "string" ? d.reason : null);
+      });
+    case "business.user_mfa_reset":
+      // Deed let a portal user back in whose authenticator stopped working (ERP → Business accounts).
+      // Always accepted: the ERP sends events in order, and one that can't apply must not hold up the rest.
+      return applyOnce(id, event.type, raw, async () => {
+        const d = (event.data ?? {}) as Record<string, unknown>;
+        if (typeof d.company_id !== "string" || typeof d.email !== "string") {
+          console.warn(`[webhook] ${id} business.user_mfa_reset without company_id or email`);
+          return true;
+        }
+        const outcome = await applyDeedAuthenticatorReset(d.company_id, d.email);
+        console.info(`[webhook] ${id} business.user_mfa_reset: ${outcome}${typeof d.by === "string" ? ` (by ${d.by.slice(0, 80)})` : ""}`);
+        return true;
       });
     case "business.order_changed":
       // A company's order moved on in the ERP (payment in, confirmed, delivered): the requester hears.

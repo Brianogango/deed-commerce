@@ -13,6 +13,7 @@ import { db } from "@/lib/db";
 import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/crypto";
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
+import { clearAuthenticator } from "@/lib/business/mfa-reset";
 import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
@@ -225,8 +226,7 @@ export async function resetMfaAction(userId: string): Promise<ActionState> {
   const s = await adminSession();
   const u = await db.businessUser.findFirst({ where: { id: userId, organisationId: s.user.organisationId } });
   if (!u) return { error: "Unknown user." };
-  await db.businessUser.update({ where: { id: userId }, data: { totpSecretEnc: null, totpEnabledAt: null, backupCodes: [], backupCodesAt: null } });
-  await db.businessSession.updateMany({ where: { userId }, data: { revokedAt: new Date() } });
+  await clearAuthenticator(userId);
   revalidatePath("/b/settings");
   return { ok: `${u.name} will set up a new authenticator at their next sign-in.` };
 }
