@@ -50,18 +50,10 @@ export interface CreditApplication {
   formStep?: "to_fill" | "info_requested";
 }
 
-/** kra: what KRA's PIN Checker says for a PIN new to Deed (absent when the ERP has the check off or KRA didn't answer). */
-export type CompanyLookup = { found: false; kra?: { status: "valid" | "inactive" | "not_found" | "off" | "unavailable"; name: string | null } } | { found: true; companyId: string; name: string; registrationNumber: string | null; address: string | null; onPortal: boolean };
+export type CompanyLookup = { found: false } | { found: true; companyId: string; name: string; registrationNumber: string | null; address: string | null; onPortal: boolean };
 
 /** The ERP refused a registration because the company already has a portal account. */
 export class AlreadyRegisteredError extends Error {}
-
-/** The ERP refused a new company because KRA doesn't know its PIN, or has it inactive. */
-export class KraPinRefusedError extends Error {
-  constructor(readonly reason: "kra_pin_not_found" | "kra_pin_inactive") {
-    super(reason);
-  }
-}
 
 export interface Company {
   companyId: string;
@@ -301,7 +293,6 @@ export async function registerCompany(input: CompanyRegistration): Promise<{ com
       return await call("POST", "/companies", input);
     } catch (e) {
       if (e instanceof ErpCommerceError && e.status === 409) throw new AlreadyRegisteredError("already_registered");
-      if (e instanceof ErpRefusal && e.status === 422 && (e.reason === "kra_pin_not_found" || e.reason === "kra_pin_inactive")) throw new KraPinRefusedError(e.reason);
       throw e;
     }
   }
