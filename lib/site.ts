@@ -54,6 +54,11 @@ export const site = {
   get phoneDisplay(): string {
     return profile()?.phoneDisplay || (process.env.STORE_PHONE_DISPLAY ?? "0700 000 000");
   },
+  /** The number a phone dials (tel:), in international form: the ERP's "number phones dial", else the shown number. */
+  get phoneCall(): string {
+    const raw = (profile()?.phoneCall || this.phoneDisplay).replace(/\D/g, "");
+    return raw.startsWith("0") ? `254${raw.slice(1)}` : raw;
+  },
   get whatsapp(): string {
     return (profile()?.whatsapp || (process.env.STORE_WHATSAPP ?? "254700000000")).replace(/\D/g, "");
   },

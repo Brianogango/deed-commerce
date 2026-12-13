@@ -263,8 +263,12 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <BrandImage src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
               <p>{t.blurb}</p>
               <div className="footer-contact">
+                {/* Two links: tapping "Call" dials on a phone; WhatsApp opens a chat. One link for both left callers stuck in WhatsApp. */}
+                <a className="footer-pill" href={`tel:+${site.phoneCall}`}>
+                  <Icon name="phone" /> {t.call} {site.phoneDisplay}
+                </a>
                 <a className="footer-pill" href={whatsappLink(site.whatsappGreeting || "Hello Deed")}>
-                  <Icon name="whatsapp" /> {t.callOr} {site.phoneDisplay}
+                  <Icon name="whatsapp" /> {t.whatsapp}
                 </a>
                 <a className="footer-pill" href={`mailto:${site.email}`}>
                   {site.email}

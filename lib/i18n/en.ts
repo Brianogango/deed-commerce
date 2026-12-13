@@ -60,6 +60,8 @@ export const en = {
       toTop: "Back to top",
       blurb: "Graded laptops with their test results shown, honest advice, and collection at a shop near you.",
       callOr: "Call or WhatsApp",
+      call: "Call",
+      whatsapp: "WhatsApp us",
       shop: "Shop",
       help: "Help",
       deed: "Deed",

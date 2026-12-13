@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import {
   faArrowLeft,
+  faPhone,
   faBolt,
   faBriefcase,
   faComputerMouse,
@@ -151,6 +152,7 @@ const ICONS = {
   "user-plus": faUserPlus,
   video: faVideo,
   wallet: faWallet,
+  phone: faPhone,
   whatsapp: faWhatsapp,
   xmark: faXmark,
   plus: faPlus,
