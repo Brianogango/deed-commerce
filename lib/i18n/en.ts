@@ -49,6 +49,11 @@ export const en = {
     moreFromDeed: "More from Deed",
     requestQuote: "Request a quote",
     inStockCount: (n: number) => `${n} in stock`,
+    fromPrice: (price: string) => `from ${price}`,
+    topPick: "Top pick",
+    sellingFast: "Selling fast",
+    shopByBrand: "Shop by brand",
+    viewProduct: "View product",
     footer: {
       toTop: "Back to top",
       blurb: "Graded laptops with their test results shown, honest advice, and collection at a shop near you.",

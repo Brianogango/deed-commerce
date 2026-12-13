@@ -231,6 +231,15 @@ export interface MenuDepartment {
   count: number;
   categories: MenuCategory[];
   featured?: MenuFeature;
+  /** The brands the department sells, most items first, with the logo from ERP → Inventory → Brands (newer ERPs). */
+  brands?: MenuBrand[];
+}
+
+export interface MenuBrand {
+  name: string;
+  count: number;
+  /** Absolute logo address, or absent. */
+  logo?: string;
 }
 
 export interface Menu {

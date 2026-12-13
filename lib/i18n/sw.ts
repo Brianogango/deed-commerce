@@ -48,6 +48,11 @@ export const sw: Dict = {
     moreFromDeed: "Zaidi kutoka Deed",
     requestQuote: "Omba bei",
     inStockCount: (n) => `${n} zipo`,
+    fromPrice: (price) => `kuanzia ${price}`,
+    topPick: "Chaguo bora",
+    sellingFast: "Zinanunuliwa sana",
+    shopByBrand: "Nunua kwa chapa",
+    viewProduct: "Angalia bidhaa",
     footer: {
       toTop: "Rudi juu",
       blurb: "Laptop zilizopimwa na matokeo ya majaribio yake kuonyeshwa, ushauri wa kweli, na kuchukua kwenye duka lililo karibu nawe.",

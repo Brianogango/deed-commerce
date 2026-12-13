@@ -16,6 +16,7 @@ import type {
   Menu,
   MenuCategory,
   MenuDepartment,
+  MenuBrand,
   MenuFeature,
   MenuGroup,
   OpeningHours,
@@ -377,7 +378,26 @@ function parseDepartment(v: unknown, path: string, index: number): MenuDepartmen
     groups: groups.length ? groups : categories.length ? [{ name, count, categories }] : [],
     categories,
     featured: parseMenuFeature(o.featured, `${path}.featured`),
+    brands: parseMenuBrands(o.brands),
   };
+}
+
+/** Brands on a department (newer ERPs): bad entries are dropped rather than failing the menu. A logo on the ERP is made absolute. */
+function parseMenuBrands(v: unknown): MenuBrand[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const base = (process.env.ERP_BASE_URL ?? "").replace(/\/+$/, "");
+  const out: MenuBrand[] = [];
+  for (const b of v.slice(0, 12)) {
+    if (!b || typeof b !== "object") continue;
+    const o = b as Record<string, unknown>;
+    const name = typeof o.name === "string" ? o.name.trim() : "";
+    if (!name) continue;
+    const count = typeof o.items === "number" ? o.items : typeof o.count === "number" ? o.count : 0;
+    const raw = typeof o.logo === "string" ? o.logo.trim() : "";
+    const logo = /^https:\/\//.test(raw) ? raw : raw.startsWith("/") && base ? `${base}${raw}` : undefined;
+    out.push({ name, count, ...(logo ? { logo } : {}) });
+  }
+  return out;
 }
 
 export function parseMenu(v: unknown): Menu {
