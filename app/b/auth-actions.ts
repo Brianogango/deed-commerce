@@ -222,7 +222,16 @@ export async function verifySecondFactor(_prev: FormState, form: FormData): Prom
   if (!s) redirect("/b/sign-in");
   if (!s.user.totpSecretEnc) redirect(`/b/security/setup?next=${encodeURIComponent(next)}`);
   const code = str(form, "code", 6).replace(/\D/g, "");
-  if (!verifyTotp(decryptSecret(s.user.totpSecretEnc), code)) return { error: "That code didn't match. Enter the newest code from your authenticator app." };
+  let secret: string;
+  try {
+    secret = decryptSecret(s.user.totpSecretEnc);
+  } catch (e) {
+    // The saved authenticator can't be read (e.g. the server's BUSINESS_MFA_KEY changed since it was set
+    // up), so no code will ever match. Say so instead of failing the page.
+    console.error(`[business] authenticator secret unreadable for user ${s.user.id}: ${(e as Error).message}`);
+    return { error: "Your authenticator can't be checked right now, so no code will work. Use a backup code below, or ask your company's administrator (or Deed) to reset your authenticator." };
+  }
+  if (!verifyTotp(secret, code)) return { error: "That code didn't match. Enter the newest code for Deed Business from your authenticator app. If it still fails, check your phone's time is set automatically." };
   await db.businessSession.update({ where: { id: s.id }, data: { mfaVerifiedAt: new Date() } });
   redirect(next);
 }
