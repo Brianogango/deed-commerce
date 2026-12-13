@@ -264,16 +264,16 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <p>{t.blurb}</p>
               <div className="footer-contact">
                 {/* Two links: tapping "Call" dials on a phone; WhatsApp opens a chat. One link for both left callers stuck in WhatsApp. */}
-                <a className="footer-pill" href={`tel:+${site.phoneCall}`}>
+                <a className="footer-link" href={`tel:+${site.phoneCall}`}>
                   <Icon name="phone" /> {t.call} {site.phoneDisplay}
                 </a>
-                <a className="footer-pill" href={whatsappLink(site.whatsappGreeting || "Hello Deed")}>
+                <a className="footer-link" href={whatsappLink(site.whatsappGreeting || "Hello Deed")}>
                   <Icon name="whatsapp" /> {t.whatsapp}
                 </a>
-                <a className="footer-pill" href={`mailto:${site.email}`}>
-                  {site.email}
+                <a className="footer-link" href={`mailto:${site.email}`}>
+                  <Icon name="envelope" /> {site.email}
                 </a>
-                {site.supportHours ? <span className="footer-pill">{site.supportHours}</span> : null}
+                {site.supportHours ? <span className="footer-hours">{site.supportHours}</span> : null}
               </div>
               {CURRENT_PHASE >= 2 ? (
                 <p className="footer-pay">
@@ -382,12 +382,18 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   {dict(lang).lang.switchLabel}
                 </a>
               </span>
-              {site.social.map((s) => (
-                <a key={s.network} className="footer-social" href={s.url} rel="noopener">
-                  {s.label}
-                  {s.handle ? ` @${s.handle}` : ""}
-                </a>
-              ))}
+              {site.social.length ? (
+                <span className="footer-socials">
+                  {site.social.map((s) => {
+                    const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
+                    return (
+                      <a key={s.network} className="footer-social" href={s.url} rel="noopener" aria-label={name} title={name}>
+                        <Icon name={s.network} />
+                      </a>
+                    );
+                  })}
+                </span>
+              ) : null}
             </span>
           </div>
         </div>

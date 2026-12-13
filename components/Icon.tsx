@@ -74,8 +74,8 @@ import {
   faUsers,
   faWandMagicSparkles,
 } from "@fortawesome/free-solid-svg-icons";
-import { faClock, faComment, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
-import { faWhatsapp } from "@fortawesome/free-brands-svg-icons";
+import { faClock, faComment, faEnvelope, faHeart, faStar as faStarRegular, faUser } from "@fortawesome/free-regular-svg-icons";
+import { faFacebookF, faInstagram, faLinkedinIn, faTelegram, faTiktok, faWhatsapp, faXTwitter, faYoutube } from "@fortawesome/free-brands-svg-icons";
 
 /**
  * Font Awesome 6 Free. Only the icons listed here are bundled and no icon script reaches the browser (§14.4, §17).
@@ -153,7 +153,15 @@ const ICONS = {
   video: faVideo,
   wallet: faWallet,
   phone: faPhone,
+  envelope: faEnvelope,
   whatsapp: faWhatsapp,
+  instagram: faInstagram,
+  tiktok: faTiktok,
+  facebook: faFacebookF,
+  x: faXTwitter,
+  linkedin: faLinkedinIn,
+  youtube: faYoutube,
+  telegram: faTelegram,
   xmark: faXmark,
   plus: faPlus,
   minus: faMinus,
