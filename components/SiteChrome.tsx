@@ -336,6 +336,9 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <p className="footer-title">{t.deed}</p>
               <ul>
                 <li>
+                  <Link href="/about">{t.about}</Link>
+                </li>
+                <li>
                   <Link href="/repairs">{t.repairs}</Link>
                 </li>
                 <li>

@@ -65,6 +65,7 @@ export async function GET() {
   lines.push("");
   lines.push(`- [Grade guide](${absoluteUrl("/help/grades")})`);
   lines.push(`- [Help centre: warranty, returns, collection](${absoluteUrl("/help")})`);
+  lines.push(`- [About Deed: what we do and how we work](${absoluteUrl("/about")})`);
   lines.push(`- [IT services and quotes](${absoluteUrl("/services")})`);
   lines.push(`- [Business](${absoluteUrl("/business")})`);
   lines.push("");

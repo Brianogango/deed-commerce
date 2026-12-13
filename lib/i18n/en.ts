@@ -61,6 +61,7 @@ export const en = {
       shop: "Shop",
       help: "Help",
       deed: "Deed",
+      about: "About us",
       deals: "Deals",
       helpCentre: "Help centre",
       gradeGuide: "Grade guide",

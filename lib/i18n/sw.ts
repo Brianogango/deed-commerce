@@ -60,6 +60,7 @@ export const sw: Dict = {
       shop: "Duka",
       help: "Msaada",
       deed: "Deed",
+      about: "Kuhusu sisi",
       deals: "Ofa",
       helpCentre: "Kituo cha msaada",
       gradeGuide: "Mwongozo wa madaraja",
