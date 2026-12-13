@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useActionState, useRef, useState, useTransition } from "react";
+import { type ReactNode, type Ref, useActionState, useRef, useState, useTransition } from "react";
 
 import Link from "next/link";
 
@@ -293,6 +293,7 @@ export function SignInForm({ next }: { next: string }) {
 
 export function CodeEntry({ kind, next, secret, children }: { kind: "setup" | "verify"; next: string; secret?: string; children?: ReactNode }) {
   const [s, action, pending] = useActionState<FormState, FormData>(kind === "setup" ? confirmTotpSetup : verifySecondFactor, {});
+  const [code, setCode] = useState("");
   return (
     <form action={action} className="stack-3" noValidate>
       <input type="hidden" name="next" value={next} />
@@ -301,11 +302,9 @@ export function CodeEntry({ kind, next, secret, children }: { kind: "setup" | "v
       <Err s={s} />
       <div className="field">
         <span className="label">6-digit code from your authenticator app</span>
-        <OtpBoxes legend="6-digit code from your authenticator app" pending={pending} result={s} error={s.error} />
+        <OtpBoxes legend="6-digit code from your authenticator app" pending={pending} result={s} error={s.error} onCodeChange={setCode} />
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Checking…" : kind === "setup" ? "Turn on and continue" : "Continue"}
-      </button>
+      <GoButton ready={code.length === 6} pending={pending} label={kind === "setup" ? "Turn on and continue" : "Continue"} busy="Checking…" />
     </form>
   );
 }
@@ -370,31 +369,49 @@ export function InviteForm({ token, email }: { token: string; email: string }) {
   );
 }
 
-function NewPassword({ label = "Choose a password", autoFocus }: { label?: string; autoFocus?: boolean }) {
+/** With `value`, the field is controlled, so a wrong code (which resets the form) doesn't wipe the password. */
+function NewPassword({ label = "Choose a password", autoFocus, value, onChange, inputRef, nudge }: { label?: string; autoFocus?: boolean; value?: string; onChange?: (v: string) => void; inputRef?: Ref<HTMLInputElement>; nudge?: number }) {
   return (
-    <div className="field">
+    <div className="field" data-nudge={nudge ? nudge % 2 : undefined}>
       <label htmlFor="password">{label}</label>
-      <input id="password" name="password" type="password" autoComplete="new-password" autoFocus={autoFocus} />
-      <span className="hint">10+ characters; a short phrase works well</span>
+      <input id="password" ref={inputRef} name="password" type="password" autoComplete="new-password" autoFocus={autoFocus} value={value} onChange={onChange ? (e) => onChange(e.target.value) : undefined} />
+      <span className="hint">{nudge ? "Now your new password: 10+ characters, then save" : "10+ characters; a short phrase works well"}</span>
     </div>
   );
 }
 
-function SmsCode({ s, pending, autoFocus, ready, label = "6-digit code from the SMS" }: { s: FormState; pending: boolean; autoFocus?: boolean; ready?: (f: HTMLFormElement) => boolean; label?: string }) {
+/** The main button: grey until the form can go, then it lights up; a spinner while it's sent. */
+function GoButton({ ready, pending, label, busy }: { ready: boolean; pending: boolean; label: string; busy: string }) {
+  return (
+    <button type="submit" className="btn btn-secondary btn-lg btn-block go-btn" data-ready={ready && !pending ? "" : undefined} disabled={pending || !ready} aria-busy={pending || undefined}>
+      {pending ? (
+        <>
+          <span className="btn-spinner" aria-hidden="true" /> {busy}
+        </>
+      ) : (
+        label
+      )}
+    </button>
+  );
+}
+
+function SmsCode({ s, pending, autoFocus, ready, onNotReady, onCodeChange, label = "6-digit code from the SMS" }: { s: FormState; pending: boolean; autoFocus?: boolean; ready?: (f: HTMLFormElement) => boolean; onNotReady?: (f: HTMLFormElement) => void; onCodeChange?: (c: string) => void; label?: string }) {
   return (
     <div className="field">
       <span className="label">{label}</span>
-      <OtpBoxes legend={label} pending={pending} result={s} error={s.error} autoFocus={autoFocus} ready={ready} />
+      <OtpBoxes legend={label} pending={pending} result={s} error={s.error} autoFocus={autoFocus} ready={ready} onNotReady={onNotReady} onCodeChange={onCodeChange} />
     </div>
   );
 }
 
 /** Reset: only submit on the sixth digit once a long enough password is in. */
-const passwordReady = (f: HTMLFormElement) => ((f.elements.namedItem("password") as HTMLInputElement | null)?.value.length ?? 0) >= 10;
+const PASSWORD_MIN = 10;
+const passwordReady = (f: HTMLFormElement) => ((f.elements.namedItem("password") as HTMLInputElement | null)?.value.length ?? 0) >= PASSWORD_MIN;
 
 /** Register, step 2: the SMS code (or, after an outage, just finish). */
 export function RegistrationCodeForm({ confirmed }: { confirmed: boolean }) {
   const [s, action, pending] = useActionState<FormState, FormData>(confirmRegistration, {});
+  const [code, setCode] = useState("");
   if (s.values?.restart) {
     return (
       <div className="stack-3">
@@ -408,10 +425,8 @@ export function RegistrationCodeForm({ confirmed }: { confirmed: boolean }) {
   return (
     <form action={action} className="stack-3" noValidate>
       <Err s={s} />
-      {confirmed ? <p className="notice notice-success">Your phone is confirmed.</p> : <SmsCode s={s} pending={pending} />}
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Creating your account…" : "Create business account"}
-      </button>
+      {confirmed ? <p className="notice notice-success">Your phone is confirmed.</p> : <SmsCode s={s} pending={pending} onCodeChange={setCode} />}
+      <GoButton ready={confirmed || code.length === 6} pending={pending} label="Create business account" busy="Creating your account…" />
     </form>
   );
 }
@@ -432,30 +447,48 @@ export function ForgotForm() {
   );
 }
 
+/**
+ * Reset with a code. "Save and sign in" stays grey until the password is long
+ * enough and all six digits are in. The sixth digit submits by itself when
+ * the password is ready; if it isn't, the password field is nudged and focused.
+ */
 export function ResetCodeForm() {
   const [s, action, pending] = useActionState<FormState, FormData>(resetPasswordWithCode, {});
+  const [pw, setPw] = useState("");
+  const [code, setCode] = useState("");
+  const [nudge, setNudge] = useState(0);
+  const pwRef = useRef<HTMLInputElement>(null);
+  const ready = pw.length >= PASSWORD_MIN && code.length === 6;
   return (
     <form action={action} className="stack-3" noValidate>
       <Err s={s} />
-      <NewPassword label="New password" autoFocus />
-      <SmsCode s={s} pending={pending} autoFocus={false} ready={passwordReady} label="6-digit code from the email or SMS" />
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Saving…" : "Save and sign in"}
-      </button>
+      <NewPassword label="New password" autoFocus inputRef={pwRef} value={pw} onChange={setPw} nudge={pw.length >= PASSWORD_MIN ? 0 : nudge} />
+      <SmsCode
+        s={s}
+        pending={pending}
+        autoFocus={false}
+        ready={passwordReady}
+        onNotReady={() => {
+          setNudge((n) => n + 1);
+          pwRef.current?.focus();
+        }}
+        onCodeChange={setCode}
+        label="6-digit code from the email or SMS"
+      />
+      <GoButton ready={ready} pending={pending} label="Save and sign in" busy="Saving…" />
     </form>
   );
 }
 
 export function ResetLinkForm({ token }: { token: string }) {
   const [s, action, pending] = useActionState<FormState, FormData>(resetPasswordWithLink, {});
+  const [pw, setPw] = useState("");
   return (
     <form action={action} className="stack-3" noValidate>
       <input type="hidden" name="token" value={token} />
       <Err s={s} />
-      <NewPassword label="New password" />
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
-        {pending ? "Saving…" : "Save and sign in"}
-      </button>
+      <NewPassword label="New password" value={pw} onChange={setPw} />
+      <GoButton ready={pw.length >= PASSWORD_MIN} pending={pending} label="Save and sign in" busy="Saving…" />
     </form>
   );
 }
