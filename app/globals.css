@@ -707,12 +707,18 @@ main {
   gap: 6px;
   padding: 10px 18px 18px;
   flex: 1;
+  /* The price row sizes its buttons to the card, not the window: the same card is 160px on a phone
+     shelf and 300px in a wide grid. */
+  container-type: inline-size;
+  min-width: 0;
 }
 .product-card .card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  /* Keeps the line when there's no brand or rating, so every card's name starts at the same height. */
+  min-height: calc(var(--text-sm) * 1.5);
 }
 .product-card .brand {
   font-size: var(--text-sm);
@@ -820,6 +826,10 @@ main {
   align-items: end;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
+}
+.product-card .foot > :first-child {
+  min-width: 0;
 }
 .product-card .price {
   font-size: var(--text-xl);
@@ -12432,6 +12442,25 @@ body:has(.auth-checkout) .to-top {
 .product-card .card-notify .icon {
   width: var(--icon-sm);
   height: var(--icon-sm);
+}
+/* A price and the full "Notify me" pill need about 290px. On a narrower card the pill becomes a
+   bell the size of the quick-add button, so it never runs past the card's edge. */
+@container (max-width: 289px) {
+  .product-card .card-notify {
+    flex: none;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .product-card .card-notify-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .listing-all-sold {
   margin: 0 0 16px;
