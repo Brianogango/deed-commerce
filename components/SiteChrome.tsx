@@ -110,6 +110,8 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
     };
   });
 
+  // "Up to 3% off" sells nothing: under 10% the top bar leads with the shilling saving, as the home banner does.
+  const smallSale = !!campaign && campaign.maxPct < 10 && (campaign.maxSave ?? 0) > 0;
   // Deals only shows while something is on sale, so the menu never leads to an empty page.
   const dealsOn = hasDeals(products);
   const links = NAV_LINKS.filter((l) => l.phase <= CURRENT_PHASE && (l.href !== "/deals" || dealsOn)).map((l) => ({
@@ -138,7 +140,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         <div className="campaign-bar">
           <div className="container">
             <span className="tag">{campaign.name}</span>
-            <span>{t.campaignOff(campaign.maxPct, campaign.brands.slice(0, 2).join(" & "))}</span>
+            <span>{smallSale ? t.campaignSave(formatKes(campaign.maxSave!), campaign.brands.slice(0, 2).join(" & ")) : t.campaignOff(campaign.maxPct, campaign.brands.slice(0, 2).join(" & "))}</span>
             <span className="ends">
               {t.endsIn} <span data-ends-at={campaign.endsAt} data-lang={lang}>
                 {formatTimeLeft(campaign.endsAt, undefined, lang)}
@@ -157,7 +159,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         offers={offers}
         business={{ href: "/business", label: dict(lang).chrome.footer.business, icon: <Icon name="building" /> }}
         popularSearches={POPULAR_SEARCHES.map((p) => ({ label: t.popularItems[p.key], href: p.href }))}
-        campaign={campaign ? { label: `${campaign.name} · ${t.upToOff(campaign.maxPct)}`, href: "/deals" } : undefined}
+        campaign={campaign ? { label: `${campaign.name} · ${smallSale ? t.saveUpTo(formatKes(campaign.maxSave!)) : t.upToOff(campaign.maxPct)}`, href: "/deals" } : undefined}
         whatsappHref={whatsappLink(site.whatsappGreeting || "Hello Deed, I have a question.")}
         icons={{
           search: <Icon name="magnifying-glass" />,

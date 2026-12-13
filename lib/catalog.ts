@@ -169,6 +169,8 @@ export interface CampaignSummary {
   name: string;
   endsAt: string;
   maxPct: number;
+  /** The biggest saving in KES: under 10% off it reads better than the percentage. */
+  maxSave?: number;
   count: number;
   brands: string[];
 }
@@ -179,9 +181,10 @@ export function liveCampaign(products: Product[], now?: number): CampaignSummary
   for (const p of products) {
     const c = activeCampaign(p, now);
     if (!c || totalStock(p) === 0) continue;
-    const s = byId.get(c.campaignId) ?? { id: c.campaignId, name: c.campaignName, endsAt: c.endsAt, maxPct: 0, count: 0, brands: [] };
+    const s = byId.get(c.campaignId) ?? { id: c.campaignId, name: c.campaignName, endsAt: c.endsAt, maxPct: 0, maxSave: 0, count: 0, brands: [] };
     s.count += 1;
     s.maxPct = Math.max(s.maxPct, discountPct(c));
+    s.maxSave = Math.max(s.maxSave ?? 0, c.referencePrice - currentPrice(p, now));
     if (!s.brands.includes(p.brand)) s.brands.push(p.brand);
     if (c.endsAt < s.endsAt) s.endsAt = c.endsAt;
     byId.set(c.campaignId, s);

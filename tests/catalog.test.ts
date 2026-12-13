@@ -50,6 +50,8 @@ describe("campaign prices (§4)", () => {
     const s = liveCampaign(products, Date.parse(c.startsAt) + 1000)!;
     expect(s.name).toBe("Black November");
     expect(s.maxPct).toBe(15);
+    // The biggest saving in KES, for small sales where "up to 3% off" would read weakly.
+    expect(s.maxSave).toBeGreaterThan(0);
   });
 });
 
