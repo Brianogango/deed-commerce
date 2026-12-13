@@ -7,7 +7,7 @@ import { businessCatalogue } from "./catalogue";
 import { linesVat, VAT_RATE } from "./vat";
 import { createBusinessOrder, getCompany, getQuotation, NotServedError, type OrderStatus, paysUpfront } from "../erp/business";
 import { can } from "./roles";
-import { buildRoute, currentStep, type RouteStep } from "./routing";
+import { buildRoute, currentStep, gapMessage, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
 
 /**
@@ -81,7 +81,8 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   const total = quoted ?? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) + vatAmount;
   // Routed by amount like any request: a quotation is priced, not off-catalogue guesswork.
   const preview = await routePreview(s, total, input.costCentre);
-  if (preview.route.some((r) => !r.approverId)) return { ok: false, error: `No active approver is set up for ${preview.route.find((r) => !r.approverId)!.position}. Ask your administrator to add one.` };
+  const gap = preview.route.find((r) => !r.approverId);
+  if (gap) return { ok: false, error: gapMessage(gap) };
 
   // Numbers run per organisation (PR-0401, PR-0402, …). Two people submitting at
   // the same moment can pick the same number; the unique index catches it and we retry.

@@ -55,7 +55,8 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
                   <td className="t-small">
                     {route.map((st, j) => (
                       <span key={j} style={{ display: "block", color: st.status === "approved" ? "var(--success)" : j === i && r.state === "pending" ? "var(--ink)" : "var(--muted)" }}>
-                        {st.status === "approved" ? "✓" : st.status === "asked" ? "?" : st.status === "declined" ? "✕" : "·"} {st.position}: {st.approverName ?? "not set up"}
+                        {st.status === "approved" ? "✓" : st.status === "asked" ? "?" : st.status === "declined" ? "✕" : "·"} {st.position}: {st.approverName ?? "nobody can approve"}
+                        {st.standingInFor ? ` (for ${st.standingInFor})` : ""}
                         {st.note ? ` — “${st.note}”` : ""}
                       </span>
                     ))}

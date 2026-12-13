@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
-import { AddRule, InviteUser, ToggleRule, UserActions } from "@/components/business/PortalControls";
+import { AddRule, InviteUser, RuleFallback, ToggleRule, UserActions } from "@/components/business/PortalControls";
 import { can, ROLE_LABEL, type Role } from "@/lib/business/roles";
+import { ruleWarnings, uncoveredFallback } from "@/lib/business/routing";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 
@@ -18,6 +19,9 @@ export default async function SettingsPage() {
   ]);
   const active = users.filter((u) => u.active);
   const titles = [...new Set(["Department head", "Finance head", "Managing Director", "Procurement", ...rules.flatMap((r) => r.steps)])];
+  // Requests below the lowest active amount rule go to that rule's fallback, not up a rule.
+  const amountRules = rules.filter((r) => r.active && !r.offCatalogue);
+  const lowest = amountRules.length ? Math.min(...amountRules.map((r) => r.minAmount)) : 0;
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
@@ -83,6 +87,7 @@ export default async function SettingsPage() {
             <tr>
               <th scope="col">When</th>
               <th scope="col">Who approves</th>
+              <th scope="col">If nobody can approve</th>
               <th scope="col">Status</th>
               <th scope="col">
                 <span className="visually-hidden">Change</span>
@@ -95,7 +100,18 @@ export default async function SettingsPage() {
                 <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
                   {r.offCatalogue ? "Any off-catalogue item" : r.maxAmount === null ? `Over KES ${KES.format(r.minAmount)}` : r.minAmount === 0 ? `Up to KES ${KES.format(r.maxAmount)}` : `KES ${KES.format(r.minAmount)} – ${KES.format(r.maxAmount)}`}
                 </th>
-                <td>{r.steps.join(", then ")}</td>
+                <td>
+                  {r.steps.join(", then ")}
+                  {ruleWarnings(r, users).map((w) => (
+                    <span key={w.text} className="t-small" role={w.blocking ? "alert" : undefined} style={{ display: "block", color: w.blocking ? "var(--error)" : "var(--muted)" }}>
+                      {w.blocking ? "⚠ " : ""}
+                      {w.text}
+                    </span>
+                  ))}
+                </td>
+                <td>
+                  <RuleFallback id={r.id} value={r.fallback} titles={titles} />
+                </td>
                 <td>
                   <span className={`status-chip ${r.active ? "tone-success" : "tone-muted"}`}>{r.active ? "Active" : "Off"}</span>
                 </td>
@@ -107,6 +123,13 @@ export default async function SettingsPage() {
           </tbody>
         </table>
       </div>
+      {lowest > 0 ? (
+        <p className="notice notice-info t-small" style={{ marginTop: 12 }}>
+          <span>
+            No active rule covers requests under KES {KES.format(lowest)}. They go to the {uncoveredFallback(rules, 0)} for approval.
+          </span>
+        </p>
+      ) : null}
       <div style={{ marginTop: 16 }}>
         <AddRule />
       </div>

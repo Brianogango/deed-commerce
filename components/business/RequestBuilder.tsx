@@ -216,7 +216,11 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             KES {KES.format(total)}
           </span>
         </div>
-        {preview ? (
+        {preview?.unassigned.length ? (
+          <p className="notice notice-warning" role="status">
+            <span>{[...new Set(preview.unassigned)].join(" ")}</span>
+          </p>
+        ) : preview ? (
           <p className={`notice ${preview.unassigned.length ? "notice-warning" : preview.creditWithin ? "notice-info" : "notice-warning"}`}>
             <span>
               {preview.upfront ? "Paid upfront: after the final approval Deed sends a proforma to pay by M-Pesa or bank" : preview.creditWithin ? "✓ Within credit" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
