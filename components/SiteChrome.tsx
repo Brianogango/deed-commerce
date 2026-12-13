@@ -158,7 +158,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         business={{ href: "/business", label: dict(lang).chrome.footer.business, icon: <Icon name="building" /> }}
         popularSearches={POPULAR_SEARCHES.map((p) => ({ label: t.popularItems[p.key], href: p.href }))}
         campaign={campaign ? { label: `${campaign.name} · ${t.upToOff(campaign.maxPct)}`, href: "/deals" } : undefined}
-        whatsappHref={whatsappLink("Hello Deed, I have a question.")}
+        whatsappHref={whatsappLink(site.whatsappGreeting || "Hello Deed, I have a question.")}
         icons={{
           search: <Icon name="magnifying-glass" />,
           bars: <Icon name="bars" />,
@@ -261,12 +261,13 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <BrandImage src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
               <p>{t.blurb}</p>
               <div className="footer-contact">
-                <a className="footer-pill" href={whatsappLink("Hello Deed")}>
+                <a className="footer-pill" href={whatsappLink(site.whatsappGreeting || "Hello Deed")}>
                   <Icon name="whatsapp" /> {t.callOr} {site.phoneDisplay}
                 </a>
                 <a className="footer-pill" href={`mailto:${site.email}`}>
                   {site.email}
                 </a>
+                {site.supportHours ? <span className="footer-pill">{site.supportHours}</span> : null}
               </div>
               {CURRENT_PHASE >= 2 ? (
                 <p className="footer-pay">
@@ -375,12 +376,12 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                   {dict(lang).lang.switchLabel}
                 </a>
               </span>
-              <a className="footer-social" href={`https://www.instagram.com/${site.social.instagram}`} rel="noopener">
-                Instagram @{site.social.instagram}
-              </a>
-              <a className="footer-social" href={`https://www.tiktok.com/@${site.social.tiktok}`} rel="noopener">
-                TikTok @{site.social.tiktok}
-              </a>
+              {site.social.map((s) => (
+                <a key={s.network} className="footer-social" href={s.url} rel="noopener">
+                  {s.label}
+                  {s.handle ? ` @${s.handle}` : ""}
+                </a>
+              ))}
             </span>
           </div>
         </div>

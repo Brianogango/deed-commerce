@@ -1,4 +1,45 @@
-/** Site-wide settings read from the environment (see .env.example). */
+/**
+ * Site-wide settings. The contact details (phone, WhatsApp, email, support hours, social links)
+ * come from the ERP (E-commerce → Settings → Contact details / Social links), read by
+ * lib/store-profile.ts; a detail the ERP leaves empty falls back to the environment (see .env.example).
+ */
+
+export type SocialNetwork = "instagram" | "tiktok" | "telegram" | "facebook" | "x" | "youtube" | "linkedin";
+export interface SocialLink {
+  network: SocialNetwork;
+  label: string;
+  /** The account name shown beside the network (empty when only a link was given). */
+  handle: string;
+  url: string;
+}
+
+/** What the ERP's store profile holds; any field may be missing. */
+export interface StoreProfile {
+  phoneDisplay?: string;
+  phoneCall?: string;
+  whatsapp?: string;
+  whatsappGreeting?: string;
+  email?: string;
+  supportHours?: string;
+  social: SocialLink[];
+  /** True once the ERP's contact settings were saved: its social list then replaces the default one. */
+  configured: boolean;
+}
+
+/** The social accounts the site links to until the ERP lists its own. */
+const DEFAULT_SOCIAL: SocialLink[] = [
+  { network: "instagram", label: "Instagram", handle: "deedtech", url: "https://www.instagram.com/deedtech" },
+  { network: "tiktok", label: "TikTok", handle: "deedtech", url: "https://www.tiktok.com/@deedtech" },
+];
+
+// Shared by every request in this server process; lib/store-profile.ts refreshes it from the ERP.
+const holder = globalThis as unknown as { __deedStoreProfile?: StoreProfile | null };
+export function setStoreProfile(profile: StoreProfile | null): void {
+  holder.__deedStoreProfile = profile;
+}
+function profile(): StoreProfile | null {
+  return holder.__deedStoreProfile ?? null;
+}
 
 export const site = {
   name: "Deed Technologies",
@@ -7,13 +48,31 @@ export const site = {
   description:
     "Buy tested renewed laptops with their test records shown, new laptops, printers, CCTV, networking, software and parts, and outsourced IT services. Pay by M-Pesa and collect the same day in Nairobi, or get delivery.",
   url: (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/+$/, ""),
-  email: process.env.STORE_EMAIL ?? "hello@deed.africa",
-  phoneDisplay: process.env.STORE_PHONE_DISPLAY ?? "0700 000 000",
-  whatsapp: (process.env.STORE_WHATSAPP ?? "254700000000").replace(/\D/g, ""),
+  get email(): string {
+    return profile()?.email || (process.env.STORE_EMAIL ?? "hello@deed.africa");
+  },
+  get phoneDisplay(): string {
+    return profile()?.phoneDisplay || (process.env.STORE_PHONE_DISPLAY ?? "0700 000 000");
+  },
+  get whatsapp(): string {
+    return (profile()?.whatsapp || (process.env.STORE_WHATSAPP ?? "254700000000")).replace(/\D/g, "");
+  },
+  /** The line written for the shopper when they open WhatsApp from the footer. */
+  get whatsappGreeting(): string {
+    return profile()?.whatsappGreeting || "";
+  },
+  /** When the phone and WhatsApp lines are answered, in words (empty when not set). */
+  get supportHours(): string {
+    return profile()?.supportHours || "";
+  },
   /** Only "production" may be indexed. Staging stays closed to search engines until launch (§19). */
   indexable: process.env.SITE_ENV === "production",
-  social: { instagram: "deedtech", tiktok: "deedtech" },
-} as const;
+  /** The social accounts linked from the footer and the structured data. */
+  get social(): SocialLink[] {
+    const p = profile();
+    return p?.configured ? p.social : DEFAULT_SOCIAL;
+  },
+};
 
 /** The placeholders the site runs with until the real details are set. */
 const PLACEHOLDER_PHONE = /^(\+?254)?0?7?0{8}$/;
@@ -25,8 +84,8 @@ const PLACEHOLDER_PHONE = /^(\+?254)?0?7?0{8}$/;
  */
 export function launchSettingsProblems(): string[] {
   const out: string[] = [];
-  if (!process.env.STORE_PHONE_DISPLAY || PLACEHOLDER_PHONE.test(site.phoneDisplay.replace(/\D/g, ""))) out.push("STORE_PHONE_DISPLAY is not set to Deed's real number");
-  if (!process.env.STORE_WHATSAPP || PLACEHOLDER_PHONE.test(site.whatsapp)) out.push("STORE_WHATSAPP is not set to Deed's real WhatsApp number");
+  if (PLACEHOLDER_PHONE.test(site.phoneDisplay.replace(/\D/g, ""))) out.push("The store's phone number is not set (ERP → E-commerce → Settings → Contact details, or STORE_PHONE_DISPLAY)");
+  if (PLACEHOLDER_PHONE.test(site.whatsapp)) out.push("The store's WhatsApp number is not set (ERP → E-commerce → Settings → Contact details, or STORE_WHATSAPP)");
   if (/^https?:\/\/(localhost|127\.|0\.0\.0\.0)/.test(site.url)) out.push("SITE_URL is still a localhost address");
   return out;
 }

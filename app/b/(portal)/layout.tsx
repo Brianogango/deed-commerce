@@ -13,6 +13,7 @@ import { ROLE_LABEL, type Role } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
+import { loadStoreProfile } from "@/lib/store-profile";
 
 export const metadata: Metadata = { title: "Deed Business", robots: { index: false } };
 
@@ -23,7 +24,7 @@ export const metadata: Metadata = { title: "Deed Business", robots: { index: fal
  * The person's name and account link are in the store header, so they aren't repeated here.
  */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const s = await requireBiz("/b");
+  const [s] = await Promise.all([requireBiz("/b"), loadStoreProfile()]);
   const org = s.user.organisation;
   const pending = await db.purchaseRequest.findMany({ where: { organisationId: org.id, state: "pending" }, select: { route: true } });
   const mine = pending.filter((p) => (p.route as unknown as RouteStep[]).find((r) => r.status !== "approved")?.approverId === s.user.id).length;

@@ -9,6 +9,7 @@ import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { asLang, DEFAULT_SHARE_IMAGE, dict, LANGS } from "@/lib/i18n";
 import { setRequestLang } from "@/lib/i18n/request";
 import { assertLaunchSettings } from "@/lib/site";
+import { loadStoreProfile } from "@/lib/store-profile";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
 export function generateStaticParams() {
@@ -37,6 +38,8 @@ export default async function LangLayout({
   children,
   params,
 }: LayoutProps<"/[lang]">) {
+  // The phone, WhatsApp, email and social links set in the ERP (E-commerce → Settings), before anything shows them.
+  await loadStoreProfile();
   // The live site refuses a placeholder phone number or a localhost address (lib/site.ts).
   assertLaunchSettings();
   const lang = asLang((await params).lang);
