@@ -1,6 +1,8 @@
+import { orderPlacedMessage } from "@/lib/business/approval-message";
 import type { RouteStep } from "@/lib/business/routing";
 import { currentStep } from "@/lib/business/routing";
 import { db } from "@/lib/db";
+import { getCompany, getOrders } from "@/lib/erp/business";
 
 /** Confirms an approver's decision after the redirect (A4.3). Read from the DB, so the query string can't invent an outcome. */
 export async function DecidedNotice({ organisationId, number }: { organisationId: string; number?: string }) {
@@ -10,8 +12,8 @@ export async function DecidedNotice({ organisationId, number }: { organisationId
   const route = req.route as unknown as RouteStep[];
   const next = route[currentStep(route)];
   const text =
-    req.state === "ordered"
-      ? `${req.number} approved. Order ${req.orderNumber} sent to Deed on company credit.`
+    req.state === "ordered" && req.orderNumber
+      ? await placedText(organisationId, req.number, req.orderNumber, req.paymentMethod)
       : req.state === "declined"
         ? `${req.number} declined. The requester sees this on their Requests page.`
         : next?.status === "asked"
@@ -22,4 +24,14 @@ export async function DecidedNotice({ organisationId, number }: { organisationId
       <span>{text}</span>
     </p>
   );
+}
+
+/** From the company's payment terms and the order as the ERP has it now (it may not have issued the proforma). */
+async function placedText(organisationId: string, requestNumber: string, orderNumber: string, paymentMethod: string) {
+  const org = await db.organisation.findUnique({ where: { id: organisationId }, select: { erpCompanyId: true } });
+  const id = org?.erpCompanyId;
+  // The ERP not answering just now is "we'll confirm shortly", never made-up payment details.
+  const [orders, company] = id ? await Promise.all([getOrders(id).catch(() => null), paymentMethod === "upfront" ? null : getCompany(id).catch(() => null)]) : [null, null];
+  const order = orders?.find((o) => o.orderNumber === orderNumber) ?? null;
+  return orderPlacedMessage({ requestNumber, orderNumber, paymentMethod, order, company });
 }

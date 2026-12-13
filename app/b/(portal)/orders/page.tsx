@@ -7,10 +7,19 @@ import { can } from "@/lib/business/roles";
 import { nationalPhone } from "@/lib/phone";
 import { showMockControls } from "@/lib/business/test-site";
 import { requireBiz } from "@/lib/business/session";
-import { getOrders } from "@/lib/erp/business";
+import { getOrders, type OrderStatus } from "@/lib/erp/business";
 import { KES_NUMBER } from "@/lib/format";
 
-const STATUS = { awaiting_payment: ["Awaiting payment", "tone-warning"], awaiting_credit_approval: ["Awaiting credit approval", "tone-warning"], preparing: ["Preparing", "tone-info"], delivered: ["Delivered", "tone-success"], partly_delivered: ["Partly delivered", "tone-warning"] } as const;
+const STATUS: Record<OrderStatus, readonly [string, string]> = {
+  awaiting_quote: ["Waiting for Deed to confirm", "tone-muted"],
+  awaiting_payment: ["Awaiting payment", "tone-warning"],
+  awaiting_credit_approval: ["Awaiting credit approval", "tone-warning"],
+  preparing: ["Preparing", "tone-info"],
+  delivered: ["Delivered", "tone-success"],
+  partly_delivered: ["Partly delivered", "tone-warning"],
+  expired: ["Proforma expired", "tone-muted"],
+  cancelled: ["Cancelled by Deed", "tone-muted"],
+};
 
 /** Orders and LPOs (A4.5). Delivery evidence comes from the ERP delivery record; the organisation never edits it. */
 export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orders">) {
@@ -19,7 +28,9 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
   const orders = id ? await getOrders(id) : [];
   const sel = (await searchParams).order;
   const selected = orders.find((o) => o.orderNumber === sel) ?? orders.find((o) => o.evidence);
-  const toPay = orders.filter((o) => o.status === "awaiting_payment" && o.payment);
+  // Payment only against a proforma the ERP issued; until then the order waits for Deed.
+  const toPay = orders.filter((o) => o.status === "awaiting_payment" && o.payment?.proforma);
+  const waiting = orders.filter((o) => o.status === "awaiting_quote");
   const payer = can(s.user.roles, "pay");
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
   return (
@@ -27,6 +38,14 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
         Orders and LPOs
       </h1>
+      {waiting.map((o) => (
+        <section key={o.orderNumber} className="card stack-3" style={{ padding: 18, marginBottom: 16 }} aria-label={`${o.orderNumber} waiting for Deed`}>
+          <h2 className="t-h3">Waiting for Deed to confirm your quote · {o.orderNumber}</h2>
+          <p className="t-body2">
+            Your approval reached Deed. The sales team is checking the prices for KES {KES_NUMBER.format(o.total)}, then sends the proforma. Payment details appear here once it&apos;s issued; there&apos;s nothing to pay before then.
+          </p>
+        </section>
+      ))}
       {toPay.map((o) => {
         const p = o.payment!;
         return (
@@ -76,7 +95,7 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
           </thead>
           <tbody>
             {orders.map((o) => {
-              const [label, tone] = STATUS[o.status];
+              const [label, tone] = STATUS[o.status] ?? [o.status, "tone-muted"];
               return (
                 <tr key={o.orderNumber}>
                   <td>

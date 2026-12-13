@@ -90,14 +90,20 @@ export interface Quotation {
   status: "ready" | "revised" | "accepted" | "expired" | "rfq";
   portalPath: string;
 }
+export type OrderStatus = "awaiting_quote" | "awaiting_payment" | "awaiting_credit_approval" | "preparing" | "delivered" | "partly_delivered" | "expired" | "cancelled";
 export interface BizOrder {
   orderNumber: string;
   lpo: string | null;
   items: string;
   total: number;
   delivery: string;
-  status: "awaiting_payment" | "awaiting_credit_approval" | "preparing" | "delivered" | "partly_delivered";
-  /** Upfront orders waiting for payment: the proforma and where to pay it. */
+  /**
+   * awaiting_quote: upfront, but Deed hasn't issued the proforma yet (sales are checking the
+   * prices); nothing to pay. awaiting_payment: the ERP issued the proforma; only now can it be
+   * paid. expired: the proforma's pay-by date passed unpaid. cancelled: Deed cancelled it.
+   */
+  status: OrderStatus;
+  /** Only on awaiting_payment: the proforma the ERP issued and where to pay it. */
   payment?: PayInstructions;
   evidence?: { note: string; signedBy: string; at: string; serials: string[] };
   invoice?: string;
@@ -403,15 +409,31 @@ export interface OrderInput {
   quotationNumber?: string;
   /** The company wants VAT invoices: 16% VAT, included in total. The ERP puts it on the order and its invoice. */
   vat?: { rate: number; amount: number };
+  /** Who raised it: the ERP makes them the quotation's contact (their contact under the company). */
+  requester?: { name: string; email: string; phone: string | null; jobTitle: string | null };
+  /** Who gave the final approval, and when: in the quotation's notes for the audit trail. */
+  approver?: { name: string; position: string | null; at: string };
+  /** YYYY-MM-DD */
+  neededBy?: string;
+  reason?: string;
+}
+
+export interface PlacedOrder {
+  erpOrderId: string;
+  orderNumber: string;
+  status: OrderStatus;
+  /** Only when the ERP issued the proforma. */
+  payment?: PayInstructions;
 }
 
 /**
  * POST /orders for an approved purchase request. On company credit the ERP re-confirms
- * credit; upfront, it issues a proforma and says where to pay it, and prepares the
- * order once the money arrives.
+ * credit. Upfront at the store's list prices (or accepting Deed's quotation) the ERP
+ * issues the proforma at once and says where to pay it; at any other price sales check
+ * it and send the proforma later (awaiting_quote). The portal never makes up a number.
  */
-export async function createBusinessOrder(id: string, paymentMethod: "company_credit" | "upfront", input: OrderInput): Promise<{ erpOrderId: string; orderNumber: string; payment?: PayInstructions }> {
-  if (!isMockMode()) return write("POST", "/orders", { paymentMethod, companyId: id, ...input });
+export async function createBusinessOrder(id: string, paymentMethod: "company_credit" | "upfront", input: OrderInput): Promise<PlacedOrder> {
+  if (!isMockMode()) return placedOrder(paymentMethod, await write<Partial<PlacedOrder> & { erpOrderId: string; orderNumber: string }>("POST", "/orders", { paymentMethod, companyId: id, ...input }));
   const orderNumber = `DC-B-${String(400 + (mock.orders.get(id)?.length ?? 0) + Math.floor(Math.random() * 90)).padStart(4, "0")}`;
   const payment: PayInstructions | undefined =
     paymentMethod === "upfront"
@@ -428,7 +450,16 @@ export async function createBusinessOrder(id: string, paymentMethod: "company_cr
   };
   mock.orders.set(id, [order, ...(mock.orders.get(id) ?? [])]);
   if (input.quotationNumber) (mock.accepted ??= new Set()).add(`${id}:${input.quotationNumber}`);
-  return { erpOrderId: `so_${randomBytes(5).toString("hex")}`, orderNumber, payment };
+  return { erpOrderId: `so_${randomBytes(5).toString("hex")}`, orderNumber, status: order.status, ...(payment ? { payment } : {}) };
+}
+
+/** What the ERP said about the order. Payment details only come with an issued proforma; an older ERP that sends no status is read from them. */
+export function placedOrder(paymentMethod: "company_credit" | "upfront", o: Partial<PlacedOrder> & { erpOrderId: string; orderNumber: string }): PlacedOrder {
+  const payment = o.payment?.proforma ? o.payment : undefined;
+  const said: OrderStatus = o.status ?? (paymentMethod === "upfront" ? (payment ? "awaiting_payment" : "awaiting_quote") : "preparing");
+  // "Pay" with no proforma to pay against is not payable: it waits for Deed.
+  const status: OrderStatus = said === "awaiting_payment" && !payment ? "awaiting_quote" : said;
+  return { erpOrderId: o.erpOrderId, orderNumber: o.orderNumber, status, ...(status === "awaiting_payment" && payment ? { payment } : {}) };
 }
 
 /** POST /companies/{id}/credit-applications: the company asks Deed for a credit line. */

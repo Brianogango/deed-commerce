@@ -915,7 +915,7 @@ model PurchaseRequest {
   total           Int
   /// VAT added at 16% because the company wants VAT invoices; included in total. 0 when none.
   vatAmount       Int          @default(0)
-  /// pending → approved → ordered → delivered, or declined.
+  /// pending → approved → ordered → delivered, or declined (by an approver) or cancelled (by Deed in the ERP).
   state           String       @default("pending")
   /// [{ position, status: waiting|approved|declined|asked, by?, at?, note? }]
   route           Json

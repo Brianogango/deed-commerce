@@ -6,7 +6,7 @@ import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import { KES_NUMBER } from "@/lib/format";
 
-const STATE = { pending: ["Awaiting approval", "tone-warning"], ordered: ["Ordered", "tone-info"], declined: ["Declined", "tone-error"], delivered: ["Delivered", "tone-success"] } as Record<string, [string, string]>;
+const STATE = { pending: ["Awaiting approval", "tone-warning"], ordered: ["Ordered", "tone-info"], declined: ["Declined", "tone-error"], delivered: ["Delivered", "tone-success"], cancelled: ["Cancelled by Deed", "tone-muted"] } as Record<string, [string, string]>;
 
 export default async function RequestsPage({ searchParams }: PageProps<"/b/requests">) {
   const s = await requireBiz("/b/requests");

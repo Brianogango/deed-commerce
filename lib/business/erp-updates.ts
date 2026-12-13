@@ -17,6 +17,10 @@ const ORDER_TEXT: Record<string, (n: string, from?: string) => string | null> = 
   preparing: (n, from) => (from === "awaiting_payment" ? `Deed Business: payment for order ${n} is in. We're preparing it now.` : from === "awaiting_credit_approval" ? `Deed Business: order ${n} is approved on credit. We're preparing it now.` : `Deed Business: order ${n} is confirmed and being prepared.`),
   partly_delivered: (n) => `Deed Business: part of order ${n} has been delivered. See what's left at business.deed.africa/orders`,
   delivered: (n) => `Deed Business: order ${n} has been delivered. The delivery note and serials are at business.deed.africa/orders`,
+  // Sales confirmed the quote: the ERP issued the proforma, and only now can it be paid.
+  awaiting_payment: (n, from) => (from === "awaiting_quote" || from === "expired" ? `Deed Business: Deed confirmed order ${n} and issued its proforma. Pay it at business.deed.africa/orders` : null),
+  expired: (n) => `Deed Business: the proforma for order ${n} expired unpaid. Deed will send a new one if you still need it.`,
+  cancelled: (n) => `Deed Business: Deed cancelled order ${n}. Nothing is owed for it.`,
 };
 
 async function textUsers(ids: string[], text: string) {
@@ -42,7 +46,9 @@ export async function applyOrderChange(d: { company_id: string; order_number: st
   if (pr && (d.status === "delivered" || d.status === "partly_delivered") && pr.state !== "delivered") {
     await db.purchaseRequest.update({ where: { id: pr.id }, data: { state: d.status === "delivered" ? "delivered" : "ordered" } });
   }
-  const text = ORDER_TEXT[d.status]?.(d.order_number, d.previous) ?? null;
+  if (pr && d.status === "cancelled" && pr.state !== "cancelled") await db.purchaseRequest.update({ where: { id: pr.id }, data: { state: "cancelled" } });
+  // A cancelled or expired order Deed placed for them isn't news for the administrators.
+  const text = !pr && (d.status === "cancelled" || d.status === "expired") ? null : (ORDER_TEXT[d.status]?.(d.order_number, d.previous) ?? null);
   if (text) await textUsers(pr ? [pr.requesterId] : await admins(org.id), text);
   revalidatePath("/b/orders");
   revalidatePath("/b");
