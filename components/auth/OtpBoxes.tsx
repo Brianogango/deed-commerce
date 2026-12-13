@@ -13,6 +13,7 @@ function calm() {
  * them all. When the sixth digit lands the form submits itself (unless
  * `ready` says another field still needs filling); while it is being checked
  * the boxes ripple, and a wrong code shakes them and clears them for a retry.
+ * A full code that is waiting on something else glows softly ("waiting").
  */
 export function OtpBoxes({
   name = "code",
@@ -23,6 +24,7 @@ export function OtpBoxes({
   error,
   autoFocus = true,
   ready,
+  onNotReady,
   onCodeChange,
 }: {
   name?: string;
@@ -35,6 +37,8 @@ export function OtpBoxes({
   autoFocus?: boolean;
   /** Checked before submitting on its own, e.g. "is the password filled in?" */
   ready?: (form: HTMLFormElement) => boolean;
+  /** The sixth digit landed but `ready` said no: point the person at what's missing. */
+  onNotReady?: (form: HTMLFormElement) => void;
   onCodeChange?: (code: string) => void;
 }) {
   const [digits, setDigits] = useState<string[]>(Array(LEN).fill(""));
@@ -68,7 +72,8 @@ export function OtpBoxes({
     onCodeChange?.(code);
     if (code.length !== LEN || pending) return;
     const form = boxRef.current?.form;
-    if (!form || (ready && !ready(form))) return;
+    if (!form) return;
+    if (ready && !ready(form)) return onNotReady?.(form);
     form.requestSubmit();
     // Submit once, when the sixth digit arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +90,9 @@ export function OtpBoxes({
     refs.current[Math.min(LEN - 1, start + clean.length)]?.focus();
   };
 
-  const state = pending ? "checking" : error && !code ? "error" : code.length === LEN ? "full" : undefined;
+  const full = code.length === LEN;
+  const formReady = full && (!ready || (boxRef.current?.form ? ready(boxRef.current.form) : true));
+  const state = pending ? "checking" : error && !code ? "error" : full ? (formReady ? "full" : "waiting") : undefined;
 
   return (
     <>

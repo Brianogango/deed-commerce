@@ -4149,6 +4149,99 @@ main {
     animation: none;
   }
 }
+/* Code forms: the main button is grey until the form can go, then fills in
+   navy from the left with a sheen; while sending, a spinner. */
+.go-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    background-color 220ms ease-out,
+    color 220ms ease-out,
+    box-shadow 220ms ease-out;
+}
+.go-btn[data-ready] {
+  animation: go-ready 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  box-shadow: 0 6px 18px rgba(36, 26, 84, 0.22);
+}
+.go-btn[data-ready]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%);
+  translate: -100% 0;
+  pointer-events: none;
+  animation: go-sheen 900ms 120ms ease-out;
+}
+.go-btn[aria-busy="true"] {
+  background: var(--navy);
+  color: var(--white);
+  border-color: var(--navy);
+  cursor: progress;
+}
+@keyframes go-ready {
+  0% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes go-sheen {
+  to {
+    translate: 100% 0;
+  }
+}
+/* A full code waiting on the password glows; the password field shakes. */
+.otp[data-state="waiting"] input {
+  border-color: var(--navy);
+  animation: otp-glow 1600ms ease-in-out infinite;
+}
+@keyframes otp-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 174, 239, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.25);
+  }
+}
+.field[data-nudge="0"] input {
+  animation: nudge-a 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.field[data-nudge="1"] input {
+  animation: nudge-b 380ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.field[data-nudge] input {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.2);
+}
+.field[data-nudge] .hint {
+  color: var(--navy);
+  font-weight: 600;
+}
+@keyframes nudge-a {
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+@keyframes nudge-b {
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go-btn[data-ready],
+  .go-btn[data-ready]::after,
+  .otp[data-state="waiting"] input,
+  .field[data-nudge] input {
+    animation: none;
+  }
+}
 .dev-note {
   padding: 10px 12px;
   border-radius: 10px;
