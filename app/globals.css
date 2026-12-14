@@ -11222,6 +11222,19 @@ body:has(.auth-checkout) .to-top {
   gap: 8px;
   margin: 0 0 var(--s4);
 }
+/* On a computer the chosen filters stay above the results while they scroll, level with the pinned
+   filter panel, so what is applied (and its × and "Clear all") is always in view. */
+@media (min-width: 901px) {
+  .active-filters {
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 5;
+    margin: 0 0 var(--s3);
+    padding: 16px 0 12px;
+    background: var(--white);
+    box-shadow: 0 1px 0 var(--line);
+  }
+}
 .active-filters-count {
   margin-right: 4px;
   font-size: var(--text-sm);
