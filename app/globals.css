@@ -1384,7 +1384,7 @@ main {
 .site-footer {
   background: var(--navy);
   color: var(--white);
-  border-radius: var(--r-banner) var(--r-banner) 0 0;
+  border-radius: 0;
   padding: var(--s7) 0 var(--s6);
 }
 .site-footer .container {
@@ -1609,18 +1609,24 @@ main {
   gap: var(--s3) var(--s4);
 }
 /* Social accounts: one row of small icon buttons; the name and handle are in each link's label and tooltip. */
-.footer-follow {
+/* Under the phone, WhatsApp and email: where people look for how to reach us. */
+.footer-elsewhere {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 40px;
-}
-/* The socials row sits above the legal line, centred; the line keeps its own top border. */
-.footer-follow + .footer-legal {
+  align-items: center;
+  gap: 10px 12px;
   margin-top: 20px;
 }
-.site-footer .footer-follow-link {
+.footer-elsewhere-label {
+  font-size: var(--text-sm);
+  color: var(--on-dark);
+}
+.footer-elsewhere-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.site-footer .footer-elsewhere-link {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -1630,11 +1636,11 @@ main {
   color: var(--white);
   transition: background-color 160ms, color 160ms;
 }
-.site-footer .footer-follow-link .icon {
+.site-footer .footer-elsewhere-link .icon {
   width: 16px;
   height: 16px;
 }
-.site-footer .footer-follow-link:hover {
+.site-footer .footer-elsewhere-link:hover {
   background: rgba(255, 255, 255, 0.16);
   color: #5fd0f7;
 }
@@ -1658,7 +1664,7 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
   .site-footer {
-    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-radius: 0;
   }
   .site-footer .container {
     padding-inline: var(--gutter);

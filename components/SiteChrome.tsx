@@ -294,6 +294,21 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 </a>
                 {site.supportHours ? <span className="footer-hours">{site.supportHours}</span> : null}
               </div>
+              {site.social.length ? (
+                <div className="footer-elsewhere">
+                  <span className="footer-elsewhere-label">{t.followUs}</span>
+                  <div className="footer-elsewhere-links">
+                    {site.social.map((s) => {
+                      const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
+                      return (
+                        <a key={s.network} className="footer-elsewhere-link" href={s.url} rel="noopener" aria-label={name} title={name}>
+                          <Icon name={s.network} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               {CURRENT_PHASE >= 2 ? (
                 <p className="footer-pay">
                   <span>{t.payWith}</span>
@@ -390,18 +405,6 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
           </div>
-          {site.social.length ? (
-            <div className="footer-follow">
-              {site.social.map((s) => {
-                const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
-                return (
-                  <a key={s.network} className="footer-follow-link" href={s.url} rel="noopener" aria-label={name} title={name}>
-                    <Icon name={s.network} />
-                  </a>
-                );
-              })}
-            </div>
-          ) : null}
           <div className="footer-legal">
             <span>
               © {year} Deed Technologies Ltd · {t.legal}

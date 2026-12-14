@@ -92,6 +92,7 @@ export const en = {
       terms: "Terms of sale",
       legal: "Nairobi",
       payWith: "Pay with",
+      followUs: "Follow us",
       card: "Card",
       warrantyCheck: "Warranty check",
       whyLabel: "Why buy from Deed",

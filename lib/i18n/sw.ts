@@ -91,6 +91,7 @@ export const sw: Dict = {
       terms: "Masharti ya mauzo",
       legal: "Nairobi",
       payWith: "Lipa kwa",
+      followUs: "Tufuate",
       card: "Kadi",
       warrantyCheck: "Kuangalia dhamana",
       whyLabel: "Kwa nini ununue kwa Deed",
