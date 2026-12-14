@@ -73,3 +73,13 @@ describe("menu budget bands", () => {
     expect(budgetBands("software", [5000, 6000])).toEqual([]);
   });
 });
+
+import { titleParts } from "@/lib/catalog";
+
+describe("product page heading", () => {
+  it("shows the model, then each build point once", () => {
+    const t = titleParts('HP ProBook 640 G5 - Intel Core i5 8th Gen - 16GB RAM - 512GB SSD - 14" FHD Display — 8th Gen Intel Core i5, 16GB RAM, 512GB SSD');
+    expect(t.model).toBe("HP ProBook 640 G5");
+    expect(t.build).toBe('Intel Core i5 8th Gen · 16GB RAM · 512GB SSD · 14" FHD Display');
+  });
+});

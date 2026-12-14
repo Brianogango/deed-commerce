@@ -646,3 +646,27 @@ export function smallPhoto(url: string | undefined, width = 96): string | undefi
   if (!/\/api\/public\/v1\/(products|catalog-photos)\//.test(url)) return url;
   return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
 }
+
+/**
+ * A product page heading: the model ("HP ProBook 640 G5") and, under it, what the name says about the build
+ * ("Intel Core i5 8th Gen · 16GB RAM · 512GB SSD · 14" FHD Display"), each point once. ERP names often
+ * repeat the build after the model ("… 512GB SSD — 8th Gen Intel Core i5, 16GB RAM, 512GB SSD"), which ran
+ * to five lines on a phone before the photo.
+ */
+export function titleParts(name: string): { model: string; build: string } {
+  const segs = name
+    .split(/\s+[-–—|]\s+|,\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const model = segs[0] ?? name;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const words = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9.]+/g) ?? []);
+  const kept: string[] = [];
+  for (const s of segs.slice(1)) {
+    const w = words(s);
+    // Already said: the same point, or every word of it in one point kept ("8th Gen Intel Core i5" after "Intel Core i5 8th Gen").
+    if (kept.some((k) => norm(k) === norm(s) || [...w].every((x) => words(k).has(x)))) continue;
+    kept.push(s);
+  }
+  return { model, build: kept.join(" · ") };
+}

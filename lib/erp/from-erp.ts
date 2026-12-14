@@ -171,7 +171,7 @@ export function splitListingId(id: string): { productId: string; unitId?: string
 /** The ERP's collection points (lib/commerce/catalog.ts COMMERCE_LOCATIONS) with the names the store shows. */
 export const ERP_LOCATIONS: Record<string, string> = { shop: "Deed shop", warehouse: "Deed warehouse" };
 
-const LABELS: Record<string, string> = { cpu: "Processor", processor: "Processor", ram: "Memory", memory: "Memory", storage: "Storage", ssd: "Storage", hdd: "Storage", screen: "Screen", display: "Screen", os: "Operating system", gpu: "Graphics", graphics: "Graphics", battery: "Battery", weight: "Weight", brand: "Brand", model: "Model" };
+const LABELS: Record<string, string> = { cpu: "Processor", processor: "Processor", ram: "Memory", memory: "Memory", storage: "Storage", ssd: "Storage", hdd: "Storage", screen: "Screen", display: "Screen", os: "Operating system", gpu: "Graphics", graphics: "Graphics", battery: "Battery", weight: "Weight", brand: "Brand", model: "Model", mpn: "Part number", modelnumber: "Model number", sku: "Item code", ean: "Barcode", upc: "Barcode" };
 const ATTRIBUTE: Record<string, string> = { Processor: "processor", Memory: "memory", Storage: "storage", Screen: "screen" };
 
 function human(key: string): string {

@@ -13908,3 +13908,62 @@ body:has(.auth-checkout) .to-top {
   border-top-width: 5px;
   border-radius: 4px;
 }
+
+/* Product pages on a computer: the photo column stays beside the details while they scroll. The wrapper is
+   what's pinned (the gallery inside it is exactly its height, so pinning the gallery itself did nothing), and
+   the main photo is kept short enough that photo and thumbnails fit under the header together. */
+@media (min-width: 901px) {
+  .pdp > .gallery-wrap {
+    position: sticky;
+    top: calc(var(--hdr-h) + 16px);
+  }
+  .pdp > .gallery-wrap .gallery {
+    position: static;
+  }
+  .pdp > .gallery-wrap .gallery-main {
+    max-height: calc(100vh - var(--hdr-h) - 190px);
+    max-height: calc(100dvh - var(--hdr-h) - 190px);
+    width: auto;
+    margin-inline: auto;
+    min-height: 280px;
+  }
+}
+
+/* Under the model name: the build, quieter and smaller, so the heading stays short. */
+.pdp-title .pdp-build {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-base, 1rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+/* "Best battery" / "Best condition" in the unit picker: what sets same-priced units apart. */
+.unit-picker-best {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--success, #1a7f37) 12%, transparent);
+  color: var(--success, #1a7f37);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Rows lay out as a line (grade, battery, any "best" labels, then serial and price on the right), so a
+   label never pushes the price onto its own line. */
+.unit-picker li > a,
+.unit-picker li.is-current {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.unit-picker .unit-picker-grade {
+  min-width: 70px;
+}
+.unit-picker .unit-picker-serial {
+  margin-left: auto;
+}
