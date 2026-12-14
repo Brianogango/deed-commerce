@@ -8,6 +8,7 @@ import { PasskeyButton } from "@/components/auth/PasskeyButton";
 import { googleAvailable } from "@/lib/auth/google";
 import { isCheckout, safeNext } from "@/lib/auth/request";
 import { getSession } from "@/lib/auth/session";
+import { getBizSession } from "@/lib/business/session";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
@@ -32,12 +33,19 @@ export default async function SignInPage({ params, searchParams }: PageProps<"/[
   // On the way to checkout: say so, and leave out the business account card.
   const checkout = isCheckout(next);
   const google = googleAvailable();
+  // Signed in to Deed Business in this browser: say that this is the separate, personal account.
+  const biz = await getBizSession().catch(() => null);
   return (
     <div className="container">
       <div className={`auth-card${checkout ? " auth-checkout" : ""}`}>
         {checkout ? <p className="eyebrow">{t.checkoutStep}</p> : null}
         <h1 className="t-h2">{checkout ? t.checkoutHeading : t.heading}</h1>
         <p className="t-small t-muted">{checkout ? (google ? t.checkoutSub : t.checkoutSubNoGoogle) : google ? t.sub : t.subNoGoogle}</p>
+        {biz ? (
+          <p className="notice t-small" role="note">
+            {t.bizSignedIn.replaceAll("{org}", biz.user.organisation.name)}
+          </p>
+        ) : null}
         {sp.google === "failed" ? (
           <p className="notice notice-warning" role="alert">
             {t.googleFailed}

@@ -110,13 +110,15 @@ export function parseInStoreOrder(x: unknown): InStoreOrder | null {
 
 /**
  * GET /customers/{clientId}/orders: what the customer bought in a Deed shop (A3.2).
- * Empty when the ERP has none, doesn't know the contact, or can't be reached: the
- * account then shows its online orders only.
+ * Empty when the ERP has none or can't be reached: the account then shows its online orders only.
+ * null when the ERP says the id is no person's contact (unknown, or a company's record that an
+ * older sign-up was linked to by mistake): the caller links the account again.
  */
-export async function erpInStoreOrders(clientId: string): Promise<InStoreOrder[]> {
+export async function erpInStoreOrders(clientId: string): Promise<InStoreOrder[] | null> {
   if (isMockMode()) return [];
   try {
     const r = await erpCall<{ items?: unknown } | null>("GET", `/customers/${encodeURIComponent(clientId)}/orders`);
+    if (r === null) return null;
     return (Array.isArray(r?.items) ? r.items : []).map(parseInStoreOrder).filter((o): o is InStoreOrder => Boolean(o));
   } catch (e) {
     console.warn(`[accounts] in-store orders not read: ${(e as Error).message}`);

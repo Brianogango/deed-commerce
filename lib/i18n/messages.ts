@@ -29,6 +29,7 @@ const SW: Record<string, string> = {
   "A KRA PIN looks like P051234567X.": "KRA PIN huonekana hivi: P051234567X.",
   "Choose where you'll collect.": "Chagua utakapochukulia.",
   "Enter the M-Pesa number that will pay, like 0712 345 678.": "Weka namba ya M-Pesa itakayolipa, kama 0712 345 678.",
+  "You're signed in to Deed Business. Order for your organisation there, or sign in to your personal account to buy for yourself.": "Umeingia kwenye Deed Business. Agiza kwa ajili ya shirika lako huko, au ingia kwenye akaunti yako binafsi kununua kwa ajili yako.",
   "Enter a Kenyan mobile number for the rider.": "Weka namba ya simu ya Kenya kwa ajili ya mpelekaji.",
   "Who should the rider ask for?": "Mpelekaji amuulizie nani?",
   "Enter the street or building.": "Weka barabara au jengo.",

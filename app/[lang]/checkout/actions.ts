@@ -5,6 +5,7 @@ import { actionLang, translateErrors, translateMessage } from "@/lib/i18n/messag
 import { redirect } from "next/navigation";
 
 import { getSession } from "@/lib/auth/session";
+import { getBizSession } from "@/lib/business/session";
 import { guestCustomer, orderAccess, rememberGuestOrder } from "@/lib/guest-checkout";
 import { db } from "@/lib/db";
 import { mockAdvanceOrder, mockSetPaymentOutcome } from "@/lib/erp/commerce";
@@ -25,6 +26,10 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
   const session = await getSession();
   // Guest checkout: no sign-in; M-Pesa prompts the number typed, which proves they hold it.
   const guest = !session;
+  // Signed in to Deed Business only: company purchases go through the portal, not a guest order (see the checkout page).
+  if (guest && (await getBizSession().catch(() => null))) {
+    return { errors: translateErrors({ form: "You're signed in to Deed Business. Order for your organisation there, or sign in to your personal account to buy for yourself." }, await actionLang()) };
+  }
   let customerId = session?.customerId;
   if (guest) {
     const name = str(form, "contactName", 120);

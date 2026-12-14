@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { site } from "@/lib/site";
 import { redirect } from "next/navigation";
 
 import { SignInForm } from "@/components/business/AuthForms";
@@ -17,7 +19,7 @@ export default async function BizSignIn({ searchParams }: PageProps<"/b/sign-in"
         <h2 className="t-h2">Sign in to Deed Business</h2>
         <SignInForm next={next} />
         <p className="t-small t-muted">
-          New here? <Link href="/b/register">Register your organisation</Link>. Shopping for yourself? <Link href="/sign-in">Sign in with your phone</Link>.
+          New here? <Link href="/b/register">Register your organisation</Link>. Shopping for yourself? That is a separate, personal account: <a href={`${site.url}/sign-in`}>sign in on the store</a>.
         </p>
       </div>
     </div>

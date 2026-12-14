@@ -11,6 +11,7 @@ import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
 import { getSession } from "@/lib/auth/session";
+import { getBizSession } from "@/lib/business/session";
 import { maskEmail } from "@/lib/email";
 import { maskPhone } from "@/lib/auth/tokens";
 import { loadCart } from "@/lib/cart";
@@ -49,7 +50,27 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   if (typeof sp.point === "string") choices.set("point", sp.point);
   const here = `/checkout${choices.size ? `?${choices}` : ""}`;
   // Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts).
-  const session = await getSession();
+  const [session, biz] = await Promise.all([getSession(), getBizSession().catch(() => null)]);
+  const org = biz?.user.organisation.name;
+  // Signed in to Deed Business only: a company purchase belongs in the portal (approvals, contract
+  // prices, credit, company invoices), so the store's checkout doesn't take it as a guest order.
+  if (biz && !session) {
+    return (
+      <div className="container">
+        <div className="auth-card">
+          <p className="eyebrow">{t.bizOnlyEyebrow}</p>
+          <h1 className="t-h2">{t.bizOnlyHeading}</h1>
+          <p className="t-small t-muted">{t.bizOnlyText.replaceAll("{org}", org ?? "")}</p>
+          <a href="/b" className="btn btn-primary">
+            {t.bizOnlyPortal}
+          </a>
+          <a href={`/sign-in?next=${encodeURIComponent(here)}`} className="text-link t-small">
+            {t.bizOnlyPersonal} ›
+          </a>
+        </div>
+      </div>
+    );
+  }
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
@@ -125,6 +146,14 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
     <div className="container checkout-page">
       <div>
         <h1 className="t-display checkout-title">{t.title}</h1>
+        {biz && org ? (
+          <p className="notice t-small" role="note">
+            {t.bizPersonalNote.replaceAll("{org}", org)}{" "}
+            <a href="/b" className="text-link">
+              Deed Business ›
+            </a>
+          </p>
+        ) : null}
         {/* Phones: what you're paying for, at the top (the full summary sits below the form). */}
         <details className="card order-peek">
           <summary>
