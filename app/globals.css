@@ -1609,7 +1609,7 @@ main {
   gap: var(--s3) var(--s4);
 }
 /* Social accounts: one row of small icon buttons; the name and handle are in each link's label and tooltip. */
-.footer-socials {
+.footer-follow {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -1617,10 +1617,10 @@ main {
   margin-top: 40px;
 }
 /* The socials row sits above the legal line, centred; the line keeps its own top border. */
-.footer-socials + .footer-legal {
+.footer-follow + .footer-legal {
   margin-top: 20px;
 }
-.site-footer .footer-social {
+.site-footer .footer-follow-link {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -1630,11 +1630,11 @@ main {
   color: var(--white);
   transition: background-color 160ms, color 160ms;
 }
-.site-footer .footer-social .icon {
+.site-footer .footer-follow-link .icon {
   width: 16px;
   height: 16px;
 }
-.site-footer .footer-social:hover {
+.site-footer .footer-follow-link:hover {
   background: rgba(255, 255, 255, 0.16);
   color: #5fd0f7;
 }

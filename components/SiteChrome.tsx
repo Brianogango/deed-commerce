@@ -372,11 +372,11 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
             </nav>
           </div>
           {site.social.length ? (
-            <div className="footer-socials">
+            <div className="footer-follow">
               {site.social.map((s) => {
                 const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
                 return (
-                  <a key={s.network} className="footer-social" href={s.url} rel="noopener" aria-label={name} title={name}>
+                  <a key={s.network} className="footer-follow-link" href={s.url} rel="noopener" aria-label={name} title={name}>
                     <Icon name={s.network} />
                   </a>
                 );
