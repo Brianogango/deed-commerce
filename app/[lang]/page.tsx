@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { brandLogo } from "@/lib/brand-logos";
+import { hasBrand } from "@/lib/erp/from-erp";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -463,6 +465,44 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     ...menu.departments.filter((d) => d.kind === "products" && d.count > 0).slice(0, 7),
     ...menu.departments.filter((d) => d.kind === "services").slice(0, 1),
   ].map((d) => ({ d, photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
+  // ------------------------------------------------ brands we stock: the makers a visitor knows, from what is on sale now
+  // (most products first). A brand's own mark where one is on file (lib/brand-logos.ts), else its name.
+  const brandCounts = new Map<string, { name: string; slug: string; count: number }>();
+  for (const p of sellable) {
+    if (!hasBrand(p)) continue;
+    const b = brandCounts.get(p.brandSlug) ?? { name: p.brand, slug: p.brandSlug, count: 0 };
+    b.count++;
+    brandCounts.set(p.brandSlug, b);
+  }
+  const brands = [...brandCounts.values()]
+    .sort((a, b) => Number(Boolean(brandLogo(b.name))) - Number(Boolean(brandLogo(a.name))) || b.count - a.count)
+    .slice(0, 12)
+    .sort((a, b) => b.count - a.count);
+  const brandsNode =
+    brands.length >= 4 ? (
+      <section className="section container" aria-labelledby="home-brands">
+        <SectionHead id="home-brands" eyebrow={t.brandsEyebrow} title={t.brandsTitle} />
+        <ul className="home-brands">
+          {brands.map((b) => {
+            const logo = brandLogo(b.name);
+            return (
+              <li key={b.slug}>
+                <Link href={`/brands/${b.slug}`} className="home-brand" aria-label={t.brandsLink(b.name, b.count)} style={logo ? ({ "--brand": logo.hex } as React.CSSProperties) : undefined}>
+                  {logo ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                      <path d={logo.path} />
+                    </svg>
+                  ) : (
+                    <span className="home-brand-name" aria-hidden="true">{b.name}</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ) : null;
+
   const deptNode = deptTiles.length ? (
     <section className="section container" aria-labelledby="shop-by-category">
       <SectionHead id="shop-by-category" eyebrow={t.catsEyebrow} title={t.catsTitle} href="/search" linkLabel={t.catsViewAll} />
@@ -648,6 +688,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {brandsNode}
       {deptNode}
       {aisleNodes}
       {needsNode}
