@@ -28,6 +28,8 @@ export interface NavDepartment {
     thumb?: ReactNode;
     meta?: string;
   }[];
+  /** Price ranges and, for laptops, what it's for: quick ways in that fill a panel with few groups. */
+  shortcuts?: { title: string; links: { label: string; href: string }[] }[];
   /** The brands the department sells, most items first, each linking to the department filtered by it. */
   brands?: { name: string; href: string; count: number; logo?: string }[];
   /** One product to lead with when the ERP sets no feature: this week's best seller, else the best in stock. */
@@ -139,7 +141,8 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               {c.name} <span>{c.count}</span>
             </Link>
           ))}
-          {!rich && ((g.links.length > 1 && d.groups.length > 1) || !g.links.length) ? (
+          {/* The department's own "See all" covers a lone group or one named like the department. */}
+          {!rich && d.groups.length > 1 && g.name.toLowerCase() !== d.name.toLowerCase() && (g.links.length > 1 || !g.links.length) ? (
             <Link href={g.href} className="hdr-see">
               {t.seeAll.replace("{name}", g.name)}
             </Link>
@@ -148,6 +151,22 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       ))}
     </div>
   );
+
+  const shortcutRows = (d: NavDepartment) =>
+    (d.shortcuts ?? [])
+      .filter((s) => s.links.length)
+      .map((s) => (
+        <div key={s.title} className="hdr-brands hdr-shortcuts">
+          <p className="hdr-brands-h">{s.title}</p>
+          <div className="hdr-brands-list">
+            {s.links.map((l) => (
+              <Link key={l.href} href={l.href} className="hdr-brand">
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      ));
 
   const brandRow = (d: NavDepartment) =>
     d.brands && d.brands.length > 1 ? (
@@ -288,6 +307,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                                 {d.countLabel ? ` · ${d.countLabel}` : ""}
                               </p>
                               {d.groups.length ? deptLinks(d) : <div style={{ height: 18 }} />}
+                              {shortcutRows(d)}
                               {brandRow(d)}
                               <Link href={d.href} className="text-link">
                                 {t.seeAll.replace("{name}", d.name.toLowerCase())} {icons.arrow}
@@ -319,6 +339,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
                       </div>
                       <div className="hdr-main">
                         {deptLinks(d, true)}
+                        {shortcutRows(d)}
                         {brandRow(d)}
                       </div>
                       {d.featured ? (

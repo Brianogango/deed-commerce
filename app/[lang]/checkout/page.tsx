@@ -7,6 +7,7 @@ import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { fill } from "@/components/checkout/fill";
 import { ForgotSomething, type Suggestion } from "@/components/checkout/ForgotSomething";
 import { Kes } from "@/components/checkout/Kes";
+import { ChosenDeliveryFee, ChosenDeliveryTotal } from "@/components/checkout/ChosenDelivery";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
@@ -101,7 +102,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   // Delivery by area (ERP rates): the fee is known once the customer picks their area in the form.
   const rates = await getDeliveryRates().catch(() => []);
   const fromFee = cheapestRate(rates);
-  const deliveryTotal = (items: number) => (fromFee === undefined ? <Kes value={items + DELIVERY_FEE} /> : fill(t.plusDelivery, "total", <Kes value={items} />));
+  // By area: "KES … + delivery" until the customer picks their area, then the full total (ChosenDelivery).
+  const deliveryTotal = (items: number) =>
+    fromFee === undefined ? <Kes value={items + DELIVERY_FEE} /> : <ChosenDeliveryTotal items={items} fallback={fill(t.plusDelivery, "total", <Kes value={items} />)} />;
   // Prices are without VAT; ticking "Add VAT" in the form adds 16% on the items (CSS shows the matching total).
   const vat = cartVat(lines);
   // Saved addresses only past the recycled-number check (§9); never for a guest.
@@ -185,7 +188,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           icons={{ check: <Icon name="check" />, shield: <Icon name="shield-halved" />, alert: <Icon name="exclamation" />, shop: <Icon name="store" />, point: <Icon name="location-dot" />, truck: <Icon name="truck-fast" /> }}
           t={t}
           payLater={offer ? { partnerId: offer.partnerId, partnerName: offer.partnerName } : undefined}
-          financingNote={offer ? undefined : financingSwitchedOn() ? t.financingNotHere : t.financingSoon}
+          financingNote={offer || !financingSwitchedOn() ? undefined : t.financingNotHere}
           initialFulfilment={get}
           initialPointId={typeof point === "string" ? point : undefined}
           cardOn={cardSwitchedOn()}
@@ -222,7 +225,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           </div>
           <div className="if-delivery">
             <dt>{t.delivery}</dt>
-            <dd>{fromFee === undefined ? formatKes(DELIVERY_FEE) : t.byArea.replace("{fee}", formatKes(fromFee))}</dd>
+            <dd>{fromFee === undefined ? formatKes(DELIVERY_FEE) : <ChosenDeliveryFee fallback={t.byArea.replace("{fee}", formatKes(fromFee))} />}</dd>
           </div>
           <div className="summary-total">
             <dt>{t.toPay}</dt>

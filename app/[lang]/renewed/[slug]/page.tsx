@@ -17,7 +17,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { heldAt } from "@/lib/collection";
 import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
-import { getProductBySlug, getProducts } from "@/lib/erp/client";
+import { getLocations, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { pageMeta, productShareImage } from "@/lib/i18n";
@@ -66,6 +66,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const campaign = activeCampaign(product, now);
   const avail = availability(product, lang);
   const all = await getProducts();
+  // Where the customer collects: the shop offered at checkout, not the stock room the unit sits in
+  // ("Collect at Deed warehouse" when collection is at the shop on Kenyatta Avenue).
+  const collectPoint = (await getLocations().catch(() => [])).find((l) => l.kind === "shop");
   // The other tested units of this model and configuration: the customer picks the exact machine.
   const siblings = siblingUnits(product, all, now);
   // Units of one model can differ in memory or storage: then each row says which it has.
@@ -166,7 +169,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               addOns={addOns}
               available={unit.available}
               readyDays={unit.upgradeReadyDays}
-              locationName={unit.locationName}
+              locationName={collectPoint?.name ?? unit.locationName}
               held={heldAt(product)}
               productName={product.name}
               serialMasked={pp.serialMasked}

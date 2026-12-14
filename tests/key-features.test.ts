@@ -59,3 +59,17 @@ describe("goes well with, by kind", () => {
     expect(setupFor(all[5]!, all).map((i) => i.slot)).toContain("paper");
   });
 });
+
+import { budgetBands } from "@/lib/menu-extras";
+
+describe("menu budget bands", () => {
+  it("splits a department's prices at round numbers, each band linking to a price filter", () => {
+    const b = budgetBands("laptops", [11500, 21500, 21500, 28000, 30000, 37000, 45000, 65000, 118000]);
+    expect(b.length).toBeGreaterThanOrEqual(2);
+    expect(b[0]).toMatchObject({ href: expect.stringMatching(/^\/c\/laptops\?max=\d+$/) });
+    expect(b[b.length - 1]!.href).toMatch(/min=\d+$/);
+  });
+  it("gives no bands for a handful of products", () => {
+    expect(budgetBands("software", [5000, 6000])).toEqual([]);
+  });
+});

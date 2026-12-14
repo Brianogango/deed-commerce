@@ -461,10 +461,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // ------------------------------------------------ shop by department: one compact row of tiles, in place of a
   // full product row for every line (the page was ten screens long and showed products twice)
   // IT services (installation, repairs, support) keeps a tile too: it is half of what Deed sells.
+  // Counted from what can be bought now, like the menu and the department pages (the ERP's count includes sold-out units).
+  const forSaleIn = (slug: string) => oneCardPerModel(sellable.filter((p) => p.departmentSlug === slug), now).length;
   const deptTiles = [
-    ...menu.departments.filter((d) => d.kind === "products" && d.count > 0).slice(0, 7),
+    ...menu.departments.filter((d) => d.kind === "products" && forSaleIn(d.slug) > 0).slice(0, 8),
     ...menu.departments.filter((d) => d.kind === "services").slice(0, 1),
-  ].map((d) => ({ d, photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
+  ].map((d) => ({ d, count: forSaleIn(d.slug), photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
   // ------------------------------------------------ brands we stock: the makers a visitor knows, from what is on sale now
   // (most products first). A brand's own mark where one is on file (lib/brand-logos.ts), else its name.
   const brandCounts = new Map<string, { name: string; slug: string; count: number }>();
@@ -523,14 +525,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     <section className="section container" aria-labelledby="shop-by-category">
       <SectionHead id="shop-by-category" eyebrow={t.catsEyebrow} title={t.catsTitle} href="/search" linkLabel={t.catsViewAll} />
       <ul className="hm-depts">
-        {deptTiles.map(({ d, photo }) => (
+        {deptTiles.map(({ d, count, photo }) => (
           <li key={d.slug}>
             <Link href={departmentHref(d.slug, d.kind)} className="hm-dept" prefetch={false}>
               <span className="hm-dept-img" aria-hidden="true">
                 {photo ? <ProductImage product={photo} sizes="160px" /> : <Icon name={d.icon ?? "box-open"} />}
               </span>
               <strong>{d.name}</strong>
-              <span>{d.kind === "services" ? t.catsServices : t.catsTile(d.count)}</span>
+              <span>{d.kind === "services" ? t.catsServices : t.catsTile(count)}</span>
             </Link>
           </li>
         ))}
