@@ -575,8 +575,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                     <dd>{t.health(freshUnit.unit.passport.storageHealthPct)}</dd>
                   </div>
                 ) : null}
-
-      {ladderNode}
                 <div>
                   <dt>{t.checks}</dt>
                   <dd>{t.passed(freshUnit.unit.passport.checks.filter((c) => c.passed).length, freshUnit.unit.passport.checks.length)}</dd>
@@ -586,6 +584,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </div>
         </section>
       ) : null}
+
+      {/* ------------------------------------------------ the grade ladder, after the test results (outside that section) */}
+      {ladderNode}
 
       {/* ------------------------------------------------ what verified buyers say: only real, published reviews, so it shows once there are some */}
       {reviews.length ? (
