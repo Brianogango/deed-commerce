@@ -225,7 +225,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),
-    ...query.brands.map((b) => ({ key: `brand-${b}`, label: b, href: href("brand", b, true) })),
+    ...query.brands.map((b) => ({ key: `brand-${b}`, label: brands.values.find((v) => v.value.toLowerCase() === b.toLowerCase())?.value ?? b, href: href("brand", b, true) })),
     ...Object.entries(query.attrs).flatMap(([id, values]) => values.map((v) => ({ key: `${id}-${v}`, label: v, href: href(id, v, true) }))),
   ];
 

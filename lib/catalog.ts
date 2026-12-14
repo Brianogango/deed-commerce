@@ -64,7 +64,7 @@ const AV = {
     onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
     collectTodayN: (n: number) => `In stock · ${n}`,
     orderIn: (d: string) => `Ready in ${d} working day${d === "1" ? "" : "s"}`,
-    orderInShort: (d: string) => `Ready in ${d} days`,
+    orderInShort: (d: string) => `Ready in ${d} day${d === "1" ? "" : "s"}`,
     ask: "Ask for a price",
     askShort: "Ask for a price",
     out: "Sold out",
