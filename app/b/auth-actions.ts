@@ -24,6 +24,26 @@ export interface FormState {
 
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60_000;
+const LOCKED = "Too many wrong codes. This account is locked for 15 minutes. Sign in again after that.";
+
+/**
+ * A wrong authenticator or backup code counts like a wrong password: five in a row lock the
+ * account for 15 minutes and end this half-signed-in session, so someone holding only the
+ * password can't keep guessing 6-digit codes.
+ */
+async function secondFactorFailed(userId: string, failedLogins: number): Promise<void> {
+  const fails = failedLogins + 1;
+  if (fails < MAX_FAILS) {
+    await db.businessUser.update({ where: { id: userId }, data: { failedLogins: fails } });
+    return;
+  }
+  await db.businessUser.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } });
+  await db.businessSession.updateMany({ where: { userId, revokedAt: null, mfaVerifiedAt: null }, data: { revokedAt: new Date() } });
+  await endBizSession();
+  redirect("/b/sign-in?locked=1");
+}
+
+const lockedNow = (u: { lockedUntil: Date | null }) => Boolean(u.lockedUntil && u.lockedUntil.getTime() > Date.now());
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const str = (f: FormData, k: string, max = 200) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -165,6 +185,10 @@ export async function confirmTotpSetup(_prev: FormState, form: FormData): Promis
   const s = await getBizSession();
   const next = safeNext(form.get("next"), "/b");
   if (!s) redirect("/b/sign-in");
+  // Only a first set-up. Replacing an authenticator that is already on would let anyone with the
+  // password skip it (this action is reachable directly, not only from the set-up page); a lost
+  // phone goes through a backup code or an administrator's reset instead.
+  if (s.user.totpEnabledAt) redirect(`/b/security/verify?next=${encodeURIComponent(next)}`);
   const secret = String(form.get("secret") ?? "");
   const code = str(form, "code", 6).replace(/\D/g, "");
   // The secret was shown to this user; entering a valid code proves their app holds it.
@@ -205,8 +229,13 @@ export async function verifyBackupCode(_prev: FormState, form: FormData): Promis
   const next = safeNext(form.get("next"), "/b");
   if (!s) redirect("/b/sign-in");
   if (!s.user.totpEnabledAt) redirect(`/b/security/setup?next=${encodeURIComponent(next)}`);
+  if (lockedNow(s.user)) return { error: LOCKED };
   const left = await redeemBackupCode(s.user.id, str(form, "backupCode", 30));
-  if (left === null) return { error: "That backup code didn't match, or it was already used." };
+  if (left === null) {
+    await secondFactorFailed(s.user.id, s.user.failedLogins);
+    return { error: "That backup code didn't match, or it was already used." };
+  }
+  await db.businessUser.update({ where: { id: s.user.id }, data: { failedLogins: 0 } });
   await db.businessSession.update({ where: { id: s.id }, data: { mfaVerifiedAt: new Date() } });
   await sendEmailQuietly({
     to: s.user.email,
@@ -221,6 +250,7 @@ export async function verifySecondFactor(_prev: FormState, form: FormData): Prom
   const next = safeNext(form.get("next"), "/b");
   if (!s) redirect("/b/sign-in");
   if (!s.user.totpSecretEnc) redirect(`/b/security/setup?next=${encodeURIComponent(next)}`);
+  if (lockedNow(s.user)) return { error: LOCKED };
   const code = str(form, "code", 6).replace(/\D/g, "");
   let secret: string;
   try {
@@ -231,7 +261,11 @@ export async function verifySecondFactor(_prev: FormState, form: FormData): Prom
     console.error(`[business] authenticator secret unreadable for user ${s.user.id}: ${(e as Error).message}`);
     return { error: "Your authenticator can't be checked right now, so no code will work. Use a backup code below, or ask your company's administrator (or Deed) to reset your authenticator." };
   }
-  if (!verifyTotp(secret, code)) return { error: "That code didn't match. Enter the newest code for Deed Business from your authenticator app. If it still fails, check your phone's time is set automatically." };
+  if (!verifyTotp(secret, code)) {
+    await secondFactorFailed(s.user.id, s.user.failedLogins);
+    return { error: "That code didn't match. Enter the newest code for Deed Business from your authenticator app. If it still fails, check your phone's time is set automatically." };
+  }
+  await db.businessUser.update({ where: { id: s.user.id }, data: { failedLogins: 0 } });
   await db.businessSession.update({ where: { id: s.id }, data: { mfaVerifiedAt: new Date() } });
   redirect(next);
 }
