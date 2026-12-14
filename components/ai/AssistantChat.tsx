@@ -1,5 +1,6 @@
 "use client";
 
+import { shortName } from "./text";
 import Link from "next/link";
 import { type FormEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState, useTransition } from "react";
 
@@ -252,7 +253,7 @@ export function AssistantChat({
                       </a>
                     ) : (
                       <button type="button" className="chip" disabled={adding} onClick={() => add(e.reply.products[0]!)}>
-                        {icons.cart} {fill(t.addTo, { n: e.reply.products[0].name })}
+                        {icons.cart} {fill(t.addTo, { n: shortName(e.reply.products[0].name) })}
                       </button>
                     )
                   ) : null}

@@ -90,3 +90,9 @@ export const AI_TEXT = texts({
 });
 
 export type AiText = (typeof AI_TEXT)["en"];
+
+/** "HP EliteBook 845 G8 - AMD Ryzen 5 PRO - 16GB RAM - …" → "HP EliteBook 845 G8": a button names the model, not the spec sheet. */
+export function shortName(name: string): string {
+  const head = name.split(/\s+[-–—|]\s+|\s+\(/)[0]!.trim();
+  return head.length > 40 ? `${head.slice(0, 38).trimEnd()}…` : head;
+}

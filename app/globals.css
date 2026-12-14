@@ -13872,3 +13872,39 @@ body:has(.auth-checkout) .to-top {
     transform: none;
   }
 }
+
+/* The listing's "On sale" chip: outlined like every chip that is off, with a sale-coloured dot. */
+.chip.chip-sale::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--campaign);
+  flex: none;
+}
+
+/* A suggestion with no photo of its own: a quiet box glyph rather than an empty grey square. */
+.search-suggest-img:empty {
+  display: grid;
+  place-items: center;
+}
+.search-suggest-img:empty::before {
+  content: "";
+  width: 16px;
+  height: 14px;
+  border: 1.5px solid var(--line);
+  border-top-width: 4px;
+  border-radius: 3px;
+}
+.ai-thumb:empty {
+  display: grid;
+  place-items: center;
+}
+.ai-thumb:empty::before {
+  content: "";
+  width: 22px;
+  height: 18px;
+  border: 1.5px solid var(--line);
+  border-top-width: 5px;
+  border-radius: 4px;
+}

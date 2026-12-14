@@ -1,5 +1,6 @@
 import type { MenuDepartment, Product } from "./erp/types";
-import { availability, conditionLabel, currentPrice, oneCardPerModel, productHref, sortProducts } from "./catalog";
+import { availability, conditionLabel, currentPrice, oneCardPerModel, productHref, smallPhoto, sortProducts } from "./catalog";
+import { isStandin } from "./standin";
 
 /**
  * Store search (A1.6). The query is read into words and a price the customer can see and remove;
@@ -349,7 +350,8 @@ export function suggest(products: Product[], departments: MenuDepartment[], raw:
       name: p.unit ? p.name.split(" — ")[0]! : p.name,
       href: productHref(p),
       price: currentPrice(p, now),
-      image: p.images[0]?.url,
+      // Not a stand-in drawing: those are product-kind pictures, not this product.
+      image: smallPhoto(p.images.find((i) => !isStandin(i))?.url),
       note: p.configsOfModel ? `${p.configsOfModel} options` : p.unitsOfModel && p.unitsOfModel > 1 ? `${p.unitsOfModel} units` : conditionLabel(p),
       addable: !p.configsOfModel && !(p.unitsOfModel && p.unitsOfModel > 1) && availability(p).orderable,
     }));

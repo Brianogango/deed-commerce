@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { mergeSavedAction, toggleSavedAction } from "@/app/[lang]/account/saved/actions";
 import { useText } from "@/components/LangProvider";
@@ -33,7 +33,9 @@ function load() {
 export function SaveButton({ productId, variant, icons }: { productId: string; variant: "heart" | "link"; icons: { off: ReactNode; on: ReactNode } }) {
   const t = useText({ en: { remove: "Saved. Remove from saved items", save: "Save for later", saved: "Saved", saveShort: "Save" }, sw: { remove: "Imehifadhiwa. Ondoa kwenye ulivyohifadhi", save: "Hifadhi kwa baadaye", saved: "Imehifadhiwa", saveShort: "Hifadhi" } });
   const [, force] = useState(0);
-  const [busy, start] = useTransition();
+  // The heart fills the moment it is tapped; the server is told in the background and the heart
+  // goes back only if that fails.
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
     const l = () => force((n) => n + 1);
     listeners.add(l);
@@ -43,35 +45,46 @@ export function SaveButton({ productId, variant, icons }: { productId: string; v
     };
   }, []);
   const saved = state?.ids.has(productId) ?? false;
-  const onClick = () =>
-    start(async () => {
-      if (state && !state.signedIn) {
-        if (state.ids.has(productId)) state.ids.delete(productId);
-        else state.ids.add(productId);
-        writeLocalSaved([...state.ids]);
-        listeners.forEach((l) => l());
-        return;
-      }
+  const flip = (on: boolean) => {
+    if (!state) return;
+    if (on) state.ids.add(productId);
+    else state.ids.delete(productId);
+    listeners.forEach((l) => l());
+  };
+  const onClick = async () => {
+    if (busy) return;
+    if (state && !state.signedIn) {
+      flip(!state.ids.has(productId));
+      writeLocalSaved([...state.ids]);
+      return;
+    }
+    const was = state?.ids.has(productId) ?? false;
+    flip(!was);
+    setBusy(true);
+    try {
       const r = await toggleSavedAction(productId);
       if (r.signIn) {
+        flip(was);
         window.location.assign(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      if (state && typeof r.saved === "boolean") {
-        if (r.saved) state.ids.add(productId);
-        else state.ids.delete(productId);
-        listeners.forEach((l) => l());
-      }
-    });
+      if (typeof r.saved === "boolean") flip(r.saved);
+      else flip(was);
+    } catch {
+      flip(was);
+    } finally {
+      setBusy(false);
+    }
+  };
   if (variant === "heart") {
     return (
-      <button type="button" className={`save-heart${saved ? " is-saved" : ""}`} aria-pressed={saved} aria-label={saved ? t.remove : t.save} disabled={busy} onClick={onClick}>
+      <button type="button" className={`save-heart${saved ? " is-saved" : ""}`} aria-pressed={saved} aria-label={saved ? t.remove : t.save} aria-busy={busy || undefined} onClick={() => void onClick()}>
         {saved ? icons.on : icons.off}
       </button>
     );
   }
   return (
-    <button type="button" className="text-link link-plain save-link" aria-pressed={saved} disabled={busy} onClick={onClick}>
+    <button type="button" className="text-link link-plain save-link" aria-pressed={saved} aria-busy={busy || undefined} onClick={() => void onClick()}>
       {saved ? icons.on : icons.off} {saved ? t.saved : t.saveShort} ›
     </button>
   );

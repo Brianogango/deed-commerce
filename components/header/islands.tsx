@@ -19,18 +19,36 @@ export function plainPath(p: string): string {
 }
 
 // ---- Who is signed in, and the cart count (fetched, so pages stay static) ----
-type Me = { signedIn: boolean; firstName: string | null; cartCount: number; bump: number; business: { firstName: string | null } | null };
-let me: Me = { signedIn: false, firstName: null, cartCount: 0, bump: 0, business: null };
+// `known`: false until this browser has heard from /api/session once. Until then the header says "Account",
+// never "Sign in" to someone who is signed in. The last answer is kept in this browser, so the name and cart
+// count show at once on the next page while the session is checked again.
+type Me = { known: boolean; signedIn: boolean; firstName: string | null; cartCount: number; bump: number; business: { firstName: string | null } | null };
+const ME_KEY = "deed:me";
+let me: Me = { known: false, signedIn: false, firstName: null, cartCount: 0, bump: 0, business: null };
+const initial = me;
+if (typeof window !== "undefined") {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ME_KEY) ?? "null") as Partial<Me> | null;
+    if (saved && typeof saved.signedIn === "boolean") me = { ...me, ...saved, known: true, bump: 0 };
+  } catch {
+    /* private mode or bad data: wait for the session check */
+  }
+}
 const subs = new Set<() => void>();
 const set = (next: Partial<Me>) => {
   me = { ...me, ...next };
+  if ("signedIn" in next) me.known = true;
+  try {
+    localStorage.setItem(ME_KEY, JSON.stringify({ signedIn: me.signedIn, firstName: me.firstName, cartCount: me.cartCount, business: me.business }));
+  } catch {
+    /* storage full or blocked */
+  }
   subs.forEach((f) => f());
 };
 const subscribe = (f: () => void) => {
   subs.add(f);
   return () => subs.delete(f);
 };
-const initial = me;
 function useMe(): Me {
   return useSyncExternalStore(subscribe, () => me, () => initial);
 }
@@ -241,7 +259,7 @@ export function BusinessLink({ href, label, portalLabel, icon }: { href: string;
 export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string } }) {
   const m = useMe();
   const acct = accountLink(m, plainPath(usePathname()));
-  const label = acct ? acct.name ?? t.account : t.signIn;
+  const label = acct ? acct.name ?? t.account : m.known ? t.signIn : t.account;
   return (
     <>
       <Link className="hdr-act nav-account" href={acct?.href ?? "/sign-in"} aria-label={acct ? `${acct.business ? "Deed Business account" : t.yourAccount}${acct.name ? `, ${acct.name}` : ""}` : t.signIn}>

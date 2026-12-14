@@ -37,6 +37,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
 
   const ai = Boolean(q) && assistantMode() !== "off" && (sp.ai === "1" || looksLikeANeed(q) || results.length < 4);
 
+  // After a spelling correction the typed words aren't repeated as "Understood as" chips (the note says what we searched).
+  const chips = corrected ? interpretation.chips.filter((c) => !q.toLowerCase().includes(c.label.toLowerCase())) : interpretation.chips;
   const parts: string[] = [];
   if (interpretation.terms.length) parts.push(t.matching(interpretation.terms.join(" ")));
   if (interpretation.maxPrice) parts.push(t.under(formatKes(interpretation.maxPrice)));
@@ -66,27 +68,24 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     <div className="listing-head-copy search-head">
       <p className="eyebrow">{t.search}</p>
       <h1 className="t-h1 page-head-title">“{q}”</h1>
-      {corrected ? (
-        <p className="search-note search-corrected">
-          <Icon name="magnifying-glass" />
-          <span>{t.correctedTo(corrected.to)}</span>
-        </p>
-      ) : null}
-      {results.length ? (
-        <p className="search-note">
+      {/* One note: the spelling we searched for instead when there was one, else what was matched. */}
+      {corrected || results.length ? (
+        <p className={`search-note${corrected ? " search-corrected" : ""}`}>
           <Icon name="magnifying-glass" />
           <span>
-            {t.found(parts.join(" "))}{" "}
-            <a href={`/ai?q=${encodeURIComponent(q)}`}>
-              <strong>{t.refine}</strong>
-            </a>
+            {corrected ? t.correctedTo(corrected.to) : t.found(parts.join(" "))}{" "}
+            {results.length ? (
+              <a href={`/ai?q=${encodeURIComponent(corrected?.to ?? q)}`}>
+                <strong>{t.refine}</strong>
+              </a>
+            ) : null}
           </span>
         </p>
       ) : null}
-      {interpretation.chips.length ? (
+      {chips.length ? (
         <div className="understood" aria-label={t.understoodLabel}>
           <span className="t-small t-muted">{t.understood}</span>
-          {interpretation.chips.map((c) => (
+          {chips.map((c) => (
             <Link key={c.label} className="chip chip-sm is-selected" href={c.removeQuery ? `/search?q=${encodeURIComponent(c.removeQuery)}` : "/search"} aria-label={t.remove(c.label)}>
               {c.label} <Icon name="xmark" />
             </Link>

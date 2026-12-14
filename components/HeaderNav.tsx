@@ -1,8 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
 import { SearchSuggest } from "@/components/header/SearchSuggest";
+import { SearchQuerySync } from "@/components/header/SearchQuerySync";
 import { MiniCart } from "@/components/header/MiniCart";
 
 export interface NavDepartment {
@@ -371,6 +372,9 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
           </nav>
         </header>
         <div className="hdr-dim" aria-hidden="true" />
+        <Suspense fallback={null}>
+          <SearchQuerySync />
+        </Suspense>
 
         <TabBar
           commerce={commerce}

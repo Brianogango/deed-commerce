@@ -635,3 +635,14 @@ export function modelName(name: string): string {
   const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
   return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
 }
+
+/**
+ * A small copy of a product photo for thumbnails (search suggestions, the assistant's answers): the ERP's
+ * photo addresses answer a small WebP for ?w=, so a 40 px picture isn't the 1,600 px master. Other links
+ * are left as they are.
+ */
+export function smallPhoto(url: string | undefined, width = 96): string | undefined {
+  if (!url) return undefined;
+  if (!/\/api\/public\/v1\/(products|catalog-photos)\//.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
+}

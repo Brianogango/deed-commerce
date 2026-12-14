@@ -13,9 +13,9 @@ import { addSavedItems, checkPriceAlerts, setAlert, setStockAlert, toggleSaved }
 async function toggleSavedActionInner(productId: string): Promise<{ saved?: boolean; error?: string; signIn?: boolean }> {
   const session = await getSession();
   if (!session) return { signIn: true };
-  const r = await toggleSaved(session.customerId, String(productId).slice(0, 100));
-  revalidateStore("/account/saved");
-  return r;
+  // No revalidate: the saved page is drawn per customer on every visit, and a revalidate here made Next.js
+  // rebuild the page the heart was tapped on before answering (the heart sat greyed out for seconds).
+  return toggleSaved(session.customerId, String(productId).slice(0, 100));
 }
 
 /** "Notify me when it's back". Guests sign in first; an SMS needs a phone number on the account. */

@@ -2,6 +2,7 @@ import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
 import Form from "next/form";
+import { CloseMenusOnPick } from "@/components/CloseMenusOnPick";
 
 import {
   activeCampaign,
@@ -289,7 +290,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {filterGroups("chips")}
           </FilterSheet>
           {campaign ? (
-            <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} dark>
+            <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} sale>
               {t.onSale} <span className="chip-count">{onSale.length}</span>
             </QuickChip>
           ) : null}
@@ -310,7 +311,8 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {t.collectToday}
           </QuickChip>
         </div>
-        <details className="sort">
+        <CloseMenusOnPick />
+        <details className="sort" data-autoclose="">
           <summary>
             {t.sortBy} <strong>{sorts[query.sort]}</strong> <Icon name="chevron-down" />
           </summary>
@@ -432,9 +434,10 @@ function FilterOption({ variant, href, checked, label, count, radio }: { variant
   );
 }
 
-function QuickChip({ href, on, dark, children }: { href: string; on: boolean; dark?: boolean; children: React.ReactNode }) {
+/** `sale`: a red tag dot marks the deals chip without making it look switched on (a filled chip means "on"). */
+function QuickChip({ href, on, sale, children }: { href: string; on: boolean; sale?: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={`chip${on ? " is-selected" : ""}${dark && !on ? " chip-dark" : ""}`} aria-current={on ? "true" : undefined} scroll={false}>
+    <Link href={href} className={`chip${on ? " is-selected" : ""}${sale && !on ? " chip-sale" : ""}`} aria-current={on ? "true" : undefined} scroll={false}>
       {children}
       {on ? <Icon name="xmark" /> : null}
     </Link>
