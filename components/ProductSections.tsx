@@ -208,6 +208,10 @@ const SLOT_ICONS: Record<string, string> = {
   cable: "plug",
   ink: "droplet",
   linked: "box-open",
+  arm: "desktop",
+  paper: "file-lines",
+  webcam: "video",
+  stand: "laptop",
 };
 
 /** "Complete your setup" (lib/recommend.ts): things that go with this product, added in one tap. */

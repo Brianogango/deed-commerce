@@ -429,7 +429,7 @@ export const en = {
     setupTotal: (n: number) => (n === 1 ? "1 item" : `${n} items`),
     setupNone: "Tick what you'd like",
     setupPick: "Add to my order",
-    setupWhy: { bag: "Carry it safely", mouse: "Work faster", keyboard: "Type in comfort", audio: "Calls and music", office: "Word, Excel, Outlook", security: "Stay protected", power: "Ride out power cuts", monitor: "A second screen", storage: "Recording storage", cable: "Connect it up", ink: "Ink that fits", linked: "Fits this model" } as Record<string, string>,
+    setupWhy: { bag: "Carry it safely", mouse: "Work faster", keyboard: "Type in comfort", audio: "Calls and music", office: "Word, Excel, Outlook", security: "Stay protected", power: "Ride out power cuts", monitor: "A second screen", storage: "Recording storage", cable: "Connect it up", ink: "Ink that fits", linked: "Fits this model", arm: "Set the height and angle", paper: "Paper to print on", webcam: "Video calls", stand: "Better posture, cooler laptop" } as Record<string, string>,
     relatedEyebrow: "Still deciding?",
     relatedTitle: "Other options like this",
     worksWith: "Works with",

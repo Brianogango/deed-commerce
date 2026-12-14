@@ -19,6 +19,7 @@
  * (masked serials, no unpriced items) apply as for every other ERP reply.
  */
 
+import { keyFeatures } from "@/lib/key-features";
 import { technicianName } from "./technician";
 
 export interface ErpCommerceUnit {
@@ -268,7 +269,10 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
   else for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
   const category = item.category?.trim() || "Other";
   const brand = brandOf(item);
-  const keySpecs = ["Processor", "Memory", "Storage", "Screen"].map((l) => specs.find((s) => s.label === l)?.value).filter((v): v is string => Boolean(v)).slice(0, 3);
+  const computerSpecs = ["Processor", "Memory", "Storage", "Screen"].map((l) => specs.find((s) => s.label === l)?.value).filter((v): v is string => Boolean(v)).slice(0, 3);
+  // A monitor's card says size and resolution, a printer's ink tank and colour…: each kind's own first features.
+  const own = keyFeatures({ name: item.name, categoryName: category, departmentSlug: ctx.departmentOf(category), description: item.description ?? "", specs }, 4).map((f) => f.value);
+  const keySpecs = own.length ? own : computerSpecs;
   // Items sold in colours (ink bottles, toner, bags) would otherwise show as identical cards: the colour leads.
   const colour = colourOf(item, specs);
   const withColour = (list: string[]) => (colour ? [colour, ...list.filter((v) => v !== colour)] : list);

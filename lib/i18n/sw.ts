@@ -426,7 +426,7 @@ export const sw: Dict = {
     setupTotal: (n: number) => `Bidhaa ${n}`,
     setupNone: "Weka alama unavyotaka",
     setupPick: "Ongeza kwenye oda yangu",
-    setupWhy: { bag: "Ibebe salama", mouse: "Fanya kazi haraka", keyboard: "Andika kwa starehe", audio: "Simu na muziki", office: "Word, Excel, Outlook", security: "Kaa salama", power: "Stahimili umeme kukatika", monitor: "Skrini ya pili", storage: "Hifadhi ya kurekodi", cable: "Iunganishe", ink: "Wino unaoendana", linked: "Inaendana na modeli hii" } as Record<string, string>,
+    setupWhy: { bag: "Ibebe salama", mouse: "Fanya kazi haraka", keyboard: "Andika kwa starehe", audio: "Simu na muziki", office: "Word, Excel, Outlook", security: "Kaa salama", power: "Stahimili umeme kukatika", monitor: "Skrini ya pili", storage: "Hifadhi ya kurekodi", cable: "Iunganishe", ink: "Wino unaoendana", linked: "Inaendana na modeli hii", arm: "Rekebisha urefu na pembe", paper: "Karatasi za kuchapisha", webcam: "Simu za video", stand: "Mkao bora, laptop baridi" } as Record<string, string>,
     relatedEyebrow: "Bado unaamua?",
     relatedTitle: "Chaguo zingine kama hiki",
     worksWith: "Inafanya kazi na",
