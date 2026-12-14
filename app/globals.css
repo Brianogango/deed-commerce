@@ -59,6 +59,8 @@
   --gutter: 20px;
   --nav-h: 64px;
   --nav-top: 12px;
+  /* The header's height as drawn, measured by HeaderEffects; this is the first paint's guess. */
+  --hdr-h: calc(var(--nav-h) + var(--nav-top));
 
   /* Spacing scale */
   --s1: 4px;
@@ -142,7 +144,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  scroll-padding-top: calc(var(--hdr-h) + 16px);
 }
 
 fieldset {
@@ -1323,7 +1325,7 @@ main {
   }
   .search-panel {
     position: fixed;
-    top: calc(var(--nav-h) + var(--nav-top) + 10px);
+    top: calc(var(--hdr-h) + 10px);
     left: var(--gutter);
     right: var(--gutter);
     width: auto;
@@ -2790,9 +2792,9 @@ main {
   /* The filters stay beside the results while the shopper scrolls them (as on Amazon or Jumia), so a
      filter can be changed from anywhere in the list. Taller than the screen: they scroll on their own. */
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
-  max-height: calc(100vh - var(--nav-h) - var(--nav-top) - 32px);
-  max-height: calc(100dvh - var(--nav-h) - var(--nav-top) - 32px);
+  top: calc(var(--hdr-h) + 16px);
+  max-height: calc(100vh - var(--hdr-h) - 32px);
+  max-height: calc(100dvh - var(--hdr-h) - 32px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -2962,7 +2964,7 @@ main {
 }
 .gallery {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -3538,7 +3540,7 @@ main {
 }
 .help-nav {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   list-style: none;
   margin: 0;
   padding: 10px;
@@ -3565,7 +3567,7 @@ main {
   font-size: var(--text-xl);
   letter-spacing: -0.03em;
   margin: var(--s7) 0 var(--s3);
-  scroll-margin-top: calc(var(--nav-h) + var(--nav-top) + 24px);
+  scroll-margin-top: calc(var(--hdr-h) + 24px);
 }
 .prose h2:first-child {
   margin-top: 0;
@@ -4496,7 +4498,7 @@ main {
 }
 .cart-summary {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -4644,7 +4646,7 @@ main {
 }
 .checkout-summary {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -4896,7 +4898,7 @@ main {
 .order-pass-col {
   order: 2;
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
 }
 .order-main {
   order: 1;
@@ -5172,7 +5174,7 @@ main {
     grid-column: 1;
     grid-row: 1 / span 40;
     position: sticky;
-    top: calc(var(--nav-h) + var(--nav-top) + var(--s5));
+    top: calc(var(--hdr-h) + var(--s5));
     flex-direction: column;
     gap: 2px;
     margin: var(--s5) 0 0;
@@ -10098,7 +10100,7 @@ body:has(.auth-checkout) .to-top {
   }
   .pdp-tab-bar {
     position: sticky;
-    top: calc(var(--nav-h) + var(--nav-top));
+    top: calc(var(--hdr-h));
     z-index: 2;
     display: flex;
     gap: 4px;
@@ -10168,7 +10170,7 @@ body:has(.auth-checkout) .to-top {
 }
 .details-side {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 24px);
+  top: calc(var(--hdr-h) + 24px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;

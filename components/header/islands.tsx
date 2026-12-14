@@ -50,6 +50,19 @@ const closeDetails = () =>
 /** Effects only: refresh the session, close menus on navigation, Esc, click outside and "/". */
 export function HeaderEffects({ commerce }: { commerce: boolean }) {
   const pathname = usePathname();
+  // The header's real height (one row on a phone, two with the department bar on a computer, more with
+  // a sale strip), kept in --hdr-h so whatever sticks below it (filters, gallery, cart summary) sits
+  // under it instead of behind it.
+  useEffect(() => {
+    const wrap = document.querySelector<HTMLElement>(".nav-wrap");
+    if (!wrap || typeof ResizeObserver === "undefined") return;
+    const root = document.documentElement;
+    const apply = () => root.style.setProperty("--hdr-h", `${Math.round(wrap.getBoundingClientRect().height)}px`);
+    apply();
+    const ro = new ResizeObserver(apply);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     if (commerce)
       fetch("/api/session", { cache: "no-store" })
