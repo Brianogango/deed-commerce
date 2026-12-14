@@ -13938,19 +13938,22 @@ body:has(.auth-checkout) .to-top {
    what's pinned (the gallery inside it is exactly its height, so pinning the gallery itself did nothing), and
    the main photo is kept short enough that photo and thumbnails fit under the header together. */
 @media (min-width: 901px) {
+  /* The whole block (photo, thumbnails, heart) narrows together, so the thumbnails line up under the
+     photo and the heart sits in its corner. Width follows the room left for the photo's height. */
   .pdp > .gallery-wrap {
+    --gallery-ratio: 1.25;
     position: sticky;
     top: calc(var(--hdr-h) + 16px);
+    width: min(100%, max(350px, (100vh - var(--hdr-h) - 190px) * var(--gallery-ratio)));
+    width: min(100%, max(350px, (100dvh - var(--hdr-h) - 190px) * var(--gallery-ratio)));
+    margin-inline: auto;
+  }
+  .pdp-renewed > .gallery-wrap,
+  .pdp.pdp-renewed > .gallery-wrap {
+    --gallery-ratio: 1;
   }
   .pdp > .gallery-wrap .gallery {
     position: static;
-  }
-  .pdp > .gallery-wrap .gallery-main {
-    max-height: calc(100vh - var(--hdr-h) - 190px);
-    max-height: calc(100dvh - var(--hdr-h) - 190px);
-    width: auto;
-    margin-inline: auto;
-    min-height: 280px;
   }
 }
 
