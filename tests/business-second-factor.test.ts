@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-import { confirmTotpSetup, verifyBackupCode, verifySecondFactor } from "@/app/b/auth-actions";
+import { confirmTotpSetup, signInBusiness, verifyBackupCode, verifySecondFactor } from "@/app/b/auth-actions";
 import { hashToken, newToken } from "@/lib/auth/tokens";
 import { encryptSecret, hashPassword, newTotpSecret, totpCode } from "@/lib/business/crypto";
 import { BIZ_COOKIE } from "@/lib/business/session";
@@ -83,5 +83,18 @@ describe("the authenticator step can't be skipped or guessed", () => {
     await expect(verifySecondFactor({}, form({ code: totpCode(realSecret), next: "/b" }))).rejects.toThrow("REDIRECT /b");
     expect((await db.businessSession.findUniqueOrThrow({ where: { id: session.id } })).mfaVerifiedAt).not.toBeNull();
     expect((await db.businessUser.findUniqueOrThrow({ where: { id: user.id } })).failedLogins).toBe(0);
+  });
+});
+
+describe("wrong passwords", () => {
+  it("one connection gets 5 tries at an account; the account itself isn't locked by them", async () => {
+    const { user } = await approverHalfSignedIn("pw");
+    jar.clear();
+    for (let i = 0; i < 5; i++) expect(await signInBusiness({}, form({ email: user.email, password: "wrong horse battery", next: "/b" }))).toMatchObject({ error: "That email and password don't match." });
+    // The sixth try from here waits, even with the right password.
+    expect(await signInBusiness({}, form({ email: user.email, password: "blue tractor in nyeri", next: "/b" }))).toMatchObject({ error: expect.stringContaining("Too many tries from this connection") });
+    const after = await db.businessUser.findUniqueOrThrow({ where: { id: user.id } });
+    expect(after.failedLogins).toBe(5);
+    expect(after.lockedUntil).toBeNull();
   });
 });

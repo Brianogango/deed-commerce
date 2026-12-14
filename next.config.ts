@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+      // No other site may show these pages in a frame (clickjacking on sign-in, checkout and approvals).
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
     ];
     // Staging stays out of search engines until launch (Phase 0 checklist, item 3).
     if (process.env.SITE_ENV !== "production") {

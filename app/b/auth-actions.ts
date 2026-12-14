@@ -16,6 +16,7 @@ import { normaliseKenyanPhone } from "@/lib/phone";
 import { PHONE_TAKEN, phoneTaken } from "@/lib/business/phone-owner";
 import { BACKUP_COOKIE, issueBackupCodes, redeemBackupCode } from "@/lib/business/backup-codes";
 import { sendEmailQuietly } from "@/lib/email";
+import { allow, full, type Window } from "@/lib/rate-limit";
 
 export interface FormState {
   error?: string;
@@ -24,6 +25,14 @@ export interface FormState {
 
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60_000;
+/**
+ * Wrong passwords. One address gets 5 tries at an account and 30 overall before it waits, so
+ * it can't sweep many accounts; the account itself locks only after 20 wrong passwords from
+ * anywhere, so a stranger who knows a work email can't keep its owner locked out with 5.
+ */
+const PER_ADDRESS_ACCOUNT: Window[] = [{ ms: LOCK_MS, max: 5 }];
+const PER_ADDRESS: Window[] = [{ ms: 60 * 60_000, max: 30 }];
+const ACCOUNT_LOCK_FAILS = 20;
 const LOCKED = "Too many wrong codes. This account is locked for 15 minutes. Sign in again after that.";
 
 /**
@@ -163,16 +172,27 @@ export async function signInBusiness(_prev: FormState, form: FormData): Promise<
   const email = str(form, "email").toLowerCase();
   const password = String(form.get("password") ?? "");
   const next = safeNext(form.get("next"), "/b");
+  const ip = (await requestMeta()).ip ?? "unknown";
+  const addressKey = `biz-signin:${ip}`;
+  const accountKey = `biz-signin:${ip}:${email}`;
+  if (full(addressKey, PER_ADDRESS) || full(accountKey, PER_ADDRESS_ACCOUNT)) return { error: "Too many tries from this connection. Wait 15 minutes, or reset your password.", values: { email } };
   const user = await db.businessUser.findUnique({ where: { email } });
   const generic = { error: "That email and password don't match.", values: { email } };
+  const failed = () => {
+    allow(addressKey, PER_ADDRESS);
+    allow(accountKey, PER_ADDRESS_ACCOUNT);
+  };
   if (!user || !user.active) {
     hashPassword("timing-equaliser");
+    failed();
     return generic;
   }
   if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return { error: "Too many tries. This account is locked for 15 minutes.", values: { email } };
   if (!verifyPassword(password, user.passwordHash)) {
+    failed();
     const fails = user.failedLogins + 1;
-    await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: fails >= MAX_FAILS ? 0 : fails, lockedUntil: fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MS) : null } });
+    const lock = fails >= ACCOUNT_LOCK_FAILS;
+    await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: lock ? 0 : fails, lockedUntil: lock ? new Date(Date.now() + LOCK_MS) : null } });
     return generic;
   }
   await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
