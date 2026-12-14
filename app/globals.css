@@ -3760,8 +3760,8 @@ main {
   }
 }
 
-/* Wide screens: while the buy box is below the screen, the same bar floats at the bottom with the
-   price, Add to cart and Buy with M-Pesa, so buying never needs a scroll to find the button. */
+/* Wide screens: once the shopper has scrolled past the buy box (into details, reviews), the same bar
+   floats at the bottom with the price, Add to cart and Buy with M-Pesa, so they never scroll back up. */
 @media (min-width: 901px) {
   .buy-bar.is-away {
     position: fixed;
