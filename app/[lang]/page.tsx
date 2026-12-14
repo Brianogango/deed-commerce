@@ -7,6 +7,10 @@ import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { GUIDES } from "@/lib/guides/content";
+import { AI_TEXT } from "@/components/ai/text";
+import { assistantMode } from "@/lib/ai/assistant";
+import { GRADE_ROWS, GRADE_ROWS_SW } from "@/lib/grades";
+
 import { Stars } from "@/components/reviews/Stars";
 import { latestPublishedReviews, storeReviewSummary } from "@/lib/reviews";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
@@ -346,6 +350,85 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </Link>
     </section>
   );
+  // ------------------------------------------------ "Tell us what you need": a question box under the first products. It opens
+  // Ask Deed with the question already asked (answers come from the live catalogue), or the search where the
+  // assistant is off.
+  const askOn = assistantMode() !== "off";
+  const starters = AI_TEXT[lang].starters;
+  const askNode = (
+    <section className="section container" aria-labelledby="home-ask">
+      <div className="home-ask">
+        <div className="home-ask-copy">
+          <p className="eyebrow">{t.askEyebrow}</p>
+          <h2 className="t-h2" id="home-ask">
+            {t.askTitle}
+          </h2>
+          <p className="t-body2">{askOn ? t.askLede : t.askLedeSearch}</p>
+        </div>
+        <form className="home-ask-form" action={askOn ? "/ai" : "/search"} method="get" role="search">
+          <label htmlFor="home-ask-q" className="visually-hidden">
+            {t.askTitle}
+          </label>
+          <input id="home-ask-q" name="q" type="search" maxLength={300} placeholder={starters[0]} autoComplete="off" />
+          <button type="submit" className="btn btn-primary">
+            {askOn ? t.askGo : t.askSearch}
+          </button>
+        </form>
+        <ul className="home-ask-starters" aria-label={t.askTry}>
+          {starters.map((q) => (
+            <li key={q}>
+              <Link href={`${askOn ? "/ai" : "/search"}?q=${encodeURIComponent(q)}`} prefetch={false}>
+                {q}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+
+  // ------------------------------------------------ the grade ladder: what each grade means, with how many of each are in
+  // stock right now and the lowest price, from the live units (a static ladder can't say either).
+  const gradeRows = lang === "sw" ? GRADE_ROWS_SW : GRADE_ROWS;
+  const ladder = (["A", "B"] as const)
+    .map((g) => {
+      const units = renewed.filter((p) => p.unit?.passport.grade === g);
+      return { g, count: units.length, from: units.length ? Math.min(...units.map((p) => currentPrice(p, now))) : 0 };
+    })
+    .filter((x) => x.count > 0);
+  const ladderNode = ladder.length ? (
+    <section className="section container" aria-labelledby="home-grades">
+      <SectionHead id="home-grades" eyebrow={t.gradesEyebrow} title={t.gradesTitle} href="/help/grades" linkLabel={t.gradesGuide} />
+      <ul className="home-grades">
+        {ladder.map(({ g, count, from }) => (
+          <li key={g}>
+            <Link href={`/search?q=${encodeURIComponent(`grade ${g}`)}`} className="home-grade" prefetch={false}>
+              <span className="home-grade-badge" aria-hidden="true">
+                {g}
+              </span>
+              <strong>{t.gradeName(g)}</strong>
+              <span className="home-grade-stock">
+                {t.gradeStock(count)} · {t.gradeFrom(formatKes(from))}
+              </span>
+              <dl>
+                {gradeRows.slice(0, 4).map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>{g === "A" ? r.a : r.b}</dd>
+                  </div>
+                ))}
+              </dl>
+              <span className="home-grade-more">
+                {t.gradeShop(g)} <Icon name="arrow-right" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="t-small t-muted home-grades-note">{t.gradesNote}</p>
+    </section>
+  ) : null;
+
   // ------------------------------------------------ shop by department: one compact row of tiles, in place of a
   // full product row for every line (the page was ten screens long and showed products twice)
   // IT services (installation, repairs, support) keeps a tile too: it is half of what Deed sells.
@@ -400,6 +483,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           now={now}
         />
       )}
+
+      {askNode}
 
       {/* ------------------------------------------------ popular searches and why Deed, as one band under the first products */}
       <div className="container hm-strip">
@@ -490,6 +575,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                     <dd>{t.health(freshUnit.unit.passport.storageHealthPct)}</dd>
                   </div>
                 ) : null}
+
+      {ladderNode}
                 <div>
                   <dt>{t.checks}</dt>
                   <dd>{t.passed(freshUnit.unit.passport.checks.filter((c) => c.passed).length, freshUnit.unit.passport.checks.length)}</dd>

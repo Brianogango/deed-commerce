@@ -13583,6 +13583,109 @@ body:has(.auth-checkout) .to-top {
 .hdr-see { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
 .footer-legal-links a { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* "Tell us what you need" (home): a question box that opens Ask Deed with the question asked. */
+.home-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--s4) var(--s6);
+  align-items: center;
+  padding: var(--s6);
+  border-radius: var(--r-card);
+  background: var(--navy, #20164d);
+  color: var(--white);
+}
+.home-ask .eyebrow { color: #5fd0f7; }
+.home-ask h2 { color: var(--white); margin: 6px 0 8px; }
+.home-ask .t-body2 { color: var(--on-dark); margin: 0; }
+.home-ask-form { display: flex; gap: 8px; }
+.home-ask-form input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink);
+  background: var(--white);
+}
+.home-ask-form .btn { height: 52px; padding: 0 22px; }
+.home-ask-starters {
+  grid-column: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-ask-starters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--white);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.home-ask-starters a:hover { background: rgba(255, 255, 255, 0.18); }
+@media (max-width: 900px) {
+  .home-ask { grid-template-columns: minmax(0, 1fr); padding: var(--s5); }
+  .home-ask-starters { grid-column: 1; }
+}
+
+/* The grade ladder (home): what each grade means, how many are in stock and the lowest price. */
+.home-grades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s4);
+}
+.home-grade {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow 240ms ease, border-color 200ms, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-grade-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--navy, #20164d);
+  color: #5fd0f7;
+  font-size: 22px;
+  font-weight: 800;
+}
+.home-grade strong { font-size: var(--text-lg, 1.125rem); }
+.home-grade-stock { font-size: var(--text-sm); color: var(--success-text, #0b7a3d); font-weight: 700; }
+.home-grade dl { margin: 4px 0 0; display: grid; gap: 6px; }
+.home-grade dl > div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.home-grade dt { color: var(--muted); }
+.home-grade dd { margin: 0; text-align: right; font-weight: 600; }
+.home-grade-more { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--cyan-text); font-weight: 700; font-size: var(--text-sm); }
+.home-grade-more .icon { width: 14px; height: 14px; }
+.home-grades-note { margin: var(--s3) 0 0; }
+@media (hover: hover) {
+  .home-grade:hover { border-color: transparent; box-shadow: var(--shadow-hover); transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-grade:hover { transform: none; }
+}
+
 /* The compare pill sits in the corner on a desktop, clear of the products in the middle of the screen
    (beside the back-to-top button); on a phone it stays centred above the tab bar. */
 @media (min-width: 901px) {
