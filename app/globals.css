@@ -13764,32 +13764,52 @@ body:has(.auth-checkout) .to-top {
   .trending .product-card:hover { transform: none; }
 }
 
-/* ------------------------------------------------ home: brands we stock (grey marks, the brand's own colour on hover) */
+/* ------------------------------------------------ home: brands we stock
+   An endless, slow row of grey marks that fades out at both edges; a mark takes its brand's colour when
+   pointed at, and the row stops while the pointer or keyboard is on it. Reduced motion: a still grid. */
 .home-brands {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  padding: 6px 0;
+}
+.home-brands-track {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 12px;
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: home-brands-scroll var(--brand-secs, 42s) linear infinite;
+}
+.home-brands:hover .home-brands-track,
+.home-brands:focus-within .home-brands-track {
+  animation-play-state: paused;
+}
+@keyframes home-brands-scroll {
+  to {
+    transform: translateX(calc(-50% - 7px));
+  }
 }
 .home-brand {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 168px;
   height: 84px;
-  padding: 0 18px;
+  padding: 0 22px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--white);
   color: var(--muted);
+  opacity: 0.75;
   text-decoration: none;
-  transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  transition: color 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
 .home-brand svg {
   width: 100%;
   max-width: 96px;
-  height: 36px;
+  height: 34px;
   fill: currentColor;
 }
 .home-brand-name {
@@ -13798,40 +13818,56 @@ body:has(.auth-checkout) .to-top {
   letter-spacing: -0.01em;
   text-align: center;
   line-height: 1.15;
+  white-space: nowrap;
 }
 @media (hover: hover) {
   .home-brand:hover {
     color: var(--brand, var(--navy));
-    border-color: currentColor;
-    transform: translateY(-2px);
+    opacity: 1;
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+    box-shadow: 0 8px 20px -12px color-mix(in srgb, currentColor 60%, transparent);
+    transform: translateY(-3px);
   }
 }
 .home-brand:focus-visible {
   color: var(--brand, var(--navy));
+  opacity: 1;
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 @media (max-width: 600px) {
-  .home-brands {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+  .home-brands-track {
+    gap: 10px;
   }
   .home-brand {
+    width: 124px;
     height: 64px;
-    padding: 0 10px;
+    padding: 0 14px;
   }
   .home-brand svg {
-    height: 28px;
+    height: 26px;
   }
   .home-brand-name {
     font-size: 0.95rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .home-brand {
-    transition: none;
+  .home-brands {
+    -webkit-mask-image: none;
+    mask-image: none;
   }
+  .home-brands-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .home-brands-track > li[aria-hidden] {
+    display: none;
+  }
+  .home-brand,
   .home-brand:hover {
+    transition: none;
     transform: none;
   }
 }

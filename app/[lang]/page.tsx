@@ -478,28 +478,44 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     .sort((a, b) => Number(Boolean(brandLogo(b.name))) - Number(Boolean(brandLogo(a.name))) || b.count - a.count)
     .slice(0, 12)
     .sort((a, b) => b.count - a.count);
+  // A slow, endless row: the set is repeated until one copy is wider than the page, then drawn twice so
+  // the loop has no seam. The second copy is for the eye only (hidden from screen readers and Tab).
+  const brandLoop: typeof brands = [];
+  while (brands.length && brandLoop.length < 12) brandLoop.push(...brands);
+  const brandTile = (b: (typeof brands)[number], i: number, copy: boolean) => {
+    const logo = brandLogo(b.name);
+    return (
+      <li key={`${copy ? "b" : "a"}-${i}-${b.slug}`} aria-hidden={copy || i >= brands.length ? true : undefined}>
+        <Link
+          href={`/brands/${b.slug}`}
+          className="home-brand"
+          aria-label={t.brandsLink(b.name, b.count)}
+          tabIndex={copy || i >= brands.length ? -1 : undefined}
+          style={logo ? ({ "--brand": logo.hex } as React.CSSProperties) : undefined}
+        >
+          {logo ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d={logo.path} />
+            </svg>
+          ) : (
+            <span className="home-brand-name" aria-hidden="true">
+              {b.name}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  };
   const brandsNode =
     brands.length >= 4 ? (
       <section className="section container" aria-labelledby="home-brands">
         <SectionHead id="home-brands" eyebrow={t.brandsEyebrow} title={t.brandsTitle} />
-        <ul className="home-brands">
-          {brands.map((b) => {
-            const logo = brandLogo(b.name);
-            return (
-              <li key={b.slug}>
-                <Link href={`/brands/${b.slug}`} className="home-brand" aria-label={t.brandsLink(b.name, b.count)} style={logo ? ({ "--brand": logo.hex } as React.CSSProperties) : undefined}>
-                  {logo ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                      <path d={logo.path} />
-                    </svg>
-                  ) : (
-                    <span className="home-brand-name" aria-hidden="true">{b.name}</span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="home-brands" style={{ "--brand-secs": `${brandLoop.length * 3.5}s` } as React.CSSProperties}>
+          <ul className="home-brands-track">
+            {brandLoop.map((b, i) => brandTile(b, i, false))}
+            {brandLoop.map((b, i) => brandTile(b, i, true))}
+          </ul>
+        </div>
       </section>
     ) : null;
 
