@@ -1,6 +1,7 @@
 import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
+import Form from "next/form";
 
 import {
   activeCampaign,
@@ -192,7 +193,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           const on = query.min === b.min && query.max === b.max;
           return <FilterOption key={b.i} variant={variant} href={on ? priceHref() : priceHref(b.min, b.max)} checked={on} label={t.bands[b.i]!} radio />;
         })}
-        <form action={basePath} method="get" className="price-form">
+        <Form action={basePath} className="price-form" scroll={false}>
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
           )}
@@ -207,7 +208,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <button type="submit" className="btn btn-outline btn-sm">
             {t.applyPrice}
           </button>
-        </form>
+        </Form>
       </FilterGroup>
       {specFacets.map((f) => facetGroup(f, variant))}
     </div>

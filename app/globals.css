@@ -2787,6 +2787,16 @@ main {
   border-radius: var(--r-card);
   padding: 4px 18px;
   background: var(--white);
+  /* The filters stay beside the results while the shopper scrolls them (as on Amazon or Jumia), so a
+     filter can be changed from anywhere in the list. Taller than the screen: they scroll on their own. */
+  position: sticky;
+  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  max-height: calc(100vh - var(--nav-h) - var(--nav-top) - 32px);
+  max-height: calc(100dvh - var(--nav-h) - var(--nav-top) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .filter-group {
   border: 0;
