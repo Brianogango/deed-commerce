@@ -9634,6 +9634,31 @@ body:has(.auth-checkout) .to-top {
   }
   .pdp-title {
     order: -1;
+    /* A long product name on a phone: 24px keeps it the clear heading in two or three lines. */
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  /* The eyebrow repeats the breadcrumb and the New/Renewed badge on the photo. */
+  .pdp-info > .eyebrow {
+    display: none;
+  }
+  /* Breadcrumb: a quiet single line under the header. The product itself is the heading below. */
+  .breadcrumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1.4;
+    margin: var(--s1, 4px) 0 var(--s3);
+  }
+  .breadcrumbs::-webkit-scrollbar {
+    display: none;
+  }
+  /* On a product page the name is the heading right below, so the trail stops at the category. */
+  body:has(.pdp) .breadcrumbs li:has([aria-current="page"]),
+  body:has(.pdp) .breadcrumbs li:has(+ li [aria-current="page"]) > span[aria-hidden="true"] {
+    display: none;
   }
 }
 
