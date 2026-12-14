@@ -7,6 +7,7 @@ import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { GUIDES } from "@/lib/guides/content";
+import { homeLines } from "@/lib/home-lines";
 import { AI_TEXT } from "@/components/ai/text";
 import { assistantMode } from "@/lib/ai/assistant";
 import { GRADE_ROWS, GRADE_ROWS_SW } from "@/lib/grades";
@@ -429,6 +430,32 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     </section>
   ) : null;
 
+  // ------------------------------------------------ a row for every kind of product the store carries (variety), each one
+  // sideways-scrolling row like "Fresh off the bench": up to 12 products not shown higher up, photos first, and only
+  // when there are at least 4 to fill it. Laptops first, then the fullest lines. (They were 1,300px bands each; the
+  // fix for that was a compact row, not no rows.)
+  const aisles = homeLines(sellable, menu.departments, now)
+    .map((l) => ({ l, items: take(l.products, 12) }))
+    .filter(({ l, items }) => {
+      if (items.length >= 4) return true;
+      items.forEach((p) => shown.delete(modelKey(p)));
+      return false;
+    })
+    .sort((a, b) => Number(b.l.key === "laptops") - Number(a.l.key === "laptops") || b.l.products.length - a.l.products.length);
+  const aisleNodes = aisles.map(({ l, items }) => (
+    <Shelf
+      key={l.key}
+      sid={`aisle-${l.key.replace(/[^a-z0-9]+/gi, "-")}`}
+      eyebrow={t.catFrom(formatKes(l.from))}
+      title={l.name ?? t.lines[l.key] ?? l.key}
+      href={l.href}
+      linkLabel={t.aisleShopAll(l.products.length)}
+      products={items}
+      now={now}
+      notes={notes}
+    />
+  ));
+
   // ------------------------------------------------ shop by department: one compact row of tiles, in place of a
   // full product row for every line (the page was ten screens long and showed products twice)
   // IT services (installation, repairs, support) keeps a tile too: it is half of what Deed sells.
@@ -622,6 +649,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       ) : null}
 
       {deptNode}
+      {aisleNodes}
       {needsNode}
       {bizNode}
 
