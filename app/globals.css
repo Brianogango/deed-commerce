@@ -13967,3 +13967,89 @@ body:has(.auth-checkout) .to-top {
 .unit-picker .unit-picker-serial {
   margin-left: auto;
 }
+
+/* Deals: more ways to pay less, two simple tiles under the sale. */
+.deals-ways-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.deals-way {
+  display: grid;
+  gap: 6px;
+  padding: var(--s5);
+  text-decoration: none;
+  color: inherit;
+}
+.deals-way .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--cyan);
+}
+
+/* ------------------------------------------------ phones: more of the screen for products */
+@media (max-width: 900px) {
+  /* Once scrolled, the pinned header folds to logo and search: the category chips row tucks away. */
+  .is-past-top .hdr-chips {
+    display: none;
+  }
+  /* The tab bar is there on phones; a back-to-top button only sat over the products. */
+  .to-top {
+    display: none;
+  }
+  /* Listing pages: the sale strip is one slim line, and the department photo gives way to the products. */
+  .campaign-strip {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .campaign-strip-title {
+    font-size: 1rem;
+  }
+  .campaign-strip .btn {
+    min-height: 36px;
+    padding: 0 14px;
+  }
+  .listing-head.has-banner .listing-banner {
+    display: none;
+  }
+  .listing-head {
+    padding-block: 12px;
+  }
+  /* The Filters and Sort bar stays under the header while the results scroll. */
+  .listing-bar {
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 6;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 8px var(--gutter);
+    background: var(--white);
+    box-shadow: 0 1px 0 var(--line);
+  }
+}
+
+/* Photos still on their way (slow phone connections): a soft shimmer where the photo will be, for a few
+   seconds, settling to light grey. A photo covers it as soon as it arrives. */
+@keyframes img-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.product-card .well img,
+.gallery-slide img,
+.home-shelf .well img {
+  background: linear-gradient(100deg, var(--off-white) 35%, var(--white) 50%, var(--off-white) 65%) var(--off-white);
+  background-size: 300% 100%;
+  animation: img-shimmer 1.3s ease-in-out 4 both;
+  border-radius: var(--radius-sm, 8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card .well img,
+  .gallery-slide img,
+  .home-shelf .well img {
+    animation: none;
+  }
+}

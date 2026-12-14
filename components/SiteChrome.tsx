@@ -32,9 +32,13 @@ import { departmentHref } from "@/lib/nav";
 
 export { departmentHref };
 
-/** A static brand image as a plain <img> (next/image's client code isn't needed for it). */
+/**
+ * A static brand image as a plain <img> (next/image's client code isn't needed for it). Served as the file
+ * itself: the logos are small, and through the image optimiser the header first painted without one while
+ * it was busy (and the footer asked for a 3,840 px copy of a 70 px logo).
+ */
 function BrandImage(p: { src: string; alt: string; width: number; height: number; sizes: string; priority?: boolean }) {
-  const { props } = getImageProps(p);
+  const { props } = getImageProps({ ...p, unoptimized: true });
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} alt={p.alt} />;
 }

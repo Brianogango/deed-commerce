@@ -26,6 +26,8 @@ export function ChromeMotion() {
       frame = requestAnimationFrame(() => {
         frame = 0;
         root.classList.toggle("is-scrolled", window.scrollY > window.innerHeight * 1.5);
+        // Past the top of the page: phones fold the header to logo and search (more room for products).
+        root.classList.toggle("is-past-top", window.scrollY > 160);
       });
     };
     const onClick = (e: MouseEvent) => {

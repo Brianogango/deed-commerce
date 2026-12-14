@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
 import { ProductGrid } from "@/components/ProductCard";
-import { activeCampaign, liveCampaign, oneCardPerModel, sortProducts } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, liveCampaign, oneCardPerModel, sortProducts } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { itemListLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
@@ -43,6 +43,53 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
     now,
   );
 
+  // More ways to pay less, below the sale (and in its place when none is running): tested renewed laptops
+  // under KES 30,000, and Lipa Pole Pole and trade-in. Real prices only; nothing here is called a discount.
+  const dealIds = new Set(deals.map((p) => p.id));
+  const value = oneCardPerModel(
+    products
+      .filter((p) => p.mode === "deed_renewed" && availability(p).orderable && !dealIds.has(p.id) && currentPrice(p, now) <= 30000)
+      .sort((a, b) => currentPrice(a, now) - currentPrice(b, now)),
+    now,
+  ).slice(0, 8);
+  const more = (
+    <>
+      {value.length ? (
+        <section className="section" aria-labelledby="deals-value">
+          <div className="section-head">
+            <div>
+              <p className="eyebrow">{t.valueEyebrow}</p>
+              <h2 className="t-h2" id="deals-value">
+                {t.valueTitle}
+              </h2>
+            </div>
+            <Link href="/c/laptops?max=30000" className="text-link">
+              {t.valueAll} <Icon name="arrow-right" />
+            </Link>
+          </div>
+          <ProductGrid products={value} now={now} />
+        </section>
+      ) : null}
+      <section className="section deals-ways" aria-labelledby="deals-ways">
+        <h2 className="t-h2" id="deals-ways">
+          {t.waysTitle}
+        </h2>
+        <div className="deals-ways-grid">
+          <Link href="/lipa-pole-pole" className="card deals-way">
+            <Icon name="piggy-bank" />
+            <strong>{t.wayLppTitle}</strong>
+            <span className="t-small t-muted">{t.wayLppText}</span>
+          </Link>
+          <Link href="/trade-in" className="card deals-way">
+            <Icon name="recycle" />
+            <strong>{t.wayTradeTitle}</strong>
+            <span className="t-small t-muted">{t.wayTradeText}</span>
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+
   if (!campaign || !deals.length) {
     return (
       <div className="container">
@@ -57,6 +104,7 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
             {t.browseLaptops}
           </Link>
         </div>
+        {more}
       </div>
     );
   }
@@ -75,6 +123,7 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
         <Countdown endsAt={campaign.endsAt} initialNow={now} label={t.endsIn} aria={t.endsInLabel} />
       </header>
       <ProductGrid products={deals} now={now} />
+      {more}
       <JsonLd data={itemListLd(deals, (path) => localePath(lang, path))} />
     </div>
   );

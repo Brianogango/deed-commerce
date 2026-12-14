@@ -623,6 +623,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {/* ------------------------------------------------ laptops by what they're for: the best way in for a laptop buyer, so early on the page */}
+      {needsNode}
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (
         <section className="section container" aria-labelledby="passport">
@@ -709,7 +711,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {brandsNode}
       {deptNode}
       {aisleNodes}
-      {needsNode}
       {bizNode}
 
       {/* ------------------------------------------------ the questions shoppers ask before buying, answered on the page */}
