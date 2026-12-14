@@ -1,4 +1,6 @@
 import Link from "next/link";
+
+import { site } from "@/lib/site";
 import { cookies } from "next/headers";
 
 import { RegisterForm } from "@/components/business/AuthForms";
@@ -20,7 +22,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/b/regis
       <div className="reg-card stack-3">
         <RegisterForm initial={initial} startAt={initial ? (sp.step === "1" ? 1 : 2) : 1} />
         <p className="t-small t-muted">
-          Already registered? <Link href="/b/sign-in">Sign in</Link>. Shopping for yourself? <Link href="/sign-in">Use your phone</Link>.
+          Already registered? <Link href="/b/sign-in">Sign in</Link>. Shopping for yourself? That is a separate, personal account: <a href={`${site.url}/sign-in`}>sign in on the store</a>.
         </p>
       </div>
     </div>

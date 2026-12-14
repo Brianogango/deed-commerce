@@ -6,6 +6,7 @@ import { StatusChip } from "@/components/StatusChip";
 import { accountScope } from "@/lib/account";
 import { erpInStoreOrders, type InStoreOrder } from "@/lib/erp/accounts";
 import { db } from "@/lib/db";
+import { syncErpContactLater } from "@/lib/erp-contact";
 import { formatShortDate, KES_NUMBER } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -56,7 +57,13 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
     db.customer.findUnique({ where: { id: session.customerId }, select: { erpContactId: true } }),
   ]);
   // Shop purchases are finished sales: they show under All and Completed, and only to a verified session (§9).
-  const inShop: InStoreOrder[] = session.fullAccess && contact?.erpContactId && (filter === "all" || filter === "done") ? await erpInStoreOrders(contact.erpContactId) : [];
+  const shop = session.fullAccess && contact?.erpContactId && (filter === "all" || filter === "done") ? await erpInStoreOrders(contact.erpContactId) : [];
+  // The ERP no longer knows that contact as this person's (e.g. it was a company's record): link the account again.
+  if (shop === null) {
+    await db.customer.updateMany({ where: { id: session.customerId, erpContactId: contact?.erpContactId }, data: { erpContactId: null } });
+    syncErpContactLater(session.customerId);
+  }
+  const inShop: InStoreOrder[] = shop ?? [];
   type Row = { at: number; online?: (typeof orders)[number]; shop?: InStoreOrder };
   const rows: Row[] = [...orders.map((o) => ({ at: o.createdAt.getTime(), online: o })), ...inShop.map((o) => ({ at: Date.parse(`${o.date}T12:00:00+03:00`), shop: o }))].sort((a, b) => b.at - a.at);
 
