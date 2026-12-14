@@ -494,7 +494,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           style={logo ? ({ "--brand": logo.hex } as React.CSSProperties) : undefined}
         >
           {logo ? (
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg viewBox={logo.viewBox} aria-hidden="true" focusable="false">
               <path d={logo.path} />
             </svg>
           ) : (

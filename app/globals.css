@@ -13806,9 +13806,10 @@ body:has(.auth-checkout) .to-top {
   text-decoration: none;
   transition: color 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }
+/* Square marks (HP, Dell, Apple) stand 34px tall; wordmarks (Epson, Lenovo) take the tile's width instead. */
 .home-brand svg {
   width: 100%;
-  max-width: 96px;
+  max-width: 116px;
   height: 34px;
   fill: currentColor;
 }
