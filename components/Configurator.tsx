@@ -178,7 +178,7 @@ export function Configurator(props: Props) {
 
       <div className="config-price" aria-live="polite">
         <span className="price">{kes(price)}</span>
-        <span className="config-vat">{t.excludesVat}</span>
+        <span className="config-vat price-vat">{t.excludesVat}</span>
         {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
         {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
       </div>
