@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { ChromeMotion } from "@/components/ChromeMotion";
 import { CollectionHoursProvider } from "@/components/CollectWhen";
@@ -15,11 +16,17 @@ import { getLocations } from "@/lib/erp/client";
 import { collectCutoff, storeHolidays } from "@/lib/hours";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
+// No store page is made at build time: each is made on its first visit and then cached like any other
+// (the pages' own revalidate). A build that made them all at once asked the ERP for the catalogue
+// hundreds of times in a minute and failed on its rate limit and timeouts; the build now needs no ERP.
 export function generateStaticParams() {
-  return LANGS.map((lang) => ({ lang }));
+  return [];
 }
-// Only /en and /sw exist; anything else is a 404.
-export const dynamicParams = false;
+export const dynamicParams = true;
+// Made per visit. Many store pages read the visitor's cookies or filters, which a page cached on its first
+// visit may not do. The ERP catalogue, menu and offers are still cached for an hour and refreshed by the
+// ERP's webhook (lib/erp/client sets each fetch's revalidate), so a visit doesn't ask the ERP again.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
@@ -45,7 +52,10 @@ export default async function LangLayout({
   await loadStoreProfile();
   // The live site refuses a placeholder phone number or a localhost address (lib/site.ts).
   assertLaunchSettings();
-  const lang = asLang((await params).lang);
+  const raw = (await params).lang;
+  // Only /en and /sw exist; anything else is a 404.
+  if (!(LANGS as readonly string[]).includes(raw)) notFound();
+  const lang = asLang(raw);
   setRequestLang(lang);
   // The shops' opening hours for "Collect today / tomorrow / Monday" on product pages and cards (components/CollectWhen.tsx).
   const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop").map((l) => ({ id: l.id, hours: l.hours }));

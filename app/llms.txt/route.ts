@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { formatDate, formatKes } from "@/lib/format";
@@ -5,13 +6,14 @@ import { GUIDES } from "@/lib/guides/content";
 import { absoluteUrl, site } from "@/lib/site";
 
 // Refreshed at least hourly, and within seconds when the ERP signals a catalogue change (§17).
-export const revalidate = 3600;
 
 /**
  * /llms.txt: a plain summary of Deed for AI assistants, with every department
  * and every in-stock product with its price. Public data only (§10).
  */
 export async function GET() {
+  // Made on request, not at build, so the build needs no ERP; the catalogue fetch itself stays cached for an hour (lib/erp/client).
+  await connection();
   const [menu, products] = await Promise.all([getMenu(), getProducts()]);
   const now = Date.now();
   const lines: string[] = [];

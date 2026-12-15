@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 
 import { isMockMode } from "@/lib/erp/client";
 
+// Made per visit, never at build, so a build needs no ERP (see app/[lang]/layout.tsx).
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Deed ERP · Customer portal (sample)", robots: { index: false, follow: false } };
 
 /**

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { hasBrand } from "@/lib/erp/from-erp";
 import type { MetadataRoute } from "next";
 
@@ -8,10 +9,11 @@ import { isTranslated, localePath } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/site";
 import { isStandin } from "@/lib/standin";
 
-export const revalidate = 3600;
 
 /** Sitemap with real update dates from the ERP (§17). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Made on request, not at build, so the build needs no ERP; the catalogue fetch itself stays cached for an hour (lib/erp/client).
+  await connection();
   const [products, menu] = await Promise.all([getProducts(), getMenu()]);
   const newest = products.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), "1970-01-01T00:00:00Z");
   const lastModified = new Date(newest);

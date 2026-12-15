@@ -32,14 +32,9 @@ const STORE_DEPARTMENTS: Record<string, { name: string; lines: LineKey[] }> = {
  * doesn't list them yet) and "other" (products filed under a category no department holds). The [lang] layout
  * allows no addresses beyond these (dynamicParams = false), so a department missing here would be a 404.
  */
-export async function generateStaticParams() {
-  const [menu, products] = await Promise.all([getMenu(), getProducts()]);
-  const slugs = new Set([
-    ...menu.departments.filter((d) => d.kind === "products").map((d) => d.slug),
-    ...Object.keys(STORE_DEPARTMENTS),
-    ...products.map((p) => p.departmentSlug),
-  ]);
-  return [...slugs].map((department) => ({ department }));
+// Made on first visit and then cached (see app/[lang]/layout.tsx): the build needs no ERP.
+export function generateStaticParams() {
+  return [];
 }
 
 /**

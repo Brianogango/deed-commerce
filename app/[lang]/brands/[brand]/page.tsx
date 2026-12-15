@@ -14,9 +14,9 @@ import { itemListLd } from "@/lib/structured-data";
 
 export const revalidate = 3600;
 
-export async function generateStaticParams() {
-  const products = await getProducts();
-  return [...new Set(products.map((p) => p.brandSlug))].map((brand) => ({ brand }));
+// Made on first visit and then cached (see app/[lang]/layout.tsx): the build needs no ERP.
+export function generateStaticParams() {
+  return [];
 }
 
 async function load(slug: string) {
