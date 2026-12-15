@@ -14816,3 +14816,54 @@ fieldset.config-fold-body {
   letter-spacing: 0;
   margin-right: 2px;
 }
+
+/* The banner's picture sits on its own light stage, inset in the banner: product photos come on white,
+   which showed as a hard white box on the navy sale banner, cut at the top and bottom, with the price
+   card and grade chip hanging off its edges. On the stage the white blends in (multiply), and the chip
+   and price sit inside its corners. */
+.hc-visual {
+  margin: 16px 16px 16px 0;
+  border-radius: calc(var(--r-banner) - 6px);
+  background: linear-gradient(160deg, #ffffff 0%, #eef2f8 100%);
+  overflow: hidden;
+}
+.hc-card:not(.is-campaign) .hc-visual {
+  background: linear-gradient(160deg, #ffffff 0%, #e9eef7 100%);
+}
+.hc-visual .hc-product img {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.hc-visual .hc-price {
+  top: 20px;
+  right: 20px;
+  box-shadow: 0 6px 20px -8px rgba(32, 22, 77, 0.35);
+}
+.hc-visual .hc-chip {
+  left: 20px;
+  bottom: 20px;
+  box-shadow: 0 6px 20px -8px rgba(32, 22, 77, 0.35);
+}
+@media (min-width: 901px) {
+  .hc-visual { min-height: calc(360px - 32px); }
+  .hc-product { max-width: 380px; padding: 40px 0 36px; }
+}
+@media (max-width: 900px) {
+  .hc-visual {
+    margin: 16px;
+    height: 180px;
+    padding: 12px;
+    place-items: center start;
+    border-radius: calc(var(--r-card) - 4px);
+  }
+  .hc-visual .hc-price { top: auto; bottom: 12px; right: 12px; }
+  .hc-visual .hc-chip { top: 12px; right: 12px; left: auto; bottom: auto; }
+}
+/* Phones: laptop on the left, price on the right, the grade above the laptop, nothing covering it. */
+@media (max-width: 900px) {
+  .hc-visual { height: 190px; padding: 48px 12px 14px; place-items: end start; }
+  .hc-visual .hc-product { max-width: 46%; max-height: 120px; }
+  .hc-visual .hc-price { top: 50%; bottom: auto; right: 12px; transform: translateY(-34%); max-width: 50%; }
+  .hc-visual .hc-price-row { flex-wrap: wrap; gap: 2px 8px; }
+  .hc-visual .hc-chip { top: 12px; left: 12px; right: auto; }
+}
