@@ -8606,9 +8606,9 @@ body:has(.nav-secure) .footer-legal {
   font-size: var(--text-sm);
   color: var(--body-2);
 }
-/* Plans side by side when there's room (three on a laptop), stacked on a phone. */
+/* Plans two across on a laptop, stacked on a phone: name and price on one line, cover, then perks. */
 .care-tiles {
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
 }
 .care-tile {
   flex-direction: row;
@@ -8616,13 +8616,9 @@ body:has(.nav-secure) .footer-legal {
   gap: 10px;
   padding: 12px 14px;
 }
-.care-head {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
 .care-perks {
   font-size: var(--text-xs);
+  line-height: 1.4;
 }
 .care-radio {
   width: 20px;

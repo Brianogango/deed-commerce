@@ -231,12 +231,10 @@ export function Configurator(props: Props) {
           <div className="care-tiles">
             {careGroup.options.map((o) => {
               const standard = careGroup.options.find((x) => x.included)?.months;
-              const cover =
-                o.included || !o.months || !standard
-                  ? o.months
-                    ? t.monthsN.replace("{n}", String(o.months))
-                    : null
-                  : t.totalCover.replace("{t}", String(o.months)).replace("{s}", String(standard)).replace("{x}", String(o.months - standard));
+              // Just the total: "18 months". The breakdown (standard 6 + 12) is in the tile's tooltip.
+              const cover = o.months ? t.monthsN.replace("{n}", String(o.months)) : null;
+              const coverTitle =
+                o.included || !o.months || !standard ? undefined : t.totalCover.replace("{t}", String(o.months)).replace("{s}", String(standard)).replace("{x}", String(o.months - standard));
               return (
                 <label key={o.id} className="care-tile">
                   <input type="radio" name={careGroup.id} value={o.id} checked={choice[careGroup.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [careGroup.id]: o.id }))} />
@@ -248,7 +246,7 @@ export function Configurator(props: Props) {
                     </span>
                     {o.detail ? <span className="care-perks">{o.detail}</span> : null}
                     {cover ? (
-                      <span className="care-cover">
+                      <span className="care-cover" title={coverTitle}>
                         {icons.shield} {cover}
                       </span>
                     ) : null}
