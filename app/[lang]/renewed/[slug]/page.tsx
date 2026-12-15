@@ -198,7 +198,12 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               serialMasked={pp.serialMasked}
               pageUrl={absoluteUrl(productHref(product))}
               whatsappNumber={site.whatsapp}
-              afterPrice={bench}
+              afterPrice={
+                <>
+                  {bench}
+                  <KeySpecs product={product} />
+                </>
+              }
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}
@@ -217,6 +222,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                 store: <Icon name="store" />,
                 shield: <Icon name="shield-halved" />,
                 check: <Icon name="check" />,
+                chevron: <Icon name="chevron-down" />,
               }}
             />
           ) : (
@@ -272,7 +278,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </section>
           ) : null}
 
-          <KeySpecs product={product} />
+          {!avail.orderable ? <KeySpecs product={product} /> : null}
 
           <div className="pdp-meta">
             {hasBrand(product) ? (

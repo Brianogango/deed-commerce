@@ -49,7 +49,7 @@ interface Props {
   serialMasked: string;
   pageUrl: string;
   whatsappNumber: string;
-  icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode };
+  icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode; chevron?: ReactNode };
   /** Rendered right under the price row (the bench test results on a renewed unit). */
   afterPrice?: ReactNode;
   /** Lipa Pole Pole box under the price: an example split and the link to start a plan. */
@@ -192,42 +192,49 @@ export function Configurator(props: Props) {
       {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
       {afterPrice}
       {lipa && available ? (
-        <aside className="lipa-box" aria-label={t.lipa.title}>
-          <div className="lipa-head">
+        <details className="config-fold lipa-box">
+          <summary className="config-fold-head">
             <span className="eyebrow">{t.lipa.title}</span>
-            <span className="lipa-tag">{t.lipa.noInterest}</span>
+            <span className="config-fold-note">
+              {t.lipa.from} {kes(lipa.amount)} {t.lipa.topUps.replace("{n}", String(lipa.parts))} · {t.lipa.noInterest}
+            </span>
+            <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
+          </summary>
+          <div className="config-fold-body">
+            <p className="lipa-how">{t.lipa.how}</p>
+            <a className="lipa-start" href={lipa.href}>
+              {t.lipa.start} ›
+            </a>
           </div>
-          <p className="lipa-amount">
-            {t.lipa.from} {kes(lipa.amount)} <span>{t.lipa.topUps.replace("{n}", String(lipa.parts))}</span>
-          </p>
-          <p className="lipa-how">{t.lipa.how}</p>
-          <a className="lipa-start" href={lipa.href}>
-            {t.lipa.start} ›
-          </a>
-        </aside>
+        </details>
       ) : saveForIt ? (
         <p className="config-save">{saveForIt}</p>
       ) : null}
 
       {careGroup && available ? (
-        <fieldset className="segmented">
-          <legend className="eyebrow segmented-legend">
-            {t.careTitle}
-            <a href="/help#warranty">{t.whatsCovered}</a>
-          </legend>
-          {(() => {
-            const standard = careGroup.options.find((x) => x.included)?.months;
-            const cheapest = Math.min(...careGroup.options.filter((x) => !x.included).map((x) => x.priceDelta));
-            return (
-              <p className="care-intro">
-                {standard
+        <details className="config-fold">
+          <summary className="config-fold-head">
+            <span className="eyebrow">{t.careTitle}</span>
+            <span className="config-fold-note">
+              {(() => {
+                const standard = careGroup.options.find((x) => x.included)?.months;
+                const picked = care && !care.option.included ? care.option : null;
+                if (picked) return `${picked.label} · ${t.monthsN.replace("{n}", String(picked.months ?? ""))} · +${kes(picked.priceDelta)}`;
+                const cheapest = Math.min(...careGroup.options.filter((x) => !x.included).map((x) => x.priceDelta));
+                return standard
                   ? Number.isFinite(cheapest)
                     ? t.careSummary.replace("{s}", String(standard)).replace("{p}", kes(cheapest))
                     : t.careSummaryOnly.replace("{s}", String(standard))
-                  : t.careIntro}
-              </p>
-            );
-          })()}
+                  : t.careIntro;
+              })()}
+            </span>
+            <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
+          </summary>
+          <fieldset className="segmented config-fold-body">
+          <legend className="visually-hidden">{t.careTitle}</legend>
+          <p className="care-intro">
+            <a href="/help#warranty">{t.whatsCovered}</a>
+          </p>
           <div className="care-tiles">
             {careGroup.options.map((o) => {
               const standard = careGroup.options.find((x) => x.included)?.months;
@@ -255,7 +262,8 @@ export function Configurator(props: Props) {
               );
             })}
           </div>
-        </fieldset>
+          </fieldset>
+        </details>
       ) : null}
 
       {addOns.length && available && commerce ? (

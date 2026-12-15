@@ -14269,3 +14269,77 @@ body:has(.auth-checkout) .to-top {
   color: var(--ink);
   font-weight: 700;
 }
+
+
+/* Buy-box folds: Lipa Pole Pole and Deed Care+ each a one-line summary that opens, so the key
+   features and Add to cart stay in view. The summary carries the figure that matters. */
+.config-fold {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.config-fold.lipa-box {
+  padding: 0;
+  gap: 0;
+  display: block;
+}
+.config-fold-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.config-fold-head::-webkit-details-marker {
+  display: none;
+}
+.config-fold-head .eyebrow {
+  flex: none;
+}
+.config-fold-note {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-fold-chevron {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  transition: transform 160ms;
+}
+.config-fold-chevron .icon {
+  width: 12px;
+  height: 12px;
+}
+.config-fold[open] .config-fold-chevron {
+  transform: rotate(180deg);
+}
+.config-fold-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+fieldset.config-fold-body {
+  margin: 0;
+  border: 0;
+}
+.config-fold .care-intro {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .config-fold-note {
+    white-space: normal;
+    font-size: var(--text-xs);
+  }
+}
