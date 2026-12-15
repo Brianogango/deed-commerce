@@ -1,6 +1,4 @@
 import Link from "next/link";
-import { CollectWhen } from "@/components/CollectWhen";
-import { heldAt } from "@/lib/collection";
 import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, modelName, productHref } from "@/lib/catalog";
@@ -35,6 +33,13 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
   const sw = lang === "sw";
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
+  const cardStock = avail.collectToday
+    ? { text: sw ? "Ipo" : "In stock", tone: "success" }
+    : avail.orderable
+      ? { text: sw ? "Inapatikana" : "Available", tone: "success" }
+      : avail.askForPrice
+        ? { text: avail.short, tone: "muted" }
+        : { text: sw ? "Imeisha" : "Sold out", tone: "muted" };
 
   // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
   // same words as the product page, the filters and the grade guide.
@@ -98,9 +103,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <div className="card-meta">
           <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
-          <span className={`stock stock-${avail.collectToday ? "success" : avail.tone}`}>
-            {avail.collectToday ? <CollectWhen stock={heldAt(product)} short fallback={avail.short} template={`{when}${avail.short.includes(" · ") ? ` · ${avail.short.split(" · ")[1]}` : ""}`} /> : avail.short}
-          </span>
+          {/* A card only says whether it can be bought: in stock, available to order, or sold out. When and
+              where to collect, and how long an order-in takes, are on the product page. */}
+          <span className={`stock stock-${cardStock.tone}`}>{cardStock.text}</span>
         </div>
       </div>
     </article>
