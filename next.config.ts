@@ -7,6 +7,14 @@ const imageHosts = [process.env.ERP_BASE_URL, process.env.ERP_IMAGE_BASE_URL]
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Pages that read the ERP are made one at a time at build: the first fetch of the catalogue and menu is
+  // cached and every later page reuses it. Parallel workers each asked the ERP at once, past its
+  // per-key request limit (429) and its patience (504), and the build failed.
+  experimental: {
+    cpus: 1,
+    staticGenerationMaxConcurrency: 1,
+    staticGenerationRetryCount: 3,
+  },
   // Development only: lets a phone on the same Wi-Fi use `next dev` at http://<computer's address>:3000.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   images: {
