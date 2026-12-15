@@ -5,6 +5,7 @@
 #
 # Usage (as root on the server):
 #   DOMAIN=shop-test.deed.co.ke NAME=deed-commerce-test PORT=3100 bash server-setup.sh
+#   Add SITE_ENV=staging when the shop runs on the test ERP but its domain doesn't say "test".
 #
 # Before you run it: point DOMAIN's DNS A record at this server, and wait until
 #   dig +short DOMAIN   shows this server's IP.
@@ -69,8 +70,11 @@ if [ -f "$ENV_FILE" ]; then
 else
   [ -n "$DB_PASS" ] || die "The database user $DB already exists but there's no .env. Reset its password: sudo -u postgres psql -c \"ALTER ROLE $DB PASSWORD 'new'\" and write DATABASE_URL by hand."
   rnd() { openssl rand -hex 32; }
-  SITE_ENV=production
-  case "$DOMAIN" in *test*|*staging*|*dev*) SITE_ENV=staging ;; esac
+  # staging: shows the test-site banner and keeps search engines out. Pass SITE_ENV=staging for a shop on the test ERP.
+  if [ -z "${SITE_ENV:-}" ]; then
+    SITE_ENV=production
+    case "$DOMAIN" in *test*|*staging*|*dev*) SITE_ENV=staging ;; esac
+  fi
   umask 077
   cat > "$ENV_FILE" <<EOF
 # Written by server-setup.sh on $(date -u +%F). Lives only on this server, never in git.
