@@ -85,13 +85,13 @@ const T = texts({
 });
 
 const PROOF_ICONS: IconName[] = ["shield-halved", "laptop", "wallet", "screwdriver-wrench"];
-// In the order of t.features: a small view of the portal screen it names, its icon, and that screen's page.
+// In the order of t.features: its photo with one moment from the portal screen it names over it, its icon, and that screen's page.
 // Signed-out visitors land on Deed Business sign-in, which offers registration, then go on to the page.
 const FEATURE_ART = [
-  { Screen: ApprovalsScreen, icon: "check", href: "/b/approvals" },
-  { Screen: QuotesScreen, icon: "comment", href: "/b/quotations" },
-  { Screen: CreditScreen, icon: "credit-card", href: "/b/credit" },
-  { Screen: AssetsScreen, icon: "table-cells-large", href: "/b/devices" },
+  { Screen: ApprovalsScreen, photo: BUSINESS_PHOTOS.approvals, icon: "check", href: "/b/approvals" },
+  { Screen: QuotesScreen, photo: BUSINESS_PHOTOS.quotes, icon: "comment", href: "/b/quotations" },
+  { Screen: CreditScreen, photo: BUSINESS_PHOTOS.credit, icon: "credit-card", href: "/b/credit" },
+  { Screen: AssetsScreen, photo: BUSINESS_PHOTOS.assets, icon: "table-cells-large", href: "/b/devices" },
 ] as const;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/business">): Promise<Metadata> {
@@ -158,6 +158,8 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
               <li key={title} className="lp-feature">
                 <Link href={art.href} className="lp-feature-link" prefetch={false}>
                 <span className="lp-feature-art lp-feature-art--screen" aria-hidden="true">
+                  <HomePhoto photo={art.photo} sizes="(max-width: 900px) 90vw, 300px" />
+                  <span className="fx-tint" />
                   <art.Screen lang={lang} />
                   <span className="lp-feature-icon">
                     <Icon name={art.icon} />

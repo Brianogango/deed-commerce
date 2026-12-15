@@ -1,176 +1,212 @@
 import type { Lang } from "@/lib/i18n/config";
 
 /**
- * Small, true-to-life views of four Deed Business portal screens, for the cards on /business.
- * They are drawn with the portal's own chips and colours and demo figures (no real customer),
- * so they show exactly what each card names and never go stale like a screenshot would.
- * Decorative: each card's title and text carry the meaning, so the art is aria-hidden.
+ * The art on /business's four feature cards: over each card's photo, one moment from the
+ * Deed Business portal it names, drawn with demo figures (no real customer) so it stays sharp
+ * and never goes stale like a screenshot. Decorative: the card's title and text carry the
+ * meaning, so it is aria-hidden by the card.
  */
 
 const L = {
   en: {
-    waiting: "Waiting for you",
-    approve: "Approve",
-    second: "2nd approver",
+    approve: "Approve request",
+    finance: "Finance",
+    first: "Approved",
+    you: "You",
+    code: "Code sent to your phone",
     quote: "Quotation",
-    ready: "Ready to accept",
-    accept: "Accept quote",
-    lpo: "attached",
+    total: "Total",
+    accepted: "Accepted",
+    lpo: "LPO attached",
+    available: "available",
+    limit: "Limit",
     used: "used",
-    of: "of",
-    due: "Due in 9 days",
-    overdue: "Overdue",
-    paid: "Paid",
-    pay: "Pay by M-Pesa",
-    statement: "Statement",
-    serial: "Serial",
-    with: "With",
-    covered: "Covered",
-    ends: "Ends in 21 days",
-    repair: "Book repair (2)",
+    statement: "December statement",
+    mpesa: "M-Pesa",
+    bank: "Bank",
+    assigned: "Finance",
+    warranty: "Warranty",
+    until: "to Jun 2027",
+    devices: "devices",
   },
   sw: {
-    waiting: "Zinakusubiri",
-    approve: "Idhinisha",
-    second: "Idhini ya 2",
+    approve: "Idhinisha ombi",
+    finance: "Fedha",
+    first: "Ameidhinisha",
+    you: "Wewe",
+    code: "Namba imetumwa kwa simu yako",
     quote: "Nukuu ya bei",
-    ready: "Tayari kukubaliwa",
-    accept: "Kubali bei",
-    lpo: "imeambatishwa",
+    total: "Jumla",
+    accepted: "Imekubaliwa",
+    lpo: "LPO imeambatishwa",
+    available: "inapatikana",
+    limit: "Kikomo",
     used: "imetumika",
-    of: "kati ya",
-    due: "Inadaiwa siku 9",
-    overdue: "Imechelewa",
-    paid: "Imelipwa",
-    pay: "Lipa kwa M-Pesa",
-    statement: "Taarifa",
-    serial: "Namba",
-    with: "Yuko na",
-    covered: "Ina dhamana",
-    ends: "Inaisha siku 21",
-    repair: "Panga matengenezo (2)",
+    statement: "Taarifa ya Desemba",
+    mpesa: "M-Pesa",
+    bank: "Benki",
+    assigned: "Fedha",
+    warranty: "Dhamana",
+    until: "hadi Juni 2027",
+    devices: "vifaa",
   },
 } as const;
 
-function Frame({ path, children }: { path: string; children: React.ReactNode }) {
-  return (
-    <span className="fs-frame" aria-hidden="true">
-      <span className="fs-bar">
-        <i />
-        <i />
-        <i />
-        <span className="fs-url">deed.co.ke/b/{path}</span>
-      </span>
-      <span className="fs-body">{children}</span>
-    </span>
-  );
-}
+const Tick = () => (
+  <svg viewBox="0 0 12 12" className="fx-tick">
+    <path d="M2.4 6.3l2.3 2.3 4.9-5.2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 export function ApprovalsScreen({ lang }: { lang: Lang }) {
   const t = L[lang];
   return (
-    <Frame path="approvals">
-      <span className="fs-title">
-        {t.waiting} <b className="fs-count">2</b>
-      </span>
-      {[
-        ["12 × EliteBook 840", "KES 456,000 · Finance", true],
-        ["4 × ThinkPad T14", "KES 168,000 · Sales", false],
-      ].map(([what, meta, big]) => (
-        <span className="fs-row" key={what as string}>
-          <span className="fs-main">
-            <b>{what}</b>
-            <small>{meta}</small>
+    <span className="fx fx-approvals">
+      <span className="fx-card fx-main">
+        <span className="fx-kicker">{t.approve}</span>
+        <span className="fx-big">KES 456,000</span>
+        <span className="fx-sub">12 × EliteBook 840 · {t.finance}</span>
+        <span className="fx-row">
+          <span className="fx-chain">
+            <span className="fx-avatar" style={{ background: "#7c6cf0" }}>
+              WM
+              <span className="fx-badge">
+                <Tick />
+              </span>
+            </span>
+            <span className="fx-link" />
+            <span className="fx-avatar is-now" style={{ background: "#00aeef" }}>
+              {t.you.slice(0, 1)}
+            </span>
           </span>
-          {big ? <span className="status-chip tone-warning fs-chip">{t.second}</span> : null}
-          <span className="fs-btn">{t.approve}</span>
+          <span className="fx-code">
+            {["4", "8", "2", "", "", ""].map((d, i) => (
+              <i key={i} className={d ? "is-filled" : i === 3 ? "is-caret" : ""}>
+                {d}
+              </i>
+            ))}
+          </span>
         </span>
-      ))}
-    </Frame>
+        <small className="fx-note">
+          {t.first}: WM · {t.code}
+        </small>
+      </span>
+    </span>
   );
 }
 
 export function QuotesScreen({ lang }: { lang: Lang }) {
   const t = L[lang];
   return (
-    <Frame path="quotations">
-      <span className="fs-title">
-        {t.quote} QUO-0142 <span className="status-chip tone-info fs-chip">{t.ready}</span>
-      </span>
-      <span className="fs-row">
-        <span className="fs-main">
-          <b>10 × Latitude 5420</b>
-          <small>i5 · 16 GB · 512 GB</small>
+    <span className="fx fx-quotes">
+      <span className="fx-card fx-paper fx-paper-back" />
+      <span className="fx-card fx-paper">
+        <span className="fx-paper-head">
+          <b>deed</b>
+          <span>
+            {t.quote} <strong>QUO-0142</strong>
+          </span>
         </span>
-        <span className="fs-amt">KES 295,000</span>
-      </span>
-      <span className="fs-row">
-        <span className="fs-main">
-          <b>10 × Laptop bag</b>
+        <span className="fx-line">
+          <span>10 × Latitude 5420</span>
+          <span>295,000</span>
         </span>
-        <span className="fs-amt">KES 23,500</span>
+        <span className="fx-line">
+          <span>10 × Laptop bag</span>
+          <span>23,500</span>
+        </span>
+        <span className="fx-line fx-line-total">
+          <span>{t.total}</span>
+          <span>KES 318,500</span>
+        </span>
+        <span className="fx-stamp">
+          <Tick /> {t.accepted}
+        </span>
       </span>
-      <span className="fs-row fs-foot">
-        <span className="fs-file">LPO-2291.pdf · {t.lpo}</span>
-        <span className="fs-btn">{t.accept}</span>
+      <span className="fx-card fx-file">
+        <span className="fx-pdf">PDF</span>
+        <span>
+          <b>LPO-2291</b>
+          <small>{t.lpo}</small>
+        </span>
       </span>
-    </Frame>
+    </span>
   );
 }
 
 export function CreditScreen({ lang }: { lang: Lang }) {
   const t = L[lang];
+  const r = 30;
+  const c = 2 * Math.PI * r;
   return (
-    <Frame path="credit">
-      <span className="fs-title">
-        KES 620,000 <small className="fs-muted">{t.used} {t.of} 1,000,000</small>
-      </span>
-      <span className="fs-meter">
-        <span style={{ width: "62%" }} />
-      </span>
-      {[
-        ["INV-3108", "KES 412,000", "warning", t.due],
-        ["INV-3051", "KES 208,000", "error", t.overdue],
-      ].map(([ref, amt, tone, label]) => (
-        <span className="fs-row" key={ref}>
-          <span className="fs-main">
-            <b>{ref}</b>
-            <small>{amt}</small>
+    <span className="fx fx-credit">
+      <span className="fx-card fx-main fx-gauge-card">
+        <span className="fx-gauge-wrap">
+          <svg viewBox="0 0 76 76" className="fx-gauge">
+            <circle cx="38" cy="38" r={r} className="fx-gauge-track" />
+            <circle cx="38" cy="38" r={r} className="fx-gauge-used" strokeDasharray={`${c * 0.62} ${c}`} transform="rotate(-90 38 38)" />
+          </svg>
+          <span className="fx-gauge-mid">
+            <b>62%</b>
+            <small>{t.used}</small>
           </span>
-          <span className={`status-chip tone-${tone} fs-chip`}>{label}</span>
         </span>
-      ))}
-      <span className="fs-row fs-foot">
-        <span className="fs-file">{t.statement} · Dec 2026</span>
-        <span className="fs-btn">{t.pay}</span>
+        <span className="fx-gauge-text">
+          <span className="fx-big">KES 380,000</span>
+          <span className="fx-sub">{t.available}</span>
+          <span className="fx-sub fx-faint">{t.limit} KES 1,000,000</span>
+        </span>
       </span>
-    </Frame>
+      <span className="fx-card fx-pay">
+        <small>{t.statement}</small>
+        <span className="fx-pay-ways">
+          <span className="fx-pill is-mpesa">{t.mpesa}</span>
+          <span className="fx-pill">{t.bank}</span>
+        </span>
+      </span>
+    </span>
   );
 }
 
 export function AssetsScreen({ lang }: { lang: Lang }) {
   const t = L[lang];
   return (
-    <Frame path="devices">
-      <span className="fs-row fs-head">
-        <span className="fs-main">{t.serial}</span>
-        <span className="fs-who">{t.with}</span>
-        <span className="fs-chipcol" />
-      </span>
-      {[
-        ["5CG1234XYZ", "J. Otieno", "success", t.covered],
-        ["PF2A8KQ2", "M. Wanjiku", "warning", t.ends],
-      ].map(([serial, who, tone, label]) => (
-        <span className="fs-row" key={serial}>
-          <span className="fs-main fs-mono">{serial}</span>
-          <span className="fs-who">{who}</span>
-          <span className={`status-chip tone-${tone} fs-chip`}>{label}</span>
+    <span className="fx fx-assets">
+      <span className="fx-card fx-stack fx-stack-2" />
+      <span className="fx-card fx-stack fx-stack-1" />
+      <span className="fx-card fx-main fx-device">
+        <span className="fx-device-top">
+          <svg viewBox="0 0 32 22" className="fx-laptop">
+            <rect x="5" y="2" width="22" height="14" rx="1.6" fill="currentColor" fillOpacity=".15" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M2 18.5h28l-2 2H4z" fill="currentColor" />
+          </svg>
+          <span className="fx-col">
+            <b>EliteBook 840 G8</b>
+            <small className="fx-mono">5CG1234XYZ</small>
+          </span>
         </span>
-      ))}
-      <span className="fs-row fs-foot">
-        <span />
-        <span className="fs-btn">{t.repair}</span>
+        <span className="fx-holder">
+          <span className="fx-avatar fx-avatar-sm" style={{ background: "#0b7a3d" }}>
+            JO
+          </span>
+          <span className="fx-col">
+            <b>J. Otieno</b>
+            <small>{t.assigned}</small>
+          </span>
+        </span>
+        <span className="fx-warranty">
+          <span className="fx-warranty-label">
+            <span>{t.warranty}</span>
+            <span>{t.until}</span>
+          </span>
+          <span className="fx-bar">
+            <span style={{ width: "72%" }} />
+          </span>
+        </span>
       </span>
-    </Frame>
+      <span className="fx-count">
+        48 <small>{t.devices}</small>
+      </span>
+    </span>
   );
 }

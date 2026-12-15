@@ -14318,7 +14318,7 @@ fieldset.config-fold-body {
   }
 }
 
-/* /business feature cards: each card opens its portal page, its art is a small view of that screen. */
+/* /business feature cards: each opens its portal page; its art is the photo with one moment of that screen over it. */
 .lp-feature-link {
   display: flex;
   flex-direction: column;
@@ -14332,185 +14332,476 @@ fieldset.config-fold-body {
   border-radius: var(--r-card);
 }
 .lp-feature-art--screen {
-  height: 196px;
-  background: linear-gradient(160deg, #eef2fb, #e4eaf6);
-  border-radius: var(--r-card) var(--r-card) 0 0;
-  padding: 14px 14px 0;
+  height: 220px;
+  isolation: isolate;
 }
-.fs-frame {
-  display: flex;
-  flex-direction: column;
+.lp-feature-art--screen > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
-  box-shadow: 0 10px 28px -14px rgba(32, 22, 77, 0.35);
-  overflow: hidden;
+  object-fit: cover;
+  filter: saturate(0.85);
+}
+.fx-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(0, 174, 239, 0.28), transparent 60%),
+    linear-gradient(180deg, rgba(32, 22, 77, 0.38), rgba(32, 22, 77, 0.78));
+}
+.fx {
+  position: absolute;
+  inset: 0;
+  display: block;
   font-size: 11px;
   line-height: 1.3;
   color: var(--body-2);
-  transition: transform 220ms var(--spring);
+  font-variant-numeric: tabular-nums;
 }
-.lp-feature:hover .fs-frame {
-  transform: translateY(-4px);
-}
-.fs-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 8px;
-  border-bottom: 1px solid #edf0f5;
-  background: #f8f9fc;
-}
-.fs-bar i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #d5dbe6;
-}
-.fs-url {
-  margin-left: 6px;
-  font-size: 10px;
-  color: var(--muted);
-}
-.fs-body {
+.fx-card {
+  position: absolute;
   display: flex;
   flex-direction: column;
-  padding: 8px 10px 26px; /* keeps the last row clear of the card's round icon */
+  background: rgba(255, 255, 255, 0.97);
+  border-radius: 12px;
+  box-shadow:
+    0 18px 40px -16px rgba(10, 6, 36, 0.6),
+    0 2px 6px rgba(10, 6, 36, 0.12);
+  transition: transform 320ms var(--spring);
+}
+.fx-main {
+  left: 18px;
+  right: 18px;
+  top: 22px;
+  padding: 12px 14px;
+}
+.lp-feature:hover .fx-main {
+  transform: translateY(-5px);
+}
+.fx-kicker {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan-text);
+}
+.fx-big {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.fx-sub {
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fx-faint {
+  font-size: 10px;
+}
+.fx-col {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
-.fs-title {
+.fx-col b,
+.fx-holder b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.fx-col small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.fx-mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+.fx-tick {
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+/* Approvals: the approver chain and the second-factor code. */
+.fx-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+.fx-chain {
+  display: flex;
+  align-items: center;
+}
+.fx-avatar {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px #fff;
+  flex: none;
+}
+.fx-avatar.is-now {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 174, 239, 0.35);
+  animation: fx-pulse 2.4s ease-in-out infinite;
+}
+@keyframes fx-pulse {
+  50% { box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(0, 174, 239, 0.12); }
+}
+.fx-avatar-sm {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+}
+.fx-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--success);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.fx-badge .fx-tick {
+  width: 8px;
+  height: 8px;
+}
+.fx-link {
+  width: 18px;
+  height: 2px;
+  margin: 0 3px;
+  background: linear-gradient(90deg, var(--success), var(--cyan));
+  border-radius: 1px;
+}
+.fx-code {
+  display: flex;
+  gap: 2px;
+}
+.fx-code i {
+  width: 16px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1.5px solid var(--line);
+  font-style: normal;
   font-weight: 700;
   font-size: 12px;
   color: var(--ink);
-  margin-bottom: 4px;
-  white-space: nowrap;
 }
-.fs-muted {
-  font-weight: 400;
+.fx-code i.is-filled {
+  border-color: #cfd6e4;
+  background: var(--off-white);
+}
+.fx-code i.is-caret {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.18);
+}
+.fx-note {
+  margin-top: 8px;
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Quotes: the quotation on paper, stamped accepted, with the LPO clipped on. */
+.fx-paper {
+  left: 22px;
+  right: 46px;
+  top: 18px;
+  padding: 12px 14px 14px;
+  border-radius: 6px;
+  transform: rotate(-3deg);
+  gap: 5px;
+}
+.lp-feature:hover .fx-paper:not(.fx-paper-back) {
+  transform: rotate(-1deg) translateY(-4px);
+}
+.fx-paper-back {
+  height: 150px;
+  left: 34px;
+  right: 30px;
+  top: 26px;
+  padding: 0;
+  transform: rotate(4deg);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+.fx-paper-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 6px;
+  margin-bottom: 2px;
+  border-bottom: 2px solid var(--navy);
+  font-size: 10px;
   color: var(--muted);
 }
-.fs-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--navy);
-  color: #fff;
-  font-size: 10px;
-  text-align: center;
+.fx-paper-head b {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--navy);
 }
-.fs-row {
+.fx-paper-head strong {
+  color: var(--ink);
+}
+.fx-line {
   display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+  color: var(--body-2);
+}
+.fx-line-total {
+  padding-top: 5px;
+  border-top: 1px dashed var(--line);
+  font-weight: 800;
+  color: var(--ink);
+}
+.fx-stamp {
+  position: absolute;
+  left: 12px;
+  bottom: -14px;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 0;
-  border-top: 1px solid #f0f2f6;
-  min-width: 0;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 2px solid var(--success);
+  border-radius: 6px;
+  color: var(--success);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: rotate(-12deg);
+  background: rgba(231, 245, 236, 0.9);
 }
-.fs-title + .fs-row,
-.fs-meter + .fs-row {
-  border-top: 0;
+.fx-file {
+  right: 14px;
+  bottom: 30px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px 7px 7px;
+  transform: rotate(4deg);
 }
-.fs-main {
+.lp-feature:hover .fx-file {
+  transform: rotate(2deg) translate(-3px, -6px);
+}
+.fx-file b {
+  display: block;
+  color: var(--ink);
+  font-size: 11px;
+}
+.fx-file small {
+  display: block;
+  color: var(--success);
+  font-size: 9.5px;
+  font-weight: 600;
+}
+.fx-pdf {
+  width: 24px;
+  height: 30px;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 4px;
+  border-radius: 3px 8px 3px 3px;
+  background: var(--error);
+  color: #fff;
+  font-size: 7.5px;
+  font-weight: 800;
+}
+
+/* Credit: how much of the limit is used, and the two ways to pay the statement. */
+.fx-gauge-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.fx-gauge-wrap {
+  position: relative;
+  width: 70px;
+  height: 70px;
+  flex: none;
+}
+.fx-gauge {
+  width: 100%;
+  height: 100%;
+}
+.fx-gauge-track {
+  fill: none;
+  stroke: #edf0f5;
+  stroke-width: 8;
+}
+.fx-gauge-used {
+  fill: none;
+  stroke: var(--navy);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.fx-gauge-mid {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+.fx-gauge-mid b {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1;
+}
+.fx-gauge-mid small {
+  font-size: 9px;
+  color: var(--muted);
+}
+.fx-gauge-text {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  white-space: nowrap;
 }
-.fs-main b {
-  color: var(--ink);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.fx-gauge-text .fx-big {
+  font-size: 17px;
 }
-.fs-main small {
-  font-size: 10px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
+.fx-pay {
+  right: 18px;
+  bottom: 30px;
+  padding: 8px 10px;
+  gap: 5px;
+  transform: rotate(-2deg);
 }
-.fs-mono {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  color: var(--ink);
+.lp-feature:hover .fx-pay {
+  transform: rotate(0deg) translateY(-6px);
 }
-.fs-who {
-  flex: 0 0 66px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.fs-head {
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
-  border-top: 0;
-}
-.fs-chipcol {
-  flex: 0 0 auto;
-}
-.fs-chip-gap {
-  display: none;
-}
-.fs-amt {
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.status-chip.fs-chip {
+.fx-pay small {
   font-size: 9.5px;
-  padding: 1px 6px;
-  white-space: nowrap;
-  flex: none;
-}
-.fs-btn {
-  flex: none;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: var(--cyan);
-  color: var(--navy);
-  font-weight: 600;
-  font-size: 10px;
-  white-space: nowrap;
-}
-.fs-foot {
-  justify-content: space-between;
-}
-.fs-file {
-  font-size: 10px;
+  font-weight: 700;
   color: var(--ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-.fs-file::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 10px;
-  margin-right: 4px;
-  vertical-align: -1px;
-  border: 1.2px solid currentColor;
-  border-radius: 1.5px;
+.fx-pay-ways {
+  display: flex;
+  gap: 5px;
 }
-.fs-meter {
+.fx-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--off-white);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+}
+.fx-pill.is-mpesa {
+  background: #e8f6e9;
+  border-color: #b9e0bd;
+  color: #1f7a2c;
+}
+
+/* Assets: one device card on top of the rest of the registry. */
+.fx-device {
+  top: 26px;
+  left: 22px;
+  right: 30px;
+  gap: 8px;
+}
+.fx-stack {
+  height: 128px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.fx-stack-1 {
+  left: 30px;
+  right: 22px;
+  top: 18px;
+}
+.fx-stack-2 {
+  left: 38px;
+  right: 14px;
+  top: 10px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.fx-device-top,
+.fx-holder {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.fx-holder {
+  padding-top: 7px;
+  border-top: 1px solid #f0f2f6;
+}
+.fx-laptop {
+  width: 32px;
+  height: 22px;
+  color: var(--navy);
+  flex: none;
+}
+.fx-warranty-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+.fx-warranty-label span:last-child {
+  color: var(--success);
+  font-weight: 700;
+}
+.fx-bar {
+  display: block;
   height: 5px;
   border-radius: 3px;
   background: #edf0f5;
-  margin: 2px 0 4px;
   overflow: hidden;
 }
-.fs-meter span {
+.fx-bar span {
   display: block;
   height: 100%;
-  background: var(--navy);
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--success), #3fbf6b);
 }
+.fx-count {
+  position: absolute;
+  right: 14px;
+  bottom: 30px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--cyan);
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 10px 22px -10px rgba(0, 174, 239, 0.8);
+}
+.fx-count small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .fs-frame { transition: none; }
-  .lp-feature:hover .fs-frame { transform: none; }
+  .fx-card,
+  .fx-avatar.is-now {
+    transition: none;
+    animation: none;
+  }
 }
