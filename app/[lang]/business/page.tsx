@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 
 import { submitLead } from "@/app/actions";
+import Link from "next/link";
+
 import { Breadcrumbs } from "@/components/Breadcrumbs";
+import { ApprovalsScreen, AssetsScreen, CreditScreen, QuotesScreen } from "@/components/BusinessFeatureScreens";
 import { HomePhoto } from "@/components/HomePhoto";
 import { QuoteForm } from "@/components/QuoteForm";
 import { Icon, type IconName } from "@/components/Icon";
@@ -82,12 +85,13 @@ const T = texts({
 });
 
 const PROOF_ICONS: IconName[] = ["shield-halved", "laptop", "wallet", "screwdriver-wrench"];
-// In the order of t.features: a scene photo and an icon for each.
+// In the order of t.features: a small view of the portal screen it names, its icon, and that screen's page.
+// Signed-out visitors land on Deed Business sign-in, which offers registration, then go on to the page.
 const FEATURE_ART = [
-  { photo: BUSINESS_PHOTOS.approvals, icon: "check" },
-  { photo: BUSINESS_PHOTOS.quotes, icon: "comment" },
-  { photo: BUSINESS_PHOTOS.credit, icon: "credit-card" },
-  { photo: BUSINESS_PHOTOS.assets, icon: "table-cells-large" },
+  { Screen: ApprovalsScreen, icon: "check", href: "/b/approvals" },
+  { Screen: QuotesScreen, icon: "comment", href: "/b/quotations" },
+  { Screen: CreditScreen, icon: "credit-card", href: "/b/credit" },
+  { Screen: AssetsScreen, icon: "table-cells-large", href: "/b/devices" },
 ] as const;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/business">): Promise<Metadata> {
@@ -152,8 +156,9 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
             const art = FEATURE_ART[i] ?? FEATURE_ART[0];
             return (
               <li key={title} className="lp-feature">
-                <span className="lp-feature-art" aria-hidden="true">
-                  <HomePhoto photo={art.photo} sizes="(max-width: 900px) 90vw, 300px" />
+                <Link href={art.href} className="lp-feature-link" prefetch={false}>
+                <span className="lp-feature-art lp-feature-art--screen" aria-hidden="true">
+                  <art.Screen lang={lang} />
                   <span className="lp-feature-icon">
                     <Icon name={art.icon} />
                   </span>
@@ -162,6 +167,7 @@ export default async function BusinessPage({ params }: PageProps<"/[lang]/busine
                   <strong>{title}</strong>
                   <span>{text}</span>
                 </span>
+                </Link>
               </li>
             );
           })}
