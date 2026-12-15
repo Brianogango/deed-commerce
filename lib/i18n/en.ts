@@ -749,6 +749,7 @@ export const en = {
     laptop: "Laptop",
     upgrade: "upgrade",
     saving: "saving",
+    youSave: "You save",
     included: "included",
     vat: "VAT",
     vatNotAdded: "Not added",

@@ -746,6 +746,7 @@ export const sw: Dict = {
     laptop: "Laptop",
     upgrade: "nyongeza",
     saving: "punguzo",
+    youSave: "Unaokoa",
     included: "imejumuishwa",
     vat: "VAT",
     vatNotAdded: "Haijaongezwa",

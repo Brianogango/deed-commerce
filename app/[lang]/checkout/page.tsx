@@ -209,9 +209,11 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           {cart.savings.map((s) => (
             <div key={s.campaignName}>
               <dt>
-                {s.campaignName} {t.saving}
+                {t.youSave} · {s.campaignName}
               </dt>
-              <dd className="t-success">{t.included}</dd>
+              <dd className="t-success">
+                <Kes value={s.amount} />
+              </dd>
             </div>
           ))}
           <div>
