@@ -521,6 +521,9 @@ export const sw: Dict = {
     similarTitle: "Laptop nyingine zilizopimwa",
   },
   config: {
+    lipa: { title: "Lipa Pole Pole", noInterest: "Bila riba", from: "Kuanzia", topUps: "× malipo {n} ya M-Pesa", how: "Funga bei ya leo. Lipa kiasi chochote, wakati wowote. Chukua ikishalipwa yote.", start: "Anza mpango" },
+    careSummary: "Miezi {s} ya dhamana ya Deed imejumuishwa. Ongeza ulinzi kuanzia {p}.",
+    careSummaryOnly: "Miezi {s} ya dhamana ya Deed imejumuishwa.",
     careTitle: "Deed Care+",
     whatsCovered: "Kinachofunikwa",
     monthsN: "miezi {n}",

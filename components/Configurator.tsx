@@ -50,6 +50,8 @@ interface Props {
   pageUrl: string;
   whatsappNumber: string;
   icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode };
+  /** Lipa Pole Pole box under the price: an example split and the link to start a plan. */
+  lipa?: { amount: number; parts: number; href: string };
   /** "Or save for it with Lipa Pole Pole…", rendered by the page. */
   saveForIt?: ReactNode;
   /** The save heart, rendered by the page. */
@@ -90,6 +92,9 @@ export interface ConfigText {
   whatsCovered: string;
   monthsN: string;
   careIntro: string;
+  careSummary: string;
+  careSummaryOnly: string;
+  lipa: { title: string; noInterest: string; from: string; topUps: string; how: string; start: string };
   totalCover: string;
   addToOrder: string;
   addToCartTotal: string;
@@ -113,7 +118,7 @@ export interface ConfigText {
  * The button shows the running total; the cart and checkout re-check every price.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, saveButton, commerce, productId, t } = props;
+  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, lipa, saveButton, commerce, productId, t } = props;
   const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
@@ -183,7 +188,23 @@ export function Configurator(props: Props) {
         {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
       </div>
       {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
-      {saveForIt ? <p className="config-save">{saveForIt}</p> : null}
+      {lipa && available ? (
+        <aside className="lipa-box" aria-label={t.lipa.title}>
+          <div className="lipa-head">
+            <span className="eyebrow">{t.lipa.title}</span>
+            <span className="lipa-tag">{t.lipa.noInterest}</span>
+          </div>
+          <p className="lipa-amount">
+            {t.lipa.from} {kes(lipa.amount)} <span>{t.lipa.topUps.replace("{n}", String(lipa.parts))}</span>
+          </p>
+          <p className="lipa-how">{t.lipa.how}</p>
+          <a className="lipa-start" href={lipa.href}>
+            {t.lipa.start} ›
+          </a>
+        </aside>
+      ) : saveForIt ? (
+        <p className="config-save">{saveForIt}</p>
+      ) : null}
 
       {careGroup && available ? (
         <fieldset className="segmented">
@@ -191,7 +212,19 @@ export function Configurator(props: Props) {
             {t.careTitle}
             <a href="/help#warranty">{t.whatsCovered}</a>
           </legend>
-          <p className="care-intro">{t.careIntro}</p>
+          {(() => {
+            const standard = careGroup.options.find((x) => x.included)?.months;
+            const cheapest = Math.min(...careGroup.options.filter((x) => !x.included).map((x) => x.priceDelta));
+            return (
+              <p className="care-intro">
+                {standard
+                  ? Number.isFinite(cheapest)
+                    ? t.careSummary.replace("{s}", String(standard)).replace("{p}", kes(cheapest))
+                    : t.careSummaryOnly.replace("{s}", String(standard))
+                  : t.careIntro}
+              </p>
+            );
+          })()}
           <div className="care-tiles">
             {careGroup.options.map((o) => {
               const standard = careGroup.options.find((x) => x.included)?.months;

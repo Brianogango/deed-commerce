@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { lipaExample } from "@/lib/lipa-example";
+import { formatKes } from "@/lib/format";
 import { CollectWhen } from "@/components/CollectWhen";
 import { heldAt } from "@/lib/collection";
 import { hasBrand } from "@/lib/erp/from-erp";
@@ -39,6 +41,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
   // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
   // same words as the product page, the filters and the grade guide.
   const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
+  const carePlans = (product.unit?.upgrades ?? []).find((g) => g.kind === "care")?.options.filter((o) => !o.included) ?? [];
+  const careFrom = carePlans.length ? { price: Math.min(...carePlans.map((o) => o.priceDelta)), months: Math.max(...carePlans.map((o) => o.months ?? 0)) } : null;
+  const lipa = CURRENT_PHASE >= 3 ? lipaExample(product.price) : null;
   const tagIcon = refurb ? "recycle" : "box-open";
   const tagLabel = conditionLabel(product, lang);
 
@@ -102,6 +107,27 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
             {avail.collectToday ? <CollectWhen stock={heldAt(product)} short fallback={avail.short} template={`{when}${avail.short.includes(" · ") ? ` · ${avail.short.split(" · ")[1]}` : ""}`} /> : avail.short}
           </span>
         </div>
+        {/* Renewed laptops: what cover and paying bit by bit would cost, before opening the page. */}
+        {refurb && avail.orderable && (careFrom || lipa) ? (
+          <div className="card-plans">
+            {careFrom ? (
+              <span>
+                <Icon name="shield-halved" />
+                <span>
+                  <b>Deed Care+</b> {sw ? "kuanzia" : "from"} {formatKes(careFrom.price)} · {sw ? `hadi miezi ${careFrom.months}` : `up to ${careFrom.months} months`}
+                </span>
+              </span>
+            ) : null}
+            {lipa ? (
+              <span>
+                <Icon name="credit-card" />
+                <span>
+                  <b>Lipa Pole Pole</b> {sw ? "kuanzia" : "from"} {formatKes(lipa.amount)} × {lipa.parts}
+                </span>
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </article>
   );

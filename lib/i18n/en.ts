@@ -524,6 +524,9 @@ export const en = {
     similarTitle: "Similar tested laptops",
   },
   config: {
+    lipa: { title: "Lipa Pole Pole", noInterest: "No interest", from: "From", topUps: "× {n} M-Pesa top-ups", how: "Lock today's price. Pay any amount, any time. Collect once it's fully paid.", start: "Start a plan" },
+    careSummary: "{s} months of Deed warranty is included. Add more cover from {p}.",
+    careSummaryOnly: "{s} months of Deed warranty is included.",
     careTitle: "Deed Care+",
     whatsCovered: "What's covered",
     monthsN: "{n} months",

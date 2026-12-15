@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { lipaExample } from "@/lib/lipa-example";
 import { hasBrand } from "@/lib/erp/from-erp";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -195,6 +196,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}
+              lipa={CURRENT_PHASE >= 3 && lipaExample(product.price) ? { ...lipaExample(product.price)!, href: `/lipa-pole-pole?product=${product.id}` } : undefined}
               saveForIt={
                 CURRENT_PHASE >= 3 ? (
                   <>
