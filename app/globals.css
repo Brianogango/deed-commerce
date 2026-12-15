@@ -14058,9 +14058,11 @@ body:has(.auth-checkout) .to-top {
   .is-past-top .hdr-chips {
     display: none;
   }
-  /* The tab bar is there on phones; a back-to-top button only sat over the products. */
-  .to-top {
-    display: none;
+  /* Back to top stays on phones (Brian asked for it back): a small round button at the right edge, just above
+     the floating tab bar or buy bar (set with the button's own rules), and higher again when the compare pill
+     is showing above the tab bar, so the two never sit on each other. */
+  body:has(.compare-bar) .to-top {
+    bottom: calc(146px + env(safe-area-inset-bottom));
   }
   /* Listing pages: the sale strip is one slim line, and the department photo gives way to the products. */
   .campaign-strip {
