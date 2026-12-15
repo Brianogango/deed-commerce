@@ -20,8 +20,8 @@ const T = texts({
     months: "Months",
     monthsUnit: "months",
     perMonth: "to save a month · or any amount, any day",
-    startWith: (a: string) => `Start with KES ${a} today`,
-    note: "No interest, no credit check. Collect the day it's paid.",
+    start: "Start my plan",
+    note: (a: string) => `Every top-up counts towards the KES ${a}, from KES 500. No interest, no credit check. Collect the day it's paid.`,
   },
   sw: {
     savingFor: "Unawekea akiba",
@@ -30,8 +30,8 @@ const T = texts({
     months: "Miezi",
     monthsUnit: "miezi",
     perMonth: "kuweka kila mwezi · au kiasi chochote, siku yoyote",
-    startWith: (a: string) => `Anza na KES ${a} leo`,
-    note: "Hakuna riba, hakuna ukaguzi wa mkopo. Ichukue siku utakapomaliza kulipa.",
+    start: "Anza mpango wangu",
+    note: (a: string) => `Kila malipo yanahesabiwa kwenye KES ${a}, kuanzia KES 500. Hakuna riba, hakuna ukaguzi wa mkopo. Ichukue siku utakapomaliza kulipa.`,
   },
 });
 
@@ -50,7 +50,6 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
   const o = options.find((x) => x.id === id);
   if (!o) return null;
   const monthly = round50(o.price / months);
-  const start = Math.max(500, round50(o.price * 0.1));
 
   return (
     <div className="card planner">
@@ -89,9 +88,9 @@ export function Planner({ options, initialId }: { options: Option[]; initialId?:
         ))}
       </div>
       <Link href={`/account/lipa-pole-pole/new?product=${encodeURIComponent(o.id)}&months=${months}`} className="btn btn-primary btn-lg btn-block">
-        {t.startWith(KES.format(start))}
+        {t.start}
       </Link>
-      <p className="t-small t-muted">{t.note}</p>
+      <p className="t-small t-muted">{t.note(KES.format(o.price))}</p>
     </div>
   );
 }

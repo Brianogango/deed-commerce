@@ -123,6 +123,7 @@ export const sw: Dict = {
     playSlides: "Endelea na ofa",
     slideOf: "{i} kati ya {n}: {label}",
     slideButton: "Nunua sasa",
+    gradeChip: (grade: string) => `Daraja ${grade} · imepimwa`,
     passChip: (grade: string, a: number, b: number) => `Daraja ${grade} · ukaguzi ${a} kati ya ${b} umepita`,
     slideSale: {
       title: (pct: number) => `Punguzo hadi ${pct}% kwa laptop na vifaa vilivyopimwa.`,
@@ -477,6 +478,8 @@ export const sw: Dict = {
   renewed: {
     keyFeatures: "Sifa kuu",
     benchEyebrow: "Matokeo ya majaribio",
+    batteryMeans: "Kiasi cha chaji betri inashika ikilinganishwa na ilipokuwa mpya.",
+    batteryWords: (pct: number) => (pct >= 80 ? "inashika chaji vizuri" : pct >= 60 ? "fupi kuliko mpya" : "bora karibu na soketi"),
     benchBattery: "Afya ya betri",
     benchStorage: "Afya ya hifadhi",
     benchChecks: "Ukaguzi uliopita",

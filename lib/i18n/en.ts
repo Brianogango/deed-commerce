@@ -124,6 +124,7 @@ export const en = {
     playSlides: "Play the offers",
     slideOf: "{i} of {n}: {label}",
     slideButton: "Shop now",
+    gradeChip: (grade: string) => `Grade ${grade} · bench tested`,
     passChip: (grade: string, a: number, b: number) => `Grade ${grade} · ${a} of ${b} checks passed`,
     slideSale: {
       title: (pct: number) => `Up to ${pct}% off tested laptops and IT.`,
@@ -480,6 +481,8 @@ export const en = {
   renewed: {
     keyFeatures: "Key features",
     benchEyebrow: "Bench test results",
+    batteryMeans: "How much charge the battery holds compared with when it was new.",
+    batteryWords: (pct: number) => (pct >= 80 ? "holds most of its charge" : pct >= 60 ? "shorter than new" : "best near a socket"),
     benchBattery: "Battery health",
     benchStorage: "Storage health",
     benchChecks: "Checks passed",

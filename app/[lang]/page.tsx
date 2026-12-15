@@ -129,7 +129,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     .sort((a, b) => (b.unit?.passport.testedAt ?? "").localeCompare(a.unit?.passport.testedAt ?? ""));
   // The banner and the passport show a laptop with its own photo when one has it: a drawing under
   // "tested and shown" undoes the promise.
-  const freshUnit = renewed.find(hasPhoto) ?? renewed[0];
+  // ...and not the model the sale slide already shows, so the first two slides don't repeat a machine.
+  const notOnSale = renewed.filter((p) => !heroDeal || modelKey(p) !== modelKey(heroDeal));
+  const freshUnit = notOnSale.find(hasPhoto) ?? notOnSale[0] ?? renewed.find(hasPhoto) ?? renewed[0];
   const testedThisWeek = renewed.filter((p) => now - Date.parse(p.unit!.passport.testedAt) < 7 * 86_400_000).length;
 
   // "Black November · ends in 2d 13h", kept current in the browser by ChromeMotion (the page is rebuilt hourly).
@@ -185,8 +187,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
   }
   const slides = erpSlides.length ? erpSlides : defaults;
+  // A banner says "all 10 checks passed" only when they all did; otherwise just the grade, so a promotion
+  // doesn't put a failed check in the headline (the product page shows every check).
+  const unitChip = (p: Product) => {
+    const checks = p.unit!.passport.checks;
+    const passed = checks.filter((c) => c.passed).length;
+    return passed === checks.length ? t.passChip(p.unit!.passport.grade, passed, checks.length) : t.gradeChip(p.unit!.passport.grade);
+  };
   const chipFor = (s: HomeSlide, p?: Product) =>
-    s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? t.passChip(p.unit.passport.grade, p.unit.passport.checks.filter((c) => c.passed).length, p.unit.passport.checks.length) : undefined;
+    s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? unitChip(p) : undefined;
   // A campaign slide's "ends in" is kept current in the browser by ChromeMotion, like the top bar.
   const saleEyebrow = (s: HomeSlide) => {
     const c = !erpSlides.length && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;

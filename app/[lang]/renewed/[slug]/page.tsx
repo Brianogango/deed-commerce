@@ -124,9 +124,10 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
         </div>
         <div className="bench-tile">
           <dt>{t.benchBattery}</dt>
-          <dd>
+          <dd title={t.batteryMeans}>
             <strong>{pp.batteryHealthPct}%</strong>
-            {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
+            {/* The measured runtime when the bench recorded one; otherwise what the percentage means in plain words. */}
+            <span>{pp.batteryRuntimeMinutes ? formatRuntime(pp.batteryRuntimeMinutes, lang) : t.batteryWords(pp.batteryHealthPct)}</span>
           </dd>
         </div>
         {pp.storageHealthPct != null ? (

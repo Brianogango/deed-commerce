@@ -107,7 +107,7 @@ const SYNONYMS: Record<string, string[]> = {
   adapter: ["charger"],
   ups: ["back-ups", "power backup"],
   desktop: ["tower", "sff", "all-in-one"],
-  monitor: ["display"],
+  // Not "display": laptop and tablet names say "14\" FHD Display", so "monitor" found them. Monitors are found by their category.
   mouse: ["mice"],
   bag: ["backpack", "sleeve"],
 };
