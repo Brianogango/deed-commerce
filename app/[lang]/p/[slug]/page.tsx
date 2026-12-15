@@ -26,8 +26,10 @@ import { heldAt } from "@/lib/collection";
 
 export const revalidate = 3600;
 
-export async function generateStaticParams() {
-  return (await getProducts()).filter((p) => p.mode !== "deed_renewed").map((p) => ({ slug: p.slug }));
+// Product pages are built on their first visit and then cached, not all at once at build time: a build
+// would otherwise ask the ERP for every product in both languages, far beyond its per-key request limit.
+export function generateStaticParams() {
+  return [];
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/p/[slug]">): Promise<Metadata> {
