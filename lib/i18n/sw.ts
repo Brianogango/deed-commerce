@@ -593,6 +593,7 @@ export const sw: Dict = {
     fewer: "Punguza moja",
     more: "Ongeza moja",
     remove: "Ondoa",
+    clearCart: "Futa kikapu",
     summary: "Muhtasari wa oda",
     savedYou: "imekuokolea",
     itemsN: (n) => `Bidhaa (${n})`,

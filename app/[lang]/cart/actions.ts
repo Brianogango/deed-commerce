@@ -5,7 +5,7 @@ import { actionLang, translateMessage } from "@/lib/i18n/messages";
 import { redirect } from "next/navigation";
 import { revalidateStore } from "@/lib/revalidate";
 
-import { addToCart, removeItem, setQuantity } from "@/lib/cart";
+import { addToCart, clearCart, removeItem, setQuantity } from "@/lib/cart";
 import { getProduct, getProducts } from "@/lib/erp/client";
 import { setupFor } from "@/lib/recommend";
 
@@ -49,6 +49,11 @@ export async function updateQuantityAction(form: FormData): Promise<void> {
 
 export async function removeItemAction(form: FormData): Promise<void> {
   await removeItem(String(form.get("itemId")));
+  revalidateStore("/cart");
+}
+
+export async function clearCartAction(): Promise<void> {
+  await clearCart();
   revalidateStore("/cart");
 }
 

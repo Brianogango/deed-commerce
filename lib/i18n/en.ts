@@ -596,6 +596,7 @@ export const en = {
     fewer: "One fewer",
     more: "One more",
     remove: "Remove",
+    clearCart: "Clear cart",
     summary: "Order summary",
     savedYou: "saved you",
     itemsN: (n: number) => `Items (${n})`,

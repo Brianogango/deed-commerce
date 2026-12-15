@@ -99,6 +99,13 @@ export async function removeItem(itemId: string) {
   await setQuantity(itemId, 0);
 }
 
+/** Empties this browser's or account's cart in one go. */
+export async function clearCart() {
+  const cart = await findCart(false);
+  if (!cart) return;
+  await db.cartItem.deleteMany({ where: { cartId: cart.id } });
+}
+
 export async function cartCount(): Promise<number> {
   const cart = await findCart(false);
   if (!cart) return 0;

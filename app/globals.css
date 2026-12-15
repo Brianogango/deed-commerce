@@ -14142,3 +14142,38 @@ body:has(.auth-checkout) .to-top {
   color: var(--cyan-text);
   white-space: nowrap;
 }
+
+
+/* Cart lines: a bin icon deletes one line; "Clear cart" under the list empties it. */
+.cart-trash {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms;
+}
+.cart-trash .icon {
+  width: 16px;
+  height: 16px;
+}
+.cart-trash:hover,
+.cart-trash:focus-visible {
+  background: var(--surface-2, #eef1f6);
+  color: var(--error);
+}
+.cart-clear {
+  margin-top: var(--s3);
+}
+.cart-clear .link-btn {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cart-clear .link-btn:hover {
+  color: var(--error);
+}
