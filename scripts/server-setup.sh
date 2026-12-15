@@ -118,19 +118,19 @@ fi
 say "5/9 Install and database tables"
 cd "$DIR"
 npm ci --no-audit --no-fund
-set -a; . "$ENV_FILE"; set +a
-npx prisma generate
-npx prisma migrate deploy
+# Settings are loaded only for these two commands (a subshell): exported into this script, they'd be
+# copied into the PM2 process, and blank values there override what's later filled into .env.
+( set -a; . "$ENV_FILE"; set +a; npx prisma generate && npx prisma migrate deploy )
 
 say "6/9 Build (a few minutes; the ERPs keep running)"
 NODE_OPTIONS=--max-old-space-size=3072 nice -n 10 npm run build
 
 say "7/9 PM2 process $NAME on port $PORT"
 if pm2 describe "$NAME" >/dev/null 2>&1; then
-  pm2 restart "$NAME" --update-env
-else
-  pm2 start npm --name "$NAME" --cwd "$DIR" -- start -- -p "$PORT"
+  # Started fresh so it reads .env itself (a restart keeps the environment PM2 stored).
+  pm2 delete "$NAME" >/dev/null
 fi
+pm2 start npm --name "$NAME" --cwd "$DIR" -- start -- -p "$PORT"
 pm2 save >/dev/null
 sleep 4
 curl -fsS -o /dev/null "http://127.0.0.1:$PORT/" && echo "Shop answers on port $PORT." || echo "Shop didn't answer yet; check: pm2 logs $NAME"
@@ -175,8 +175,9 @@ say "Done: https://$DOMAIN"
 cat <<EOF
 Next:
   1. nano $ENV_FILE   → fill ERP_BASE_URL, ERP_API_KEY, contact numbers, SMS and email.
-  2. pm2 restart $NAME --update-env
+  2. pm2 delete $NAME && cd $DIR && pm2 start npm --name $NAME -- start -- -p $PORT && pm2 save
   3. In the ERP: E-commerce → Settings → Store connection: store URL https://$DOMAIN,
      webhook https://$DOMAIN/api/webhooks/erp, secret = ERP_WEBHOOK_SECRET from $ENV_FILE.
 Updating later:  cd $DIR && git pull && npm ci && npx prisma migrate deploy && npm run build && pm2 restart $NAME
+(After changing .env, start it fresh as in step 2: a restart keeps PM2's stored settings.)
 EOF
