@@ -4,7 +4,8 @@ import { formatKes } from "@/lib/format";
 import { getRequestLang } from "@/lib/i18n/request";
 
 /** Price in KES with the normal price struck through during a campaign (§4). */
-export function Price({ product, size, now }: { product: Product; size?: number; now?: number }) {
+/** from: this card stands for several units or builds, so the price is the lowest one ("From KES 21,500"). */
+export function Price({ product, size, now, from }: { product: Product; size?: number; now?: number; from?: boolean }) {
   const c = activeCampaign(product, now);
   const sw = getRequestLang() === "sw";
   // Normally ordered in, but no vendor has a current price or stock: no price is shown (§4).
@@ -20,6 +21,7 @@ export function Price({ product, size, now }: { product: Product; size?: number;
   return (
     <span className="price-stack" style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
       <span className="price" style={size ? { fontSize: size } : undefined}>
+        {from ? <span className="price-from">{sw ? "Kuanzia " : "From "}</span> : null}
         {formatKes(c?.dealPrice ?? product.price)}
       </span>
       {c ? (

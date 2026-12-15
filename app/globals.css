@@ -14805,3 +14805,12 @@ fieldset.config-fold-body {
     animation: none;
   }
 }
+
+/* "From" before a card's price when the card stands for several units or builds. */
+.price-from {
+  font-size: 0.6em;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-right: 2px;
+}

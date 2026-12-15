@@ -252,7 +252,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {/* The banner counts the whole department: the "N results" line under it follows the filters, so
                 a tight filter never makes the banner claim the shop has no laptops. */}
             {subtitleFor ? (
-              <p className="t-body2">{subtitleFor(products.filter((p) => availability(p).orderable).length, products.filter((p) => availability(p).collectToday).length)}</p>
+              <p className="t-body2">{(() => { const cards = oneCardPerModel(products.filter((p) => availability(p).orderable), now); return subtitleFor(cards.length, cards.filter((p) => availability(p).collectToday).length); })()}</p>
             ) : subtitle ? (
               <p className="t-body2">{subtitle}</p>
             ) : null}

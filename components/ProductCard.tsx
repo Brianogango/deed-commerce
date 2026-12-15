@@ -82,15 +82,15 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           <span className="card-note is-info">
             {product.configsOfModel
               ? sw
-                ? `Chaguo ${product.configsOfModel} · RAM, hifadhi na daraja · kuanzia bei hii`
-                : `${product.configsOfModel} options · memory, storage, grade · from this price`
+                ? `Chaguo ${product.configsOfModel} · RAM, hifadhi na daraja`
+                : `${product.configsOfModel} options · memory, storage, grade`
               : sw
-                ? `Vifaa ${product.unitsOfModel} vilivyopimwa · bei kuanzia hii`
-                : `${product.unitsOfModel} tested units · from this price`}
+                ? `Vifaa ${product.unitsOfModel} vilivyopimwa vya kuchagua`
+                : `${product.unitsOfModel} tested units to choose from`}
           </span>
         ) : null}
         <div className="foot">
-          <Price product={product} now={now} />
+          <Price product={product} now={now} from={Boolean(product.unitsOfModel && product.unitsOfModel > 1)} />
           {CURRENT_PHASE >= 2 && avail.orderable ? (
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
           ) : CURRENT_PHASE >= 2 && !avail.askForPrice ? (
