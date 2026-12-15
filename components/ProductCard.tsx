@@ -102,8 +102,6 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
             {avail.collectToday ? <CollectWhen stock={heldAt(product)} short fallback={avail.short} template={`{when}${avail.short.includes(" · ") ? ` · ${avail.short.split(" · ")[1]}` : ""}`} /> : avail.short}
           </span>
         </div>
-          </div>
-        ) : null}
       </div>
     </article>
   );
