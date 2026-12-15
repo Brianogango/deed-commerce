@@ -249,8 +249,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         {head ?? (
           <div className="listing-head-copy">
             <h1 className="t-display listing-title">{title}</h1>
+            {/* The banner counts the whole department: the "N results" line under it follows the filters, so
+                a tight filter never makes the banner claim the shop has no laptops. */}
             {subtitleFor ? (
-              <p className="t-body2">{subtitleFor(results.filter((p) => availability(p).orderable).length, results.filter((p) => availability(p).collectToday).length)}</p>
+              <p className="t-body2">{subtitleFor(products.filter((p) => availability(p).orderable).length, products.filter((p) => availability(p).collectToday).length)}</p>
             ) : subtitle ? (
               <p className="t-body2">{subtitle}</p>
             ) : null}
