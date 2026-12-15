@@ -1,5 +1,6 @@
 "use client";
 
+import { shortName } from "./text";
 import { type ReactNode, useEffect } from "react";
 
 import type { AiCompare } from "@/lib/ai/assistant";
@@ -96,7 +97,7 @@ export default function CompareView({
             </a>
           ) : (
             <button type="button" className="btn btn-primary btn-lg" disabled={adding} onClick={onAdd}>
-              {fill(t.addPrice, { n: c.a.name, p: c.a.price.toLocaleString("en-KE") })}
+              {fill(t.addPrice, { n: shortName(c.a.name), p: c.a.price.toLocaleString("en-KE") })}
             </button>
           )}
         </div>

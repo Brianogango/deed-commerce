@@ -1,6 +1,8 @@
 import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
+import Form from "next/form";
+import { CloseMenusOnPick } from "@/components/CloseMenusOnPick";
 
 import {
   activeCampaign,
@@ -192,7 +194,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           const on = query.min === b.min && query.max === b.max;
           return <FilterOption key={b.i} variant={variant} href={on ? priceHref() : priceHref(b.min, b.max)} checked={on} label={t.bands[b.i]!} radio />;
         })}
-        <form action={basePath} method="get" className="price-form">
+        <Form action={basePath} className="price-form" scroll={false}>
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
           )}
@@ -207,7 +209,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
           <button type="submit" className="btn btn-outline btn-sm">
             {t.applyPrice}
           </button>
-        </form>
+        </Form>
       </FilterGroup>
       {specFacets.map((f) => facetGroup(f, variant))}
     </div>
@@ -223,7 +225,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),
-    ...query.brands.map((b) => ({ key: `brand-${b}`, label: b, href: href("brand", b, true) })),
+    ...query.brands.map((b) => ({ key: `brand-${b}`, label: brands.values.find((v) => v.value.toLowerCase() === b.toLowerCase())?.value ?? b, href: href("brand", b, true) })),
     ...Object.entries(query.attrs).flatMap(([id, values]) => values.map((v) => ({ key: `${id}-${v}`, label: v, href: href(id, v, true) }))),
   ];
 
@@ -247,8 +249,10 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         {head ?? (
           <div className="listing-head-copy">
             <h1 className="t-display listing-title">{title}</h1>
+            {/* The banner counts the whole department: the "N results" line under it follows the filters, so
+                a tight filter never makes the banner claim the shop has no laptops. */}
             {subtitleFor ? (
-              <p className="t-body2">{subtitleFor(results.filter((p) => availability(p).orderable).length, results.filter((p) => availability(p).collectToday).length)}</p>
+              <p className="t-body2">{subtitleFor(products.filter((p) => availability(p).orderable).length, products.filter((p) => availability(p).collectToday).length)}</p>
             ) : subtitle ? (
               <p className="t-body2">{subtitle}</p>
             ) : null}
@@ -288,7 +292,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {filterGroups("chips")}
           </FilterSheet>
           {campaign ? (
-            <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} dark>
+            <QuickChip href={href("sale", query.sale ? null : "1")} on={query.sale} sale>
               {t.onSale} <span className="chip-count">{onSale.length}</span>
             </QuickChip>
           ) : null}
@@ -309,7 +313,8 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
             {t.collectToday}
           </QuickChip>
         </div>
-        <details className="sort">
+        <CloseMenusOnPick />
+        <details className="sort" data-autoclose="">
           <summary>
             {t.sortBy} <strong>{sorts[query.sort]}</strong> <Icon name="chevron-down" />
           </summary>
@@ -431,9 +436,10 @@ function FilterOption({ variant, href, checked, label, count, radio }: { variant
   );
 }
 
-function QuickChip({ href, on, dark, children }: { href: string; on: boolean; dark?: boolean; children: React.ReactNode }) {
+/** `sale`: a red tag dot marks the deals chip without making it look switched on (a filled chip means "on"). */
+function QuickChip({ href, on, sale, children }: { href: string; on: boolean; sale?: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} className={`chip${on ? " is-selected" : ""}${dark && !on ? " chip-dark" : ""}`} aria-current={on ? "true" : undefined} scroll={false}>
+    <Link href={href} className={`chip${on ? " is-selected" : ""}${sale && !on ? " chip-sale" : ""}`} aria-current={on ? "true" : undefined} scroll={false}>
       {children}
       {on ? <Icon name="xmark" /> : null}
     </Link>

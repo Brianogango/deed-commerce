@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { brandLogo } from "@/lib/brand-logos";
+import { hasBrand } from "@/lib/erp/from-erp";
 import { CampaignPoster } from "@/components/CampaignPoster";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -7,6 +9,11 @@ import { HomePhoto } from "@/components/HomePhoto";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { GUIDES } from "@/lib/guides/content";
+import { homeLines } from "@/lib/home-lines";
+import { AI_TEXT } from "@/components/ai/text";
+import { assistantMode } from "@/lib/ai/assistant";
+import { GRADE_ROWS, GRADE_ROWS_SW } from "@/lib/grades";
+
 import { Stars } from "@/components/reviews/Stars";
 import { latestPublishedReviews, storeReviewSummary } from "@/lib/reviews";
 import { type CardNote, ProductCard } from "@/components/ProductCard";
@@ -346,25 +353,186 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </Link>
     </section>
   );
+  // ------------------------------------------------ "Tell us what you need": a question box under the first products. It opens
+  // Ask Deed with the question already asked (answers come from the live catalogue), or the search where the
+  // assistant is off.
+  const askOn = assistantMode() !== "off";
+  const starters = AI_TEXT[lang].starters;
+  const askNode = (
+    <section className="section container" aria-labelledby="home-ask">
+      <div className="home-ask">
+        <div className="home-ask-copy">
+          <p className="eyebrow">{t.askEyebrow}</p>
+          <h2 className="t-h2" id="home-ask">
+            {t.askTitle}
+          </h2>
+          <p className="t-body2">{askOn ? t.askLede : t.askLedeSearch}</p>
+        </div>
+        <form className="home-ask-form" action={askOn ? "/ai" : "/search"} method="get" role="search">
+          <label htmlFor="home-ask-q" className="visually-hidden">
+            {t.askTitle}
+          </label>
+          <input id="home-ask-q" name="q" type="search" maxLength={300} placeholder={starters[0]} autoComplete="off" />
+          <button type="submit" className="btn btn-primary">
+            {askOn ? t.askGo : t.askSearch}
+          </button>
+        </form>
+        <ul className="home-ask-starters" aria-label={t.askTry}>
+          {starters.map((q) => (
+            <li key={q}>
+              <Link href={`${askOn ? "/ai" : "/search"}?q=${encodeURIComponent(q)}`} prefetch={false}>
+                {q}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+
+  // ------------------------------------------------ the grade ladder: what each grade means, with how many of each are in
+  // stock right now and the lowest price, from the live units (a static ladder can't say either).
+  const gradeRows = lang === "sw" ? GRADE_ROWS_SW : GRADE_ROWS;
+  const ladder = (["A", "B"] as const)
+    .map((g) => {
+      const units = renewed.filter((p) => p.unit?.passport.grade === g);
+      return { g, count: units.length, from: units.length ? Math.min(...units.map((p) => currentPrice(p, now))) : 0 };
+    })
+    .filter((x) => x.count > 0);
+  const ladderNode = ladder.length ? (
+    <section className="section container" aria-labelledby="home-grades">
+      <SectionHead id="home-grades" eyebrow={t.gradesEyebrow} title={t.gradesTitle} href="/help/grades" linkLabel={t.gradesGuide} />
+      <ul className="home-grades">
+        {ladder.map(({ g, count, from }) => (
+          <li key={g}>
+            <Link href={`/search?q=${encodeURIComponent(`grade ${g}`)}`} className="home-grade" prefetch={false}>
+              <span className="home-grade-badge" aria-hidden="true">
+                {g}
+              </span>
+              <strong>{t.gradeName(g)}</strong>
+              <span className="home-grade-stock">
+                {t.gradeStock(count)} · {t.gradeFrom(formatKes(from))}
+              </span>
+              <dl>
+                {gradeRows.slice(0, 4).map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>{g === "A" ? r.a : r.b}</dd>
+                  </div>
+                ))}
+              </dl>
+              <span className="home-grade-more">
+                {t.gradeShop(g)} <Icon name="arrow-right" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="t-small t-muted home-grades-note">{t.gradesNote}</p>
+    </section>
+  ) : null;
+
+  // ------------------------------------------------ a row for every kind of product the store carries (variety), each one
+  // sideways-scrolling row like "Fresh off the bench": up to 12 products not shown higher up, photos first, and only
+  // when there are at least 4 to fill it. Laptops first, then the fullest lines. (They were 1,300px bands each; the
+  // fix for that was a compact row, not no rows.)
+  const aisles = homeLines(sellable, menu.departments, now)
+    .map((l) => ({ l, items: take(l.products, 12) }))
+    .filter(({ l, items }) => {
+      if (items.length >= 4) return true;
+      items.forEach((p) => shown.delete(modelKey(p)));
+      return false;
+    })
+    .sort((a, b) => Number(b.l.key === "laptops") - Number(a.l.key === "laptops") || b.l.products.length - a.l.products.length);
+  const aisleNodes = aisles.map(({ l, items }) => (
+    <Shelf
+      key={l.key}
+      sid={`aisle-${l.key.replace(/[^a-z0-9]+/gi, "-")}`}
+      eyebrow={t.catFrom(formatKes(l.from))}
+      title={l.name ?? t.lines[l.key] ?? l.key}
+      href={l.href}
+      linkLabel={t.aisleShopAll(l.products.length)}
+      products={items}
+      now={now}
+      notes={notes}
+    />
+  ));
+
   // ------------------------------------------------ shop by department: one compact row of tiles, in place of a
   // full product row for every line (the page was ten screens long and showed products twice)
   // IT services (installation, repairs, support) keeps a tile too: it is half of what Deed sells.
+  // Counted from what can be bought now, like the menu and the department pages (the ERP's count includes sold-out units).
+  const forSaleIn = (slug: string) => oneCardPerModel(sellable.filter((p) => p.departmentSlug === slug), now).length;
   const deptTiles = [
-    ...menu.departments.filter((d) => d.kind === "products" && d.count > 0).slice(0, 7),
+    ...menu.departments.filter((d) => d.kind === "products" && forSaleIn(d.slug) > 0).slice(0, 8),
     ...menu.departments.filter((d) => d.kind === "services").slice(0, 1),
-  ].map((d) => ({ d, photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
+  ].map((d) => ({ d, count: forSaleIn(d.slug), photo: d.kind === "products" ? sellable.find((p) => p.departmentSlug === d.slug && hasPhoto(p)) : undefined }));
+  // ------------------------------------------------ brands we stock: the makers a visitor knows, from what is on sale now
+  // (most products first). A brand's own mark where one is on file (lib/brand-logos.ts), else its name.
+  const brandCounts = new Map<string, { name: string; slug: string; count: number }>();
+  for (const p of sellable) {
+    if (!hasBrand(p)) continue;
+    const b = brandCounts.get(p.brandSlug) ?? { name: p.brand, slug: p.brandSlug, count: 0 };
+    b.count++;
+    brandCounts.set(p.brandSlug, b);
+  }
+  const brands = [...brandCounts.values()]
+    .sort((a, b) => Number(Boolean(brandLogo(b.name))) - Number(Boolean(brandLogo(a.name))) || b.count - a.count)
+    .slice(0, 12)
+    .sort((a, b) => b.count - a.count);
+  // A slow, endless row: the set is repeated until one copy is wider than the page, then drawn twice so
+  // the loop has no seam. The second copy is for the eye only (hidden from screen readers and Tab).
+  const brandLoop: typeof brands = [];
+  while (brands.length && brandLoop.length < 12) brandLoop.push(...brands);
+  const brandTile = (b: (typeof brands)[number], i: number, copy: boolean) => {
+    const logo = brandLogo(b.name);
+    return (
+      <li key={`${copy ? "b" : "a"}-${i}-${b.slug}`} aria-hidden={copy || i >= brands.length ? true : undefined}>
+        <Link
+          href={`/brands/${b.slug}`}
+          className="home-brand"
+          aria-label={t.brandsLink(b.name, b.count)}
+          tabIndex={copy || i >= brands.length ? -1 : undefined}
+          style={logo ? ({ "--brand": logo.hex } as React.CSSProperties) : undefined}
+        >
+          {logo ? (
+            <svg viewBox={logo.viewBox} aria-hidden="true" focusable="false">
+              <path d={logo.path} />
+            </svg>
+          ) : (
+            <span className="home-brand-name" aria-hidden="true">
+              {b.name}
+            </span>
+          )}
+        </Link>
+      </li>
+    );
+  };
+  const brandsNode =
+    brands.length >= 4 ? (
+      <section className="section container" aria-labelledby="home-brands">
+        <SectionHead id="home-brands" eyebrow={t.brandsEyebrow} title={t.brandsTitle} />
+        <div className="home-brands" style={{ "--brand-secs": `${brandLoop.length * 3.5}s` } as React.CSSProperties}>
+          <ul className="home-brands-track">
+            {brandLoop.map((b, i) => brandTile(b, i, false))}
+            {brandLoop.map((b, i) => brandTile(b, i, true))}
+          </ul>
+        </div>
+      </section>
+    ) : null;
+
   const deptNode = deptTiles.length ? (
     <section className="section container" aria-labelledby="shop-by-category">
       <SectionHead id="shop-by-category" eyebrow={t.catsEyebrow} title={t.catsTitle} href="/search" linkLabel={t.catsViewAll} />
       <ul className="hm-depts">
-        {deptTiles.map(({ d, photo }) => (
+        {deptTiles.map(({ d, count, photo }) => (
           <li key={d.slug}>
             <Link href={departmentHref(d.slug, d.kind)} className="hm-dept" prefetch={false}>
               <span className="hm-dept-img" aria-hidden="true">
                 {photo ? <ProductImage product={photo} sizes="160px" /> : <Icon name={d.icon ?? "box-open"} />}
               </span>
               <strong>{d.name}</strong>
-              <span>{d.kind === "services" ? t.catsServices : t.catsTile(d.count)}</span>
+              <span>{d.kind === "services" ? t.catsServices : t.catsTile(count)}</span>
             </Link>
           </li>
         ))}
@@ -400,6 +568,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           now={now}
         />
       )}
+
+      {askNode}
 
       {/* ------------------------------------------------ popular searches and why Deed, as one band under the first products */}
       <div className="container hm-strip">
@@ -453,6 +623,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {/* ------------------------------------------------ laptops by what they're for: the best way in for a laptop buyer, so early on the page */}
+      {needsNode}
       {/* ------------------------------------------------ the unit passport, with a real one */}
       {freshUnit?.unit ? (
         <section className="section container" aria-labelledby="passport">
@@ -500,6 +672,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {/* ------------------------------------------------ the grade ladder, after the test results (outside that section) */}
+      {ladderNode}
+
       {/* ------------------------------------------------ what verified buyers say: only real, published reviews, so it shows once there are some */}
       {reviews.length ? (
         <section className="section container" aria-labelledby="home-reviews">
@@ -533,8 +708,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </section>
       ) : null}
 
+      {brandsNode}
       {deptNode}
-      {needsNode}
+      {aisleNodes}
       {bizNode}
 
       {/* ------------------------------------------------ the questions shoppers ask before buying, answered on the page */}

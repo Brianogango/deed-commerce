@@ -1,8 +1,9 @@
 import "server-only";
 
+import { isStandin } from "@/lib/standin";
 import Anthropic from "@anthropic-ai/sdk";
 
-import { activeCampaign, availability, currentPrice, discountPct, productHref } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, discountPct, productHref, smallPhoto } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import type { Lang } from "@/lib/i18n/config";
@@ -109,7 +110,11 @@ export function card(p: Product, lang: Lang, now: number): AiCard {
     was: camp?.referencePrice,
     specs,
     ...(camp ? { badge: `−${discountPct(camp)}%`, badgeTone: "deal" as const } : p.unit ? { badge: `${lang === "sw" ? "Daraja" : "Grade"} ${p.unit.passport.grade}`, badgeTone: "grade" as const } : {}),
-    image: p.images[0] ? { url: p.images[0].url, alt: p.images[0].alt } : undefined,
+    // A small copy of a real photo (stand-in drawings aren't this product).
+    image: (() => {
+      const real = p.images.find((i) => !isStandin(i));
+      return real ? { url: smallPhoto(real.url, 160)!, alt: real.alt } : undefined;
+    })(),
     orderable: av.orderable,
     availability: av.short,
   };

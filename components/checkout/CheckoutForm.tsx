@@ -1,5 +1,6 @@
 "use client";
 
+import { announceDeliveryFee } from "@/components/checkout/ChosenDelivery";
 import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
@@ -62,7 +63,7 @@ interface Props {
 }
 
 /** "ready in 1 working days" → "ready in 1 working day". */
-const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
+const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day").replace(/\bsiku 1 za kazi\b/, "siku 1 ya kazi");
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const kes = (n: number) => `KES ${KES.format(n)}`;
@@ -119,6 +120,10 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   if (rate && !shownRates.includes(rate)) shownRates.unshift(rate);
   const fromFee = byArea ? Math.min(...deliveryRates.map((r) => r.price)) : deliveryFee;
   const fee = fulfilment === "delivery" ? (byArea ? (rate?.price ?? 0) : deliveryFee) : 0;
+  // The order summary beside the form shows the same fee and total as the Pay button.
+  useEffect(() => {
+    announceDeliveryFee(fulfilment === "delivery" && byArea && rate ? rate.price : null);
+  }, [fulfilment, byArea, rate]);
   const total = state.newTotal ?? subtotal + fee + (addVat ? vat : 0);
   // Ordered in: working days. Otherwise each point's own line says when (opening hours, cut-off, holidays).
   const orderedIn = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : null;
@@ -330,7 +335,9 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                           <input type="radio" name="rateId" value={r.id} checked={rateId === r.id} onChange={() => setRateId(r.id)} />
                           <span className="option-text">
                             <strong>{r.place}</strong>
-                            <span className="t-muted">{r.serviceLabel} · {r.eta} · {r.region}</span>
+                            <span className="t-muted">
+                              {r.serviceLabel} · {readyIn ? t.etaOnceReady.replace("{eta}", r.eta.toLowerCase()) : r.eta} · {r.region}
+                            </span>
                           </span>
                           <span className="area-price">{kes(r.price)}</span>
                         </label>
@@ -340,7 +347,11 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                   {err("rateId")}
                 </fieldset>
               ) : null}
-              <p className="t-small t-muted">{byArea ? t.deliveryAreaRates : t.deliveryArea}{readyIn ? ` ${oneDay(t.readyInDays.replace("{d}", readyIn))}.` : ""}</p>
+              <p className="t-small t-muted">
+                {byArea ? t.deliveryAreaRates : t.deliveryArea}
+                {/* Ordered in: the rider's time counts from when it is ready, said once and plainly. */}
+                {readyIn ? ` ${oneDay(t.readyFirst.replace("{d}", readyIn))}` : ""}
+              </p>
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="recipient">{t.rider}</label>
@@ -448,22 +459,25 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                 <span className="segment-delta">{t.lppHint}</span>
               </a>
             ) : null}
-            <label className={`segment${cardOn && !guest ? "" : " is-soon"}`}>
-              <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={!cardOn || guest} />
-              <span className="segment-label">{t.card}</span>
-              <span className="segment-delta">{!cardOn ? t.financingSoon : guest ? <a href={guestSignInHref}>{googleOn ? t.signInToUse : t.signInToUseEmail}</a> : t.cardHint}</span>
-            </label>
+            {/* Card shows only once a card provider is set up: no "Coming soon" at the moment of paying. */}
+            {cardOn ? (
+              <label className={`segment${guest ? " is-soon" : ""}`}>
+                <input type="radio" name="method" value="card" checked={method === "card"} onChange={() => setMethod("card")} disabled={guest} />
+                <span className="segment-label">{t.card}</span>
+                <span className="segment-delta">{guest ? <a href={guestSignInHref}>{googleOn ? t.signInToUse : t.signInToUseEmail}</a> : t.cardHint}</span>
+              </label>
+            ) : null}
             {payLater && !guest ? (
               <label className="segment">
                 <input type="radio" name="method" value="paylater" checked={method === "paylater"} onChange={() => setMethod("paylater")} />
                 <span className="segment-label">{t.payLater}</span>
                 <span className="segment-delta">{partner(t.payLaterHint)}</span>
               </label>
-            ) : financingNote || guest ? (
+            ) : financingNote ? (
               <label className="segment is-soon">
                 <input type="radio" name="method" value="paylater" disabled />
                 <span className="segment-label">{t.payLater}</span>
-                <span className="segment-delta">{financingNote ?? <a href={guestSignInHref}>{googleOn ? t.signInToUse : t.signInToUseEmail}</a>}</span>
+                <span className="segment-delta">{financingNote}</span>
               </label>
             ) : null}
           </div>

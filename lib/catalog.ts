@@ -33,7 +33,8 @@ export function totalStock(p: Product): number {
   return p.stock.reduce((n, s) => n + s.quantity, 0);
 }
 
-export type AvailabilityTone = "success" | "warning" | "muted" | "error";
+/** success: collect now · warning: last few, act now · info: ordered in, on its way · muted: not for sale. */
+export type AvailabilityTone = "success" | "warning" | "info" | "muted" | "error";
 
 export interface Availability {
   /** Full line for product pages (§14.4 availability line). */
@@ -64,7 +65,7 @@ const AV = {
     onlyLeft: (n: number) => `In stock at Deed · Only ${n} left`,
     collectTodayN: (n: number) => `In stock · ${n}`,
     orderIn: (d: string) => `Ready in ${d} working day${d === "1" ? "" : "s"}`,
-    orderInShort: (d: string) => `Ready in ${d} days`,
+    orderInShort: (d: string) => `Ready in ${d} day${d === "1" ? "" : "s"}`,
     ask: "Ask for a price",
     askShort: "Ask for a price",
     out: "Sold out",
@@ -107,7 +108,7 @@ export function availability(p: Product, lang: L = "en"): Availability {
   const v = p.vendorOption;
   if (v?.orderable) {
     const d = readyRange(v);
-    return { label: t.orderIn(d), short: t.orderInShort(d), tone: "muted", collectToday: false, orderable: true };
+    return { label: t.orderIn(d), short: t.orderInShort(d), tone: "info", collectToday: false, orderable: true };
   }
   if (v && !v.orderable) {
     // No current vendor price or stock: no price is shown (§4).
@@ -634,4 +635,39 @@ export function modelName(name: string): string {
   // A model reads as words: at least two with letters in them ("HP Omen 16"), never sizes alone ('15.6" 30').
   const words = head.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w)).length;
   return head !== name.trim() && head.length >= 6 && words >= 2 ? head : name;
+}
+
+/**
+ * A small copy of a product photo for thumbnails (search suggestions, the assistant's answers): the ERP's
+ * photo addresses answer a small WebP for ?w=, so a 40 px picture isn't the 1,600 px master. Other links
+ * are left as they are.
+ */
+export function smallPhoto(url: string | undefined, width = 96): string | undefined {
+  if (!url) return undefined;
+  if (!/\/api\/public\/v1\/(products|catalog-photos)\//.test(url)) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}w=${width}`;
+}
+
+/**
+ * A product page heading: the model ("HP ProBook 640 G5") and, under it, what the name says about the build
+ * ("Intel Core i5 8th Gen · 16GB RAM · 512GB SSD · 14" FHD Display"), each point once. ERP names often
+ * repeat the build after the model ("… 512GB SSD — 8th Gen Intel Core i5, 16GB RAM, 512GB SSD"), which ran
+ * to five lines on a phone before the photo.
+ */
+export function titleParts(name: string): { model: string; build: string } {
+  const segs = name
+    .split(/\s+[-–—|]\s+|,\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const model = segs[0] ?? name;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  const words = (s: string) => new Set(s.toLowerCase().match(/[a-z0-9.]+/g) ?? []);
+  const kept: string[] = [];
+  for (const s of segs.slice(1)) {
+    const w = words(s);
+    // Already said: the same point, or every word of it in one point kept ("8th Gen Intel Core i5" after "Intel Core i5 8th Gen").
+    if (kept.some((k) => norm(k) === norm(s) || [...w].every((x) => words(k).has(x)))) continue;
+    kept.push(s);
+  }
+  return { model, build: kept.join(" · ") };
 }

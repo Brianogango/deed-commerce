@@ -40,12 +40,10 @@ const LOCKED = "Too many wrong codes. This account is locked for 15 minutes. Sig
  * account for 15 minutes and end this half-signed-in session, so someone holding only the
  * password can't keep guessing 6-digit codes.
  */
-async function secondFactorFailed(userId: string, failedLogins: number): Promise<void> {
-  const fails = failedLogins + 1;
-  if (fails < MAX_FAILS) {
-    await db.businessUser.update({ where: { id: userId }, data: { failedLogins: fails } });
-    return;
-  }
+async function secondFactorFailed(userId: string): Promise<void> {
+  // Counted atomically, so parallel guesses each add one.
+  const { failedLogins: fails } = await db.businessUser.update({ where: { id: userId }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+  if (fails < MAX_FAILS) return;
   await db.businessUser.update({ where: { id: userId }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } });
   await db.businessSession.updateMany({ where: { userId, revokedAt: null, mfaVerifiedAt: null }, data: { revokedAt: new Date() } });
   await endBizSession();
@@ -190,9 +188,9 @@ export async function signInBusiness(_prev: FormState, form: FormData): Promise<
   if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return { error: "Too many tries. This account is locked for 15 minutes.", values: { email } };
   if (!verifyPassword(password, user.passwordHash)) {
     failed();
-    const fails = user.failedLogins + 1;
-    const lock = fails >= ACCOUNT_LOCK_FAILS;
-    await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: lock ? 0 : fails, lockedUntil: lock ? new Date(Date.now() + LOCK_MS) : null } });
+    // Count the failure atomically (parallel guesses each add one), then lock once the account-wide count is reached.
+    const { failedLogins: fails } = await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+    if (fails >= ACCOUNT_LOCK_FAILS) await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } });
     return generic;
   }
   await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
@@ -252,7 +250,7 @@ export async function verifyBackupCode(_prev: FormState, form: FormData): Promis
   if (lockedNow(s.user)) return { error: LOCKED };
   const left = await redeemBackupCode(s.user.id, str(form, "backupCode", 30));
   if (left === null) {
-    await secondFactorFailed(s.user.id, s.user.failedLogins);
+    await secondFactorFailed(s.user.id);
     return { error: "That backup code didn't match, or it was already used." };
   }
   await db.businessUser.update({ where: { id: s.user.id }, data: { failedLogins: 0 } });
@@ -282,7 +280,7 @@ export async function verifySecondFactor(_prev: FormState, form: FormData): Prom
     return { error: "Your authenticator can't be checked right now, so no code will work. Use a backup code below, or ask your company's administrator (or Deed) to reset your authenticator." };
   }
   if (!verifyTotp(secret, code)) {
-    await secondFactorFailed(s.user.id, s.user.failedLogins);
+    await secondFactorFailed(s.user.id);
     return { error: "That code didn't match. Enter the newest code for Deed Business from your authenticator app. If it still fails, check your phone's time is set automatically." };
   }
   await db.businessUser.update({ where: { id: s.user.id }, data: { failedLogins: 0 } });

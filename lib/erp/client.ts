@@ -42,6 +42,12 @@ const SAFETY_NET_SECONDS = 3600;
  * reached by the ERP (a laptop has no public address), so it would wait the full hour without this.
  */
 const SETTINGS_REFRESH_SECONDS = process.env.SITE_ENV === "production" ? SAFETY_NET_SECONDS : 60;
+/**
+ * Products (and with them deal prices, stock and photos) the same way: the live site hears of a change
+ * from the ERP's webhook, a local or test store re-reads within a minute (in the background, so no page
+ * waits for it). Without this a campaign saved in the ERP showed its prices up to an hour later.
+ */
+const PRODUCTS_REFRESH_SECONDS = SETTINGS_REFRESH_SECONDS;
 // The ERP's product record can take several seconds on a large catalogue.
 const TIMEOUT_MS = 20_000;
 
@@ -353,7 +359,7 @@ export function slideProduct(productId: string | undefined, sellable: Product[],
 /** A refurbished product's tested units come with its own record (GET /products/{id}). */
 async function withUnits(item: ErpCommerceItem): Promise<ErpCommerceItem> {
   if (!needsUnits(item)) return item;
-  const body = (await erpGet(`/products/${encodeURIComponent(item.id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(item.id)])) as { item?: unknown } | null;
+  const body = (await erpGet(`/products/${encodeURIComponent(item.id)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(item.id)], undefined, PRODUCTS_REFRESH_SECONDS)) as { item?: unknown } | null;
   return isErpItem(body?.item) ? body.item : { ...item, units: [] };
 }
 
@@ -417,7 +423,7 @@ async function readCatalogue(): Promise<Product[]> {
   let cursor: string | undefined;
   // Follow pages (the ERP's page / totalPages, or a cursor); stop after 100 as a guard against a loop.
   for (let page = 1; page <= 100; page++) {
-    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200" });
+    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200" }, PRODUCTS_REFRESH_SECONDS);
     const { items, next, totalPages } = unwrapPage(body);
     all.push(...items);
     if (totalPages !== undefined ? page >= totalPages : !next) break;
@@ -439,7 +445,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     const listed = (await catalogue().catch(() => [] as Product[])).find((p) => p.id === id);
     if (listed) return listed;
     const { productId } = splitListingId(id);
-    const body = await erpGet(`/products/${encodeURIComponent(productId)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(productId)]);
+    const body = await erpGet(`/products/${encodeURIComponent(productId)}`, [CACHE_TAGS.catalog, CACHE_TAGS.product(productId)], undefined, PRODUCTS_REFRESH_SECONDS);
     if (body === null) return null;
     const item = (body as { item?: unknown }).item ?? unwrapOne(body);
     if (!isErpItem(item)) return parseProduct(item);

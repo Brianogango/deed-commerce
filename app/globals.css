@@ -59,6 +59,8 @@
   --gutter: 20px;
   --nav-h: 64px;
   --nav-top: 12px;
+  /* The header's height as drawn, measured by HeaderEffects; this is the first paint's guess. */
+  --hdr-h: calc(var(--nav-h) + var(--nav-top));
 
   /* Spacing scale */
   --s1: 4px;
@@ -142,7 +144,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scroll-padding-top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  scroll-padding-top: calc(var(--hdr-h) + 16px);
 }
 
 fieldset {
@@ -628,25 +630,35 @@ main {
   font-size: var(--text-sm);
   font-weight: 700;
 }
+/* A mark as well as a colour: tick you can collect, ! last few, clock on its way, cross not for sale. */
 .stock::before {
   content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 11px;
+  height: 11px;
   background: currentColor;
+  -webkit-mask: var(--stock-mark) center / contain no-repeat;
+  mask: var(--stock-mark) center / contain no-repeat;
   flex: none;
 }
 .stock-success {
   color: var(--success);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.5' stroke='%23000' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .stock-warning {
   color: var(--warning);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2zM5.1 2.7h1.8l-.3 4.4H5.4zM6 8.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3E%3C/svg%3E");
+}
+.stock-info {
+  color: var(--navy);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.8' stroke='%23000' stroke-width='1.6' fill='none'/%3E%3Cpath d='M6 3.4V6l1.8 1.2' stroke='%23000' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .stock-muted {
   color: var(--muted);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3L3 9' stroke='%23000' stroke-width='1.9' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .stock-error {
   color: var(--error);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2zM5.1 2.7h1.8l-.3 4.4H5.4zM6 8.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3E%3C/svg%3E");
 }
 
 /* ------------------------------------------------------------ cards */
@@ -1323,7 +1335,7 @@ main {
   }
   .search-panel {
     position: fixed;
-    top: calc(var(--nav-h) + var(--nav-top) + 10px);
+    top: calc(var(--hdr-h) + 10px);
     left: var(--gutter);
     right: var(--gutter);
     width: auto;
@@ -1382,7 +1394,7 @@ main {
 .site-footer {
   background: var(--navy);
   color: var(--white);
-  border-radius: var(--r-banner) var(--r-banner) 0 0;
+  border-radius: 0;
   padding: var(--s7) 0 var(--s6);
 }
 .site-footer .container {
@@ -1607,18 +1619,24 @@ main {
   gap: var(--s3) var(--s4);
 }
 /* Social accounts: one row of small icon buttons; the name and handle are in each link's label and tooltip. */
-.footer-socials {
+/* Under the phone, WhatsApp and email: where people look for how to reach us. */
+.footer-elsewhere {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 40px;
-}
-/* The socials row sits above the legal line, centred; the line keeps its own top border. */
-.footer-socials + .footer-legal {
+  align-items: center;
+  gap: 10px 12px;
   margin-top: 20px;
 }
-.site-footer .footer-social {
+.footer-elsewhere-label {
+  font-size: var(--text-sm);
+  color: var(--on-dark);
+}
+.footer-elsewhere-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.site-footer .footer-elsewhere-link {
   display: inline-grid;
   place-items: center;
   width: 36px;
@@ -1628,11 +1646,11 @@ main {
   color: var(--white);
   transition: background-color 160ms, color 160ms;
 }
-.site-footer .footer-social .icon {
+.site-footer .footer-elsewhere-link .icon {
   width: 16px;
   height: 16px;
 }
-.site-footer .footer-social:hover {
+.site-footer .footer-elsewhere-link:hover {
   background: rgba(255, 255, 255, 0.16);
   color: #5fd0f7;
 }
@@ -1656,7 +1674,7 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
   .site-footer {
-    border-radius: var(--r-card) var(--r-card) 0 0;
+    border-radius: 0;
   }
   .site-footer .container {
     padding-inline: var(--gutter);
@@ -2787,6 +2805,16 @@ main {
   border-radius: var(--r-card);
   padding: 4px 18px;
   background: var(--white);
+  /* The filters stay beside the results while the shopper scrolls them (as on Amazon or Jumia), so a
+     filter can be changed from anywhere in the list. Taller than the screen: they scroll on their own. */
+  position: sticky;
+  top: calc(var(--hdr-h) + 16px);
+  max-height: calc(100vh - var(--hdr-h) - 32px);
+  max-height: calc(100dvh - var(--hdr-h) - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 .filter-group {
   border: 0;
@@ -2952,7 +2980,7 @@ main {
 }
 .gallery {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   display: flex;
   flex-direction: column;
   gap: var(--s3);
@@ -3528,7 +3556,7 @@ main {
 }
 .help-nav {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   list-style: none;
   margin: 0;
   padding: 10px;
@@ -3555,7 +3583,7 @@ main {
   font-size: var(--text-xl);
   letter-spacing: -0.03em;
   margin: var(--s7) 0 var(--s3);
-  scroll-margin-top: calc(var(--nav-h) + var(--nav-top) + 24px);
+  scroll-margin-top: calc(var(--hdr-h) + 24px);
 }
 .prose h2:first-child {
   margin-top: 0;
@@ -3748,8 +3776,8 @@ main {
   }
 }
 
-/* Wide screens: while the buy box is below the screen, the same bar floats at the bottom with the
-   price, Add to cart and Buy with M-Pesa, so buying never needs a scroll to find the button. */
+/* Wide screens: once the shopper has scrolled past the buy box (into details, reviews), the same bar
+   floats at the bottom with the price, Add to cart and Buy with M-Pesa, so they never scroll back up. */
 @media (min-width: 901px) {
   .buy-bar.is-away {
     position: fixed;
@@ -4486,7 +4514,7 @@ main {
 }
 .cart-summary {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -4634,7 +4662,7 @@ main {
 }
 .checkout-summary {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -4886,7 +4914,7 @@ main {
 .order-pass-col {
   order: 2;
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 16px);
+  top: calc(var(--hdr-h) + 16px);
 }
 .order-main {
   order: 1;
@@ -5162,7 +5190,7 @@ main {
     grid-column: 1;
     grid-row: 1 / span 40;
     position: sticky;
-    top: calc(var(--nav-h) + var(--nav-top) + var(--s5));
+    top: calc(var(--hdr-h) + var(--s5));
     flex-direction: column;
     gap: 2px;
     margin: var(--s5) 0 0;
@@ -8475,6 +8503,20 @@ body:has(.nav-secure) .footer-legal {
   font-size: var(--text-sm);
   color: var(--muted);
 }
+/* "excl. VAT" beside a big price: a small tag that reads as part of the price, not a grey footnote. */
+.price-vat {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2, #eef1f6);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
 .config-price .deal-pill {
   margin-left: auto;
   align-self: center;
@@ -8564,14 +8606,19 @@ body:has(.nav-secure) .footer-legal {
   font-size: var(--text-sm);
   color: var(--body-2);
 }
+/* Plans two across on a laptop, stacked on a phone: name and price on one line, cover, then perks. */
 .care-tiles {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
 }
 .care-tile {
   flex-direction: row;
   align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 12px 14px;
+}
+.care-perks {
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 .care-radio {
   width: 20px;
@@ -9622,6 +9669,31 @@ body:has(.auth-checkout) .to-top {
   }
   .pdp-title {
     order: -1;
+    /* A long product name on a phone: 24px keeps it the clear heading in two or three lines. */
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  /* The eyebrow repeats the breadcrumb and the New/Renewed badge on the photo. */
+  .pdp-info > .eyebrow {
+    display: none;
+  }
+  /* Breadcrumb: a quiet single line under the header. The product itself is the heading below. */
+  .breadcrumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    font-size: 13px;
+    line-height: 1.4;
+    margin: var(--s1, 4px) 0 var(--s3);
+  }
+  .breadcrumbs::-webkit-scrollbar {
+    display: none;
+  }
+  /* On a product page the name is the heading right below, so the trail stops at the category. */
+  body:has(.pdp) .breadcrumbs li:has([aria-current="page"]),
+  body:has(.pdp) .breadcrumbs li:has(+ li [aria-current="page"]) > span[aria-hidden="true"] {
+    display: none;
   }
 }
 
@@ -10088,7 +10160,7 @@ body:has(.auth-checkout) .to-top {
   }
   .pdp-tab-bar {
     position: sticky;
-    top: calc(var(--nav-h) + var(--nav-top));
+    top: calc(var(--hdr-h));
     z-index: 2;
     display: flex;
     gap: 4px;
@@ -10158,7 +10230,7 @@ body:has(.auth-checkout) .to-top {
 }
 .details-side {
   position: sticky;
-  top: calc(var(--nav-h) + var(--nav-top) + 24px);
+  top: calc(var(--hdr-h) + 24px);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -10534,7 +10606,8 @@ body:has(.auth-checkout) .to-top {
   border-radius: var(--radius-card);
 }
 .bench {
-  margin: 4px 0 2px;
+  /* Under the price, before the plans: a little air each side. */
+  margin: 10px 0 6px;
 }
 .bench-head {
   display: flex;
@@ -11209,6 +11282,19 @@ body:has(.auth-checkout) .to-top {
   align-items: center;
   gap: 8px;
   margin: 0 0 var(--s4);
+}
+/* On a computer the chosen filters stay above the results while they scroll, level with the pinned
+   filter panel, so what is applied (and its × and "Clear all") is always in view. */
+@media (min-width: 901px) {
+  .active-filters {
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 5;
+    margin: 0 0 var(--s3);
+    padding: 16px 0 12px;
+    background: var(--white);
+    box-shadow: 0 1px 0 var(--line);
+  }
 }
 .active-filters-count {
   margin-right: 4px;
@@ -13583,6 +13669,109 @@ body:has(.auth-checkout) .to-top {
 .hdr-see { display: inline-flex; align-items: center; min-width: 24px; min-height: 24px; }
 .footer-legal-links a { display: inline-flex; align-items: center; min-height: 24px; }
 
+/* "Tell us what you need" (home): a question box that opens Ask Deed with the question asked. */
+.home-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: var(--s4) var(--s6);
+  align-items: center;
+  padding: var(--s6);
+  border-radius: var(--r-card);
+  background: var(--navy, #20164d);
+  color: var(--white);
+}
+.home-ask .eyebrow { color: #5fd0f7; }
+.home-ask h2 { color: var(--white); margin: 6px 0 8px; }
+.home-ask .t-body2 { color: var(--on-dark); margin: 0; }
+.home-ask-form { display: flex; gap: 8px; }
+.home-ask-form input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink);
+  background: var(--white);
+}
+.home-ask-form .btn { height: 52px; padding: 0 22px; }
+.home-ask-starters {
+  grid-column: 2;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-ask-starters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--white);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+.home-ask-starters a:hover { background: rgba(255, 255, 255, 0.18); }
+@media (max-width: 900px) {
+  .home-ask { grid-template-columns: minmax(0, 1fr); padding: var(--s5); }
+  .home-ask-starters { grid-column: 1; }
+}
+
+/* The grade ladder (home): what each grade means, how many are in stock and the lowest price. */
+.home-grades {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s4);
+}
+.home-grade {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: var(--s5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+  color: var(--ink);
+  text-decoration: none;
+  transition: box-shadow 240ms ease, border-color 200ms, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-grade-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--navy, #20164d);
+  color: #5fd0f7;
+  font-size: 22px;
+  font-weight: 800;
+}
+.home-grade strong { font-size: var(--text-lg, 1.125rem); }
+.home-grade-stock { font-size: var(--text-sm); color: var(--success-text, #0b7a3d); font-weight: 700; }
+.home-grade dl { margin: 4px 0 0; display: grid; gap: 6px; }
+.home-grade dl > div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--text-sm); }
+.home-grade dt { color: var(--muted); }
+.home-grade dd { margin: 0; text-align: right; font-weight: 600; }
+.home-grade-more { margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px; color: var(--cyan-text); font-weight: 700; font-size: var(--text-sm); }
+.home-grade-more .icon { width: 14px; height: 14px; }
+.home-grades-note { margin: var(--s3) 0 0; }
+@media (hover: hover) {
+  .home-grade:hover { border-color: transparent; box-shadow: var(--shadow-hover); transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-grade:hover { transform: none; }
+}
+
 /* The compare pill sits in the corner on a desktop, clear of the products in the middle of the screen
    (beside the back-to-top button); on a phone it stays centred above the tab bar. */
 @media (min-width: 901px) {
@@ -13634,4 +13823,497 @@ body:has(.auth-checkout) .to-top {
   .trending-grid > *,
   .trending-grid.is-leaving > * { animation: none; }
   .trending .product-card:hover { transform: none; }
+}
+
+/* ------------------------------------------------ home: brands we stock
+   An endless, slow row of grey marks that fades out at both edges; a mark takes its brand's colour when
+   pointed at, and the row stops while the pointer or keyboard is on it. Reduced motion: a still grid. */
+.home-brands {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  padding: 6px 0;
+}
+.home-brands-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: home-brands-scroll var(--brand-secs, 42s) linear infinite;
+}
+.home-brands:hover .home-brands-track,
+.home-brands:focus-within .home-brands-track {
+  animation-play-state: paused;
+}
+@keyframes home-brands-scroll {
+  to {
+    transform: translateX(calc(-50% - 7px));
+  }
+}
+.home-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 168px;
+  height: 84px;
+  padding: 0 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+  color: var(--muted);
+  opacity: 0.75;
+  text-decoration: none;
+  transition: color 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+/* Square marks (HP, Dell, Apple) stand 34px tall; wordmarks (Epson, Lenovo) take the tile's width instead. */
+.home-brand svg {
+  width: 100%;
+  max-width: 116px;
+  height: 34px;
+  fill: currentColor;
+}
+.home-brand-name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  text-align: center;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .home-brand:hover {
+    color: var(--brand, var(--navy));
+    opacity: 1;
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+    box-shadow: 0 8px 20px -12px color-mix(in srgb, currentColor 60%, transparent);
+    transform: translateY(-3px);
+  }
+}
+.home-brand:focus-visible {
+  color: var(--brand, var(--navy));
+  opacity: 1;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .home-brands-track {
+    gap: 10px;
+  }
+  .home-brand {
+    width: 124px;
+    height: 64px;
+    padding: 0 14px;
+  }
+  .home-brand svg {
+    height: 26px;
+  }
+  .home-brand-name {
+    font-size: 0.95rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-brands {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .home-brands-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .home-brands-track > li[aria-hidden] {
+    display: none;
+  }
+  .home-brand,
+  .home-brand:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* The listing's "On sale" chip: outlined like every chip that is off, with a sale-coloured dot. */
+.chip.chip-sale::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--campaign);
+  flex: none;
+}
+
+/* A suggestion with no photo of its own: a quiet box glyph rather than an empty grey square. */
+.search-suggest-img:empty {
+  display: grid;
+  place-items: center;
+}
+.search-suggest-img:empty::before {
+  content: "";
+  width: 16px;
+  height: 14px;
+  border: 1.5px solid var(--line);
+  border-top-width: 4px;
+  border-radius: 3px;
+}
+.ai-thumb:empty {
+  display: grid;
+  place-items: center;
+}
+.ai-thumb:empty::before {
+  content: "";
+  width: 22px;
+  height: 18px;
+  border: 1.5px solid var(--line);
+  border-top-width: 5px;
+  border-radius: 4px;
+}
+
+/* Product pages on a computer: the photo column stays beside the details while they scroll. The wrapper is
+   what's pinned (the gallery inside it is exactly its height, so pinning the gallery itself did nothing), and
+   the main photo is kept short enough that photo and thumbnails fit under the header together. */
+@media (min-width: 901px) {
+  /* The whole block (photo, thumbnails, heart) narrows together, so the thumbnails line up under the
+     photo and the heart sits in its corner. Width follows the room left for the photo's height. */
+  .pdp > .gallery-wrap {
+    --gallery-ratio: 1.25;
+    position: sticky;
+    top: calc(var(--hdr-h) + 16px);
+    width: min(100%, max(350px, (100vh - var(--hdr-h) - 190px) * var(--gallery-ratio)));
+    width: min(100%, max(350px, (100dvh - var(--hdr-h) - 190px) * var(--gallery-ratio)));
+    margin-inline: auto;
+  }
+  .pdp-renewed > .gallery-wrap,
+  .pdp.pdp-renewed > .gallery-wrap {
+    --gallery-ratio: 1;
+  }
+  .pdp > .gallery-wrap .gallery {
+    position: static;
+  }
+}
+
+/* Under the model name: the build, quieter and smaller, so the heading stays short. */
+.pdp-title .pdp-build {
+  display: block;
+  margin-top: 8px;
+  font-size: var(--text-base, 1rem);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+/* "Best battery" / "Best condition" in the unit picker: what sets same-priced units apart. */
+.unit-picker-best {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--success, #1a7f37) 12%, transparent);
+  color: var(--success, #1a7f37);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 700;
+  white-space: nowrap;
+}
+/* Rows lay out as a line (grade, battery, any "best" labels, then serial and price on the right), so a
+   label never pushes the price onto its own line. */
+.unit-picker li > a,
+.unit-picker li.is-current {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+.unit-picker .unit-picker-grade {
+  min-width: 70px;
+}
+.unit-picker .unit-picker-serial {
+  margin-left: auto;
+}
+
+/* Deals: more ways to pay less, two simple tiles under the sale. */
+.deals-ways-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.deals-way {
+  display: grid;
+  gap: 6px;
+  padding: var(--s5);
+  text-decoration: none;
+  color: inherit;
+}
+.deals-way .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--cyan);
+}
+
+/* ------------------------------------------------ phones: more of the screen for products */
+@media (max-width: 900px) {
+  /* Once scrolled, the pinned header folds to logo and search: the category chips row tucks away. */
+  .is-past-top .hdr-chips {
+    display: none;
+  }
+  /* The tab bar is there on phones; a back-to-top button only sat over the products. */
+  .to-top {
+    display: none;
+  }
+  /* Listing pages: the sale strip is one slim line, and the department photo gives way to the products. */
+  .campaign-strip {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .campaign-strip-title {
+    font-size: 1rem;
+  }
+  .campaign-strip .btn {
+    min-height: 36px;
+    padding: 0 14px;
+  }
+  .listing-head.has-banner .listing-banner {
+    display: none;
+  }
+  .listing-head {
+    padding-block: 12px;
+  }
+  /* The Filters and Sort bar stays under the header while the results scroll. */
+  .listing-bar {
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 6;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 8px var(--gutter);
+    background: var(--white);
+    box-shadow: 0 1px 0 var(--line);
+  }
+}
+
+/* Photos still on their way (slow phone connections): a soft shimmer where the photo will be, for a few
+   seconds, settling to light grey. A photo covers it as soon as it arrives. */
+@keyframes img-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+.product-card .well img,
+.gallery-slide img,
+.home-shelf .well img {
+  background: linear-gradient(100deg, var(--off-white) 35%, var(--white) 50%, var(--off-white) 65%) var(--off-white);
+  background-size: 300% 100%;
+  animation: img-shimmer 1.3s ease-in-out 4 both;
+  border-radius: var(--radius-sm, 8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card .well img,
+  .gallery-slide img,
+  .home-shelf .well img {
+    animation: none;
+  }
+}
+
+
+/* Status chips: sentence case, and a mark for what the state means so colour is never the only signal
+   (! problem · clock waiting · half-circle on its way · tick done · cross cancelled · ring not started).
+   States where the customer has to act (pay, collect, a failed delivery) get a ring and heavier text,
+   and the order list puts them first with the next step underneath. */
+.status-chip {
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.3' stroke='%23000' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");
+}
+.status-chip::before {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  -webkit-mask: var(--status-mark) center / contain no-repeat;
+  mask: var(--status-mark) center / contain no-repeat;
+}
+.status-chip.tone-error { --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2zM5.1 2.7h1.8l-.3 4.4H5.4zM6 8.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3E%3C/svg%3E"); }
+.status-chip.tone-warning { --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.8' stroke='%23000' stroke-width='1.6' fill='none'/%3E%3Cpath d='M6 3.4V6l1.8 1.2' stroke='%23000' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.status-chip.tone-info { --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.8' stroke='%23000' stroke-width='1.6' fill='none'/%3E%3Cpath d='M6 1.2a4.8 4.8 0 0 1 0 9.6z' fill='%23000'/%3E%3C/svg%3E"); }
+.status-chip.tone-success { --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.5' stroke='%23000' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.status-chip.is-stopped { --status-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3L3 9' stroke='%23000' stroke-width='1.9' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.status-chip.is-act {
+  font-weight: 750;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+.status-next {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cyan-text);
+  white-space: nowrap;
+}
+
+
+/* Cart lines: a bin icon deletes one line; "Clear cart" under the list empties it. */
+.cart-trash {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border: 0;
+  border-radius: var(--r-pill, 999px);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms;
+}
+.cart-trash .icon {
+  width: 16px;
+  height: 16px;
+}
+.cart-trash:hover,
+.cart-trash:focus-visible {
+  background: var(--surface-2, #eef1f6);
+  color: var(--error);
+}
+.cart-clear {
+  margin-top: var(--s3);
+}
+.cart-clear .link-btn {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.cart-clear .link-btn:hover {
+  color: var(--error);
+}
+
+
+/* Lipa Pole Pole on the product page: its own box under the price, with an example split. */
+.lipa-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: #f7fbfe;
+}
+.lipa-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.lipa-tag {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--ink);
+}
+.lipa-amount {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.lipa-amount span {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--muted);
+}
+.lipa-how {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--body-2);
+}
+.lipa-start {
+  align-self: flex-start;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cyan-text);
+}
+
+
+/* Buy-box folds: Lipa Pole Pole and Deed Care+ each a one-line summary that opens, so the key
+   features and Add to cart stay in view. The summary carries the figure that matters. */
+.config-fold {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--white);
+}
+.config-fold.lipa-box {
+  padding: 0;
+  gap: 0;
+  display: block;
+}
+.config-fold-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.config-fold-head::-webkit-details-marker {
+  display: none;
+}
+.config-fold-head .eyebrow {
+  flex: none;
+}
+.config-fold-note {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-fold-chevron {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  transition: transform 160ms;
+}
+.config-fold-chevron .icon {
+  width: 12px;
+  height: 12px;
+}
+.config-fold[open] .config-fold-chevron {
+  transform: rotate(180deg);
+}
+.config-fold-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+fieldset.config-fold-body {
+  margin: 0;
+  border: 0;
+}
+.config-fold .care-intro {
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .config-fold-note {
+    white-space: normal;
+    font-size: var(--text-xs);
+  }
 }

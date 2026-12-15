@@ -65,6 +65,10 @@ export function stateTone(s: OrderState): Tone {
   return "muted";
 }
 
+/** States where the customer has to do something next: these stand out and come first in their list. */
+export const NEEDS_CUSTOMER: OrderState[] = ["AWAITING_PAYMENT", "READY_TO_COLLECT", "UNCOLLECTED", "DELIVERY_FAILED"];
+export const needsCustomer = (s: OrderState) => NEEDS_CUSTOMER.includes(s);
+
 export const IN_PROGRESS: OrderState[] = ["AWAITING_PAYMENT", "PAID", "PAID_NEEDS_RESOLUTION", "PREPARING", "READY_TO_COLLECT", "UNCOLLECTED", "OUT_FOR_DELIVERY", "DELIVERY_FAILED", "RETURN_REQUESTED"];
 export const DONE: OrderState[] = ["COLLECTED", "DELIVERED", "COMPLETED", "PARTLY_REFUNDED", "REFUNDED"];
 export const CANCELLED: OrderState[] = ["CANCELLED", "PAYMENT_EXPIRED", "CLOSED", "DECLINED", "UNAVAILABLE"];

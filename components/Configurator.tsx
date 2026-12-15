@@ -49,7 +49,11 @@ interface Props {
   serialMasked: string;
   pageUrl: string;
   whatsappNumber: string;
-  icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode };
+  icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode; chevron?: ReactNode };
+  /** Rendered right under the price row (the bench test results on a renewed unit). */
+  afterPrice?: ReactNode;
+  /** Lipa Pole Pole box under the price: an example split and the link to start a plan. */
+  lipa?: { amount: number; parts: number; href: string };
   /** "Or save for it with Lipa Pole Pole…", rendered by the page. */
   saveForIt?: ReactNode;
   /** The save heart, rendered by the page. */
@@ -90,6 +94,9 @@ export interface ConfigText {
   whatsCovered: string;
   monthsN: string;
   careIntro: string;
+  careSummary: string;
+  careSummaryOnly: string;
+  lipa: { title: string; noInterest: string; from: string; topUps: string; how: string; start: string };
   totalCover: string;
   addToOrder: string;
   addToCartTotal: string;
@@ -113,7 +120,7 @@ export interface ConfigText {
  * The button shows the running total; the cart and checkout re-check every price.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, saveButton, commerce, productId, t } = props;
+  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, afterPrice, lipa, saveButton, commerce, productId, t } = props;
   const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
@@ -178,29 +185,63 @@ export function Configurator(props: Props) {
 
       <div className="config-price" aria-live="polite">
         <span className="price">{kes(price)}</span>
-        <span className="config-vat">{t.excludesVat}</span>
+        <span className="config-vat price-vat">{t.excludesVat}</span>
         {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
         {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
       </div>
       {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
-      {saveForIt ? <p className="config-save">{saveForIt}</p> : null}
+      {afterPrice}
+      {lipa && available ? (
+        <details className="config-fold lipa-box">
+          <summary className="config-fold-head">
+            <span className="eyebrow">{t.lipa.title}</span>
+            <span className="config-fold-note">
+              {t.lipa.from} {kes(lipa.amount)} {t.lipa.topUps.replace("{n}", String(lipa.parts))} · {t.lipa.noInterest}
+            </span>
+            <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
+          </summary>
+          <div className="config-fold-body">
+            <p className="lipa-how">{t.lipa.how}</p>
+            <a className="lipa-start" href={lipa.href}>
+              {t.lipa.start} ›
+            </a>
+          </div>
+        </details>
+      ) : saveForIt ? (
+        <p className="config-save">{saveForIt}</p>
+      ) : null}
 
       {careGroup && available ? (
-        <fieldset className="segmented">
-          <legend className="eyebrow segmented-legend">
-            {t.careTitle}
+        <details className="config-fold">
+          <summary className="config-fold-head">
+            <span className="eyebrow">{t.careTitle}</span>
+            <span className="config-fold-note">
+              {(() => {
+                const standard = careGroup.options.find((x) => x.included)?.months;
+                const picked = care && !care.option.included ? care.option : null;
+                if (picked) return `${picked.label} · ${t.monthsN.replace("{n}", String(picked.months ?? ""))} · +${kes(picked.priceDelta)}`;
+                const cheapest = Math.min(...careGroup.options.filter((x) => !x.included).map((x) => x.priceDelta));
+                return standard
+                  ? Number.isFinite(cheapest)
+                    ? t.careSummary.replace("{s}", String(standard)).replace("{p}", kes(cheapest))
+                    : t.careSummaryOnly.replace("{s}", String(standard))
+                  : t.careIntro;
+              })()}
+            </span>
+            <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
+          </summary>
+          <fieldset className="segmented config-fold-body">
+          <legend className="visually-hidden">{t.careTitle}</legend>
+          <p className="care-intro">
             <a href="/help#warranty">{t.whatsCovered}</a>
-          </legend>
-          <p className="care-intro">{t.careIntro}</p>
+          </p>
           <div className="care-tiles">
             {careGroup.options.map((o) => {
               const standard = careGroup.options.find((x) => x.included)?.months;
-              const cover =
-                o.included || !o.months || !standard
-                  ? o.months
-                    ? t.monthsN.replace("{n}", String(o.months))
-                    : null
-                  : t.totalCover.replace("{t}", String(o.months)).replace("{s}", String(standard)).replace("{x}", String(o.months - standard));
+              // Just the total: "18 months". The breakdown (standard 6 + 12) is in the tile's tooltip.
+              const cover = o.months ? t.monthsN.replace("{n}", String(o.months)) : null;
+              const coverTitle =
+                o.included || !o.months || !standard ? undefined : t.totalCover.replace("{t}", String(o.months)).replace("{s}", String(standard)).replace("{x}", String(o.months - standard));
               return (
                 <label key={o.id} className="care-tile">
                   <input type="radio" name={careGroup.id} value={o.id} checked={choice[careGroup.id] === o.id} onChange={() => setChoice((c) => ({ ...c, [careGroup.id]: o.id }))} />
@@ -212,7 +253,7 @@ export function Configurator(props: Props) {
                     </span>
                     {o.detail ? <span className="care-perks">{o.detail}</span> : null}
                     {cover ? (
-                      <span className="care-cover">
+                      <span className="care-cover" title={coverTitle}>
                         {icons.shield} {cover}
                       </span>
                     ) : null}
@@ -221,7 +262,8 @@ export function Configurator(props: Props) {
               );
             })}
           </div>
-        </fieldset>
+          </fieldset>
+        </details>
       ) : null}
 
       {addOns.length && available && commerce ? (

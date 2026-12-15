@@ -1,4 +1,5 @@
 import type { Product, Spec } from "@/lib/erp/types";
+import { keyFeatures } from "@/lib/key-features";
 
 /**
  * The product page's spec sheet: the key specs a buyer compares first (processor, memory, storage,
@@ -7,7 +8,8 @@ import type { Product, Spec } from "@/lib/erp/types";
  * products is one long comma-separated list ("…with Intel Core Ultra 7 255H, 16GB DDR5 RAM, 1TB SSD…").
  * Nothing is invented: every value is a piece of what the ERP sent.
  */
-export type KeySpecKind = "processor" | "memory" | "storage" | "display" | "graphics" | "os";
+/** A computer's key specs; other kinds of product have their own (lib/key-features.ts). */
+export type KeySpecKind = "processor" | "memory" | "storage" | "display" | "graphics" | "os" | (string & {});
 
 export interface KeySpec {
   kind: KeySpecKind;
@@ -74,7 +76,10 @@ function dropLeadIn(point: string): string {
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function specSheet(product: Pick<Product, "specs" | "description"> & { name?: string }): SpecSheet {
+export function specSheet(product: Pick<Product, "specs" | "description"> & { name?: string; categoryName?: string; departmentSlug?: string }): SpecSheet {
+  // Monitors, printers, routers, cameras, UPSs…: their own key features, read from the rows, name and description.
+  const own = keyFeatures(product);
+  if (own.length) return otherSheet(product, own);
   const key: KeySpec[] = [];
   const usedLabels = new Set<string>();
   for (const k of KINDS) {
@@ -126,4 +131,24 @@ function addsSomething(description: string, shown: string[]): boolean {
   const known = new Set(shown.flatMap(words));
   const fresh = new Set(words(description).filter((w) => !known.has(w) && !FILLER.has(w)));
   return fresh.size >= 4;
+}
+
+/** The sheet of a product that isn't a computer: its key features, then what else the rows and the description say. */
+function otherSheet(product: Pick<Product, "specs" | "description"> & { name?: string }, own: KeySpec[]): SpecSheet {
+  const key = own;
+  const shown = new Set(key.flatMap((k) => words(k.value)));
+  // "Integrated Speakers" is the "Built-in speakers" feature said another way.
+  const SAME = new Set(["integrated", "built", "in", "with", "support", "supports"]);
+  const covered = (s: string) => words(s).every((w) => shown.has(w) || FILLER.has(w) || SAME.has(w));
+  const usedLabels = new Set(key.map((k) => k.label.toLowerCase()));
+  const more = product.specs.filter((s) => !usedLabels.has(s.label.trim().toLowerCase()) && !SHOWN_ELSEWHERE.test(s.label.trim()) && !covered(s.value));
+  const all = product.description ? descriptionPoints(product.description) : [];
+  const prose = all.length < 2 || /[.!?]\s+[A-Z]/.test(product.description ?? "");
+  // The name's own points after the model ("Integrated Speakers - Height/Tilt Adjustable - HDMI, VGA") and the
+  // description's, less what the key features already say.
+  const namePoints = product.name ? descriptionPoints(product.name).slice(1) : [];
+  const features = [...new Set([...namePoints, ...(prose ? [] : all.slice(1))].map((x) => cap(x.trim())))]
+    .filter((x) => x.length > 1 && !/\bwarranty\b/i.test(x) && !covered(x));
+  const about = product.description && prose && addsSomething(product.description, [product.name ?? "", ...key.map((k) => k.value), ...more.map((m) => m.value)]) ? product.description.trim() : null;
+  return { key, more, features, about };
 }

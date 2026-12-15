@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { lipaExample } from "@/lib/lipa-example";
 import { hasBrand } from "@/lib/erp/from-erp";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -16,8 +17,8 @@ import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { heldAt } from "@/lib/collection";
-import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits } from "@/lib/catalog";
-import { getProductBySlug, getProducts } from "@/lib/erp/client";
+import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits, titleParts } from "@/lib/catalog";
+import { getLocations, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { pageMeta, productShareImage } from "@/lib/i18n";
@@ -66,10 +67,26 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const campaign = activeCampaign(product, now);
   const avail = availability(product, lang);
   const all = await getProducts();
+  // Where the customer collects: the shop offered at checkout, not the stock room the unit sits in
+  // ("Collect at Deed warehouse" when collection is at the shop on Kenyatta Avenue).
+  const collectPoint = (await getLocations().catch(() => [])).find((l) => l.kind === "shop");
   // The other tested units of this model and configuration: the customer picks the exact machine.
   const siblings = siblingUnits(product, all, now);
   // Units of one model can differ in memory or storage: then each row says which it has.
   const showConfig = new Set([product, ...siblings].map(configLabel)).size > 1;
+  // When units cost the same, say what sets them apart: the healthiest battery and the best condition.
+  const pool = [product, ...siblings];
+  const topBattery = Math.max(...pool.map((p) => p.unit?.passport.batteryHealthPct ?? 0));
+  const GRADE_ORDER = ["A+", "A", "B", "C", "D"];
+  const topGrade = pool.map((p) => p.unit?.passport.grade ?? "").sort((a, b) => GRADE_ORDER.indexOf(a) - GRADE_ORDER.indexOf(b))[0];
+  const distinct = (pred: (p: (typeof pool)[number]) => boolean) => pool.filter(pred).length < pool.length;
+  const badgeFor = (p: (typeof pool)[number]) => {
+    const pp2 = p.unit!.passport;
+    const out: string[] = [];
+    if (pp2.batteryHealthPct === topBattery && distinct((x) => x.unit?.passport.batteryHealthPct === topBattery)) out.push(t.bestBattery);
+    if (pp2.grade === topGrade && distinct((x) => x.unit?.passport.grade === topGrade)) out.push(t.bestCondition);
+    return out;
+  };
   // Similar: other models only (this model's units are in the picker), one card each.
   const similar = oneCardPerModel(
     all
@@ -84,6 +101,54 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
     .filter((p): p is NonNullable<typeof p> => Boolean(p) && availability(p!).orderable)
     .slice(0, 3)
     .map((p) => ({ id: p.id, name: p.name, price: currentPrice(p, now), icon: <Icon name={ADD_ON_ICONS[p.attributes.type ?? ""] ?? "box-open"} /> }));
+
+  const bench = (
+    <section className="bench" aria-labelledby="bench-title">
+      <div className="bench-head">
+        <h2 className="t-h3" id="bench-title">
+          {t.benchEyebrow}
+        </h2>
+        <a href="#passport" className="text-link">
+          {t.benchReport} <Icon name="chevron-down" />
+        </a>
+      </div>
+      <dl className="bench-tiles">
+        <div className={`bench-tile grade-${pp.grade.toLowerCase()}`}>
+          <dt>{t.grade}</dt>
+          <dd>
+            <strong>{pp.grade}</strong>
+            <span>{t.gradeWords[pp.grade] ?? ""}</span>
+          </dd>
+        </div>
+        <div className="bench-tile">
+          <dt>{t.benchBattery}</dt>
+          <dd>
+            <strong>{pp.batteryHealthPct}%</strong>
+            {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
+          </dd>
+        </div>
+        {pp.storageHealthPct != null ? (
+          <div className="bench-tile">
+            <dt>{t.benchStorage}</dt>
+            <dd>
+              <strong>{pp.storageHealthPct}%</strong>
+            </dd>
+          </div>
+        ) : null}
+        <div className="bench-tile">
+          <dt>{t.benchChecks}</dt>
+          <dd>
+            <strong>
+              {passed}/{pp.checks.length}
+            </strong>
+          </dd>
+        </div>
+      </dl>
+      <p className="bench-foot t-small">
+        <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
+      </p>
+    </section>
+  );
 
   return (
     <div className="container">
@@ -100,7 +165,11 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
         </div>
 
         <div className="pdp-info">
-          <h1 className="t-h1 pdp-title">{product.name}</h1>
+          {/* The model as the heading, the build once under it (the full name stays the page title). */}
+          <h1 className="t-h1 pdp-title">
+            {titleParts(product.name).model}
+            {titleParts(product.name).build ? <span className="pdp-build">{titleParts(product.name).build}</span> : null}
+          </h1>
           <div className="pdp-tags">
             <span className="pdp-tag-inline">
               <Icon name="rotate-left" /> {t.renewed}
@@ -110,51 +179,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </span>
           </div>
 
-          <section className="bench" aria-labelledby="bench-title">
-            <div className="bench-head">
-              <h2 className="t-h3" id="bench-title">
-                {t.benchEyebrow}
-              </h2>
-              <a href="#passport" className="text-link">
-                {t.benchReport} <Icon name="chevron-down" />
-              </a>
-            </div>
-            <dl className="bench-tiles">
-              <div className={`bench-tile grade-${pp.grade.toLowerCase()}`}>
-                <dt>{t.grade}</dt>
-                <dd>
-                  <strong>{pp.grade}</strong>
-                  <span>{t.gradeWords[pp.grade] ?? ""}</span>
-                </dd>
-              </div>
-              <div className="bench-tile">
-                <dt>{t.benchBattery}</dt>
-                <dd>
-                  <strong>{pp.batteryHealthPct}%</strong>
-                  {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
-                </dd>
-              </div>
-              {pp.storageHealthPct != null ? (
-                <div className="bench-tile">
-                  <dt>{t.benchStorage}</dt>
-                  <dd>
-                    <strong>{pp.storageHealthPct}%</strong>
-                  </dd>
-                </div>
-              ) : null}
-              <div className="bench-tile">
-                <dt>{t.benchChecks}</dt>
-                <dd>
-                  <strong>
-                    {passed}/{pp.checks.length}
-                  </strong>
-                </dd>
-              </div>
-            </dl>
-            <p className="bench-foot t-small">
-              <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
-            </p>
-          </section>
+          {/* Bench results sit under the price inside the buy box; shown here only when the unit can't be bought. */}
+          {!avail.orderable ? bench : null}
 
 
           {avail.orderable ? (
@@ -166,15 +192,22 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               addOns={addOns}
               available={unit.available}
               readyDays={unit.upgradeReadyDays}
-              locationName={unit.locationName}
+              locationName={collectPoint?.name ?? unit.locationName}
               held={heldAt(product)}
               productName={product.name}
               serialMasked={pp.serialMasked}
               pageUrl={absoluteUrl(productHref(product))}
               whatsappNumber={site.whatsapp}
+              afterPrice={
+                <>
+                  {bench}
+                  <KeySpecs product={product} />
+                </>
+              }
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}
+              lipa={CURRENT_PHASE >= 3 && lipaExample(product.price) ? { ...lipaExample(product.price)!, href: `/lipa-pole-pole?product=${product.id}` } : undefined}
               saveForIt={
                 CURRENT_PHASE >= 3 ? (
                   <>
@@ -189,6 +222,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                 store: <Icon name="store" />,
                 shield: <Icon name="shield-halved" />,
                 check: <Icon name="check" />,
+                chevron: <Icon name="chevron-down" />,
               }}
             />
           ) : (
@@ -219,6 +253,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                   <span className="unit-picker-grade">{t.grade} {pp.grade}</span>
                   {showConfig ? <span className="unit-picker-config">{configLabel(product)}</span> : null}
                   <span>{t.pickerBattery(pp.batteryHealthPct)}</span>
+                  {badgeFor(product).map((b) => (
+                    <span key={b} className="unit-picker-best">{b}</span>
+                  ))}
                   <span className="unit-picker-serial">{pp.serialMasked}</span>
                   <strong>{formatKes(currentPrice(product, now))}</strong>
                 </li>
@@ -228,6 +265,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                       <span className="unit-picker-grade">{t.grade} {s.unit!.passport.grade}</span>
                       {showConfig ? <span className="unit-picker-config">{configLabel(s)}</span> : null}
                       <span>{t.pickerBattery(s.unit!.passport.batteryHealthPct)}</span>
+                      {badgeFor(s).map((b) => (
+                        <span key={b} className="unit-picker-best">{b}</span>
+                      ))}
                       <span className="unit-picker-serial">{s.unit!.passport.serialMasked}</span>
                       <strong>{formatKes(currentPrice(s, now))}</strong>
                     </Link>
@@ -238,7 +278,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </section>
           ) : null}
 
-          <KeySpecs product={product} />
+          {!avail.orderable ? <KeySpecs product={product} /> : null}
 
           <div className="pdp-meta">
             {hasBrand(product) ? (

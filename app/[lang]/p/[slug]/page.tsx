@@ -13,7 +13,7 @@ import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
-import { activeCampaign, availability, currentPrice, maxOrderable, productHref, totalStock } from "@/lib/catalog";
+import { activeCampaign, availability, currentPrice, maxOrderable, productHref, totalStock, titleParts } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
@@ -127,10 +127,14 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           <p className="eyebrow">
             {department?.name ?? product.categoryName} · {product.mode === "vendor_refurbished" ? t.vendorRefurbished : t.isNew}
           </p>
-          <h1 className="t-h1 pdp-title">{product.name}</h1>
+          {/* The model as the heading, the build once under it (the full name stays the page title). */}
+          <h1 className="t-h1 pdp-title">
+            {titleParts(product.name).model}
+            {titleParts(product.name).build ? <span className="pdp-build">{titleParts(product.name).build}</span> : null}
+          </h1>
           <div className="pdp-price">
             <Price product={product} size={30} now={now} />
-            {!askForPrice && <span className="t-small t-muted">{t.excludesVat}</span>}
+            {!askForPrice && <span className="price-vat">{t.excludesVat}</span>}
           </div>
           <KeySpecs product={product} />
 

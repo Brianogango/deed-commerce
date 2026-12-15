@@ -16,7 +16,7 @@ import { DELIVERY_FEE } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
-import { removeItemAction, updateQuantityAction } from "./actions";
+import { clearCartAction, removeItemAction, updateQuantityAction } from "./actions";
 
 /** "Ready in 1 working days" → "Ready in 1 working day". */
 const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
@@ -134,8 +134,8 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   <span className="price">{formatKes(l.lineTotal)}</span>
                   <form action={removeItemAction}>
                     <input type="hidden" name="itemId" value={l.itemId} />
-                    <button type="submit" className="link-btn">
-                      {t.remove}
+                    <button type="submit" className="cart-trash" aria-label={`${t.remove} ${l.product.name}`} title={t.remove}>
+                      <Icon name="trash" />
                     </button>
                   </form>
                 </div>
@@ -143,6 +143,9 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
             );
           })}
         </ul>
+        <form action={clearCartAction} className="cart-clear">
+          <button type="submit" className="link-btn">{t.clearCart}</button>
+        </form>
       </div>
 
       {/* Pickup or delivery: chosen here, carried to checkout in the address (works without JavaScript). How to pay is chosen at checkout. */}

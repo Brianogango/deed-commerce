@@ -1,4 +1,5 @@
 import type { Product, ProductImage } from "@/lib/erp/types";
+import { productKind } from "@/lib/key-features";
 
 /** Every product page shows at least this many images. */
 export const MIN_IMAGES = 3;
@@ -26,6 +27,10 @@ function kindOf(product: Product): Kind | null {
   const category = product.categoryName.toLowerCase();
   const name = product.name.toLowerCase();
   const text = `${category} ${name}`;
+  // What the product is comes first: a monitor "with USB hub" or "integrated speakers" is still a monitor.
+  const kind = productKind(product);
+  if (kind === "monitor") return "monitor";
+  if (kind === "printer") return "printer";
   // Accessories and parts "for laptops" aren't laptops; a UPS filed under Laptops isn't one either.
   if (/\b(ups|uninterrupt\w*|surge)\b/.test(text)) return "ups";
   // A laptop's or desktop's name may mention its SSD or charger; anything else is judged by its name too.
@@ -60,6 +65,10 @@ const PLACEHOLDER_ICONS: [RegExp, string][] = [
 
 /** The icon on a product's "photo coming soon" panel, from what its name says it is; undefined: the department's. */
 export function placeholderIcon(product: Product): string | undefined {
+  // Its kind decides before any word in its name ("Monitor … USB Hub" is not a plug).
+  const kind = productKind(product);
+  if (kind === "monitor") return "desktop";
+  if (kind === "printer") return "print";
   const name = product.name.toLowerCase();
   return PLACEHOLDER_ICONS.find(([re]) => re.test(name))?.[1];
 }

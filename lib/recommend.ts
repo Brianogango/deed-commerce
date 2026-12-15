@@ -1,5 +1,6 @@
 import { availability, currentPrice, modelKey, oneCardPerModel } from "./catalog";
 import type { Product } from "./erp/types";
+import { productKind } from "./key-features";
 
 /**
  * Product page suggestions: "Complete your setup" (things bought with it) and
@@ -12,7 +13,7 @@ import type { Product } from "./erp/types";
  * doesn't fit.
  */
 
-export type SetupSlot = "bag" | "mouse" | "keyboard" | "audio" | "office" | "security" | "power" | "monitor" | "storage" | "cable" | "ink" | "linked";
+export type SetupSlot = "bag" | "mouse" | "keyboard" | "audio" | "office" | "security" | "power" | "monitor" | "storage" | "cable" | "ink" | "linked" | "arm" | "paper" | "webcam" | "stand";
 
 interface SlotRule {
   slot: SetupSlot;
@@ -54,6 +55,49 @@ const RULES: Record<string, SlotRule[]> = {
     { slot: "power", match: /\b(surge|ups)\b/i },
   ],
 };
+
+/**
+ * What goes with each kind of product, where the department's rules don't fit it: a monitor sits in
+ * "Desktops & monitors" but wants a cable and an arm, not another monitor; a printer wants paper.
+ */
+const KIND_RULES: Partial<Record<ReturnType<typeof productKind>, SlotRule[]>> = {
+  monitor: [
+    { slot: "cable", match: /\b(hdmi|displayport|display port|dp|usb-?c|vga)\b.*\b(cable|adapter|converter)\b|\b(cable|adapter|converter)\b.*\b(hdmi|displayport|vga)\b/i },
+    { slot: "arm", match: /\bmonitor\b.*\b(arm|stand|mount|bracket)\b|\b(arm|stand|mount|bracket)\b.*\bmonitor\b/i },
+    { slot: "keyboard", match: /\b(keyboard|combo)\b/i, from: ["parts-accessories"] },
+    { slot: "webcam", match: /\b(webcam|web cam)\b/i },
+    { slot: "power", match: /\b(ups|uninterrupt\w*|surge)\b/i },
+  ],
+  printer: [
+    { slot: "paper", match: /\b(a4|a3|photo)\b.*\bpaper\b|\bpaper\b.*\b(ream|a4|a3)\b|\bphoto paper\b/i },
+    { slot: "cable", match: /\busb (printer )?cable\b|\bprinter cable\b/i },
+    { slot: "power", match: /\b(surge|ups|stabili[sz]er)\b/i },
+  ],
+  computer: [
+    { slot: "bag", match: /\b(bag|backpack|sleeve)\b/i, from: ["parts-accessories"] },
+    { slot: "mouse", match: /\bmouse\b/i, from: ["parts-accessories"] },
+    { slot: "office", match: /\b(office|microsoft 365)\b/i, from: ["software"] },
+    { slot: "security", match: /\b(antivirus|internet security|kaspersky|eset|norton|bitdefender)\b/i, from: ["software"] },
+    { slot: "stand", match: /\blaptop (stand|riser)|cooling pad\b/i },
+    { slot: "audio", match: /\b(earbuds|headset|headphones?)\b/i, from: ["parts-accessories"] },
+    { slot: "power", match: /\b(ups|surge|power bank)\b/i },
+  ],
+};
+/** Desktops (not laptops) want a screen and a keyboard rather than a bag. */
+const DESKTOP_RULES: SlotRule[] = [
+  { slot: "monitor", match: /\bmonitor\b/i, from: ["desktops-monitors"] },
+  { slot: "keyboard", match: /\b(keyboard|combo)\b/i, from: ["parts-accessories"] },
+  { slot: "mouse", match: /\bmouse\b/i, from: ["parts-accessories"] },
+  { slot: "power", match: /\b(ups|uninterrupt\w*|surge)\b/i },
+  { slot: "office", match: /\b(office|microsoft 365)\b/i, from: ["software"] },
+];
+const isDesktop = (p: Product) => /\b(desktops?|all[- ]in[- ]ones?|aio|tower|mini pc|sff|workstation|optiplex|elitedesk|prodesk|thinkcentre|imac)\b/i.test(`${p.name} ${p.categoryName}`) && !/\b(laptop|notebook)\b/i.test(`${p.name} ${p.categoryName}`);
+
+function rulesFor(product: Product): SlotRule[] {
+  const kind = productKind(product);
+  if (kind === "computer" && isDesktop(product)) return DESKTOP_RULES;
+  return KIND_RULES[kind] ?? RULES[product.departmentSlug] ?? [];
+}
 
 export interface SetupItem {
   product: Product;
@@ -101,15 +145,18 @@ export function setupFor(product: Product, all: Product[], now?: number, max = 4
     add(ink[0], "ink");
   }
 
-  for (const rule of RULES[product.departmentSlug] ?? []) {
+  const kind = productKind(product);
+  for (const rule of rulesFor(product)) {
     if (out.length >= max) break;
     if (out.some((i) => i.slot === rule.slot)) continue;
     const pick = all
       .filter((p) => !taken.has(p.id) && addable(p))
       .filter((p) => (!rule.from || rule.from.includes(p.departmentSlug)) && rule.match.test(`${p.name} ${p.categoryName}`))
       // A UPS is "power" for a laptop, not another laptop; and a monitor for a desktop isn't the desktop itself.
-      .filter((p) => p.departmentSlug !== product.departmentSlug || rule.slot === "monitor")
+      // and never the same kind of thing: no second monitor on a monitor, no laptop on a laptop.
+      .filter((p) => (p.departmentSlug !== product.departmentSlug || rule.slot === "monitor" || rule.slot === "arm" || rule.slot === "cable") && (productKind(p) !== kind || kind === "other"))
       .filter((p) => rule.slot !== "monitor" || not(p, /\b(arm|stand|mount|bracket)\b/i))
+      .filter((p) => rule.slot !== "power" || not(p, /\b(laptop|notebook|desktop|monitor)\b/i))
       .sort(byPopularThenPrice(now))[0];
     add(pick, rule.slot);
   }

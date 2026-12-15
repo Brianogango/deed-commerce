@@ -2,7 +2,7 @@ import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
 import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref } from "@/lib/catalog";
-import { departmentExtras } from "@/lib/menu-extras";
+import { departmentExtras, kShort } from "@/lib/menu-extras";
 import { formatKes } from "@/lib/format";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
 import { getLiveCampaigns, getMenu, getProducts, isMockMode, type StoreCampaign } from "@/lib/erp/client";
@@ -32,9 +32,13 @@ import { departmentHref } from "@/lib/nav";
 
 export { departmentHref };
 
-/** A static brand image as a plain <img> (next/image's client code isn't needed for it). */
+/**
+ * A static brand image as a plain <img> (next/image's client code isn't needed for it). Served as the file
+ * itself: the logos are small, and through the image optimiser the header first painted without one while
+ * it was busy (and the footer asked for a 3,840 px copy of a 70 px logo).
+ */
 function BrandImage(p: { src: string; alt: string; width: number; height: number; sizes: string; priority?: boolean }) {
-  const { props } = getImageProps(p);
+  const { props } = getImageProps({ ...p, unoptimized: true });
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} alt={p.alt} />;
 }
@@ -70,13 +74,14 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
       name: d.name,
       href: departmentHref(d.slug, d.kind),
       blurb: d.blurb,
-      count: d.count,
-      countLabel: d.kind === "services" ? t.requestQuote : d.count ? t.inStockCount(d.count) : "",
+      // What can be bought now (in stock or ordered in), not the ERP's count with sold-out units in it.
+      count: extras?.count ?? d.count,
+      countLabel: d.kind === "services" ? t.requestQuote : (extras?.count ?? d.count) ? t.inStockCount(extras?.count ?? d.count) : "",
       icon: <Icon name={d.icon} />,
       categories:
         d.kind === "services"
           ? []
-          : d.categories.map((c) => ({ href: `/c/${d.slug}?category=${c.slug}`, name: c.name, count: c.count })),
+          : d.categories.map((c) => ({ href: `/c/${d.slug}?category=${c.slug}`, name: c.name, count: extras?.categoryCounts[c.slug] ?? 0 })),
       featured: d.featured,
       navLabel: d.navLabel,
       inBar: d.inBar,
@@ -88,13 +93,27 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         const own = !g.categories.length && extra?.categorySlugs[0] && products.some((p) => p.departmentSlug === d.slug && p.categorySlug === extra.categorySlugs[0]);
         return {
           name: g.name,
-          count: g.count,
+          count: extra?.count ?? g.count,
           href: own ? href(extra!.categorySlugs[0]!) : g.categories.length === 1 && first ? href(first.slug) : departmentHref(d.slug, d.kind),
-          links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: c.count })),
+          links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: extras ? (extras.categoryCounts[c.slug] ?? 0) : c.count })),
           thumb: extra?.photo ? <ProductImage product={extra.photo} sizes="56px" /> : undefined,
-          meta: [g.count ? t.inStockCount(g.count) : "", extra?.fromPrice ? t.fromPrice(formatKes(extra.fromPrice)) : ""].filter(Boolean).join(" · "),
+          meta: [(extra?.count ?? g.count) ? t.inStockCount(extra?.count ?? g.count) : "", extra?.fromPrice ? t.fromPrice(formatKes(extra.fromPrice)) : ""].filter(Boolean).join(" · "),
         };
       }),
+      shortcuts: extras
+        ? [
+            ...(d.slug === "laptops"
+              ? [{ title: t.byNeed, links: [{ label: t.needStudents, href: "/c/laptops?max=30000" }, { label: t.needBusiness, href: "/search?q=thinkpad+elitebook+latitude+probook" }, { label: t.needPerformance, href: "/search?q=core+i7" }] }]
+              : []),
+            {
+              title: t.byBudget,
+              links: extras.budgets.map((b) => ({
+                href: b.href,
+                label: b.min && b.max ? t.budgetBetween(kShort(b.min), kShort(b.max)) : b.max ? t.budgetUnder(kShort(b.max)) : t.budgetOver(kShort(b.min ?? 0)),
+              })),
+            },
+          ]
+        : [],
       brands: (extras?.brands ?? []).map((b) => ({ name: b.name, count: b.count, logo: b.logo, href: `/c/${d.slug}?brand=${encodeURIComponent(b.name)}` })),
       topPick: pick
         ? {
@@ -275,6 +294,21 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
                 </a>
                 {site.supportHours ? <span className="footer-hours">{site.supportHours}</span> : null}
               </div>
+              {site.social.length ? (
+                <div className="footer-elsewhere">
+                  <span className="footer-elsewhere-label">{t.followUs}</span>
+                  <div className="footer-elsewhere-links">
+                    {site.social.map((s) => {
+                      const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
+                      return (
+                        <a key={s.network} className="footer-elsewhere-link" href={s.url} rel="noopener" aria-label={name} title={name}>
+                          <Icon name={s.network} />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
               {CURRENT_PHASE >= 2 ? (
                 <p className="footer-pay">
                   <span>{t.payWith}</span>
@@ -371,18 +405,6 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
           </div>
-          {site.social.length ? (
-            <div className="footer-socials">
-              {site.social.map((s) => {
-                const name = `${s.label}${s.handle ? ` @${s.handle}` : ""}`;
-                return (
-                  <a key={s.network} className="footer-social" href={s.url} rel="noopener" aria-label={name} title={name}>
-                    <Icon name={s.network} />
-                  </a>
-                );
-              })}
-            </div>
-          ) : null}
           <div className="footer-legal">
             <span>
               © {year} Deed Technologies Ltd · {t.legal}
