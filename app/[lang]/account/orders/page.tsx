@@ -68,7 +68,7 @@ export default async function OrdersPage({ params, searchParams }: PageProps<"/[
   }
   const inShop: InStoreOrder[] = shop ?? [];
   type Row = { at: number; online?: (typeof orders)[number]; shop?: InStoreOrder };
-  const rows: Row[] = [...orders.map((o) => ({ at: o.createdAt.getTime(), online: o })), ...inShop.map((o) => ({ at: Date.parse(`${o.date}T12:00:00+03:00`), shop: o }))].sort(
+  const rows: Row[] = [...orders.map((o): Row => ({ at: o.createdAt.getTime(), online: o })), ...inShop.map((o): Row => ({ at: Date.parse(`${o.date}T12:00:00+03:00`), shop: o }))].sort(
     // What needs the customer (pay, collect, a failed delivery) comes first, then newest first.
     (a, b) => Number(!!b.online && needsCustomer(b.online.state)) - Number(!!a.online && needsCustomer(a.online.state)) || b.at - a.at,
   );
