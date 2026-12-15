@@ -630,25 +630,35 @@ main {
   font-size: var(--text-sm);
   font-weight: 700;
 }
+/* A mark as well as a colour: tick you can collect, ! last few, clock on its way, cross not for sale. */
 .stock::before {
   content: "";
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 11px;
+  height: 11px;
   background: currentColor;
+  -webkit-mask: var(--stock-mark) center / contain no-repeat;
+  mask: var(--stock-mark) center / contain no-repeat;
   flex: none;
 }
 .stock-success {
   color: var(--success);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.2 6.4l2.4 2.4 5.2-5.5' stroke='%23000' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 .stock-warning {
   color: var(--warning);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2zM5.1 2.7h1.8l-.3 4.4H5.4zM6 8.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3E%3C/svg%3E");
+}
+.stock-info {
+  color: var(--navy);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Ccircle cx='6' cy='6' r='4.8' stroke='%23000' stroke-width='1.6' fill='none'/%3E%3Cpath d='M6 3.4V6l1.8 1.2' stroke='%23000' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .stock-muted {
   color: var(--muted);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 3l6 6M9 3L3 9' stroke='%23000' stroke-width='1.9' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 .stock-error {
   color: var(--error);
+  --stock-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M6 .2a5.8 5.8 0 1 1 0 11.6A5.8 5.8 0 0 1 6 .2zM5.1 2.7h1.8l-.3 4.4H5.4zM6 8.1a1 1 0 1 1 0 2 1 1 0 0 1 0-2z'/%3E%3C/svg%3E");
 }
 
 /* ------------------------------------------------------------ cards */

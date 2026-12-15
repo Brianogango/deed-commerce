@@ -33,7 +33,8 @@ export function totalStock(p: Product): number {
   return p.stock.reduce((n, s) => n + s.quantity, 0);
 }
 
-export type AvailabilityTone = "success" | "warning" | "muted" | "error";
+/** success: collect now · warning: last few, act now · info: ordered in, on its way · muted: not for sale. */
+export type AvailabilityTone = "success" | "warning" | "info" | "muted" | "error";
 
 export interface Availability {
   /** Full line for product pages (§14.4 availability line). */
@@ -107,7 +108,7 @@ export function availability(p: Product, lang: L = "en"): Availability {
   const v = p.vendorOption;
   if (v?.orderable) {
     const d = readyRange(v);
-    return { label: t.orderIn(d), short: t.orderInShort(d), tone: "muted", collectToday: false, orderable: true };
+    return { label: t.orderIn(d), short: t.orderInShort(d), tone: "info", collectToday: false, orderable: true };
   }
   if (v && !v.orderable) {
     // No current vendor price or stock: no price is shown (§4).
