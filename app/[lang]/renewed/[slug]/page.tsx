@@ -102,6 +102,54 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
     .slice(0, 3)
     .map((p) => ({ id: p.id, name: p.name, price: currentPrice(p, now), icon: <Icon name={ADD_ON_ICONS[p.attributes.type ?? ""] ?? "box-open"} /> }));
 
+  const bench = (
+    <section className="bench" aria-labelledby="bench-title">
+      <div className="bench-head">
+        <h2 className="t-h3" id="bench-title">
+          {t.benchEyebrow}
+        </h2>
+        <a href="#passport" className="text-link">
+          {t.benchReport} <Icon name="chevron-down" />
+        </a>
+      </div>
+      <dl className="bench-tiles">
+        <div className={`bench-tile grade-${pp.grade.toLowerCase()}`}>
+          <dt>{t.grade}</dt>
+          <dd>
+            <strong>{pp.grade}</strong>
+            <span>{t.gradeWords[pp.grade] ?? ""}</span>
+          </dd>
+        </div>
+        <div className="bench-tile">
+          <dt>{t.benchBattery}</dt>
+          <dd>
+            <strong>{pp.batteryHealthPct}%</strong>
+            {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
+          </dd>
+        </div>
+        {pp.storageHealthPct != null ? (
+          <div className="bench-tile">
+            <dt>{t.benchStorage}</dt>
+            <dd>
+              <strong>{pp.storageHealthPct}%</strong>
+            </dd>
+          </div>
+        ) : null}
+        <div className="bench-tile">
+          <dt>{t.benchChecks}</dt>
+          <dd>
+            <strong>
+              {passed}/{pp.checks.length}
+            </strong>
+          </dd>
+        </div>
+      </dl>
+      <p className="bench-foot t-small">
+        <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
+      </p>
+    </section>
+  );
+
   return (
     <div className="container">
       <Link href="/c/laptops?category=renewed-laptops" className="back-link">
@@ -131,51 +179,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             </span>
           </div>
 
-          <section className="bench" aria-labelledby="bench-title">
-            <div className="bench-head">
-              <h2 className="t-h3" id="bench-title">
-                {t.benchEyebrow}
-              </h2>
-              <a href="#passport" className="text-link">
-                {t.benchReport} <Icon name="chevron-down" />
-              </a>
-            </div>
-            <dl className="bench-tiles">
-              <div className={`bench-tile grade-${pp.grade.toLowerCase()}`}>
-                <dt>{t.grade}</dt>
-                <dd>
-                  <strong>{pp.grade}</strong>
-                  <span>{t.gradeWords[pp.grade] ?? ""}</span>
-                </dd>
-              </div>
-              <div className="bench-tile">
-                <dt>{t.benchBattery}</dt>
-                <dd>
-                  <strong>{pp.batteryHealthPct}%</strong>
-                  {pp.batteryRuntimeMinutes ? <span>{formatRuntime(pp.batteryRuntimeMinutes, lang)}</span> : null}
-                </dd>
-              </div>
-              {pp.storageHealthPct != null ? (
-                <div className="bench-tile">
-                  <dt>{t.benchStorage}</dt>
-                  <dd>
-                    <strong>{pp.storageHealthPct}%</strong>
-                  </dd>
-                </div>
-              ) : null}
-              <div className="bench-tile">
-                <dt>{t.benchChecks}</dt>
-                <dd>
-                  <strong>
-                    {passed}/{pp.checks.length}
-                  </strong>
-                </dd>
-              </div>
-            </dl>
-            <p className="bench-foot t-small">
-              <Icon name="shield-halved" /> {t.benchTested(formatLongDate(pp.testedAt, lang), pp.technician)} · {t.featWarranty(product.warranty.months)}
-            </p>
-          </section>
+          {/* Bench results sit under the price inside the buy box; shown here only when the unit can't be bought. */}
+          {!avail.orderable ? bench : null}
 
 
           {avail.orderable ? (
@@ -193,6 +198,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               serialMasked={pp.serialMasked}
               pageUrl={absoluteUrl(productHref(product))}
               whatsappNumber={site.whatsapp}
+              afterPrice={bench}
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}

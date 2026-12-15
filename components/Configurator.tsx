@@ -50,6 +50,8 @@ interface Props {
   pageUrl: string;
   whatsappNumber: string;
   icons: { whatsapp: ReactNode; store: ReactNode; shield: ReactNode; cart: ReactNode; check: ReactNode };
+  /** Rendered right under the price row (the bench test results on a renewed unit). */
+  afterPrice?: ReactNode;
   /** Lipa Pole Pole box under the price: an example split and the link to start a plan. */
   lipa?: { amount: number; parts: number; href: string };
   /** "Or save for it with Lipa Pole Pole…", rendered by the page. */
@@ -118,7 +120,7 @@ export interface ConfigText {
  * The button shows the running total; the cart and checkout re-check every price.
  */
 export function Configurator(props: Props) {
-  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, lipa, saveButton, commerce, productId, t } = props;
+  const { basePrice, referencePrice, discountPct, groups, addOns, available, readyDays, locationName, held, productName, serialMasked, pageUrl, whatsappNumber, icons, saveForIt, afterPrice, lipa, saveButton, commerce, productId, t } = props;
   const delta = deltaFor(t.included);
   const formId = useId();
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
@@ -188,6 +190,7 @@ export function Configurator(props: Props) {
         {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
       </div>
       {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
+      {afterPrice}
       {lipa && available ? (
         <aside className="lipa-box" aria-label={t.lipa.title}>
           <div className="lipa-head">

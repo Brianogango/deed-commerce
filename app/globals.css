@@ -10610,7 +10610,8 @@ body:has(.auth-checkout) .to-top {
   border-radius: var(--radius-card);
 }
 .bench {
-  margin: 4px 0 2px;
+  /* Under the price, before the plans: a little air each side. */
+  margin: 10px 0 6px;
 }
 .bench-head {
   display: flex;
