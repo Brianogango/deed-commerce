@@ -14243,32 +14243,6 @@ body:has(.auth-checkout) .to-top {
   font-weight: 700;
   color: var(--cyan-text);
 }
-/* Cards: one quiet line each for cover and for paying bit by bit. */
-.card-plans {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-.card-plans span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.card-plans .icon {
-  width: 12px;
-  height: 12px;
-  flex: none;
-  color: var(--cyan-text);
-}
-.card-plans b {
-  color: var(--ink);
-  font-weight: 700;
-}
 
 
 /* Buy-box folds: Lipa Pole Pole and Deed Care+ each a one-line summary that opens, so the key
