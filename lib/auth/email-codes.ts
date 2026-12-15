@@ -45,13 +45,23 @@ export async function verifyEmailCode(email: string, code: string, purpose: Emai
   const row = await db.emailCode.findFirst({ where: { email, consumedAt: null, purpose }, orderBy: { createdAt: "desc" } });
   if (!row || row.expiresAt.getTime() < Date.now()) return { ok: false, reason: "expired" };
   if (row.attempts >= row.maxAttempts) return { ok: false, reason: "locked" };
-  const attempts = row.attempts + 1;
+
+  // Claim one try before comparing, in a single conditional update. Reading the count and writing
+  // count + 1 afterwards let a burst of parallel guesses all see "0 tries used" and get past the limit.
+  const claimed = await db.emailCode.updateMany({
+    where: { id: row.id, consumedAt: null, attempts: { lt: row.maxAttempts } },
+    data: { attempts: { increment: 1 } },
+  });
+  if (claimed.count === 0) return { ok: false, reason: "locked" };
+  const attempts = (await db.emailCode.findUnique({ where: { id: row.id }, select: { attempts: true } }))?.attempts ?? row.maxAttempts;
+
   const match = /^\d{6}$/.test(code) && codesMatch(row.codeHash, hashCode(`email:${email}`, code));
   if (!match) {
-    await db.emailCode.update({ where: { id: row.id }, data: { attempts } });
     return attempts >= row.maxAttempts ? { ok: false, reason: "locked" } : { ok: false, reason: "wrong", triesLeft: row.maxAttempts - attempts };
   }
-  await db.emailCode.update({ where: { id: row.id }, data: { attempts, consumedAt: new Date() } });
+  // A code signs in once: only the request that marks it used wins.
+  const used = await db.emailCode.updateMany({ where: { id: row.id, consumedAt: null }, data: { consumedAt: new Date() } });
+  if (used.count === 0) return { ok: false, reason: "expired" };
   return { ok: true };
 }
 

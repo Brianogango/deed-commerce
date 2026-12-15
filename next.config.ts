@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+      // No other site may show the shop inside a frame: stops click-jacking of signed-in actions
+      // (checkout, account security, deleting the account). Nothing legitimately frames the shop.
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
     ];
     // Staging stays out of search engines until launch (Phase 0 checklist, item 3).
     if (process.env.SITE_ENV !== "production") {

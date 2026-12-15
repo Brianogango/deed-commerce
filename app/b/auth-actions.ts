@@ -151,8 +151,9 @@ export async function signInBusiness(_prev: FormState, form: FormData): Promise<
   }
   if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return { error: "Too many tries. This account is locked for 15 minutes.", values: { email } };
   if (!verifyPassword(password, user.passwordHash)) {
-    const fails = user.failedLogins + 1;
-    await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: fails >= MAX_FAILS ? 0 : fails, lockedUntil: fails >= MAX_FAILS ? new Date(Date.now() + LOCK_MS) : null } });
+    // Count the failure atomically (parallel guesses each add one), then lock once the count is reached.
+    const { failedLogins: fails } = await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: { increment: 1 } }, select: { failedLogins: true } });
+    if (fails >= MAX_FAILS) await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: new Date(Date.now() + LOCK_MS) } });
     return generic;
   }
   await db.businessUser.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date() } });
