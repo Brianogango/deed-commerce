@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     // English has one address: /en/... goes to the plain one.
     return [
       { source: "/en", destination: "/", permanent: true },
+      // Typed addresses people try: one place to reach Deed.
+      { source: "/contact", destination: "/help#contact", permanent: true },
+      { source: "/contact-us", destination: "/help#contact", permanent: true },
       { source: "/en/:path*", destination: "/:path*", permanent: true },
     ];
   },
