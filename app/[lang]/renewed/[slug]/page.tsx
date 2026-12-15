@@ -207,7 +207,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
               t={d.config}
               commerce={CURRENT_PHASE >= 2}
               productId={product.id}
-              lipa={CURRENT_PHASE >= 3 && lipaExample(product.price) ? { ...lipaExample(product.price)!, href: `/lipa-pole-pole?product=${product.id}` } : undefined}
+              lipa={CURRENT_PHASE >= 3 && lipaExample(campaign?.dealPrice ?? product.price) ? { ...lipaExample(campaign?.dealPrice ?? product.price)!, href: `/lipa-pole-pole?product=${product.id}` } : undefined}
               saveForIt={
                 CURRENT_PHASE >= 3 ? (
                   <>
