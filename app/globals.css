@@ -13863,7 +13863,6 @@ body:has(.auth-checkout) .to-top {
   border-radius: var(--r-card);
   background: var(--white);
   color: var(--muted);
-  opacity: 0.75;
   text-decoration: none;
   transition: color 0.25s ease, opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
 }

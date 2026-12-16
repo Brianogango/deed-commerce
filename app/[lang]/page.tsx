@@ -229,7 +229,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <CampaignPoster image={s.image} alt={s.imageAlt ?? ""} sizes="(max-width: 900px) 90vw, 560px" className="hc-poster" priority={i === 0} />
           ) : visualProduct ? (
             <span className="hc-product">
-              <ProductImage product={visualProduct} sizes="(max-width: 900px) 80vw, 520px" priority={i === 0} />
+              <ProductImage product={visualProduct} sizes="(max-width: 900px) 46vw, 520px" priority={i === 0} />
             </span>
           ) : null}
           {p ? (

@@ -70,8 +70,11 @@ export const site = {
   get supportHours(): string {
     return profile()?.supportHours || "";
   },
-  /** Only "production" may be indexed. Staging stays closed to search engines until launch (§19). */
-  indexable: process.env.SITE_ENV === "production",
+  /**
+   * Production is indexed. A staging shop stays closed to search engines unless ALLOW_INDEXING=true:
+   * set when the shop is public on its real domain before it moves to the live ERP. Needs a rebuild.
+   */
+  indexable: process.env.SITE_ENV === "production" || process.env.ALLOW_INDEXING === "true",
   /** The social accounts linked from the footer and the structured data. */
   get social(): SocialLink[] {
     const p = profile();

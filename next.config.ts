@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
       { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
     ];
     // Staging stays out of search engines until launch (Phase 0 checklist, item 3).
-    if (process.env.SITE_ENV !== "production") {
+    if (process.env.SITE_ENV !== "production" && process.env.ALLOW_INDEXING !== "true") {
       headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
     }
     return [{ source: "/:path*", headers }];

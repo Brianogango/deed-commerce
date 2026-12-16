@@ -75,9 +75,16 @@ export function HeaderEffects({ commerce }: { commerce: boolean }) {
     const wrap = document.querySelector<HTMLElement>(".nav-wrap");
     if (!wrap || typeof ResizeObserver === "undefined") return;
     const root = document.documentElement;
-    const apply = () => root.style.setProperty("--hdr-h", `${Math.round(wrap.getBoundingClientRect().height)}px`);
-    apply();
-    const ro = new ResizeObserver(apply);
+    // The observer reports the size it measured itself (first report on observe), so nothing here asks
+    // the browser for layout while styles are still settling: that forced a reflow on every page load.
+    let last = -1;
+    const ro = new ResizeObserver(([entry]) => {
+      const box = entry?.borderBoxSize?.[0];
+      const h = Math.round(box ? box.blockSize : entry?.contentRect.height ?? 0);
+      if (h === last) return;
+      last = h;
+      root.style.setProperty("--hdr-h", `${h}px`);
+    });
     ro.observe(wrap);
     return () => ro.disconnect();
   }, []);

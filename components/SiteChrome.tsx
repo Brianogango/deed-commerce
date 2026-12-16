@@ -172,7 +172,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         </div>
       ) : null}
       <HeaderNav
-        logo={<BrandImage src="/brand/deed-logo-color.png" alt="Deed Technologies" width={559} height={391} priority sizes="(max-width: 900px) 44px, 56px" />}
+        logo={<BrandImage src="/brand/deed-logo-color-120.webp" alt="Deed Technologies" width={120} height={84} priority sizes="(max-width: 900px) 44px, 56px" />}
         departments={departments}
         links={links}
         offers={offers}
@@ -279,7 +279,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
           </div>
           <div className="footer-grid">
             <div className="footer-brand">
-              <BrandImage src="/brand/deed-logo-white.png" alt="Deed Technologies" width={559} height={391} sizes="70px" />
+              <BrandImage src="/brand/deed-logo-white-210.webp" alt="Deed Technologies" width={210} height={147} sizes="70px" />
               <p>{t.blurb}</p>
               <div className="footer-contact">
                 {/* Two links: tapping "Call" dials on a phone; WhatsApp opens a chat. One link for both left callers stuck in WhatsApp. */}
