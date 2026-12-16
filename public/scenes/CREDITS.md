@@ -13,9 +13,9 @@ No attribution is required; the sources are kept here so each photo can be trace
 | cat-software.jpg | https://images.unsplash.com/photo-1498050108023-c5249f4df085 |
 | cat-parts-accessories.jpg | https://images.unsplash.com/photo-1587829741301-dc798b83add3 |
 | cat-it-services.jpg | https://images.unsplash.com/photo-1531482615713-2afd69097998 |
-| need-students.jpg | https://images.unsplash.com/photo-1522202176988-66273c2fd55f |
-| need-business.jpg | https://images.unsplash.com/photo-1527689368864-3a821dbccc34 |
-| need-performance.jpg | https://images.unsplash.com/photo-1517694712202-14dd9538aa97 |
+| need-students.jpg | https://unsplash.com/photos/vWqBjWbc_H4 (images.unsplash.com/photo-1655720348590-c739c860beed), cropped to 3:2 |
+| need-business.jpg | https://unsplash.com/photos/YDEiseFR_Q8 (images.unsplash.com/photo-1653566031486-dc4ead13a35d) |
+| need-performance.jpg | https://unsplash.com/photos/kQIdjLbCghA (images.unsplash.com/photo-1730130054404-c2bd8e7038c2) |
 | idea-student.jpg | https://images.unsplash.com/photo-1587614382346-4ec70e388b28 |
 | idea-office.jpg | https://images.unsplash.com/photo-1593642532400-2682810df593 |
 | idea-cctv.jpg | https://unsplash.com/photos/cT7IeEz5-G8 (Max Böhme), cropped |
