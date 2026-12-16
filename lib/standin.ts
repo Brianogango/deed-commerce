@@ -1,8 +1,6 @@
 import type { Product, ProductImage } from "@/lib/erp/types";
 import { productKind } from "@/lib/key-features";
 
-/** Every product page shows at least this many images. */
-export const MIN_IMAGES = 3;
 
 const STANDIN_PREFIX = "/standin/";
 
@@ -23,7 +21,14 @@ const BY_DEPARTMENT: Record<string, Kind> = {
  * cable or a motherboard is not a RAM stick, so it gets a plain "photo coming soon" panel instead of a
  * drawing of something else.
  */
+function printerSupply(product: Product): boolean {
+  const name = product.name.toLowerCase();
+  return /\b(toners?|cartridges?|ink bottles?|ink refills?|ink packs?)\b/.test(name)
+    && !/\b(printer|multifunction|all.in.one)\b/.test(name);
+}
+
 function kindOf(product: Product): Kind | null {
+  if (printerSupply(product)) return null;
   const category = product.categoryName.toLowerCase();
   const name = product.name.toLowerCase();
   const text = `${category} ${name}`;
@@ -65,6 +70,7 @@ const PLACEHOLDER_ICONS: [RegExp, string][] = [
 
 /** The icon on a product's "photo coming soon" panel, from what its name says it is; undefined: the department's. */
 export function placeholderIcon(product: Product): string | undefined {
+  if (printerSupply(product)) return "droplet";
   // Its kind decides before any word in its name ("Monitor … USB Hub" is not a plug).
   const kind = productKind(product);
   if (kind === "monitor") return "desktop";
@@ -82,22 +88,15 @@ export function isStandin(image: ProductImage): boolean {
   return image.url.startsWith(STANDIN_PREFIX);
 }
 
-/**
- * The images to show for a product: its own photos, then labelled illustrations
- * ("Illustration · photo coming soon") up to MIN_IMAGES while the ERP has fewer
- * real photos, when an illustration of that kind of thing exists (otherwise none). Display only: feeds and structured data keep product.images, so
- * search engines never receive an illustration as a product photo.
- */
+/** Never pad a photo set with drawings. A single labelled illustration is the empty state. */
 export function displayImages(product: Product): ProductImage[] {
-  const real = product.images;
-  if (real.length >= MIN_IMAGES) return real;
+  const photos = product.images.filter((image) => !isStandin(image));
+  if (photos.length) return [...new Map(photos.map((image) => [image.url, image])).values()];
   const kind = kindOf(product);
-  if (!kind) return real;
-  const standins = Array.from({ length: MIN_IMAGES - real.length }, (_, i) => ({
-    url: `${STANDIN_PREFIX}${kind}-${((real.length + i) % MIN_IMAGES) + 1}.svg`,
-    alt: `${product.name}: illustration, photo coming soon`,
+  return kind ? [{
+    url: `${STANDIN_PREFIX}${kind}-1.svg`,
+    alt: product.name,
     width: 1000,
     height: 800,
-  }));
-  return [...real, ...standins];
+  }] : [];
 }

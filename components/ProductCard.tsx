@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { displayImages, isStandin } from "@/lib/standin";
 import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, modelName, productHref } from "@/lib/catalog";
@@ -31,6 +32,7 @@ export interface CardNote {
 export function ProductCard({ product, priority, now, note, prefetch }: { product: Product; priority?: boolean; now?: number; note?: CardNote; prefetch?: false }) {
   const lang = getRequestLang();
   const sw = lang === "sw";
+  const preview = displayImages(product)[0];
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
   const cardStock = avail.collectToday
@@ -51,6 +53,9 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
     <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
       <div className="well">
         <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority ? "eager" : undefined} />
+        {preview && isStandin(preview) ? (
+          <span className="illustration-label">{sw ? "Mchoro" : "Illustration"}</span>
+        ) : null}
         {deal ? <span className="deal-pill card-deal">−{discountPct(deal)}%</span> : null}
         <span className={`card-tag${product.mode === "vendor_refurbished" ? " is-outline" : ""}`} title={tagLabel}>
           <Icon name={tagIcon} />

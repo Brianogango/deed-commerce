@@ -5,7 +5,7 @@ import { availability, currentPrice, productHref } from "@/lib/catalog";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { type KeySpecKind, specSheet } from "@/lib/spec-sheet";
-import { displayImages, isModelPhoto, isStandin } from "@/lib/standin";
+import { displayImages, isStandin } from "@/lib/standin";
 import { dict } from "@/lib/i18n";
 import { absoluteUrl, whatsappLink } from "@/lib/site";
 import { getRequestLang } from "@/lib/i18n/request";
@@ -18,13 +18,14 @@ import { SetupBundle } from "./SetupBundle";
 import { ShelfArrows } from "./ShelfArrows";
 import { relatedTo, setupFor } from "@/lib/recommend";
 
-export function Gallery({ product, badge, caption, modelCaption }: { product: Product; badge?: React.ReactNode; caption?: string; modelCaption?: string }) {
+export function Gallery({ product, badge, modelCaption }: { product: Product; badge?: React.ReactNode; modelCaption?: string }) {
   const images = displayImages(product);
   // No photo and no fitting illustration: one "photo coming soon" panel.
   const indexes = images.length ? images.map((_, i) => i) : [0];
   return (
     <div className="gallery">
       <GalleryViewer
+        zoomable={images.length > 0 && !images.some(isStandin)}
         slides={indexes.map((i) => (
           <ProductImage key={i} product={product} index={i} sizes="(max-width: 900px) 100vw, 560px" priority={i === 0} />
         ))}
@@ -36,15 +37,12 @@ export function Gallery({ product, badge, caption, modelCaption }: { product: Pr
         prevIcon={<Icon name="chevron-left" />}
         nextIcon={<Icon name="chevron-right" />}
       />
-      {/* The "photos of this exact laptop" caption only applies to real photos, not the sample illustrations. */}
-      {/* The ERP's catalogue photos (/catalog-photos/) show the model, not the unit: said so, never "this exact laptop". */}
-      {caption && product.images.some((i) => !i.url.startsWith("/sample/") && !isModelPhoto(i)) ? (
-        <p className="t-small t-muted">{caption}</p>
-      ) : modelCaption && product.images.some(isModelPhoto) ? (
-        <p className="t-small t-muted">{modelCaption}</p>
+      {/* The ERP attaches these images to the product shared by all serials. */}
+      {modelCaption && images.length > 0 && !images.some(isStandin) ? (
+        <p className="gallery-source">{modelCaption}</p>
       ) : null}
       {/* Said once, under the gallery, rather than printed on each image where it would collide with badges. */}
-      {images.some(isStandin) ? <p className="t-small t-muted">{dict(getRequestLang()).product.illustrations}</p> : null}
+      {images.some(isStandin) ? <p className="gallery-source">{dict(getRequestLang()).product.illustrations}</p> : null}
     </div>
   );
 }

@@ -68,14 +68,14 @@ export function ApprovalsScreen({ lang }: { lang: Lang }) {
         <span className="fx-sub">12 × EliteBook 840 · {t.finance}</span>
         <span className="fx-row">
           <span className="fx-chain">
-            <span className="fx-avatar" style={{ background: "#7c6cf0" }}>
+            <span className="fx-avatar" style={{ background: "var(--navy)" }}>
               WM
               <span className="fx-badge">
                 <Tick />
               </span>
             </span>
             <span className="fx-link" />
-            <span className="fx-avatar is-now" style={{ background: "#00aeef" }}>
+            <span className="fx-avatar is-now" style={{ background: "var(--cyan)", color: "var(--navy)" }}>
               {t.you.slice(0, 1)}
             </span>
           </span>

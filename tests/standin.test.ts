@@ -33,3 +33,10 @@ describe("illustrations while a product has no photo", () => {
     expect(placeholderIcon(p("Epson 103 Ink Bottle", "Ink"))).toBe("droplet");
   });
 });
+
+it("uses one illustration only for empty galleries and deduplicates actual images", () => {
+  const product = p("ThinkPad", "Laptops", "laptops");
+  expect(displayImages(product).length).toBe(1);
+  const image = { url: "/catalog-photos/front.jpg", alt: "Front", width: 500, height: 500 };
+  expect(displayImages({ ...product, images: [image, image] })).toEqual([image]);
+});

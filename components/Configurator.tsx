@@ -301,15 +301,6 @@ export function Configurator(props: Props) {
             <input key={id} type="hidden" name="addon" value={id} />
           ))}
           <div className="buy-row" ref={buyRow}>
-            <div className="stepper" aria-label={t.quantity}>
-              <button type="button" disabled aria-label="−">
-                −
-              </button>
-              <input value={1} readOnly aria-label={t.quantity} />
-              <button type="button" disabled aria-label="+">
-                +
-              </button>
-            </div>
             <button type="submit" name="intent" value="cart" className="btn btn-primary btn-lg buy-main" disabled={adding} aria-busy={adding}>
               {icons.cart} {adding ? t.adding : t.addToCartTotal.replace("{p}", kes(total))}
             </button>
