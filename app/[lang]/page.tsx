@@ -277,11 +277,19 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // Laptops by need: a real "from" price for each, from what's in stock.
   const laptops = sellable.filter((p) => p.departmentSlug === "laptops");
   const cheapest = (list: Product[]) => [...list].sort((a, b) => currentPrice(a, now) - currentPrice(b, now))[0];
+  // The price is the cheapest match; the small picture is the cheapest match that has its own photo
+  // (the cheapest is often a unit not yet photographed, which showed as a grey laptop icon).
+  const need = <K extends string>(key: K, href: string, list: Product[]) => ({
+    key,
+    href,
+    pick: cheapest(list),
+    shown: cheapest(list.filter(hasPhoto)) ?? cheapest(list),
+  });
   const needs = [
-    { key: "students" as const, href: "/c/laptops?max=30000", pick: cheapest(laptops.filter((p) => currentPrice(p, now) <= 30000)) },
-    { key: "business" as const, href: "/guides/laptops-for-business-kenya", pick: cheapest(laptops.filter((p) => /thinkpad|elitebook|latitude|probook/i.test(p.name))) },
-    { key: "performance" as const, href: "/search?q=core+i7", pick: cheapest(laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))) },
-  ].filter((n): n is typeof n & { pick: Product } => Boolean(n.pick));
+    need("students" as const, "/c/laptops?max=30000", laptops.filter((p) => currentPrice(p, now) <= 30000)),
+    need("business" as const, "/guides/laptops-for-business-kenya", laptops.filter((p) => /thinkpad|elitebook|latitude|probook/i.test(p.name))),
+    need("performance" as const, "/search?q=core+i7", laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))),
+  ].filter((n): n is typeof n & { pick: Product; shown: Product } => Boolean(n.pick));
 
   // Trending now (was "What Nairobi is buying"): the ERP's laptops, ranked by this week's sales (soldLast7Days), then verified
   // reviews, then those with their own photo and the most in stock. A card says why only from real data.
@@ -332,7 +340,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <span className="home-need-img">
                 <HomePhoto photo={NEED_PHOTOS[n.key]} sizes="(max-width: 900px) 80vw, 400px" />
                 <span className="home-need-pick" aria-hidden="true">
-                  <ProductImage product={n.pick} sizes="96px" />
+                  <ProductImage product={n.shown} sizes="96px" />
                 </span>
               </span>
               <span className="home-need-text">
