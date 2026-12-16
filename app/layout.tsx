@@ -30,6 +30,13 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// Marks each photo as it finishes (or fails) so its loading shimmer stops at once instead of running its
+// full few seconds over a photo that is already there: on a page of product cards that was every photo
+// repainting each frame. Runs before the body is read, so no image load is missed.
+const MARK_LOADED_IMAGES =
+  "addEventListener('load',function(e){var t=e.target;t&&t.tagName==='IMG'&&t.setAttribute('data-loaded','')},true);" +
+  "addEventListener('error',function(e){var t=e.target;t&&t.tagName==='IMG'&&t.setAttribute('data-loaded','')},true);";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // The one text font, fetched with the page rather than after the stylesheet asks for it. Through React's
   // preload() it's listed once; a <link> written in <head> was sent twice.
@@ -37,6 +44,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-KE">
       {/* Store pages add their header, footer and language in app/[lang]/layout.tsx; the business portal has its own. */}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: MARK_LOADED_IMAGES }} />
+      </head>
       <body suppressHydrationWarning>{children}</body>
     </html>
   );

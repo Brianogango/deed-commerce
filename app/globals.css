@@ -1906,19 +1906,31 @@ main {
   font-weight: 600;
 }
 .live-dot {
+  position: relative;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 0 rgba(11, 122, 61, 0.45);
+}
+/* The pulse is a ring that grows and fades: transform and opacity only, so it never repaints. */
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(11, 122, 61, 0.45);
+  opacity: 0;
   animation: live-pulse 2.4s ease-out 3; /* pulses three times, then stays still */
 }
 @keyframes live-pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgba(11, 122, 61, 0);
+  0% {
+    transform: scale(1);
+    opacity: 1;
   }
+  70%,
   100% {
-    box-shadow: 0 0 0 0 rgba(11, 122, 61, 0);
+    transform: scale(3);
+    opacity: 0;
   }
 }
 .home-title {
@@ -2581,7 +2593,7 @@ main {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
+  .live-dot::after {
     animation: none;
   }
 }
@@ -14111,6 +14123,12 @@ body:has(.auth-checkout) .to-top {
   animation: img-shimmer 1.3s ease-in-out 4 both;
   border-radius: var(--radius-sm, 8px);
 }
+/* Arrived (app/layout.tsx marks it): no shimmer. */
+.product-card .well img[data-loaded],
+.gallery-slide img[data-loaded],
+.home-shelf .well img[data-loaded] {
+  animation: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .product-card .well img,
   .gallery-slide img,
@@ -14455,11 +14473,24 @@ fieldset.config-fold-body {
   flex: none;
 }
 .fx-avatar.is-now {
+  position: relative;
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 174, 239, 0.35);
+}
+/* The breathing ring scales and fades (no repaint) instead of animating the shadow. */
+.fx-avatar.is-now::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 3px solid rgba(0, 174, 239, 0.25);
   animation: fx-pulse 2.4s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes fx-pulse {
-  50% { box-shadow: 0 0 0 2px #fff, 0 0 0 7px rgba(0, 174, 239, 0.12); }
+  50% { transform: scale(1.18); opacity: 0.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fx-avatar.is-now::after { animation: none; }
 }
 .fx-avatar-sm {
   width: 24px;
