@@ -80,7 +80,9 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const cards = oneCardPerModel(products, now);
   const facets = buildFacets(products);
   const brands = brandFacet(cards);
-  const asked = parseListingQuery(params, [...facets, brands], ranked);
+  // Sold-out cards are hidden by default on search too, as on category pages (a list of what can't be bought
+  // read as an empty shop); "Show N sold out" brings them back, and a search where everything is sold out shows them anyway.
+  const asked = parseListingQuery(params, [...facets, brands], false);
   const askedResults = oneCardPerModel(applyListingQuery(products, asked, facets, now, ranked), now);
   // Everything here is sold out (and no filter was set): show it, with Notify me on each card, rather than an empty page.
   const onlySoldOut = !askedResults.length && !asked.soldOut && params.sold === undefined && products.length > 0 && Object.keys(params).every((k) => k === "sort" || k === "category" || keep.includes(k));
@@ -185,7 +187,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
         ) : null}
         {live.orderIn || query.orderIn ? <FilterOption variant={variant} href={href("order", query.orderIn ? null : "1")} checked={query.orderIn} label={t.readyInDays} count={live.orderIn} /> : null}
         {(live.soldOut || query.soldOut) && !onlySoldOut ? (
-          <FilterOption variant={variant} href={href("sold", query.soldOut ? (ranked ? "0" : null) : ranked ? null : "1")} checked={query.soldOut} label={t.showSoldOut} count={query.soldOut ? undefined : live.soldOut} />
+          <FilterOption variant={variant} href={href("sold", query.soldOut ? null : "1")} checked={query.soldOut} label={t.showSoldOut} count={query.soldOut ? undefined : live.soldOut} />
         ) : null}
       </FilterGroup>
       {leadFacets.map((f) => facetGroup(f, variant))}
@@ -220,8 +222,7 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
     ...(query.sale ? [{ key: "sale", label: t.onSale, href: href("sale", null) }] : []),
     ...(query.collectToday ? [{ key: "today", label: t.collectToday, href: href("today", null) }] : []),
     ...(query.orderIn ? [{ key: "order", label: t.readyInDays, href: href("order", null) }] : []),
-    ...(query.soldOut && !ranked && !onlySoldOut ? [{ key: "sold", label: t.withSoldOut, href: href("sold", null) }] : []),
-    ...(!query.soldOut && ranked ? [{ key: "sold", label: t.inStockOnly, href: href("sold", null) }] : []),
+    ...(query.soldOut && !onlySoldOut ? [{ key: "sold", label: t.withSoldOut, href: href("sold", null) }] : []),
     ...(query.min !== undefined || query.max !== undefined
       ? [{ key: "price", label: t.priceRange(query.min ? formatKes(query.min) : undefined, query.max ? formatKes(query.max) : undefined), href: priceHref() }]
       : []),

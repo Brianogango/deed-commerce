@@ -220,12 +220,25 @@ function intentDepartments(terms: string[], items: Indexed[]): Set<string> {
   return out;
 }
 
+// A part named for the machine it fits ("Battery for Lenovo ThinkPad T480"). Narrower than PART_RE, which
+// also holds RAM, SSD and keyboard: words every laptop's own name carries ("8GB RAM, 256GB SSD", "No Keyboard").
+const PART_NAME_RE = /\b(batter(y|ies)|charger|adapter|replacement|spare|hinges?|docking station|dock|sleeve|backpack|laptop bag|screen protector|motherboard|lcd screen|cooling fan)\b/;
+const CPU_RE = /\b(core|i[3579]|ryzen|celeron|pentium|athlon|xeon|m[123]|snapdragon|atom)\b/;
+
+/** A computer, not something for one: it has a processor, and neither its name nor its category says part. */
+export function isComputer(p: Product): boolean {
+  const name = normalize(p.name);
+  if (PART_NAME_RE.test(name) || PART_RE.test(normalize(p.categoryName))) return false;
+  return Boolean(p.attributes.processor) || CPU_RE.test(name);
+}
+
 export function runSearch(products: Product[], raw: string, now?: number): SearchOutcome {
   const interpretation = interpretQuery(raw);
   // The Business menu links to a choice of families, not four required words.
   const families = ["thinkpad", "elitebook", "latitude", "probook"];
   if (interpretation.terms.join(" ") === families.join(" ")) {
-    const matches = products.filter((p) => p.departmentSlug === "laptops" &&
+    // Computers only: a battery or charger "for ThinkPad" filed under Laptops isn't a business laptop.
+    const matches = products.filter((p) => p.departmentSlug === "laptops" && isComputer(p) &&
       (!interpretation.maxPrice || currentPrice(p, now) <= interpretation.maxPrice) &&
       families.some((family) => normalize(p.name).includes(family)));
     return { interpretation, results: sortProducts(matches, "best", now) };
@@ -261,7 +274,7 @@ export function runSearch(products: Product[], raw: string, now?: number): Searc
   const laptopQuery = !asksForPart && known.some((t) => ["laptop", "notebook"].includes(singular(t)));
   const scored: { p: Product; score: number; part: boolean }[] = [];
   for (const it of items) {
-    if (laptopQuery && (it.p.departmentSlug !== "laptops" || (maxPrice && !availability(it.p).orderable))) continue;
+    if (laptopQuery && (it.p.departmentSlug !== "laptops" || !isComputer(it.p) || (maxPrice && !availability(it.p).orderable))) continue;
     if (maxPrice && currentPrice(it.p, now) > maxPrice) continue;
     let score = 0;
     let ok = true;

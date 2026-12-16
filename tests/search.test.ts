@@ -76,3 +76,25 @@ it("matches any Business family and keeps laptop budget results orderable", () =
     expect(currentPrice(p)).toBeLessThanOrEqual(30000);
   }
 });
+
+describe("laptop searches list computers only", () => {
+  const base = products.find((p) => p.departmentSlug === "laptops" && /thinkpad|elitebook|latitude|probook/i.test(p.name))!;
+  const battery = { ...base, id: "bat", slug: "bat", name: "Replacement Battery for Lenovo ThinkPad T480", attributes: {} };
+  const charger = { ...base, id: "chg", slug: "chg", name: "Lenovo ThinkPad 65W Charger", attributes: {} };
+  const noKeyboard = { ...base, id: "nec", slug: "nec", name: "Lenovo ThinkPad 10 2-in-1, Core i5, 8GB RAM, 128GB SSD, No Keyboard" };
+  const list = [...products, battery, charger, noKeyboard];
+
+  it("keeps batteries and chargers filed under Laptops out of the business list", () => {
+    const ids = runSearch(list, "thinkpad elitebook latitude probook").results.map((p) => p.id);
+    expect(ids).not.toContain("bat");
+    expect(ids).not.toContain("chg");
+    // RAM, SSD and "No Keyboard" in a laptop's own name don't make it a part.
+    expect(ids).toContain("nec");
+  });
+
+  it("does the same for a plain laptop search", () => {
+    const ids = runSearch(list, "thinkpad laptop").results.map((p) => p.id);
+    expect(ids).not.toContain("bat");
+    expect(ids).toContain("nec");
+  });
+});
