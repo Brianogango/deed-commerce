@@ -19,7 +19,8 @@ describe("menu panels: photos, prices, brands and a top pick from the catalogue"
     expect(g.categorySlugs).toContain(extras.topPick?.categorySlug);
   });
 
-  it("uses the ERP's brands with logos when it sends them, made absolute, and drops bad entries", () => {
+  it("uses the ERP's brands with logos when it sends them, made absolute, and drops bad entries", async () => {
+    const stocked = (await getProducts()).find((p) => p.id === "p-hp-250-g9")!;
     process.env.ERP_BASE_URL = "https://erp.example";
     try {
       const menu = parseMenu({
@@ -29,8 +30,11 @@ describe("menu panels: photos, prices, brands and a top pick from the catalogue"
         ],
       });
       expect(menu.departments[0]!.brands).toEqual([{ name: "HP", count: 4, logo: "https://erp.example/uploads/hp.svg" }, { name: "Epson", count: 1 }]);
-      const extras = departmentExtras(menu.departments[0]!, [], Date.now());
-      expect(extras.brands[0]).toEqual({ name: "HP", count: 4, logo: "https://erp.example/uploads/hp.svg" });
+      const dept = menu.departments[0]!;
+      expect(departmentExtras(dept, [], Date.now()).brands).toEqual([]);
+      // Preserve the ERP logo but count only orderable models.
+      const extras = departmentExtras(dept, [{ ...stocked, departmentSlug: dept.slug }], Date.now());
+      expect(extras.brands[0]).toEqual({ name: "HP", count: 1, logo: "https://erp.example/uploads/hp.svg" });
       // a heading alone points at its own category
       expect(extras.groups[0]!.categorySlugs).toEqual(["scanners"]);
     } finally {

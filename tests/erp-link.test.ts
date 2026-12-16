@@ -54,7 +54,9 @@ const units = [
   // Not bench-tested yet: not listed.
   { unitId: "ser-2", serial: "••9K1", location: "warehouse", price: 37500, grade: null, batteryHealth: null, storageHealth: null, checksPassed: 0, checksTotal: 0, checks: [], cosmeticNotes: [], testedAt: null, specs: null, accessories: [] },
   // Tested without a storage health figure (optional on the bench): listed, without one.
-  { unitId: "ser-3", serial: "••4M8", location: "warehouse", price: 35500, grade: "B", batteryHealth: 69, storageHealth: null, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }], cosmeticNotes: [], testedAt: "2026-11-25T08:00:00.000Z", specs: null, accessories: [] },
+  { unitId: "ser-3", serial: "••4M8", location: "warehouse", price: 35500, grade: "B", batteryHealth: 70, storageHealth: null, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }], cosmeticNotes: [], testedAt: "2026-11-25T08:00:00.000Z", specs: null, accessories: [] },
+  // Same checks but below the published Grade B minimum.
+  { unitId: "ser-4", serial: "••6N9", location: "warehouse", price: 35500, grade: "B", batteryHealth: 69, storageHealth: null, checksPassed: 2, checksTotal: 2, checks: [{ label: "Keyboard", result: "pass" }], cosmeticNotes: [], testedAt: "2026-11-25T08:00:00.000Z", specs: null, accessories: [] },
 ];
 const hp = {
   id: HP,
@@ -121,7 +123,7 @@ describe("the store reads the Deed ERP's catalogue", () => {
     const products = await getProducts();
     expect(calls.some((c) => c.url.includes("page=2"))).toBe(true);
     expect(products.map((p) => p.id).sort()).toEqual([HP, `${THINKPAD}~ser-1`, `${THINKPAD}~ser-3`].sort());
-    expect(products.find((p) => p.id === `${THINKPAD}~ser-3`)!.unit!.passport).toMatchObject({ grade: "B", batteryHealthPct: 69, storageHealthPct: null });
+    expect(products.find((p) => p.id === `${THINKPAD}~ser-3`)!.unit!.passport).toMatchObject({ grade: "B", batteryHealthPct: 70, storageHealthPct: null });
 
     const unit = products.find((p) => p.id === `${THINKPAD}~ser-1`)!;
     expect(unit).toMatchObject({ name: "Lenovo ThinkPad T480 — Core i5, 16 GB, 512 GB", price: 36500, brand: "Lenovo", departmentSlug: "laptops", categorySlug: "refurbished-laptops", warranty: { months: 6, provider: "deed" } });
@@ -145,6 +147,7 @@ describe("the store reads the Deed ERP's catalogue", () => {
     const p = await getProduct(`${THINKPAD}~ser-1`);
     expect(p?.unit?.passport.serialMasked).toBe("••7F2");
     expect(await getProduct(`${THINKPAD}~ser-2`)).toBeNull();
+    expect(await getProduct(`${THINKPAD}~ser-4`)).toBeNull();
     expect(await getProduct(`${THINKPAD}~gone`)).toBeNull();
     expect((await getProduct(HP))?.name).toBe("HP 250 G9 Core i5 8GB 512GB");
     expect(await getProduct("44444444-4444-4444-8444-444444444444")).toBeNull();

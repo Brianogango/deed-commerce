@@ -8738,7 +8738,8 @@ body:has(.nav-secure) .footer-legal {
   min-width: 0;
 }
 .buy-row .save-heart {
-  position: static;
+  position: relative;
+  inset: auto;
   width: 52px;
   height: 52px;
   flex: none;

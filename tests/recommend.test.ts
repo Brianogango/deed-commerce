@@ -12,6 +12,7 @@ describe("complete your setup", () => {
     const laptop = all.find((p) => p.slug === "hp-250-g9-core-i5-12th-gen-8gb-512gb")!;
     const items = setupFor(laptop, all);
     expect(items.length).toBeGreaterThan(1);
+    expect(items.map((i) => i.product.id)).toContain("p-logitech-m185");
     expect(items.length).toBeLessThanOrEqual(4);
     expect(items.map((i) => i.product.id)).not.toContain(laptop.id);
     for (const { product } of items) {

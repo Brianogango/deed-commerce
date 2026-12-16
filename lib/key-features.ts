@@ -141,6 +141,8 @@ export function productKind(p: { name?: string; categoryName?: string; departmen
   const cat = `${p.categoryName ?? ""}`.toLowerCase();
   const name = `${p.name ?? ""}`.toLowerCase();
   const both = `${cat} ${name}`;
+  // A mouse in "Laptop accessories" is an input device, not a computer.
+  if (/\baccessories\b/.test(cat) && /\b(mouse|mice|keyboard)\b/.test(name) && !/\b(pad|mat|cover|skin|sleeve)\b/.test(name)) return "input";
   const is = (re: RegExp) => re.test(cat) || (!cat || cat === "other" ? re.test(name) : false);
   if (/\b(ink|toner|cartridge|ribbon|drum unit)\b/.test(both) && !/\bprinters?\b/.test(both)) return "ink";
   if (is(/\b(laptops?|notebooks?|desktops?|all[- ]in[- ]ones?|workstations?|mini pcs?|tablets?|chromebooks?|macbook|imac|computers?)\b/)) return "computer";
