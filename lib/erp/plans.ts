@@ -102,6 +102,7 @@ export async function getPlan(planId: string): Promise<Plan | null> {
 export async function topUpPlan(planId: string, phone: string, amount: number): Promise<{ paymentRef: string }> {
   if (amount < MIN_TOPUP) throw new ErpCommerceError(`Top-ups start at KES ${MIN_TOPUP}`, 422);
   if (isMockMode()) return mockPlans.topUp(planId, phone, amount);
+  if (process.env.SITE_ENV !== "production") throw new ErpCommerceError("M-Pesa is disabled on this test site.", 403);
   return call("POST", `/plans/${encodeURIComponent(planId)}/topups`, { phone, amount });
 }
 

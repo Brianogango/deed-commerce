@@ -38,7 +38,9 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   // Delivery by area (ERP rates): only "from" is known here; the area is picked at checkout.
   const fromFee = cheapestRate(await getDeliveryRates().catch(() => []));
   // "Collect today / tomorrow / Monday" from the shops' opening hours, holidays, cut-off and where the stock is.
-  const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop");
+  const locations = await getLocations().catch(() => []);
+  const hasPoints = locations.some((l) => l.kind === "xpress");
+  const shops = locations.filter((l) => l.kind === "shop");
   const ctx = collectionContext();
   const collectWhen = (l: (typeof cart.lines)[number]) => {
     const when = collectLine(earliest(shops.map((s) => collectionAt(s, [l], l.upgrades.length ? 1 : 0, ctx))), lang);
@@ -178,7 +180,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                 </label>
               </div>
               <p className="t-small t-muted">
-                <span className="if-pickup">{t.pickupHint}</span>
+                <span className="if-pickup">{hasPoints ? t.pickupHint : lang === "sw" ? "Dukani" : "At the Deed shop"}</span>
                 <span className="if-delivery">{fromFee === undefined ? t.deliveryHint : t.deliveryHintArea}</span>
               </p>
             </fieldset>
@@ -227,7 +229,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           </button>
         )}
         <p className="t-small t-muted" style={{ textAlign: "center" }}>
-          {live.length ? `${t.chooseLater} ` : null}
+          {live.length && hasPoints ? `${t.chooseLater} ` : null}
           {t.footnote}
         </p>
       </form>

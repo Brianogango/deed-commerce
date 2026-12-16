@@ -77,9 +77,9 @@ export default async function LipaPolePolePage({ params, searchParams }: PagePro
   const t = T[lang];
   // One option per renewed model (oneCardPerModel): the same laptop listed per tested unit would repeat.
   const products = oneCardPerModel((await getProducts()).filter((p) => p.departmentSlug === "laptops" && availability(p).orderable));
-  const options = products.map((p) => ({
+  const options = products.sort((a, b) => currentPrice(a) - currentPrice(b)).map((p) => ({
     id: p.id,
-    label: p.unit ? `${p.name.split(" — ")[0]} · ${t.grade} ${p.unit.passport.grade} · ${p.name.split(" — ")[1]}` : p.name,
+    label: p.unit ? `${p.name.replace(" — ", " · ")} · ${t.grade} ${p.unit.passport.grade}` : p.name,
     price: currentPrice(p),
   }));
   const raw = (await searchParams).product;

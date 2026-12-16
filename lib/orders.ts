@@ -7,7 +7,7 @@ import type { Order, OrderState, PaymentStatus, Prisma } from "@prisma/client";
 import { productHref } from "./catalog";
 import { db } from "./db";
 import { loadCart } from "./cart";
-import { getDeliveryRates, getLocations } from "./erp/client";
+import { getDeliveryRates, getLocations, isMockMode } from "./erp/client";
 import { GUEST_HOLDS_PER_PHONE, guestOrderLink } from "./guest-checkout";
 import { cardSwitchedOn, createErpOrder, createHold, ErpCommerceError, getPaymentStatus, releaseHold, requestCardPayment, requestMpesaPayment } from "./erp/commerce";
 import { financingSwitchedOn, getFinancingOffers, startFinancing } from "./erp/financing";
@@ -141,6 +141,9 @@ export async function deliveryChoice(rateId: string | undefined): Promise<{ fee:
 }
 
 export async function placeOrder(customerId: string, input: CheckoutInput): Promise<PlaceOrderResult> {
+  if ((input.method ?? "mpesa") === "mpesa" && !isMockMode() && process.env.SITE_ENV !== "production") {
+    return { ok: false, errors: { form: "M-Pesa is disabled on this test site." } };
+  }
   const errors = validateCheckout(input);
   if (Object.keys(errors).length) return { ok: false, errors };
 

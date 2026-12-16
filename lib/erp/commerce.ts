@@ -111,6 +111,7 @@ export async function cancelErpOrder(erpOrderId: string): Promise<void> {
 /** POST /payments/mpesa: the ERP sends the STK prompt through Daraja. Every prompt carries the order reference. */
 export async function requestMpesaPayment(input: { erpOrderId: string; orderNumber: string; phone: string; amount: number; resend?: boolean }): Promise<PaymentRequestResult> {
   if (isMockMode()) return mock.requestPayment(input);
+  if (process.env.SITE_ENV !== "production") throw new ErpCommerceError("M-Pesa is disabled on this test site.", 403);
   const { status, data } = await call<PaymentRequestResult>("POST", "/payments/mpesa", input);
   if (status !== 200 && status !== 201) throw new ErpCommerceError(`Unexpected ${status} from POST /payments/mpesa`, status);
   return data;

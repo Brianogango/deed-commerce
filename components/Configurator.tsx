@@ -5,6 +5,7 @@ import { type ReactNode, useActionState, useEffect, useId, useMemo, useRef, useS
 import { type Held, useCollectionDay } from "@/components/CollectWhen";
 import { useLang } from "@/components/LangProvider";
 import { collectLine, readyLine as readyWhen } from "@/lib/hours";
+import { lineVat } from "@/lib/business/vat";
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
 import { flyToCart, galleryPicture } from "@/lib/fly";
 
@@ -189,6 +190,9 @@ export function Configurator(props: Props) {
         {referencePrice && !upgraded ? <span className="price-was">{kes(referencePrice)}</span> : null}
         {discountPct && !upgraded ? <span className="deal-pill">−{discountPct}%</span> : null}
       </div>
+      <p className="t-small t-muted" aria-live="polite">
+        {kes(price + lineVat(price))} {lang === "sw" ? "pamoja na VAT" : "incl. VAT"}
+      </p>
       {partsExtra !== 0 ? <p className="config-delta">{delta(partsExtra)} {t.forUpgrades}</p> : null}
       {afterPrice}
       {lipa && available ? (

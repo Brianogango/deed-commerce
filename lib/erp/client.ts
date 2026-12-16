@@ -1,4 +1,5 @@
 import "server-only";
+import { publishable } from "../grades";
 
 import { ERP_LOCATIONS, type ErpCampaign, type ErpCommerceItem, type ErpContext, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
@@ -395,9 +396,9 @@ async function toListings(items: unknown[]): Promise<unknown[]> {
 export async function getProducts(): Promise<Product[]> {
   assertNotMockInProduction();
   // Ratings always come from the store's published verified-buyer reviews (§12, §17).
-  if (isMockMode()) return withStoreRatings(mockList());
+  if (isMockMode()) return withStoreRatings(mockList().filter(publishable));
 
-  return withStoreRatings(await catalogue());
+  return withStoreRatings((await catalogue()).filter(publishable));
 }
 
 // Pages built or rendered at the same moment share one catalogue read, so the store
@@ -452,7 +453,7 @@ export async function getProduct(id: string): Promise<Product | null> {
     const listing = (await toListings([item])).find((l) => (l as { id?: string }).id === id);
     return listing ? parseProduct(listing) : null;
   })();
-  return found ? (await withStoreRatings([found]))[0]! : null;
+  return found && publishable(found) ? (await withStoreRatings([found]))[0]! : null;
 }
 
 /** Product pages are addressed by slug; the ERP by id. */

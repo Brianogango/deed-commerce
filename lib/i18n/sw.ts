@@ -9,7 +9,7 @@ export const sw: Dict = {
   chrome: {
     skip: "Ruka hadi maudhui",
     sampleBar: "Katalogi ya mfano: tovuti hii haijaunganishwa na ERP ya Deed. Bei na bidhaa ni mifano tu.",
-    testBar: "Tovuti ya majaribio, imeunganishwa na ERP ya majaribio. Maombi ya M-Pesa bado yanaenda kwa namba ya simu unayoweka, kwa hivyo tumia yako.",
+    testBar: "Tovuti ya majaribio. Malipo ya M-Pesa na kuongeza akiba yamezimwa.",
     testBarNoSms: "SMS hazitumwi; namba za siri zinaonekana kwenye skrini.",
     campaignOff: (pct, brands) => `Punguzo hadi ${pct}% kwa ${brands}`,
     campaignSave: (kes, brands) => `Okoa hadi ${kes} kwa ${brands}`,
@@ -655,7 +655,7 @@ export const sw: Dict = {
     guestNote: "Huhitaji akaunti. Ombi la M-Pesa, nambari ya kuchukua na taarifa za oda zinatumwa kwa namba hii.",
     signInToUse: "Ingia kwa barua pepe au Google ili kutumia",
     signInToUseEmail: "Ingia kwa barua pepe yako ili kutumia",
-    testMpesa: "Tovuti ya majaribio: ombi la M-Pesa bado linaenda kwa namba unayoweka. Tumia simu yako mwenyewe.",
+    testMpesa: "Tovuti ya majaribio. Malipo ya M-Pesa na kuongeza akiba yamezimwa.",
     contactPhone: "Namba ya simu (kwa taarifa za SMS)",
     mpesaSameAsAbove: "Sawa na simu yako hapo juu, au andika nyingine",
     contactPhoneNote: "Tunatuma taarifa za oda na namba ya kuchukua hapa. Haiongezwi kwenye akaunti yako.",

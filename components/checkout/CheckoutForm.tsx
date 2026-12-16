@@ -483,15 +483,15 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
           </div>
           {method === "paylater" && payLater ? <input type="hidden" name="partnerId" value={payLater.partnerId} /> : null}
           {method === "mpesa" && testSite ? <p className="notice notice-warning t-small" role="note">{t.testMpesa}</p> : null}
-          {method === "mpesa" && guest ? <p className="t-small t-muted">{t.guestPrompt}</p> : null}
-          {method === "mpesa" && !guest ? (
+          {method === "mpesa" && !testSite && guest ? <p className="t-small t-muted">{t.guestPrompt}</p> : null}
+          {method === "mpesa" && !testSite && !guest ? (
             <div className="field">
               <label htmlFor="mpesaPhone">{t.mpesaNumber}</label>
               <input id="mpesaPhone" name="mpesaPhone" type="tel" inputMode="tel" defaultValue={defaultMpesaPhone} placeholder={needsPhone ? t.mpesaSameAsAbove : undefined} autoComplete="tel" {...inv("mpesaPhone")} />
               {err("mpesaPhone")}
             </div>
           ) : null}
-          <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending} aria-busy={pending}>
+          <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending || (testSite && method === "mpesa")} aria-busy={pending}>
             {pending ? (
               <>
                 <span className="btn-spinner" aria-hidden="true" /> {t.holding}
@@ -518,7 +518,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
           <span className="t-small t-muted">{t.total}</span>
           <Kes value={total} className="price" />
         </div>
-        <button type="submit" className="btn btn-primary" disabled={pending}>
+        <button type="submit" className="btn btn-primary" disabled={pending || (testSite && method === "mpesa")}>
           {pending ? t.holdingShort : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : fill(t.payAmount, "amount", <Kes value={total} />)}
         </button>
       </div>

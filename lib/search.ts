@@ -222,6 +222,14 @@ function intentDepartments(terms: string[], items: Indexed[]): Set<string> {
 
 export function runSearch(products: Product[], raw: string, now?: number): SearchOutcome {
   const interpretation = interpretQuery(raw);
+  // The Business menu links to a choice of families, not four required words.
+  const families = ["thinkpad", "elitebook", "latitude", "probook"];
+  if (interpretation.terms.join(" ") === families.join(" ")) {
+    const matches = products.filter((p) => p.departmentSlug === "laptops" &&
+      (!interpretation.maxPrice || currentPrice(p, now) <= interpretation.maxPrice) &&
+      families.some((family) => normalize(p.name).includes(family)));
+    return { interpretation, results: sortProducts(matches, "best", now) };
+  }
   const { items, vocab } = indexOf(products);
   const { maxPrice } = interpretation;
 
@@ -250,8 +258,10 @@ export function runSearch(products: Product[], raw: string, now?: number): Searc
   const intents = intentDepartments(known, items);
   const asksForPart = known.some((t) => PART_RE.test(singular(t)) || PART_RE.test(t));
 
+  const laptopQuery = !asksForPart && known.some((t) => ["laptop", "notebook"].includes(singular(t)));
   const scored: { p: Product; score: number; part: boolean }[] = [];
   for (const it of items) {
+    if (laptopQuery && (it.p.departmentSlug !== "laptops" || (maxPrice && !availability(it.p).orderable))) continue;
     if (maxPrice && currentPrice(it.p, now) > maxPrice) continue;
     let score = 0;
     let ok = true;

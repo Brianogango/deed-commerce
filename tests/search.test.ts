@@ -60,3 +60,19 @@ describe("search ranking and spelling (A1.6)", () => {
     expect(firstPart).toBeGreaterThan(lastLaptop);
   });
 });
+
+it("matches any Business family and keeps laptop budget results orderable", () => {
+  const business = runSearch(products, "thinkpad elitebook latitude probook").results;
+  expect(business.length).toBeGreaterThan(0);
+  for (const p of business) {
+    expect(p.departmentSlug).toBe("laptops");
+    expect(p.name).toMatch(/thinkpad|elitebook|latitude|probook/i);
+  }
+  const budget = runSearch(products, "laptop under 30k").results;
+  expect(budget.length).toBeGreaterThan(0);
+  for (const p of budget) {
+    expect(p.departmentSlug).toBe("laptops");
+    expect(availability(p).orderable).toBe(true);
+    expect(currentPrice(p)).toBeLessThanOrEqual(30000);
+  }
+});

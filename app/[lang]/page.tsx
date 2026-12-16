@@ -180,9 +180,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     defaults.push({ id: "new", label: t.slideNew.label, eyebrow: t.slideNew.eyebrow(Math.max(1, testedThisWeek)), title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
   }
   if (CURRENT_PHASE >= 3) {
-    // Another model than the other slides show, so the carousel doesn't repeat a machine.
-    const others = renewed.filter((p) => ![freshUnit, heroDeal].some((x) => x && modelKey(x) === modelKey(p)));
-    const saving = others.find(hasPhoto) ?? others[0] ?? renewed[0];
+    const saving = renewed.filter((p) => p.departmentSlug === "laptops" && availability(p).orderable)
+      .sort((a, b) => currentPrice(a, now) - currentPrice(b, now))[0];
     defaults.push({ id: "lipa", label: t.slideLipa.label, eyebrow: t.slideLipa.eyebrow, title: t.slideLipa.title, text: t.slideLipa.text, button: t.slideLipa.button, link: saving ? `/lipa-pole-pole?product=${saving.id}` : "/lipa-pole-pole", tone: "light", productId: saving?.id });
     defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
   }
@@ -240,6 +239,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 {deal ? <span className="price-was">{formatKes(deal.referencePrice)}</span> : null}
                 {deal ? <span className="deal-pill">−{discountPct(deal)}%</span> : null}
               </span>
+              <span className="price-vat" style={{ alignSelf: "flex-start" }}>{dict.cart.excludesVat}</span>
             </span>
           ) : null}
           {chip ? (
