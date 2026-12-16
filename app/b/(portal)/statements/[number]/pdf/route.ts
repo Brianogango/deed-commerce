@@ -1,4 +1,4 @@
-import { getBizSession } from "@/lib/business/session";
+import { getBizSession, secondFactorDone } from "@/lib/business/session";
 import { getInvoicePdf } from "@/lib/erp/business";
 
 /**
@@ -8,6 +8,8 @@ import { getInvoicePdf } from "@/lib/erp/business";
 export async function GET(_request: Request, { params }: { params: Promise<{ number: string }> }) {
   const s = await getBizSession();
   if (!s) return new Response("Sign in to Deed Business first.", { status: 401 });
+  // Half signed in (password, but not yet the authenticator code): not yet.
+  if (!secondFactorDone(s)) return new Response("Enter your authenticator code first.", { status: 401 });
   const id = s.user.organisation.erpCompanyId;
   const number = decodeURIComponent((await params).number).slice(0, 40);
   if (!id || !number) return new Response("Unknown invoice.", { status: 404 });
