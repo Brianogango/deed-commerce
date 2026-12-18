@@ -5,9 +5,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Countdown } from "@/components/Countdown";
 import { Icon } from "@/components/Icon";
 import { ProductGrid } from "@/components/ProductCard";
-import { activeCampaign, availability, currentPrice, liveCampaign, oneCardPerModel, sortProducts } from "@/lib/catalog";
+import { campaignTargets, availability, currentPrice, liveCampaign, oneCardPerModel, sortProducts } from "@/lib/catalog";
 import { getLiveCampaigns, getProducts } from "@/lib/erp/client";
-import { whatsappLink } from "@/lib/site";
 import { itemListLd } from "@/lib/structured-data";
 import { JsonLd } from "@/components/JsonLd";
 import { type Lang, localePath, pageMeta } from "@/lib/i18n";
@@ -33,11 +32,12 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
   const { lang, t: d } = await pageLang(params);
   const t = d.pages;
   const now = Date.now();
-  const products = await getProducts();
-  const campaign = liveCampaign(products, now);
+  const [products, campaigns] = await Promise.all([getProducts(), getLiveCampaigns(now)]);
+  const eligible = products.filter((p) => campaignTargets(p, campaigns, now));
+  const campaign = liveCampaign(eligible, now);
   const deals = oneCardPerModel(
     sortProducts(
-      products.filter((p) => activeCampaign(p, now)),
+      eligible,
       "best",
       now,
     ),
@@ -90,35 +90,6 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
       </section>
     </>
   );
-
-  // A sale is running but none of its units can be shown (all sold, untested, or under the grade rules):
-  // say so, with its end date, instead of "No deals running" while the ERP shows it live.
-  const running = !campaign || !deals.length ? (await getLiveCampaigns(now).catch(() => [])).sort((a, b) => Date.parse(a.endsAt) - Date.parse(b.endsAt))[0] : undefined;
-  if (running) {
-    const until = endDate(running.endsAt, lang);
-    return (
-      <div className="container">
-        <Breadcrumbs items={[{ name: t.dealsTitle, href: "/deals" }]} />
-        <header className="page-head">
-          <div>
-            <p className="eyebrow">{t.dealsTitle}</p>
-            <h1 className="t-h1 page-head-title">{t.saleSoldOut(running.name)}</h1>
-            <p className="t-body2">{t.saleSoldOutText(until)}</p>
-            <div className="action-row" style={{ marginTop: 12 }}>
-              <a className="btn btn-secondary" href={whatsappLink(t.saleSoldOutMessage(running.name))}>
-                <Icon name="comment" /> {t.saleSoldOutAsk}
-              </a>
-              <Link href="/c/laptops" className="btn btn-outline">
-                {t.browseLaptops}
-              </Link>
-            </div>
-          </div>
-          <Countdown endsAt={running.endsAt} initialNow={now} label={t.endsIn} aria={t.endsInLabel} />
-        </header>
-        {more}
-      </div>
-    );
-  }
 
   if (!campaign || !deals.length) {
     return (

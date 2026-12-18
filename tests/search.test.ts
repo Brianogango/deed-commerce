@@ -52,12 +52,12 @@ describe("search ranking and spelling (A1.6)", () => {
     expect(suggest(products, departments, "print").categories.some((c) => /Printers/.test(c.name))).toBe(true);
   });
 
-  it("never matches antivirus for cctv, and ranks a model's parts below the model", () => {
+  it("never matches antivirus for cctv, and separates laptop models from explicit part searches", () => {
     expect(names("cctv").every((n) => !/kaspersky|antivirus|internet security/i.test(n))).toBe(true);
     const r = names("thinkpad");
-    const firstPart = r.findIndex((n) => /keyboard/i.test(n));
-    const lastLaptop = r.map((n, i) => (n.startsWith("laptops:") ? i : -1)).filter((i) => i >= 0).at(-1)!;
-    expect(firstPart).toBeGreaterThan(lastLaptop);
+    expect(r.length).toBeGreaterThan(0);
+    expect(r.every((n) => n.startsWith("laptops:"))).toBe(true);
+    expect(names("thinkpad keyboard").some((n) => /keyboard/i.test(n))).toBe(true);
   });
 });
 
@@ -90,6 +90,15 @@ describe("laptop searches list computers only", () => {
     expect(ids).not.toContain("chg");
     // RAM, SSD and "No Keyboard" in a laptop's own name don't make it a part.
     expect(ids).toContain("nec");
+  });
+
+  it("separates model searches from explicit spare part requests", () => {
+    const ids = (q: string) => runSearch(list, q).results.map((p) => p.id);
+    expect(ids("thinkpad")).toContain("nec");
+    expect(ids("thinkpad")).not.toContain("bat");
+    expect(ids("thinkpad")).not.toContain("chg");
+    expect(ids("thinkpad battery")).toContain("bat");
+    expect(ids("thinkpad charger")).toContain("chg");
   });
 
   it("does the same for a plain laptop search", () => {

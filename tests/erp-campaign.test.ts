@@ -100,5 +100,17 @@ describe("ERP campaigns", () => {
   it("doesn't advertise a deal on a product that is out of stock", () => {
     const p = listing(item({ stock: { shop: 0, warehouse: 0, total: 0 } }));
     expect(campaignIn([p], [], "home_banner", DURING)).toBeUndefined();
+    expect(activeCampaign(p, DURING)).toBeUndefined();
+    expect(dealShowsIn(p, [], "category_strip", DURING)).toBe(false);
+  });
+
+  it("requires a matching category placement and ERP product target", () => {
+    const p = listing(item());
+    const printerDay = { ...p, campaign: { ...p.campaign!, campaignName: "Printer Day" } };
+    expect(dealShowsIn(printerDay, [], "category_strip", DURING)).toBe(false);
+    expect(dealShowsIn({ ...printerDay, departmentSlug: "printers" }, [], "category_strip", DURING)).toBe(true);
+    const meta = { id: CAMPAIGN_ID, productIds: ["other"], placements: ["category_strip"] };
+    expect(dealShowsIn(p, [meta], "category_strip", DURING)).toBe(false);
+    expect(dealShowsIn(p, [{ ...meta, productIds: [p.id] }], "category_strip", DURING)).toBe(true);
   });
 });
