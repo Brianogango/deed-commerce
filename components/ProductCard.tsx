@@ -81,7 +81,12 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
             {cardName(product.name)}
           </Link>
         </h3>
-        {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, 2).join(" · ")}</span> : null}
+        {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ")}</span> : null}
+        {product.unit ? (
+          <span className="unit-condition">
+            {sw ? "Daraja" : "Grade"} {product.unit.passport.grade} · {sw ? "Betri" : "Battery"} {product.unit.passport.batteryHealthPct}%
+          </span>
+        ) : null}
         {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
         {!note && product.unitsOfModel && product.unitsOfModel > 1 ? (
           <span className="card-note is-info">

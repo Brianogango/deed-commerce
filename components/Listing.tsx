@@ -352,7 +352,7 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
                   <Icon name="xmark" />
                 </Link>
               ))}
-              <Link href={withParam(basePath, { ...Object.fromEntries(keep.map((k) => [k, params[k]])), category: params.category, sort: params.sort }, "sold", null)} className="active-filters-clear" scroll={false}>
+              <Link href={clearHref} className="active-filters-clear" scroll={false}>
                 {t.sheet.clearAll}
               </Link>
             </div>
@@ -391,9 +391,11 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
                     {t.showSoldOut}
                   </Link>
                 ) : null}
-                <Link href={clearHref} className="btn btn-outline">
-                  {t.clearFilters}
-                </Link>
+                {active.length || params.category ? (
+                  <Link href={clearHref} className="btn btn-outline">{t.clearFilters}</Link>
+                ) : (
+                  <Link href="/search" className="btn btn-outline">{lang === "sw" ? "Tafuta bidhaa" : "Search all products"}</Link>
+                )}
               </div>
             </div>
           )}
