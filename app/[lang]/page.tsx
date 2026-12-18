@@ -583,6 +583,24 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         />
       </div>
 
+      {/* ------------------------------------------------ phones: every department as a round icon, one tap from the first screen */}
+      {deptTiles.length ? (
+        <nav className="container hm-cat-icons" aria-label={t.catsTitle}>
+          <ul>
+            {deptTiles.map(({ d }) => (
+              <li key={d.slug}>
+                <Link href={departmentHref(d.slug, d.kind)} prefetch={false}>
+                  <span className="hm-cat-icon" aria-hidden="true">
+                    <Icon name={d.icon ?? "box-open"} />
+                  </span>
+                  <span className="hm-cat-name">{d.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ) : null}
+
       {/* ------------------------------------------------ offers first: products in the first screen, straight under the carousel */}
       {deals.length ? (
         <Shelf eyebrow={saleLeft ?? t.dealsEyebrowPlain} title={t.dealsTitle} href="/deals" linkLabel={t.allDeals(oneCardPerModel(allDeals, now).length)} products={deals} now={now} />
