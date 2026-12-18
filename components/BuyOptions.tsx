@@ -4,7 +4,6 @@ import { type ReactNode, useActionState, useEffect, useId, useRef, useState } fr
 
 import { CollectWhen, type Held } from "@/components/CollectWhen";
 import { type AddState, addToCartAction } from "@/app/[lang]/cart/actions";
-import { flyToCart, galleryPicture } from "@/lib/fly";
 
 import { useBuyRowAway } from "./useBuyRowAway";
 
@@ -80,7 +79,7 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   const [added, addAction, adding] = useActionState<AddState, FormData>(addToCartAction, { status: "idle" });
   useEffect(() => {
     if (added.status !== "added") return;
-    flyToCart(galleryPicture());
+    void import("@/lib/fly").then(({ flyToCart, galleryPicture }) => flyToCart(galleryPicture())).catch(() => {});
     window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count: added.count, added: [productId] } }));
   }, [added]);
 

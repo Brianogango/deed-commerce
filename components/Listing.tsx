@@ -1,3 +1,5 @@
+import { getLiveCampaigns } from "@/lib/erp/client";
+import { dealShowsIn } from "@/lib/catalog";
 import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
@@ -71,7 +73,7 @@ const PRICE_BANDS = [
  * products carry and write to the URL, so a filtered list can be shared and
  * bookmarked. Desktop has a sidebar; phones get the same filters in a sheet.
  */
-export function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner, ranked, head, empty, keep = [], subtitleFor }: Props) {
+export async function Listing({ title, subtitle, basePath, products, params, categories = [], hideBrand, noun = "results", now, banner, ranked, head, empty, keep = [], subtitleFor }: Props) {
   const lang = getRequestLang();
   const t = dict(lang).listing;
   const sorts = { ...(lang === "sw" ? SORTS_SW : SORTS), ...(ranked ? { best: t.bestMatch } : {}) };
@@ -90,7 +92,9 @@ export function Listing({ title, subtitle, basePath, products, params, categorie
   const results = onlySoldOut ? oneCardPerModel(applyListingQuery(products, query, facets, now, ranked), now) : askedResults;
   // Counts follow the filters: each says what ticking that option would give, and options that would give nothing are hidden.
   const live = liveCounts(products, query, hideBrand || brands.values.length < 2 ? facets : [...facets, brands], now);
-  const onSale = cards.filter((p) => activeCampaign(p, now));
+  const discounted = results.filter((p) => activeCampaign(p, now));
+  const campaigns = discounted.length ? await getLiveCampaigns(now) : [];
+  const onSale = discounted.filter((p) => dealShowsIn(p, campaigns, "category_strip", now));
   const campaign = onSale[0] ? activeCampaign(onSale[0], now) : undefined;
 
   const href = (key: string, value: string | null, multi = false) => withParam(basePath, params, key, value, multi);

@@ -121,7 +121,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const posters = campaigns.find((c) => c.id === campaign?.id)?.posters;
   const posterOf = (p: Product) => posters?.byProduct[splitListingId(p.id).productId];
   // Without a live campaign there are no banner deals (an undefined id would match every product without one).
-  const bannerDeals = campaign ? sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === campaign.id), "best", now) : [];
+  const bannerProducts = sellable.filter((p) => dealShowsIn(p, campaigns, "home_banner", now));
+  const dealsFor = (id: string) => sortProducts(bannerProducts.filter((p) => p.campaign?.campaignId === id), "best", now);
+  const bannerDeals = campaign ? dealsFor(campaign.id) : [];
   const heroDeal = bannerDeals.find(posterOf) ?? bannerDeals.find(hasPhoto) ?? bannerDeals[0];
 
   const renewed = sellable
@@ -132,7 +134,6 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // ...and not the model the sale slide already shows, so the first two slides don't repeat a machine.
   const notOnSale = renewed.filter((p) => !heroDeal || modelKey(p) !== modelKey(heroDeal));
   const freshUnit = notOnSale.find(hasPhoto) ?? notOnSale[0] ?? renewed.find(hasPhoto) ?? renewed[0];
-  const testedThisWeek = renewed.filter((p) => now - Date.parse(p.unit!.passport.testedAt) < 7 * 86_400_000).length;
 
   // "Black November · ends in 2d 13h", kept current in the browser by ChromeMotion (the page is rebuilt hourly).
   const saleLeft = campaign ? (
@@ -146,19 +147,19 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   // ------------------------------------------------ carousel: the ERP's slides, or four built from live data
   const defaults: HomeSlide[] = [];
   // One slide per live campaign the ERP placed on the home banner (E-commerce → Promotions), at most three:
-  // its best deal on the store (one with a poster first), else its wide poster. A campaign with neither
+  // its best deal on the store (one with a poster first), only when orderable. A campaign without eligible stock
   // has nothing a shopper can see or buy here, so it gets no slide.
   // Without the ERP's campaign list (the sample catalogue), the deal the products carry stands in.
   const bannerCampaigns: StoreCampaign[] = campaigns.length
-    ? campaigns.filter((c) => c.placements.includes("home_banner")).slice(0, 3)
+    ? campaigns.filter((c) => c.placements.includes("home_banner") && bannerProducts.some((p) => p.campaign?.campaignId === c.id)).slice(0, 3)
     : campaign
       ? [{ id: campaign.id, name: campaign.name, startsAt: "", endsAt: campaign.endsAt, placements: ["home_banner"], productIds: [], posters: { byProduct: {}, alt: campaign.name } }]
       : [];
   for (const c of bannerCampaigns) {
-    const deals = sortProducts(sellable.filter((p) => activeCampaign(p, now)?.campaignId === c.id), "best", now);
+    const deals = dealsFor(c.id);
     const byPoster = (p: Product) => c.posters.byProduct[splitListingId(p.id).productId];
     const hero = deals.find(byPoster) ?? deals.find(hasPhoto) ?? deals[0];
-    if (!hero && !c.posters.wide) continue;
+    if (!hero) continue;
     const maxPct = Math.max(0, ...deals.map((p) => discountPct(activeCampaign(p, now)!)));
     // "Up to 3% off" sells nothing: under 10% the shilling saving leads ("Save up to KES 1,000").
     const maxSave = Math.max(0, ...deals.map((p) => activeCampaign(p, now)!.referencePrice - currentPrice(p, now)));
@@ -176,8 +177,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       imageAlt: c.posters.alt,
     });
   }
-  if (freshUnit) {
-    defaults.push({ id: "new", label: t.slideNew.label, eyebrow: t.slideNew.eyebrow(Math.max(1, testedThisWeek)), title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
+  if (freshUnit?.unit) {
+    const tested = freshUnit.unit.passport.testedAt;
+    const eyebrow = Date.parse(tested) <= now ? t.slideNew.eyebrow(formatDate(tested, lang)) : t.renewedEyebrow;
+    defaults.push({ id: "new", label: t.slideNew.label, eyebrow, title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
   }
   if (CURRENT_PHASE >= 3) {
     const saving = renewed.filter((p) => p.departmentSlug === "laptops" && availability(p).orderable)
@@ -185,7 +188,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     defaults.push({ id: "lipa", label: t.slideLipa.label, eyebrow: t.slideLipa.eyebrow, title: t.slideLipa.title, text: t.slideLipa.text, button: t.slideLipa.button, link: saving ? `/lipa-pole-pole?product=${saving.id}` : "/lipa-pole-pole", tone: "light", productId: saving?.id });
     defaults.push({ id: "trade", label: t.slideTrade.label, eyebrow: t.slideTrade.eyebrow, title: t.slideTrade.title, text: t.slideTrade.text, button: t.slideTrade.button, link: "/trade-in", tone: "light" });
   }
-  const slides = erpSlides.length ? erpSlides : defaults;
+  const eligibleSlides = erpSlides.filter((s) => {
+    const product = slideProduct(s.productId, sellable, (p) => currentPrice(p, now));
+    if (s.productId && !product) return false;
+    if (s.tone !== "campaign" && !/^\/(sw\/)?deals(?:[?#]|$)/.test(s.link)) return true;
+    // Unlinked marketing artwork cannot establish which sale is still available.
+    return product ? dealShowsIn(product, campaigns, "home_banner", now)
+      : bannerCampaigns.some((c) => s.id === c.id || s.id === `sale-${c.id}`);
+  });
+  const slides = eligibleSlides.length ? eligibleSlides : defaults;
   // A banner says "all 10 checks passed" only when they all did; otherwise just the grade, so a promotion
   // doesn't put a failed check in the headline (the product page shows every check).
   const unitChip = (p: Product) => {
@@ -197,7 +208,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? unitChip(p) : undefined;
   // A campaign slide's "ends in" is kept current in the browser by ChromeMotion, like the top bar.
   const saleEyebrow = (s: HomeSlide) => {
-    const c = !erpSlides.length && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;
+    const c = !eligibleSlides.length && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;
     return c ? (
       <>
         {c.name} · {dict.chrome.endsIn.toLowerCase()} <span data-ends-at={c.endsAt} data-lang={lang}>

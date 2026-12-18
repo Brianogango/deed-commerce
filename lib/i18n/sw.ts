@@ -132,8 +132,8 @@ export const sw: Dict = {
       button: "Nunua kwa ofa",
     },
     slideNew: {
-      label: "Mpya leo",
-      eyebrow: (n: number) => `Zimepimwa wiki hii · ${n}`,
+      label: "Laptop zilizopimwa",
+      eyebrow: (date: string) => `Ilipimwa · ${date}`,
       title: "Laptop za kazi, zilizopimwa na kuonyeshwa.",
       text: "Kila laptop iliyopimwa upya ina rekodi yake ya majaribio. Chukua Nairobi au uletewe.",
       button: "Nunua laptop",

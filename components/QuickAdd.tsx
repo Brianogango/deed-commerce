@@ -4,7 +4,6 @@ import { type ReactNode, useRef, useState, useTransition } from "react";
 
 import { quickAddAction } from "@/app/[lang]/cart/actions";
 import { useLang } from "@/components/LangProvider";
-import { flyToCart } from "@/lib/fly";
 
 /**
  * Quick add on a product card (§14.4). Motion (§14.5): the picture travels in
@@ -20,7 +19,7 @@ export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: s
 
   const fly = () => {
     const card = btn.current?.closest(".product-card");
-    flyToCart(card?.querySelector(".well img, .well .ph") as HTMLElement | null);
+    void import("@/lib/fly").then(({ flyToCart }) => flyToCart(card?.querySelector(".well img, .well .ph") as HTMLElement | null)).catch(() => {});
   };
 
   return (

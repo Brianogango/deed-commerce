@@ -1,10 +1,10 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import { useLang } from "@/components/LangProvider";
-import type { OpeningHours } from "@/lib/erp/types";
-import { type CollectionDay, collectLine, dayWord, earliest, nextCollection } from "@/lib/hours";
+import { Ctx, type Shop } from "./CollectionHoursProvider";
+import { type CollectionDay, collectLine, dayWord } from "@/lib/collection-labels";
 
 /**
  * "Collect today / tomorrow / Monday" worked out in the browser, at the moment the customer looks:
@@ -12,22 +12,6 @@ import { type CollectionDay, collectLine, dayWord, earliest, nextCollection } fr
  * could say "today" on a closed day. The shops' opening hours, holidays and cut-off come from the
  * layout (ERP GET /locations, lib/hours.ts); before that runs, the neutral fallback ("In stock") shows.
  */
-
-interface Shop {
-  id: string;
-  hours: OpeningHours[];
-}
-interface Hours {
-  shops: Shop[];
-  holidays: string[];
-  cutoffMins: number;
-}
-
-const Ctx = createContext<Hours>({ shops: [], holidays: [], cutoffMins: 60 });
-
-export function CollectionHoursProvider({ value, children }: { value: Hours; children: ReactNode }) {
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
 
 export type Held = Array<{ locationId: string; quantity: number }>;
 
@@ -39,8 +23,11 @@ export function useCollectionDay(stock: Held, extraDays = 0): CollectionDay | nu
   useEffect(() => {
     const now = new Date();
     const at = (s: Shop) => ((stock.find((x) => x.locationId === s.id)?.quantity ?? 0) > 0 ? 0 : 1);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the day depends on the visitor's clock, known only after mount
-    setDay(earliest(shops.map((s) => nextCollection(s.hours, { now, holidays, cutoffMins, prepDays: Math.max(extraDays, at(s)) }))));
+    let disposed = false;
+    void import("@/lib/hours").then(({ earliest, nextCollection }) => {
+      if (!disposed) setDay(earliest(shops.map((s) => nextCollection(s.hours, { now, holidays, cutoffMins, prepDays: Math.max(extraDays, at(s)) }))));
+    }).catch(() => {}); // Keep the server's neutral stock label.
+    return () => { disposed = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, shops, holidays, cutoffMins]);
   return day;

@@ -9,7 +9,7 @@ import { compareValues, FACET_DEFS, facetLabel, productFacetValues } from "./fac
 
 export function activeCampaign(p: Product, now: number = Date.now()): CampaignPrice | undefined {
   const c = p.campaign;
-  if (!c) return undefined;
+  if (!c || !availability(p).collectToday) return undefined;
   const start = Date.parse(c.startsAt);
   const end = Date.parse(c.endsAt);
   return now >= start && now < end ? c : undefined;
@@ -176,12 +176,26 @@ export interface CampaignSummary {
   brands: string[];
 }
 
+type CampaignTarget = { id: string; placements: string[]; productIds?: string[] };
+
+export function campaignTargets(p: Product, campaigns: CampaignTarget[], now?: number): boolean {
+  const c = activeCampaign(p, now);
+  if (!c) return false;
+  // A department-specific event must not headline a different department even
+  // if a product was inadvertently assigned to it. Mixed events remain valid.
+  const departments = c.campaignName.toLowerCase().match(/\b(?:printer|laptop|desktop|monitor|networking|software)s?\b/g);
+  if (departments && !departments.some((word) => p.departmentSlug.split("-").some((slug) => slug.replace(/s$/, "") === word.replace(/s$/, "")))) return false;
+  const meta = campaigns.find((x) => x.id === c.campaignId);
+  if (!meta) return campaigns.length === 0;
+  return !meta.productIds?.length || meta.productIds.includes(splitListingId(p.id).productId);
+}
+
 /** The live campaign across the catalogue, for the top bar, banner and deals page. */
 export function liveCampaign(products: Product[], now?: number): CampaignSummary | undefined {
   const byId = new Map<string, CampaignSummary>();
   for (const p of products) {
     const c = activeCampaign(p, now);
-    if (!c || totalStock(p) === 0) continue;
+    if (!c) continue;
     const s = byId.get(c.campaignId) ?? { id: c.campaignId, name: c.campaignName, endsAt: c.endsAt, maxPct: 0, maxSave: 0, count: 0, brands: [] };
     s.count += 1;
     s.maxPct = Math.max(s.maxPct, discountPct(c));
@@ -200,15 +214,14 @@ export type CampaignSpot = "home_banner" | "top_bar" | "deals_row" | "category_s
  * True when a product's live deal may show in one spot. The ERP sets each campaign's spots;
  * a campaign it doesn't list (the sample catalogue) shows everywhere.
  */
-export function dealShowsIn(p: Product, campaigns: { id: string; placements: string[] }[], spot: CampaignSpot, now?: number): boolean {
+export function dealShowsIn(p: Product, campaigns: CampaignTarget[], spot: CampaignSpot, now?: number): boolean {
   const c = activeCampaign(p, now);
   if (!c) return false;
-  const placements = campaigns.find((x) => x.id === c.campaignId)?.placements;
-  return !placements || placements.includes(spot);
+  return campaignTargets(p, campaigns, now) && (!campaigns.length || !!campaigns.find((x) => x.id === c.campaignId)?.placements.includes(spot));
 }
 
 /** The live campaign for one spot, from the products whose deals may show there. */
-export function campaignIn(products: Product[], campaigns: { id: string; placements: string[] }[], spot: CampaignSpot, now?: number) {
+export function campaignIn(products: Product[], campaigns: CampaignTarget[], spot: CampaignSpot, now?: number) {
   return liveCampaign(products.filter((p) => dealShowsIn(p, campaigns, spot, now)), now);
 }
 

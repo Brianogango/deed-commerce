@@ -8,6 +8,7 @@ import type { Product } from "@/lib/erp/types";
 import type { Lang } from "@/lib/i18n/config";
 
 import { assistantMode, card, parseBudget, shortName, type AiCard } from "./assistant";
+import { interpretQuery, isComputer, wantsLaptop } from "@/lib/search";
 import { DEPARTMENTS, runTool, searchCatalogue, TOOL_DEFS } from "./tools";
 
 /**
@@ -245,9 +246,11 @@ export async function toResult(answer: ModelSearch, q: string, lang: Lang, sampl
   const byId = new Map(all.map((p) => [p.id, p]));
   const reasons = new Map<string, string>();
   const found: Product[] = [];
+  const computersOnly = wantsLaptop(interpretQuery(q).terms);
   for (const pick of answer.picks) {
     const p = byId.get(pick.id);
     if (!p || reasons.has(p.id)) continue;
+    if (computersOnly && (p.departmentSlug !== "laptops" || !isComputer(p))) continue;
     reasons.set(p.id, pick.reason.trim().slice(0, 120));
     found.push(p);
   }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ChromeMotion } from "@/components/ChromeMotion";
-import { CollectionHoursProvider } from "@/components/CollectWhen";
+import { CollectionHoursProvider } from "@/components/CollectionHoursProvider";
 import { CompareBar } from "@/components/compare/CompareBar";
 import { JsonLd } from "@/components/JsonLd";
 import { LangProvider } from "@/components/LangProvider";

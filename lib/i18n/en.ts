@@ -133,8 +133,8 @@ export const en = {
       button: "Shop the sale",
     },
     slideNew: {
-      label: "New today",
-      eyebrow: (n: number) => `Tested this week · ${n} ${n === 1 ? "unit" : "units"}`,
+      label: "Tested laptops",
+      eyebrow: (date: string) => `Tested · ${date}`,
       title: "Work-ready laptops, tested and shown.",
       text: "Every renewed laptop comes with its own bench record. Collect it in Nairobi or get it delivered.",
       button: "Shop laptops",

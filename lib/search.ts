@@ -232,6 +232,12 @@ export function isComputer(p: Product): boolean {
   return Boolean(p.attributes.processor) || CPU_RE.test(name);
 }
 
+const laptopTerms = new Set(["laptop", "notebook", "thinkpad", "elitebook", "probook", "latitude", "zbook", "macbook", "ideapad", "vivobook", "inspiron", "pavilion", "yogabook"]);
+const wantsParts = (terms: string[]) => terms.some((t) => PART_RE.test(singular(t)) || PART_RE.test(t) || t === "betri");
+export function wantsLaptop(terms: string[]): boolean {
+  return !wantsParts(terms) && terms.some((t) => laptopTerms.has(singular(t)));
+}
+
 export function runSearch(products: Product[], raw: string, now?: number): SearchOutcome {
   const interpretation = interpretQuery(raw);
   // The Business menu links to a choice of families, not four required words.
@@ -269,9 +275,8 @@ export function runSearch(products: Product[], raw: string, now?: number): Searc
   if (!known.length && !maxPrice) return { interpretation, results: [], corrected };
 
   const intents = intentDepartments(known, items);
-  const asksForPart = known.some((t) => PART_RE.test(singular(t)) || PART_RE.test(t));
-
-  const laptopQuery = !asksForPart && known.some((t) => ["laptop", "notebook"].includes(singular(t)));
+  const asksForPart = wantsParts(terms);
+  const laptopQuery = wantsLaptop(terms);
   const scored: { p: Product; score: number; part: boolean }[] = [];
   for (const it of items) {
     if (laptopQuery && (it.p.departmentSlug !== "laptops" || !isComputer(it.p) || (maxPrice && !availability(it.p).orderable))) continue;
