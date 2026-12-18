@@ -155,8 +155,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
 
   return (
     <div className="container">
-      <Link href="/c/laptops?category=renewed-laptops" className="back-link">
-        <Icon name="arrow-left" /> Back to renewed laptops
+      <Link href="/renewed" className="back-link">
+        <Icon name="arrow-left" /> {lang === "sw" ? "Rudi kwenye laptop zilizopimwa" : "Back to renewed laptops"}
       </Link>
 
       <div className="pdp pdp-renewed">
@@ -173,6 +173,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
             {titleParts(product.name).model}
             {titleParts(product.name).build ? <span className="pdp-build">{titleParts(product.name).build}</span> : null}
           </h1>
+          <a className="text-link t-small" href="#passport">
+            {lang === "sw" ? "Angalia ripoti ya ukaguzi" : "View inspection report"} · {pp.batteryHealthPct}% {lang === "sw" ? "afya ya betri" : "battery health"}
+          </a>
           <div className="pdp-tags">
             <span className="pdp-tag-inline">
               <Icon name="rotate-left" /> {t.renewed}

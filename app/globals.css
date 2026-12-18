@@ -757,6 +757,19 @@ main {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.product-card .unit-condition {
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.product-card .body .card-specs {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .product-card .card-deal {
   position: absolute;
   top: 12px;

@@ -5,7 +5,8 @@ import { type FormEvent, type ReactNode, startTransition, useActionState, useEff
 
 import { type CheckoutState, placeOrderAction } from "@/app/[lang]/checkout/actions";
 import { type DeliveryRate, matchesRate, nearRate } from "@/lib/erp/delivery-rates";
-import { nationalPhone } from "@/lib/phone";
+import { useLang } from "@/components/LangProvider";
+import { nationalPhone, normaliseKenyanPhone } from "@/lib/phone";
 
 import { fill } from "./fill";
 import { Kes } from "./Kes";
@@ -95,6 +96,13 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const [method, setMethod] = useState<"mpesa" | "card" | "paylater">(initialMethod);
   const guest = Boolean(guestSignInHref);
   const partner = (s: string) => s.replaceAll("{partner}", payLater?.partnerName ?? "");
+  const sw = useLang() === "sw";
+  const [phoneIssue, setPhoneIssue] = useState(false);
+  const [receiptName, setReceiptName] = useState(defaultName);
+  const [guestNumber, setGuestNumber] = useState("");
+  // A separate recipient can override the guest contact without losing it on pickup.
+  const [recipient, setRecipient] = useState<string | undefined>(savedAddress?.recipient);
+  const [recipientPhone, setRecipientPhone] = useState<string | undefined>(savedAddress ? nationalPhone(savedAddress.phone) : undefined);
   const e = state.errors;
   const byArea = deliveryRates.length > 0;
   const [rateId, setRateId] = useState("");
@@ -124,6 +132,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   useEffect(() => {
     announceDeliveryFee(fulfilment === "delivery" && byArea && rate ? rate.price : null);
   }, [fulfilment, byArea, rate]);
+  const needsArea = fulfilment === "delivery" && byArea && !rate;
+  const areaPrompt = sw ? "Chagua eneo" : "Choose area";
   const total = state.newTotal ?? subtotal + fee + (addVat ? vat : 0);
   // Ordered in: working days. Otherwise each point's own line says when (opening hours, cut-off, holidays).
   const orderedIn = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : null;
@@ -133,6 +143,10 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   // reset the form: after an error the address, email and KRA PIN stay typed.
   const submit = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    if (needsArea) {
+      formRef.current?.querySelector<HTMLInputElement>("#areaSearch")?.focus();
+      return;
+    }
     const data = new FormData(ev.currentTarget);
     startTransition(() => action(data));
   };
@@ -184,7 +198,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
           <div className="form-grid">
             <div className="field">
               <label htmlFor="contactName">{t.yourName}</label>
-              <input id="contactName" name="contactName" defaultValue={defaultName} autoComplete="name" required {...inv("contactName")} />
+              <input id="contactName" name="contactName" value={receiptName} onChange={(ev) => setReceiptName(ev.target.value)} autoComplete="name" required {...inv("contactName")} />
               {err("contactName")}
             </div>
             {needsPhone ? (
@@ -197,7 +211,17 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
             {guest ? (
               <div className="field">
                 <label htmlFor="guestPhone">{t.guestPhone}</label>
-                <input id="guestPhone" name="guestPhone" type="tel" inputMode="tel" placeholder="0712 345 678" autoComplete="tel" required {...inv("mpesaPhone")} />
+                <input id="guestPhone" name="guestPhone" type="tel" inputMode="tel" placeholder="0712 345 678" autoComplete="tel" required
+                  value={guestNumber}
+                  onChange={(ev) => {
+                    setGuestNumber(ev.target.value);
+                    if (normaliseKenyanPhone(ev.target.value) || !ev.target.value) setPhoneIssue(false);
+                  }}
+                  onBlur={(ev) => setPhoneIssue(Boolean(ev.target.value && !normaliseKenyanPhone(ev.target.value)))}
+                  {...(phoneIssue && !e.mpesaPhone ? { "aria-invalid": true, "aria-describedby": "phone-help" } : inv("mpesaPhone"))} />
+                {phoneIssue && !e.mpesaPhone ? <span className="error" id="phone-help" role="alert">
+                  {sw ? "Weka nambari ya simu ya Kenya, kama 0712 345 678." : "Enter a Kenyan mobile number, for example 0712 345 678."}
+                </span> : null}
                 {err("mpesaPhone")}
               </div>
             ) : null}
@@ -316,14 +340,14 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
             </fieldset>
           ) : null}
 
-          {mode === "delivery" ? (
-            <>
+          <fieldset disabled={mode !== "delivery"} hidden={mode !== "delivery"} aria-label={t.delivery}>
+            <div style={{ display: "grid", gap: "var(--s3)" }}>
               {byArea ? (
                 <fieldset className="point-picker area-picker">
                   <legend className="field-legend">{t.deliveryWhere}</legend>
                   <div className="field">
                     <label htmlFor="areaSearch" className="visually-hidden">{t.findArea}</label>
-                    <input id="areaSearch" type="search" value={areaQuery} onChange={(ev) => setAreaQuery(ev.target.value)} placeholder={t.findArea} autoComplete="off" {...inv("rateId")} />
+                    <input id="areaSearch" type="search" value={areaQuery} onChange={(ev) => { setAreaQuery(ev.target.value); setRateId(""); }} placeholder={t.findArea} autoComplete="off" {...inv("rateId")} />
                     <span className="t-small t-muted" aria-live="polite">
                       {aq ? areaStatus : rate ? "" : t.areaHint}
                     </span>
@@ -355,12 +379,12 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <div className="form-grid">
                 <div className="field">
                   <label htmlFor="recipient">{t.rider}</label>
-                  <input id="recipient" name="recipient" defaultValue={savedAddress?.recipient ?? defaultName} autoComplete="name" {...inv("recipient")} />
+                  <input id="recipient" name="recipient" value={recipient ?? receiptName ?? ""} onChange={(ev) => setRecipient(ev.target.value)} autoComplete="name" {...inv("recipient")} />
                   {err("recipient")}
                 </div>
                 <div className="field">
                   <label htmlFor="addressPhone">{t.theirPhone}</label>
-                  <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" defaultValue={savedAddress ? nationalPhone(savedAddress.phone) : defaultMpesaPhone} autoComplete="tel" {...inv("phone")} />
+                  <input id="addressPhone" name="addressPhone" type="tel" inputMode="tel" value={recipientPhone ?? (guest ? guestNumber : defaultMpesaPhone)} onChange={(ev) => setRecipientPhone(ev.target.value)} autoComplete="tel" {...inv("phone")} />
                   {err("phone")}
                 </div>
                 {byArea ? (
@@ -397,8 +421,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
                   <textarea id="instructions" name="instructions" rows={2} maxLength={300} placeholder={t.instructionsHint} />
                 </div>
               </div>
-            </>
-          ) : null}
+            </div>
+          </fieldset>
         </div>
       </section>
 
@@ -491,12 +515,12 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               {err("mpesaPhone")}
             </div>
           ) : null}
-          <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending || (testSite && method === "mpesa")} aria-busy={pending}>
+          <button type="submit" className="btn btn-primary btn-lg btn-block pay-btn" disabled={pending || (!needsArea && testSite && method === "mpesa")} aria-busy={pending}>
             {pending ? (
               <>
                 <span className="btn-spinner" aria-hidden="true" /> {t.holding}
               </>
-            ) : method === "card" ? (
+            ) : needsArea ? areaPrompt : method === "card" ? (
               fill(t.payCard, "amount", <Kes value={total} />)
             ) : method === "paylater" ? (
               partner(t.payLaterBtn)
@@ -517,9 +541,10 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
         <div className="buy-bar-price">
           <span className="t-small t-muted">{t.total}</span>
           <Kes value={total} className="price" />
+          {needsArea ? <span className="t-small"> + {t.delivery}</span> : null}
         </div>
-        <button type="submit" className="btn btn-primary" disabled={pending || (testSite && method === "mpesa")}>
-          {pending ? t.holdingShort : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : fill(t.payAmount, "amount", <Kes value={total} />)}
+        <button type="submit" className="btn btn-primary" disabled={pending || (!needsArea && testSite && method === "mpesa")}>
+          {pending ? t.holdingShort : needsArea ? areaPrompt : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : fill(t.payAmount, "amount", <Kes value={total} />)}
         </button>
       </div>
     </form>

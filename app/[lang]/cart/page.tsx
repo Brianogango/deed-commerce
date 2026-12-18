@@ -60,10 +60,11 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           </div>
           <h1 className="t-h2">{t.emptyTitle}</h1>
           <p>{t.emptyText}</p>
-          <Link href="/c/laptops?category=renewed-laptops" className="btn btn-outline btn-block">
+          <Link href="/renewed" className="btn btn-outline btn-block">
             {t.shopRenewed}
           </Link>
-          <RecentlyViewed />
+          <Link href="/search" className="btn btn-secondary btn-block">{lang === "sw" ? "Tafuta bidhaa" : "Search all products"}</Link>
+          <RecentlyViewed availableOnly />
         </div>
       </div>
     );
@@ -73,6 +74,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
     <div className="container cart-page">
       <div className="cart-main">
         <h1 className="t-display cart-title">{t.title}</h1>
+        <Link href="/" className="text-link">{lang === "sw" ? "Endelea kununua" : "Continue shopping"}</Link>
         <p className="t-body2">
           {t.items(cart.itemCount)} · {t.heldNote}
         </p>

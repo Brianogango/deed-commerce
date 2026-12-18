@@ -6,7 +6,8 @@ import { Listing } from "@/components/Listing";
 import { AiSearch } from "@/components/search/AiSearch";
 import { assistantMode } from "@/lib/ai/assistant";
 import { getProducts } from "@/lib/erp/client";
-import { runSearch } from "@/lib/search";
+import { availability, currentPrice, productHref } from "@/lib/catalog";
+import { runSearch, wantsLaptop, isComputer } from "@/lib/search";
 import { looksLikeANeed } from "@/lib/search-need";
 import { formatKes } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
@@ -27,13 +28,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/search">):
  * (components/search/AiSearch.tsx): what was understood, picks with reasons, and searches to try next.
  */
 export default async function SearchPage({ params, searchParams }: PageProps<"/[lang]/search">) {
-  const { t: d } = await pageLang(params);
+  const { lang, t: d } = await pageLang(params);
   const t = d.pages;
   const sp = await searchParams;
   const raw = sp.q;
   const q = (Array.isArray(raw) ? raw[0] : raw)?.slice(0, 120).trim() ?? "";
   const now = Date.now();
-  const { interpretation, results, corrected } = q ? runSearch(await getProducts(), q, now) : { interpretation: { terms: [], chips: [] as { label: string; removeQuery: string }[], maxPrice: undefined }, results: [], corrected: undefined };
+  const catalogue = q ? await getProducts() : [];
+  const { interpretation, results, corrected } = q ? runSearch(catalogue, q, now) : { interpretation: { terms: [], chips: [] as { label: string; removeQuery: string }[], maxPrice: undefined }, results: [], corrected: undefined };
 
   const ai = Boolean(q) && assistantMode() !== "off" && (sp.ai === "1" || looksLikeANeed(q) || results.length < 4);
 
@@ -96,13 +98,35 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
     </div>
   );
 
+  const sw = lang === "sw";
+  // Keep recommendations separate from exact results and respect a stated budget.
+  const alternatives = !results.length && wantsLaptop(interpretation.terms)
+    ? catalogue.filter((p) => p.departmentSlug === "laptops" && isComputer(p) && availability(p).orderable &&
+        (interpretation.maxPrice === undefined || currentPrice(p, now) <= interpretation.maxPrice))
+        .sort((a, b) => currentPrice(a, now) - currentPrice(b, now)).slice(0, 3)
+    : [];
   const empty = (
     <div className="state">
       <div className="state-mark">
         <Icon name="magnifying-glass" />
       </div>
       <h2 className="t-h3">{t.nothingTitle}</h2>
-      <p>{t.nothingText}</p>
+      <form action="/search" className="action-row" role="search">
+        <label className="search-field">
+          <span className="visually-hidden">{t.searchStore}</span>
+          <input type="search" name="q" defaultValue={q} enterKeyHint="search" />
+        </label>
+        <button className="btn btn-primary" type="submit">{sw ? "Tafuta" : "Search"}</button>
+      </form>
+      {alternatives.length ? (
+        <section>
+          <h3 className="t-h3">{sw ? "Laptop nyingine zinazopatikana" : "Other available laptops"}</h3>
+          {alternatives.map((p) => (
+            <p key={p.id}><Link href={productHref(p)} className="text-link">{p.name} · {formatKes(currentPrice(p, now))} {sw ? "bila VAT" : "excl. VAT"}</Link></p>
+          ))}
+        </section>
+      ) : null}
+      <Link href="/" className="text-link">{sw ? "Vinjari bidhaa zote" : "Browse all departments"}</Link>
       <div className="action-row" style={{ gap: 12, justifyContent: "center" }}>
         <a className="btn btn-secondary" href={`/ai?q=${encodeURIComponent(q)}`}>
           <Icon name="comment" /> {t.askAssistant}

@@ -107,7 +107,7 @@ const students: Guide = {
     { q: "Do I need 8 GB or 16 GB of memory?", a: "8 GB is enough for documents, browsing, video classes and Office. Choose 16 GB for programming, design or video editing." },
     ...(renewed(c)[0] ? [{ q: "What's the cheapest laptop Deed has today?", a: `The ${model(renewed(c)[0]!)} (Grade ${renewed(c)[0]!.unit!.passport.grade}) at ${price(c, renewed(c)[0]!)}, excluding VAT.` }] : []),
   ],
-  cta: { label: "See all renewed laptops", href: "/c/laptops?category=renewed-laptops" },
+  cta: { label: "See all renewed laptops", href: "/renewed" },
 };
 
 const business: Guide = {
@@ -234,7 +234,7 @@ const thinkpadVsElitebook: Guide = {
     { q: "Do renewed ThinkPads and EliteBooks have the same warranty?", a: "Yes. Every Deed renewed laptop has a 6-month Deed warranty and can be returned within 30 days for any reason." },
     { q: "Can I compare two laptops side by side?", a: "Yes. Choose Compare on up to four product pages, or use the link on this page." },
   ],
-  cta: { label: "See all renewed laptops", href: "/c/laptops?category=renewed-laptops" },
+  cta: { label: "See all renewed laptops", href: "/renewed" },
 };
 
 const howWeTest: Guide = {
