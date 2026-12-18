@@ -117,6 +117,9 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
     .filter((f) => !["condition", "brand", "grade", "battery"].includes(f.id) && f.values.length)
     .slice(0, 2)
     .map((f) => ({ f, v: [...f.values].sort((a, b) => b.count - a.count)[0]! }));
+  // Renewed laptops: "Grade A" is what most buyers filter for first, so it gets a chip of its own.
+  const gradeFacet = allFacets.find((f) => f.id === "grade");
+  const gradeA = gradeFacet?.values.find((v) => v.value === "Grade A");
 
   const facetLabel = (f: Facet) => t.facetLabels[f.id] ?? f.label;
   const LEAD = ["condition", "grade", "battery", "brand"];
@@ -309,6 +312,11 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
               </QuickChip>
             );
           })}
+          {gradeFacet && gradeA ? (
+            <QuickChip href={href("grade", gradeA.value, true)} on={selected(gradeFacet, gradeA.value)}>
+              {gradeA.value}
+            </QuickChip>
+          ) : null}
           {quickFacets.map(({ f, v }) => (
             <QuickChip key={f.id} href={href(f.id, v.value, true)} on={selected(f, v.value)}>
               {v.value}
