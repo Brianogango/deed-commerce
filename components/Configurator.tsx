@@ -270,8 +270,19 @@ export function Configurator(props: Props) {
       ) : null}
 
       {addOns.length && available && commerce ? (
-        <fieldset className="segmented">
-          <legend className="eyebrow segmented-legend">{t.addToOrder}</legend>
+        // Folded like Deed Care+, so the price and Buy stay near the top on a phone; the line says what's in it.
+        <details className="config-fold" open={extras.length > 0 ? true : undefined}>
+          <summary className="config-fold-head">
+            <span className="eyebrow">{t.addToOrder}</span>
+            <span className="config-fold-note">
+              {extras.length
+                ? `${lang === "sw" ? `Umeongeza ${extras.length}` : `${extras.length} added`} · +${kes(addOns.filter((a) => extras.includes(a.id)).reduce((n, a) => n + a.price, 0))}`
+                : `${lang === "sw" ? `Vitu ${addOns.length}, kuanzia` : `${addOns.length} extras from`} ${kes(Math.min(...addOns.map((a) => a.price)))}`}
+            </span>
+            <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
+          </summary>
+        <fieldset className="segmented config-fold-body">
+          <legend className="visually-hidden">{t.addToOrder}</legend>
           <div className="addon-tiles">
             {addOns.map((a) => (
               <label key={a.id} className="addon-tile">
@@ -288,6 +299,7 @@ export function Configurator(props: Props) {
             ))}
           </div>
         </fieldset>
+        </details>
       ) : null}
 
       {available && commerce ? (
