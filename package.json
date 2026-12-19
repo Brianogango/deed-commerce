@@ -34,7 +34,6 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "@fontsource-variable/source-sans-3": "^5.3.1",
     "@types/node": "^22.20.7",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",

@@ -13,3 +13,7 @@ npm-debug.log*
 
 # Written by `next dev` (Next.js agent rules)
 /AGENTS.md
+
+# Every environment file stays off Git (backups and copies too); only the examples are shared.
+.env.*
+!.env*.example
