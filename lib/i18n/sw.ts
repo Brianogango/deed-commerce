@@ -38,6 +38,8 @@ export const sw: Dict = {
     searchDialog: "Tafuta",
     whatsapp: "Ongea nasi kwa WhatsApp",
     popular: "Utafutaji maarufu",
+    recentSearches: "Ulivyotafuta karibuni",
+    clearRecent: "Futa",
     popularItems: { students: "Kwa wanafunzi", thinkpad: "ThinkPad", i7: "Core i7", gb16: "16 GB", inkTank: "Printa ya ink tank", wifi6: "Router ya Wi-Fi 6" },
     quickLinks: "Viungo vya haraka",
     tabs: { home: "Mwanzo", shop: "Duka", search: "Tafuta", cart: "Kikapu", account: "Akaunti", deals: "Ofa", help: "Msaada" },

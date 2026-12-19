@@ -217,6 +217,8 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           cartMany: t.cartMany,
           whatsapp: t.whatsapp,
           popular: t.popular,
+          recent: t.recentSearches,
+          clearRecent: t.clearRecent,
           quickLinks: t.quickLinks,
           tabs: t.tabs,
           shopByDept: t.shopByDept,

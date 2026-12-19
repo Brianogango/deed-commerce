@@ -39,6 +39,8 @@ export const en = {
     searchDialog: "Search",
     whatsapp: "Chat with us on WhatsApp",
     popular: "Popular searches",
+    recentSearches: "Recent searches",
+    clearRecent: "Clear",
     popularItems: { students: "For students", thinkpad: "ThinkPad", i7: "Core i7", gb16: "16 GB", inkTank: "Ink tank printer", wifi6: "Wi-Fi 6 router" },
     quickLinks: "Quick links",
     tabs: { home: "Home", shop: "Shop", search: "Search", cart: "Cart", account: "Account", deals: "Deals", help: "Help" },

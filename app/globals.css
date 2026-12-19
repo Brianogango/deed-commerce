@@ -15411,3 +15411,118 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     display: none;
   }
 }
+
+/* ------------------------------------------------------------ phones: "Shop by category · See all", the sale strip,
+   and recent searches in the search panel */
+.search-recent {
+  margin-bottom: var(--s3);
+}
+.search-recent-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.search-recent-clear {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--cyan-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.hm-cat-head {
+  display: none;
+}
+@media (max-width: 600px) {
+  .hm-cat-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .hm-cat-head h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  .hm-cat-head button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hm-sale-strip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 12px;
+    margin-top: var(--s4);
+    padding: 14px 16px;
+    border-radius: var(--r-card);
+    background: var(--navy);
+    color: var(--white);
+  }
+  .hm-sale-copy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .hm-sale-copy strong {
+    font-size: var(--text-md);
+    line-height: 1.2;
+  }
+  .hm-sale-pct {
+    flex: none;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--cyan);
+    color: var(--navy);
+    font-size: var(--text-xs);
+    font-weight: 800;
+  }
+  .hm-sale-strip .countdown {
+    grid-column: 1;
+  }
+  .hm-sale-strip .countdown .t-muted {
+    color: #e0f7fe;
+  }
+  .hm-sale-strip .countdown b {
+    background: #2d2366;
+    color: var(--white);
+  }
+  .hm-sale-strip .countdown i {
+    color: #e0f7fe;
+  }
+  .hm-sale-go {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-btn, 12px);
+    background: var(--cyan);
+    color: var(--navy);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+}
+.search-recent-head {
+  align-items: center;
+}
+.search-recent-head .eyebrow {
+  margin: 0;
+}
+.hm-sale-strip .countdown .t-muted {
+  white-space: nowrap;
+}

@@ -4,6 +4,7 @@ import { type ReactNode, Suspense } from "react";
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
 import { SearchSuggest } from "@/components/header/SearchSuggest";
 import { SearchQuerySync } from "@/components/header/SearchQuerySync";
+import { RecentSearches } from "@/components/header/RecentSearches";
 import { MiniCart } from "@/components/header/MiniCart";
 
 export interface NavDepartment {
@@ -55,6 +56,8 @@ export interface NavText {
   cartMany: string;
   whatsapp: string;
   popular: string;
+  recent: string;
+  clearRecent: string;
   quickLinks: string;
   tabs: { home: string; shop: string; search: string; cart: string; account: string; deals: string; help: string };
   shopByDept: string;
@@ -242,6 +245,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               </button>
               <div className="search-panel" role="group" aria-label={t.searchDialog}>
                 <SearchSuggest inputId="site-search" />
+                <RecentSearches label={t.recent} clearLabel={t.clearRecent} />
                 <div className="search-popular">
                   <p className="eyebrow">{t.popular}</p>
                   <div className="chips">

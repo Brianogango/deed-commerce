@@ -1,3 +1,4 @@
+import { Countdown } from "@/components/Countdown";
 import Link from "next/link";
 
 import { brandLogo } from "@/lib/brand-logos";
@@ -588,7 +589,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* ------------------------------------------------ phones: every department as a round icon, one tap from the first screen */}
       {deptTiles.length ? (
-        <nav className="container hm-cat-icons" aria-label={t.catsTitle}>
+        <nav className="container hm-cat-icons" aria-labelledby="hm-cat-title">
+          <div className="hm-cat-head">
+            <h2 id="hm-cat-title">{t.catsTitle}</h2>
+            <button type="button" className="text-link" popoverTarget="site-drawer">
+              {t.seeAll}
+            </button>
+          </div>
           <ul>
             {deptTiles.map(({ d }) => (
               <li key={d.slug}>
@@ -602,6 +609,22 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             ))}
           </ul>
         </nav>
+      ) : null}
+
+      {/* ------------------------------------------------ phones: the running sale with its live countdown (only while one runs) */}
+      {campaign ? (
+        <section className="container hm-phone-only" aria-label={campaign.name}>
+          <div className="hm-sale-strip">
+            <div className="hm-sale-copy">
+              <strong>{campaign.name}</strong>
+              {campaign.maxPct > 0 ? <span className="hm-sale-pct">−{campaign.maxPct}%</span> : null}
+            </div>
+            <Countdown endsAt={campaign.endsAt} initialNow={now} label={dict.chrome.endsIn} aria={dict.pages.endsInLabel} />
+            <Link href="/deals" className="hm-sale-go" prefetch={false}>
+              {dict.chrome.shopSale}
+            </Link>
+          </div>
+        </section>
       ) : null}
 
       {/* ------------------------------------------------ offers first: products in the first screen, straight under the carousel */}
