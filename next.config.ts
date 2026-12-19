@@ -42,7 +42,15 @@ const nextConfig: NextConfig = {
       // No other site may show the shop inside a frame: stops click-jacking of signed-in actions
       // (checkout, account security, deleting the account). Nothing legitimately frames the shop.
       { key: "X-Frame-Options", value: "DENY" },
-      { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+      // Also: no <base> tag can redirect the page's links, no plugins, and on the live site every
+      // request goes over HTTPS. Scripts are not restricted here yet (that needs per-request nonces).
+      {
+        key: "Content-Security-Policy",
+        value: ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : [])].join("; "),
+      },
+      // HTTPS only: after one visit the browser refuses a plain-HTTP connection to the shop for a
+      // year, so a hostile Wi-Fi network can't downgrade it. Browsers ignore it over HTTP.
+      { key: "Strict-Transport-Security", value: "max-age=31536000" },
     ];
     // Staging stays out of search engines until launch (Phase 0 checklist, item 3).
     if (process.env.SITE_ENV !== "production" && process.env.ALLOW_INDEXING !== "true") {

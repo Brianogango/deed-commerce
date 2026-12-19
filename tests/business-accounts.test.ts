@@ -133,6 +133,11 @@ describe("forgotten passwords (§9)", () => {
     const token = link.ok ? link.url.split("/b/reset/")[1]! : "";
     expect(await resetWithLink(token, "red bicycle at the coast")).toEqual({ ok: true, userId: colleague.id });
     expect(await resetWithLink(token, "red bicycle at the coast")).toMatchObject({ ok: false });
+    // Two submissions of one link at the same moment: only one goes through.
+    const again = await createResetLink(adminId, orgId, colleague.id);
+    const raceToken = again.ok ? again.url.split("/b/reset/")[1]! : "";
+    const both = await Promise.all([resetWithLink(raceToken, "green tractor in the hills"), resetWithLink(raceToken, "blue canoe on the river")]);
+    expect(both.filter((r) => r.ok)).toHaveLength(1);
   });
 });
 

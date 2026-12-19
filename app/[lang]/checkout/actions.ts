@@ -134,6 +134,7 @@ async function ownOrder(number: string) {
 
 /** Test sites only: play the customer's phone (enter PIN, cancel, or let it time out). */
 export async function mockPaymentAction(number: string, outcome: "booked" | "cancelled" | "expired"): Promise<void> {
+  if (!isMockMode() || process.env.SITE_ENV === "production") return;
   const order = await ownOrder(number);
   const ref = order?.payments.find((p) => p.status === "PENDING")?.erpPaymentRef;
   if (ref) mockSetPaymentOutcome(ref, outcome);
@@ -141,6 +142,7 @@ export async function mockPaymentAction(number: string, outcome: "booked" | "can
 
 /** Test sites only: move the order one step, as ERP events would. */
 export async function mockAdvanceAction(number: string): Promise<void> {
+  if (!isMockMode() || process.env.SITE_ENV === "production") return;
   const order = await ownOrder(number);
   if (!order?.erpSaleOrderId) return;
   const event = mockAdvanceOrder(order.erpSaleOrderId);

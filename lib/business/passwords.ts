@@ -73,7 +73,9 @@ export async function resetWithLink(token: string, password: string): Promise<Re
   if (!r) return { ok: false, error: "This reset link has expired or was already used. Ask your administrator for a new one." };
   const pw = passwordProblem(password);
   if (pw) return { ok: false, error: pw };
-  await db.businessPasswordReset.update({ where: { id: r.id }, data: { usedAt: new Date() } });
+  // Claim the link in one step: of two submissions at the same moment only one finds it unused.
+  const claimed = await db.businessPasswordReset.updateMany({ where: { id: r.id, usedAt: null }, data: { usedAt: new Date() } });
+  if (claimed.count !== 1) return { ok: false, error: "This reset link has expired or was already used. Ask your administrator for a new one." };
   await setPassword(r.userId, password);
   return { ok: true, userId: r.userId };
 }
