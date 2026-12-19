@@ -102,7 +102,8 @@ export async function progress(agentId: string) {
 /** Sell opens once every required course is passed (A5.8: required courses gate new features). */
 export async function sellUnlocked(agentId: string): Promise<{ ok: boolean; missing: Course[] }> {
   const done = await progress(agentId);
-  const missing = COURSES.filter((c) => c.required && !done.has(c.id));
+  const { courses } = await import("./store-content");
+  const missing = (await courses()).filter((c) => c.required && !done.has(c.id));
   return { ok: missing.length === 0, missing };
 }
 
@@ -112,7 +113,8 @@ export function courseDue(c: Course, joined: Date): Date | null {
 
 /** Marks a course passed only when every answer is right; returns the wrong question numbers otherwise. */
 export async function submitQuiz(agentId: string, courseId: string, answers: number[]): Promise<{ ok: true } | { ok: false; wrong: number[] }> {
-  const c = COURSES.find((x) => x.id === courseId);
+  const { courses } = await import("./store-content");
+  const c = (await courses()).find((x) => x.id === courseId);
   if (!c) return { ok: false, wrong: [] };
   const wrong = c.quiz.map((q, i) => (answers[i] === q.answer ? -1 : i)).filter((i) => i >= 0);
   if (wrong.length) return { ok: false, wrong };

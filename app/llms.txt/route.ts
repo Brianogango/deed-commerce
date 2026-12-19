@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
 import { formatDate, formatKes } from "@/lib/format";
-import { GUIDES } from "@/lib/guides/content";
+import { allGuides } from "@/lib/store-content";
 import { absoluteUrl, site } from "@/lib/site";
 
 // Refreshed at least hourly, and within seconds when the ERP signals a catalogue change (§17).
@@ -32,7 +32,7 @@ export async function GET() {
   lines.push("");
   lines.push("## Answers and buying guides");
   lines.push("");
-  for (const g of GUIDES) lines.push(`- [${g.question}](${absoluteUrl(`/guides/${g.slug}`)}): ${g.description}`);
+  for (const g of await allGuides()) lines.push(`- [${g.question}](${absoluteUrl(`/guides/${g.slug}`)}): ${g.description}`);
   lines.push("");
   lines.push("## Departments");
   lines.push("");

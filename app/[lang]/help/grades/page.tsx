@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HelpNav } from "@/components/HelpNav";
-import { GRADE_ROWS, GRADE_ROWS_SW } from "@/lib/grades";
+import { gradeGuide } from "@/lib/store-content";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/help/grade
 export default async function GradesPage({ params }: PageProps<"/[lang]/help/grades">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const ROWS = lang === "sw" ? GRADE_ROWS_SW : GRADE_ROWS;
+  // The ERP's grade guide (E-commerce › Content) when set, else the built-in A and B; Grade C once Deed publishes it.
+  const { rows: ROWS, showC } = await gradeGuide(lang);
   return (
     <div className="container">
       <Breadcrumbs items={[{ name: t.help, href: "/help" }, { name: t.crumb, href: "/help/grades" }]} />
@@ -65,6 +66,11 @@ export default async function GradesPage({ params }: PageProps<"/[lang]/help/gra
                   <th scope="col">
                     <span className="badge badge-grade">{t.grade} B</span>
                   </th>
+                  {showC ? (
+                    <th scope="col">
+                      <span className="badge badge-grade">{t.grade} C</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -77,6 +83,11 @@ export default async function GradesPage({ params }: PageProps<"/[lang]/help/gra
                     <td>
                       <strong>{r.b}</strong>
                     </td>
+                    {showC ? (
+                      <td>
+                        <strong>{"c" in r ? r.c : ""}</strong>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>

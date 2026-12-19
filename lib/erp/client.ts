@@ -315,6 +315,22 @@ function toSlide(raw: Record<string, unknown>, now: number, lang: Lang): (HomeSl
   };
 }
 
+let storeContentWarned = false;
+
+/**
+ * GET /store-content: the grade guide, extra buying guides and Xpress courses staff edit in the
+ * ERP (E-commerce › Content). Null when the ERP has none or doesn't serve it yet: the store then
+ * uses its built-in wording (lib/store-content.ts). Refreshed with the menu.
+ */
+export async function getStoreContentRaw(): Promise<unknown> {
+  if (isMockMode()) return null;
+  return erpGet("/store-content", [CACHE_TAGS.menu], undefined, SETTINGS_REFRESH_SECONDS).catch((err) => {
+    if (!storeContentWarned) console.warn(`[erp] store content not available, using the built-in wording (${err instanceof Error ? err.message : String(err)})`);
+    storeContentWarned = true;
+    return null;
+  });
+}
+
 let homeSlidesWarned = false;
 
 /**

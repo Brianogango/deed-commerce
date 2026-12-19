@@ -13,7 +13,7 @@ import { GUIDES } from "@/lib/guides/content";
 import { homeLines } from "@/lib/home-lines";
 import { AI_TEXT } from "@/components/ai/text";
 import { assistantMode } from "@/lib/ai/assistant";
-import { GRADE_ROWS, GRADE_ROWS_SW } from "@/lib/grades";
+import { gradeGuide } from "@/lib/store-content";
 
 import { Stars } from "@/components/reviews/Stars";
 import { latestPublishedReviews, storeReviewSummary } from "@/lib/reviews";
@@ -424,7 +424,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   // ------------------------------------------------ the grade ladder: what each grade means, with how many of each are in
   // stock right now and the lowest price, from the live units (a static ladder can't say either).
-  const gradeRows = lang === "sw" ? GRADE_ROWS_SW : GRADE_ROWS;
+  const gradeRows = (await gradeGuide(lang)).rows;
   const ladder = (["A", "B"] as const)
     .map((g) => {
       const units = renewed.filter((p) => p.unit?.passport.grade === g);

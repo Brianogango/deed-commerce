@@ -3,7 +3,8 @@
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
-import { COURSES, sellUnlocked, submitQuiz } from "@/lib/academy";
+import { sellUnlocked, submitQuiz } from "@/lib/academy";
+import { courses } from "@/lib/store-content";
 import { addLead, mockRunPayout, sendPaymentLink } from "@/lib/agent-app";
 import { requireAgent } from "@/lib/agent-session";
 import { maskPhone } from "@/lib/auth/tokens";
@@ -42,7 +43,7 @@ export async function addLeadAction(_prev: LeadFormState, form: FormData): Promi
 
 export async function quizAction(courseId: string, answers: number[]): Promise<{ ok: boolean; wrong?: number[] }> {
   const { agent } = await agentOrBounce("/xpress/app/training");
-  if (!COURSES.some((c) => c.id === courseId)) return { ok: false };
+  if (!(await courses()).some((c) => c.id === courseId)) return { ok: false };
   const r = await submitQuiz(agent.agentId, courseId, Array.isArray(answers) ? answers.map(Number) : []);
   revalidateStore("/xpress/app/training");
   revalidateStore("/xpress/app/sell");

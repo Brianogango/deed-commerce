@@ -2,12 +2,13 @@ import { notFound } from "next/navigation";
 
 import { AgentDenied } from "@/components/AgentDenied";
 import { CourseQuiz } from "@/components/agent/CourseQuiz";
-import { COURSES, progress } from "@/lib/academy";
+import { progress } from "@/lib/academy";
+import { courses } from "@/lib/store-content";
 import { requireAgent } from "@/lib/agent-session";
 
 export default async function CoursePage({ params }: PageProps<"/[lang]/xpress/app/training/[id]">) {
   const { id } = await params;
-  const course = COURSES.find((c) => c.id === id);
+  const course = (await courses()).find((c) => c.id === id);
   if (!course) notFound();
   const { agent } = await requireAgent(`/xpress/app/training/${id}`);
   if (!agent) return <AgentDenied />;

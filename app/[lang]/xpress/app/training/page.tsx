@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { AgentDenied } from "@/components/AgentDenied";
-import { COURSES, courseDue, progress } from "@/lib/academy";
+import { courseDue, progress } from "@/lib/academy";
+import { courses } from "@/lib/store-content";
 import { requireAgent } from "@/lib/agent-session";
 
 /** Training academy (A5.8): short courses; required ones gate new features. */
@@ -14,7 +15,7 @@ export default async function AcademyPage() {
     <div className="stack-3">
       <h1 className="t-h2">Academy</h1>
       <ul className="course-list">
-        {COURSES.map((c) => {
+        {(await courses()).map((c) => {
           const passed = done.has(c.id);
           const due = courseDue(c, agent.joinedAt);
           const late = !passed && due && due.getTime() < now;

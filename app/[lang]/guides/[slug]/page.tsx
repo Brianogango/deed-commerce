@@ -9,7 +9,8 @@ import { oneCardPerModel } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { formatLongDate } from "@/lib/format";
 import { DEFAULT_SHARE_IMAGE } from "@/lib/i18n";
-import { GUIDES, guideBySlug } from "@/lib/guides/content";
+import { GUIDES } from "@/lib/guides/content";
+import { guideFor } from "@/lib/store-content";
 import { articleLd, faqLd } from "@/lib/structured-data";
 
 // Prices and stock in a guide are today's: refreshed hourly and when the catalogue changes.
@@ -20,14 +21,14 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/guides/[slug]">): Promise<Metadata> {
-  const g = guideBySlug((await params).slug);
+  const g = await guideFor((await params).slug);
   if (!g) return {};
   return { title: g.title, description: g.description, alternates: { canonical: `/guides/${g.slug}` }, openGraph: { title: g.question, description: g.description, type: "article", url: `/guides/${g.slug}`, siteName: "Deed Technologies", locale: "en_KE", images: [DEFAULT_SHARE_IMAGE], modifiedTime: g.updated } };
 }
 
 /** An answer page (Phase 4, §17): the answer first, then the detail, today's stock and an FAQ. */
 export default async function GuidePage({ params }: PageProps<"/[lang]/guides/[slug]">) {
-  const g = guideBySlug((await params).slug);
+  const g = await guideFor((await params).slug);
   if (!g) notFound();
   const products = await getProducts();
   const ctx = { products, now: Date.now() };
