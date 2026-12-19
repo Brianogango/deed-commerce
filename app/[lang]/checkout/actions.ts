@@ -1,6 +1,7 @@
 "use server";
 
 
+import { appliedPromo, forgetPromo } from "@/lib/promo";
 import { actionLang, translateErrors, translateMessage } from "@/lib/i18n/messages";
 import { redirect } from "next/navigation";
 
@@ -74,8 +75,17 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     mpesaPhone: guest ? str(form, "guestPhone", 30) : str(form, "mpesaPhone", 30) || str(form, "contactPhone", 30),
     guest,
     expectedTotal: Number(form.get("expectedTotal")),
+    promoCode: (await appliedPromo()) ?? undefined,
   });
-  if (!r.ok) return { errors: translateErrors(r.errors, await actionLang()), newTotal: r.newTotal };
+  if (!r.ok) {
+    // A code the ERP refused (ended, used up, already used on this number) is taken off, so the next try works.
+    if (r.promoRefused) {
+      await forgetPromo();
+      revalidateStore("/checkout");
+    }
+    return { errors: translateErrors(r.errors, await actionLang()), newTotal: r.newTotal };
+  }
+  await forgetPromo();
   if (guest) await rememberGuestOrder(r.orderNumber, (await db.order.findUniqueOrThrow({ where: { number: r.orderNumber }, select: { id: true } })).id);
   // Card or pay later: on to the provider's or partner's own page (hosts checked by the ERP client).
   redirect(r.checkoutUrl ?? `/checkout/status/${r.orderNumber}`);

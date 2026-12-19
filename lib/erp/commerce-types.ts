@@ -18,6 +18,8 @@ export interface HoldRequest {
   customerRef: string;
   method: "mpesa" | "card";
   lines: HoldLineRequest[];
+  /** A promo code the customer applied; the ERP checks it again and takes it off the held prices. */
+  promoCode?: string;
 }
 
 export interface HoldLine {
@@ -43,9 +45,12 @@ export interface Hold {
   expiresAt: string;
   lines: HoldLine[];
   total: number;
+  /** The promo code the ERP applied, and how much it took off (already in the lines and total). */
+  promoCode?: string;
+  discount?: number;
 }
 
-export type HoldRefusalReason = "unavailable" | "price_changed" | "hold_limit" | "rate_limited";
+export type HoldRefusalReason = "unavailable" | "price_changed" | "hold_limit" | "rate_limited" | "promo_invalid";
 
 export interface HoldRefusal {
   reason: HoldRefusalReason;
@@ -177,3 +182,8 @@ export interface ErpReturnEvent {
   refundStatus?: "awaiting_approval" | "approved" | "sent" | "completed";
   note?: string;
 }
+
+/** POST /promo-codes/check: what a code takes off these lines now (nothing is held or used). */
+export type PromoCheck =
+  | { valid: true; code: string; description?: string; discount: number; lines: { productId: string; unitId?: string; quantity: number; unitPrice: number; discount: number }[]; total: number }
+  | { valid: false; code: string; reason: string; message: string };

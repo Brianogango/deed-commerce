@@ -4,6 +4,9 @@ import Link from "next/link";
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 
 import { Icon } from "@/components/Icon";
+import { PromoCode } from "@/components/cart/PromoCode";
+import { getSession } from "@/lib/auth/session";
+import { appliedPromo, priceWithPromo } from "@/lib/promo";
 import { ProductImage } from "@/components/ProductImage";
 import { activeCampaign, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
@@ -46,9 +49,15 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
     const when = collectLine(earliest(shops.map((s) => collectionAt(s, [l], l.upgrades.length ? 1 : 0, ctx))), lang);
     return l.upgrades.length ? `${when} · ${t.afterUpgrade}` : when;
   };
-  const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
-  const deliveryTotal = fromFee === undefined ? formatKes(cart.total + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(cart.total));
   const live = cart.lines.filter((l) => l.available);
+  // A promo code applied here: the ERP says what it takes off now (checked again when the stock is held).
+  const promoCode = live.length ? await appliedPromo() : null;
+  const session = promoCode ? await getSession() : null;
+  const promo = promoCode ? await priceWithPromo(promoCode, live, session?.customer.phone ?? null, session?.customerId ?? "guest").catch(() => null) : null;
+  const promoOk = promo?.valid ? promo : null;
+  const itemsTotal = promoOk ? promoOk.total : cart.total;
+  const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
+  const deliveryTotal = fromFee === undefined ? formatKes(itemsTotal + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(itemsTotal));
   const gone = cart.lines.filter((l) => !l.available);
 
   if (!cart.lines.length) {
@@ -201,6 +210,14 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
               <dd className="t-success">− {formatKes(s.amount)}</dd>
             </div>
           ))}
+          {promoOk ? (
+            <div>
+              <dt>
+                {t.promoLabel} · {promoOk.code}
+              </dt>
+              <dd className="t-success">− {formatKes(promoOk.discount)}</dd>
+            </div>
+          ) : null}
           <div className="if-pickup">
             <dt>{t.pickup}</dt>
             <dd>{t.free}</dd>
@@ -216,11 +233,18 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           <div className="summary-total">
             <dt>{t.total}</dt>
             <dd className="price">
-              <span className="if-pickup">{formatKes(cart.total)}</span>
+              <span className="if-pickup">{formatKes(itemsTotal)}</span>
               <span className="if-delivery">{deliveryTotal}</span>
             </dd>
           </div>
         </dl>
+        {live.length ? (
+          <PromoCode
+            applied={promoOk ? { code: promoOk.code, amountText: formatKes(promoOk.discount) } : null}
+            refused={promoCode && promo && !promo.valid ? { code: promoCode, message: promo.message } : null}
+            t={{ label: t.promoLabel, placeholder: t.promoPlaceholder, apply: t.promoApply, applying: t.promoApplying, remove: t.promoRemove, applied: t.promoApplied, checked: t.promoChecked }}
+          />
+        ) : null}
         {live.length ? (
           <button type="submit" className="btn btn-primary btn-lg btn-block">
             {t.checkout}
@@ -240,7 +264,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
         <div className="buy-bar" role="region" aria-label={t.checkout}>
           <div className="buy-bar-price">
             <span className="price">
-              <span className="if-pickup">{formatKes(cart.total)}</span>
+              <span className="if-pickup">{formatKes(itemsTotal)}</span>
               <span className="if-delivery">{deliveryTotal}</span>
             </span>
             <span>

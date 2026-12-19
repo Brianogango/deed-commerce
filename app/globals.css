@@ -15658,3 +15658,13 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     font-size: var(--text-sm);
   }
 }
+
+/* Cart promo code (A2.2): a field and Apply inside the summary; once applied, the code and Remove. */
+.promo-code { display: flex; flex-direction: column; gap: var(--s2); }
+.promo-row { display: flex; gap: var(--s2); }
+.promo-row .input { flex: 1; min-width: 0; text-transform: uppercase; }
+.promo-row .input::placeholder { text-transform: none; }
+.promo-applied {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding: var(--s3) var(--s4); border-radius: var(--r-card); background: #e0f7fe; color: var(--navy);
+}

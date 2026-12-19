@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { availability, currentPrice } from "../catalog";
 import { getProduct, isMockMode } from "./client";
 import type {
+  PromoCheck,
   CardPaymentResult,
   CreateOrderRequest,
   CreateReturnRequest,
@@ -82,6 +83,14 @@ export async function createHold(req: HoldRequest): Promise<{ hold: Hold } | { r
   if (status === 200 || status === 201) return { hold: data as Hold };
   if (status === 409 || status === 422 || status === 429) return { refusal: data as HoldRefusal };
   throw new ErpCommerceError(`Unexpected ${status} from POST /holds`, status);
+}
+
+/** POST /promo-codes/check: what a promo code would take off these lines now. Nothing is held or used. */
+export async function checkPromoCode(req: HoldRequest & { code: string }): Promise<PromoCheck> {
+  if (isMockMode()) return mock.checkPromoCode(req);
+  const { status, data } = await call<PromoCheck & { error?: string }>("POST", "/promo-codes/check", req);
+  if (status === 200) return data;
+  return { valid: false, code: req.code, reason: "unknown", message: data?.error || "That code can't be used." };
 }
 
 /** DELETE /holds/{id}. Releasing a hold that already ended is fine. */
@@ -224,8 +233,20 @@ function holdActive(h: MockHold, now = Date.now()) {
   return !h.released && Date.parse(h.hold.expiresAt) > now;
 }
 
+/** On the sample catalogue only: DEED10 takes 10% off every line, to test the promo code box. */
+const MOCK_PROMO = { code: "DEED10", percent: 10 };
+
 const mock = {
-  async createHold(req: HoldRequest): Promise<{ hold: Hold } | { refusal: HoldRefusal }> {
+  async checkPromoCode(req: HoldRequest & { code: string }): Promise<PromoCheck> {
+    const code = req.code.trim().toUpperCase();
+    if (code !== MOCK_PROMO.code) return { valid: false, code, reason: "unknown", message: "We don't recognise that code." };
+    // Priced exactly as the hold will be, without holding anything.
+    const r = await mock.createHold({ ...req, promoCode: code }, { dryRun: true });
+    if ("refusal" in r) return { valid: false, code, reason: "not_eligible", message: r.refusal.message };
+    const discount = r.hold.discount ?? 0;
+    return { valid: true, code, description: `${MOCK_PROMO.percent}% off (sample code)`, discount, lines: r.hold.lines.map((l) => ({ productId: l.productId, unitId: l.unitId, quantity: l.quantity, unitPrice: l.unitPrice, discount: (l.referencePrice ?? l.unitPrice) * l.quantity - l.unitPrice * l.quantity })), total: r.hold.total };
+  },
+  async createHold(req: HoldRequest, opts: { dryRun?: boolean } = {}): Promise<{ hold: Hold } | { refusal: HoldRefusal }> {
     const now = Date.now();
     const active = [...state.holds.values()].filter((h) => holdActive(h, now) && (h.phone === req.customerPhone || h.customerRef === req.customerRef));
     // §5: at most 3 active holds per customer and per phone number.
@@ -288,12 +309,22 @@ const mock = {
     if (unavailable.length) {
       return { refusal: { reason: "unavailable", message: "Something in your cart has just sold or is no longer available.", productIds: unavailable } };
     }
+    // The sample promo code: 10% off each item line (not Deed Care+), like the ERP takes a code off the held prices.
+    const promo = req.promoCode?.trim().toUpperCase();
+    if (promo && promo !== MOCK_PROMO.code) return { refusal: { reason: "promo_invalid", message: "That promo code can't be used. Remove it from your cart to continue.", productIds: [] } };
+    const priced = promo
+      ? lines.map((l) => (l.care ? l : { ...l, referencePrice: l.referencePrice ?? l.unitPrice, unitPrice: l.unitPrice - Math.round((l.unitPrice * MOCK_PROMO.percent) / 100) }))
+      : lines;
+    const before = lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
+    const total = priced.reduce((n, l) => n + l.unitPrice * l.quantity, 0);
     const hold: Hold = {
       holdId: id("hold"),
       expiresAt: new Date(now + HOLD_MS).toISOString(),
-      lines,
-      total: lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0),
+      lines: priced,
+      total,
+      ...(promo ? { promoCode: promo, discount: before - total } : {}),
     };
+    if (opts.dryRun) return { hold };
     state.holds.set(hold.holdId, { hold, phone: req.customerPhone, customerRef: req.customerRef, released: false });
     return { hold };
   },

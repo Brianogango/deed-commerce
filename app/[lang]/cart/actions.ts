@@ -5,7 +5,9 @@ import { actionLang, translateMessage } from "@/lib/i18n/messages";
 import { redirect } from "next/navigation";
 import { revalidateStore } from "@/lib/revalidate";
 
-import { addToCart, clearCart, removeItem, setQuantity } from "@/lib/cart";
+import { addToCart, clearCart, loadCart, removeItem, setQuantity } from "@/lib/cart";
+import { getSession } from "@/lib/auth/session";
+import { forgetPromo, normalisePromo, priceWithPromo, rememberPromo } from "@/lib/promo";
 import { getProduct, getProducts } from "@/lib/erp/client";
 import { setupFor } from "@/lib/recommend";
 
@@ -74,4 +76,36 @@ export async function addSetupAction(productId: string, ids: string[]): Promise<
     count = r.count;
   }
   return { status: "added", count };
+}
+
+export interface PromoState {
+  status: "idle" | "applied" | "error";
+  message?: string;
+}
+
+/**
+ * Cart "Promo code · Apply" (A2.2): the ERP says what the code takes off this cart now. A valid code
+ * is remembered for checkout, where the hold checks it again with the paying phone number.
+ */
+export async function applyPromoAction(_prev: PromoState, form: FormData): Promise<PromoState> {
+  const lang = await actionLang();
+  const code = normalisePromo(String(form.get("code") ?? ""));
+  if (!code) return { status: "error", message: translateMessage("Enter the code as written, letters and numbers only.", lang) };
+  const cart = await loadCart();
+  const lines = cart.lines.filter((l) => l.available);
+  if (!lines.length) return { status: "error", message: translateMessage("Your cart is empty.", lang) };
+  const session = await getSession();
+  const r = await priceWithPromo(code, lines, session?.customer.phone ?? null, session?.customerId ?? "guest").catch(() => null);
+  if (!r) return { status: "error", message: translateMessage("We can't check codes right now. Try again in a moment.", lang) };
+  if (!r.valid) return { status: "error", message: translateMessage(r.message, lang) };
+  await rememberPromo(r.code);
+  revalidateStore("/cart");
+  revalidateStore("/checkout");
+  return { status: "applied" };
+}
+
+export async function removePromoAction(): Promise<void> {
+  await forgetPromo();
+  revalidateStore("/cart");
+  revalidateStore("/checkout");
 }

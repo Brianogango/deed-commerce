@@ -13,6 +13,7 @@ import { cardSwitchedOn, createErpOrder, createHold, ErpCommerceError, getPaymen
 import { financingSwitchedOn, getFinancingOffers, startFinancing } from "./erp/financing";
 import type { ErpOrderEvent, ErpOrderState, ErpPaymentStatus } from "./erp/commerce-types";
 import { normaliseKenyanPhone } from "./phone";
+import { holdLinesOf } from "./promo";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
 import { sendEmailQuietly } from "./email";
@@ -56,6 +57,8 @@ export interface CheckoutInput {
   mpesaPhone: string;
   /** The total the customer saw on the pay button. */
   expectedTotal: number;
+  /** A promo code applied in the cart (lib/promo.ts). */
+  promoCode?: string;
   /** Paid without signing in: M-Pesa only, prompted on the customer's own number. */
   guest?: boolean;
   /**
@@ -69,7 +72,7 @@ export type CheckoutErrors = Partial<Record<"fulfilment" | "locationId" | "conta
 
 export type PlaceOrderResult =
   | { ok: true; orderNumber: string; /** Card or pay later: the provider's or partner's own page to send the customer to. */ checkoutUrl?: string }
-  | { ok: false; errors: CheckoutErrors; newTotal?: number };
+  | { ok: false; errors: CheckoutErrors; newTotal?: number; /** The ERP refused the promo code: the action forgets it. */ promoRefused?: boolean };
 
 const KRA_PIN = /^[AP]\d{9}[A-Z]$/i;
 
@@ -184,20 +187,15 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       customerPhone: mpesaPhone,
       customerRef: customer.id,
       method: card ? "card" : "mpesa",
-      lines: lines.map((l) => ({
-        productId: l.product.id,
-        unitId: l.product.unit?.unitId,
-        quantity: l.quantity,
-        upgradeOptionIds: l.upgradeOptionIds,
-        // Deed Care+ goes to the ERP as careId; it comes back as its own hold line ("…#care").
-        ...(l.care && l.product.unit ? { careId: l.care.id } : {}),
-      })),
+      lines: holdLinesOf(lines),
+      // The ERP checks the code again with this phone and takes it off the held prices.
+      ...(input.promoCode ? { promoCode: input.promoCode } : {}),
     });
   } catch (err) {
     console.error("[checkout] hold failed", err);
     return { ok: false, errors: { form: "We can't reach our order system right now, so we can't take payment safely. Your cart is saved and nothing has been charged." } };
   }
-  if ("refusal" in holdResult) return { ok: false, errors: { form: holdResult.refusal.message } };
+  if ("refusal" in holdResult) return { ok: false, errors: { form: holdResult.refusal.message }, ...(holdResult.refusal.reason === "promo_invalid" ? { promoRefused: true } : {}) };
   const hold = holdResult.hold;
 
   const deliveryFee = delivery ? delivery.fee : 0;

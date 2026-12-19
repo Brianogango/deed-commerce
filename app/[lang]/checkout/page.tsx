@@ -9,6 +9,9 @@ import { ForgotSomething, type Suggestion } from "@/components/checkout/ForgotSo
 import { Kes } from "@/components/checkout/Kes";
 import { ChosenDeliveryFee, ChosenDeliveryTotal } from "@/components/checkout/ChosenDelivery";
 import { Icon } from "@/components/Icon";
+import { removePromoAction } from "@/app/[lang]/cart/actions";
+import { appliedPromo, priceWithPromo } from "@/lib/promo";
+import { linesVat } from "@/lib/business/vat";
 import { ProductImage } from "@/components/ProductImage";
 import { defaultAddress } from "@/lib/account-data";
 import { getSession } from "@/lib/auth/session";
@@ -106,7 +109,13 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   const deliveryTotal = (items: number) =>
     fromFee === undefined ? <Kes value={items + DELIVERY_FEE} /> : <ChosenDeliveryTotal items={items} fallback={fill(t.plusDelivery, "total", <Kes value={items} />)} />;
   // Prices are without VAT; ticking "Add VAT" in the form adds 16% on the items (CSS shows the matching total).
-  const vat = cartVat(lines);
+  const vatBefore = cartVat(lines);
+  // A promo code applied in the cart: the ERP prices it on these lines; VAT is then on the reduced lines, as the hold will be.
+  const promoCode = await appliedPromo();
+  const promo = promoCode ? await priceWithPromo(promoCode, lines, c?.phone ?? null, c?.id ?? "guest").catch(() => null) : null;
+  const promoOk = promo?.valid ? promo : null;
+  const items = promoOk ? promoOk.total : cart.total;
+  const vat = promoOk ? linesVat(promoOk.lines) : vatBefore;
   // Saved addresses only past the recycled-number check (§9); never for a guest.
   const saved = session?.fullAccess && c ? await defaultAddress(c.id) : null;
 
@@ -163,7 +172,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
             <span>
               <strong>{t.yourOrder}</strong> · {d.cart.items(cart.itemCount)}
             </span>
-            <Total items={cart.total} vat={vat} delivery={deliveryTotal} />
+            <Total items={items} vat={vat} delivery={deliveryTotal} />
             <span className="peek-edit t-small">{t.editOrder}</span>
           </summary>
           <CheckoutBasket lines={basket} icons={basketIcons} t={basketT} />
@@ -179,7 +188,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           guestSignInHref={session ? undefined : `/sign-in?next=${encodeURIComponent(here)}`}
           savedAddress={saved ?? undefined}
           email={session?.fullAccess ? (c?.email ?? undefined) : undefined}
-          subtotal={cart.total}
+          subtotal={items}
           vat={vat}
           deliveryFee={DELIVERY_FEE}
           deliveryRates={rates}
@@ -216,6 +225,30 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
               </dd>
             </div>
           ))}
+          {promoOk ? (
+            <div>
+              <dt>
+                {t.promoRow} · {promoOk.code}
+              </dt>
+              <dd className="t-success">
+                − <Kes value={promoOk.discount} />
+              </dd>
+            </div>
+          ) : promoCode && promo && !promo.valid ? (
+            <div>
+              <dt>
+                {t.promoRow} · {promoCode}
+              </dt>
+              <dd className="t-small">
+                {promo.message}{" "}
+                <form action={removePromoAction} style={{ display: "inline" }}>
+                  <button type="submit" className="link-btn">
+                    {t.promoRemove}
+                  </button>
+                </form>
+              </dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t.vat}</dt>
             <dd>
@@ -232,7 +265,7 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           <div className="summary-total">
             <dt>{t.toPay}</dt>
             <dd className="price">
-              <Total items={cart.total} vat={vat} delivery={deliveryTotal} />
+              <Total items={items} vat={vat} delivery={deliveryTotal} />
             </dd>
           </div>
         </dl>
