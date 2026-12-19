@@ -170,6 +170,9 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
     );
   };
 
+  // Tabs over the list: only categories with something in them (or the one picked), like the filter sheet.
+  const tabCategories = categories.filter((c) => (live.categories[c.slug] ?? 0) > 0 || query.category === c.slug);
+
   // Category: the department's ERP categories as one-pick options with live counts, so the sidebar
   // can narrow a department as well as the tabs above the list do.
   const categoryGroup = (variant: "list" | "chips") =>
@@ -271,13 +274,13 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
             <HomePhoto photo={banner} sizes="(max-width: 900px) 100vw, 520px" priority />
           </span>
         ) : null}
-        {categories.length > 1 ? (
+        {tabCategories.length > 1 ? (
           <nav className="segmented-links" aria-label={t.category}>
             {/* Counted from the products on this page, so the tabs agree with the list and the subtitle. */}
             <Link href={href("category", null)} className={!query.category ? "is-selected" : ""} scroll={false}>
               {t.all} · {Object.values(live.categories).reduce((a, b) => a + b, 0)}
             </Link>
-            {categories.map((c) => (
+            {tabCategories.map((c) => (
               <Link key={c.slug} href={href("category", c.slug)} className={query.category === c.slug ? "is-selected" : ""} scroll={false}>
                 {c.name.replace(/ laptops$/i, "")} · {live.categories[c.slug] ?? 0}
               </Link>

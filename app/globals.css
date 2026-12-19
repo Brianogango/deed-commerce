@@ -15526,3 +15526,79 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 .hm-sale-strip .countdown .t-muted {
   white-space: nowrap;
 }
+
+/* ------------------------------------------------------------ phones: one way to reach departments, tidy category pages
+   The search's filter button and the Shop tab already open every department, so the header's chip row
+   is gone on phones (it repeated them). Category pages: a compact head, and the category tabs as one
+   row of chips that scrolls sideways instead of a squashed pill that wraps words onto three lines. */
+@media (max-width: 600px) {
+  .hdr-chips {
+    display: none;
+  }
+  .listing-head {
+    gap: var(--s3);
+    margin: 4px 0 var(--s3);
+    padding: 14px 16px;
+  }
+  .listing-head .listing-title {
+    font-size: 1.6rem;
+    margin-bottom: 2px;
+  }
+  .listing-head .t-body2 {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
+  .listing-head .segmented-links,
+  .listing-head.has-banner .segmented-links {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-self: stretch;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 2px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .listing-head .segmented-links::-webkit-scrollbar {
+    display: none;
+  }
+  .listing-head .segmented-links a {
+    flex: none;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    background: var(--white);
+    white-space: nowrap;
+  }
+  .listing-head .segmented-links a.is-selected {
+    border-color: var(--navy);
+    background: var(--navy);
+    color: var(--white);
+  }
+  .listing-bar {
+    margin-bottom: var(--s3);
+  }
+  .filter-sheet-btn {
+    flex: none;
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 600px) {
+  .listing-head.has-banner .segmented-links {
+    padding: 2px 16px 14px;
+    scroll-padding-inline: 16px;
+  }
+}
+/* Phones: the sale shows once. Pages with their own sale box (category pages, the home page's
+   countdown strip) drop the site-wide sale bar at the top. */
+@media (max-width: 600px) {
+  body:has(.campaign-strip) .campaign-bar,
+  body:has(.hm-sale-strip) .campaign-bar {
+    display: none;
+  }
+}

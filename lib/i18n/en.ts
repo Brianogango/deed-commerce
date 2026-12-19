@@ -345,7 +345,8 @@ export const en = {
     sheet: { title: "Filters", clearAll: "Clear all", close: "Close filters", clear: "Clear ›", none: "No results match", show: "Show {n} results", showOne: "Show 1 result" },
     deptTitle: (name: string) => `${name} in Nairobi`,
     deptDescription: (name: string, blurb: string, n: number) => `${name}: ${blurb}. ${n} in stock at Deed. Prices in KES, collect in Nairobi or get delivery.`,
-    deptSubtitle: (total: number, ready: number, blurb: string) => `${total} available · ${ready} in stock · ${blurb}`,
+    deptSubtitle: (total: number, ready: number, blurb: string) =>
+      ready > 0 ? `${total} products · ${ready} ready to collect today · ${blurb}` : `${total} products, ordered in for you · ${blurb}`,
   },
   pages: {
     searchTitle: "Search",
