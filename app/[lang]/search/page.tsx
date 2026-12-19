@@ -84,7 +84,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           </span>
         </p>
       ) : null}
-      {chips.length ? (
+      {/* "Understood as: hp" for a search of "hp" says nothing new: only shown when it adds something. */}
+      {chips.length && !(chips.length === 1 && chips[0]!.label.trim().toLowerCase() === q.trim().toLowerCase()) ? (
         <div className="understood" aria-label={t.understoodLabel}>
           <span className="t-small t-muted">{t.understood}</span>
           {chips.map((c) => (

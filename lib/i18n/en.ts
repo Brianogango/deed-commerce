@@ -346,7 +346,7 @@ export const en = {
     deptTitle: (name: string) => `${name} in Nairobi`,
     deptDescription: (name: string, blurb: string, n: number) => `${name}: ${blurb}. ${n} in stock at Deed. Prices in KES, collect in Nairobi or get delivery.`,
     deptSubtitle: (total: number, ready: number, blurb: string) =>
-      ready > 0 ? `${total} products · ${ready} ready to collect today · ${blurb}` : `${total} products, ordered in for you · ${blurb}`,
+      `${total} ${total === 1 ? "product" : "products"}${ready > 0 ? ` · ${ready} ready to collect today` : ", ordered in for you"} · ${blurb}`,
   },
   pages: {
     searchTitle: "Search",
