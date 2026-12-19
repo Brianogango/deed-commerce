@@ -15259,3 +15259,116 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     color: var(--muted);
   }
 }
+
+/* ------------------------------------------------------------ phones: compact product page (Dec 2026)
+   The photo takes about a third of the screen instead of more than a full one; the title, tags
+   and inspection link sit tight under it; options, key features and bench results are denser.
+   Nothing is removed: the same parts, shorter. */
+@media (max-width: 600px) {
+  .back-link {
+    margin: 6px 0 8px;
+    font-size: var(--text-sm);
+  }
+  .pdp,
+  .pdp-renewed {
+    gap: var(--s3);
+  }
+  .pdp .gallery-main,
+  .pdp-renewed .gallery-main {
+    aspect-ratio: 4 / 3;
+    max-height: 290px;
+    margin-inline: auto;
+  }
+  /* Swipe, the arrows and the 1/4 count do the thumbnails' job on a phone. */
+  .gallery-wrap .gallery-thumbs {
+    display: none;
+  }
+  .gallery-source {
+    margin-top: 6px;
+    padding: 0;
+    background: none;
+    font-size: var(--text-xs);
+    line-height: 1.35;
+  }
+  .pdp-title {
+    font-size: 1.5rem;
+    line-height: 1.15;
+  }
+  .pdp-build {
+    font-size: var(--text-sm);
+  }
+  .pdp-tags {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .pdp-tag-inline {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: var(--text-sm);
+  }
+
+  /* Options three across, shorter. */
+  .segmented legend {
+    margin-bottom: 6px;
+  }
+  .segment {
+    min-height: 50px;
+    padding: 6px;
+    font-size: var(--text-sm);
+  }
+
+  /* Key features as two columns of short pills instead of a long bulleted list. */
+  .key-specs dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .key-specs dl > div {
+    align-items: center;
+    gap: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #e0f7fe;
+  }
+  .key-specs dl > div::before {
+    display: none;
+  }
+  .key-specs dd {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+  }
+
+  .bench {
+    margin: 6px 0 4px;
+  }
+
+  /* Condition, warranty, returns: one short line each instead of three cramped boxes. */
+  .summary-tiles {
+    grid-template-columns: 1fr;
+    gap: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    overflow: hidden;
+  }
+  .summary-tiles div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 0;
+  }
+  .summary-tiles div + div {
+    border-top: 1px solid var(--line);
+  }
+  .summary-tiles dt {
+    flex: none;
+  }
+  .summary-tiles dd {
+    text-align: right;
+    font-size: var(--text-sm);
+  }
+}
