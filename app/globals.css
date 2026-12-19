@@ -15372,3 +15372,42 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     font-size: var(--text-sm);
   }
 }
+
+/* ------------------------------------------------------------ header: browse button beside the search (phones, tablets)
+   A square button next to the search field opens the All categories menu. On the home page the round
+   department icons replace the chip row under the search, so phones don't see the departments twice. */
+.hdr-browse-btn {
+  display: none;
+}
+@media (max-width: 900px) {
+  .hdr-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .hdr-search > form {
+    flex: 1;
+    min-width: 0;
+  }
+  .hdr-browse-btn {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border: 0;
+    border-radius: var(--radius-btn, 14px);
+    background: var(--off-white);
+    color: var(--navy);
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .hdr-browse-btn:active {
+    transform: scale(0.95);
+  }
+}
+@media (max-width: 600px) {
+  body:has(.hm-cat-icons) .hdr-chips {
+    display: none;
+  }
+}

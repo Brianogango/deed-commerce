@@ -82,7 +82,7 @@ interface Props {
   business: { href: string; label: string; icon: ReactNode };
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check" | "sliders", ReactNode>;
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
@@ -236,6 +236,10 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
 
             <div className="hdr-search">
               {searchForm("site-search")}
+              {/* Phones: beside the search, opens every department and its categories (the All categories menu). */}
+              <button type="button" className="hdr-browse-btn nav-menu-btn" popoverTarget="site-drawer" aria-label={t.allCategories}>
+                {icons.sliders}
+              </button>
               <div className="search-panel" role="group" aria-label={t.searchDialog}>
                 <SearchSuggest inputId="site-search" />
                 <div className="search-popular">

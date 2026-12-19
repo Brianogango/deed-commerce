@@ -197,6 +197,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           heart: <Icon name="heart" />,
           shield: <Icon name="shield-halved" />,
           check: <Icon name="check" />,
+          sliders: <Icon name="sliders" />,
         }}
         commerce={CURRENT_PHASE >= 2}
         lang={lang}
