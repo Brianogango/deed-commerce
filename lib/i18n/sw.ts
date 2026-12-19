@@ -594,7 +594,7 @@ export const sw: Dict = {
     promoApplying: "Inakagua…",
     promoRemove: "Ondoa",
     promoApplied: "{code}: punguzo la {amount}",
-    promoChecked: "Unakaguliwa tena unapolipa.",
+    promoChecked: "Msimbo unakaguliwa tena unapolipa.",
     title: "Kikapu chako",
     items: (n) => `Bidhaa ${n}`,
     heldNote: "zinakuwekewa pale tu unapolipa",

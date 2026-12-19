@@ -11,6 +11,18 @@ import { asLang, type Lang, LANG_COOKIE } from "./config";
  * TODO(content): native-speaker review along with sw.ts.
  */
 const SW: Record<string, string> = {
+  // promo codes (lib/promo.ts, and the ERP's checks)
+  "Enter the code as written, letters and numbers only.": "Weka msimbo kama ulivyoandikwa, herufi na namba tu.",
+  "We can't check codes right now. Try again in a moment.": "Hatuwezi kukagua misimbo sasa hivi. Jaribu tena baada ya muda mfupi.",
+  "That promo code can't be used. Remove it from your cart to continue.": "Msimbo huo wa ofa hauwezi kutumika. Uondoe kwenye kikapu chako ili kuendelea.",
+  "We don't recognise that code.": "Hatuutambui msimbo huo.",
+  "That code is not valid.": "Msimbo huo si sahihi.",
+  "That code is not on yet.": "Msimbo huo bado haujaanza kutumika.",
+  "That code has ended.": "Muda wa msimbo huo umeisha.",
+  "That code has been used up.": "Msimbo huo umeshatumika wote.",
+  "You have already used that code.": "Tayari umeshatumia msimbo huo.",
+  "Your cart is below the minimum spend for that code.": "Kikapu chako kiko chini ya kiwango cha chini cha ununuzi kwa msimbo huo.",
+  "That code does not apply to anything in your cart.": "Msimbo huo hauhusu bidhaa yoyote kwenye kikapu chako.",
   // checkout validation (lib/orders)
   "This number's Deed account is locked for its owner's safety. Sign in with its passkey or confirmed email, or visit a Deed shop with your ID.": "Akaunti ya Deed ya namba hii imefungwa kwa usalama wa mwenyewe. Ingia kwa passkey yake au barua pepe iliyothibitishwa, au tembelea duka la Deed na kitambulisho chako.",
   "This number's Deed account hasn't been used for a long time, so we need to check it's yours. Sign in with the number instead, or visit a Deed shop with your ID.": "Akaunti ya Deed ya namba hii haijatumika kwa muda mrefu, kwa hivyo tunahitaji kuhakikisha ni yako. Ingia kwa namba hiyo badala yake, au tembelea duka la Deed na kitambulisho chako.",
