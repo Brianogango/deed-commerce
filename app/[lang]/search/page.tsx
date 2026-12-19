@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { after } from "next/server";
 
 import { Icon } from "@/components/Icon";
 import { Listing } from "@/components/Listing";
@@ -9,6 +10,7 @@ import { getProducts } from "@/lib/erp/client";
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import { runSearch, wantsLaptop, isComputer } from "@/lib/search";
 import { looksLikeANeed } from "@/lib/search-need";
+import { recordSearchMiss } from "@/lib/search-misses";
 import { formatKes } from "@/lib/format";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
@@ -36,6 +38,10 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const now = Date.now();
   const catalogue = q ? await getProducts() : [];
   const { interpretation, results, corrected } = q ? runSearch(catalogue, q, now) : { interpretation: { terms: [], chips: [] as { label: string; removeQuery: string }[], maxPrice: undefined }, results: [], corrected: undefined };
+
+  // Count searches that found nothing (ERP: Catalogue › Searches), after the page is sent. Not when the
+  // catalogue itself is empty (the ERP is down), and not for later pages of the same search.
+  if (q && !results.length && catalogue.length && !sp.page) after(() => recordSearchMiss(q).catch((e) => console.error("[search-miss]", e)));
 
   const ai = Boolean(q) && assistantMode() !== "off" && (sp.ai === "1" || looksLikeANeed(q) || results.length < 4);
 

@@ -1061,3 +1061,15 @@ model FinancingApplication {
 
   @@index([customerId])
 }
+
+/// Searches that found nothing, counted per wording, so Deed can list missing stock or fix names.
+/// Read by the ERP (E-commerce › Catalogue › Searches) through the signed GET /api/erp/search-misses.
+model SearchMiss {
+  /// The search, lower-cased with spaces collapsed; long digit runs (phone numbers) are masked.
+  query   String   @id
+  count   Int      @default(1)
+  firstAt DateTime @default(now())
+  lastAt  DateTime @default(now())
+
+  @@index([lastAt])
+}
