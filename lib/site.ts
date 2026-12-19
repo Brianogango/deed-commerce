@@ -75,6 +75,15 @@ export const site = {
    * set when the shop is public on its real domain before it moves to the live ERP. Needs a rebuild.
    */
   indexable: process.env.SITE_ENV === "production" || process.env.ALLOW_INDEXING === "true",
+  /**
+   * The business behind the shop, as the privacy policy and terms name it (Kenya Data Protection Act, 2019).
+   * LEGAL_NAME is the registered name; ODPC_REGISTRATION the certificate number once Deed is registered.
+   */
+  legal: {
+    name: process.env.LEGAL_NAME?.trim() || "Deed Technologies Ltd",
+    address: process.env.LEGAL_ADDRESS?.trim() || "Nairobi, Kenya",
+    odpcRegistration: process.env.ODPC_REGISTRATION?.trim() || "",
+  },
   /** The social accounts linked from the footer and the structured data. */
   get social(): SocialLink[] {
     const p = profile();

@@ -30,7 +30,7 @@ const T = texts({
     sending: "Sending…",
     chat: "Or chat on WhatsApp ›",
     privacy: "We use these details only to answer this request. See our",
-    privacyLink: "privacy notice",
+    privacyLink: "privacy policy",
     types: {} as Record<string, string>,
   },
   sw: {

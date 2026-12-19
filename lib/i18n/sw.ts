@@ -827,7 +827,7 @@ export const sw: Dict = {
     terms: "Kwa kuendelea unakubali",
     termsLink: "masharti ya mauzo",
     and: "na",
-    privacy: "taarifa ya faragha",
+    privacy: "sera ya faragha",
     bizSignedIn: "Umeingia kwenye Deed Business kwa niaba ya {org}. Ukurasa huu ni wa akaunti yako binafsi, ambayo ni tofauti: maagizo, ankara na matengenezo ya kampuni yako hubaki kwenye Deed Business na hayaonekani hapa.",
     businessQ: "Akaunti ya biashara?",
     businessText: "Mashirika hununua kupitia Deed Business kwa barua pepe ya kazini, idhini na ankara za kampuni.",

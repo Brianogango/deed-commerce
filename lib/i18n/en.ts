@@ -830,7 +830,7 @@ export const en = {
     terms: "By continuing you accept the",
     termsLink: "terms of sale",
     and: "and the",
-    privacy: "privacy notice",
+    privacy: "privacy policy",
     bizSignedIn: "You're signed in to Deed Business for {org}. This page is for your personal account, which is separate: your company's orders, invoices and repairs stay in Deed Business and never show here.",
     businessQ: "Business account?",
     businessText: "Organisations buy through Deed Business with a work email, approvals and company invoices.",

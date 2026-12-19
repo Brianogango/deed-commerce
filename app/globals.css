@@ -3601,6 +3601,14 @@ main {
   background: var(--navy);
   color: var(--white);
 }
+.legal-review-note {
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-card);
+  background: #e0f7fe;
+  color: var(--navy);
+  font-size: var(--text-sm);
+}
+
 .prose {
   max-width: 720px;
 }
