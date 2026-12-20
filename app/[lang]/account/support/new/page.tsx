@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { AccountHeader } from "@/components/AccountTabs";
 import { NewTicketForm } from "@/components/support/SupportForms";
-import { requireSession } from "@/lib/auth/session";
+import { requirePhoneSession } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { TOPICS } from "@/lib/erp/support";
 import { formatShortDate } from "@/lib/format";
@@ -23,8 +23,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/su
 export default async function NewSupportPage({ params, searchParams }: PageProps<"/[lang]/account/support/new">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
-  const session = await requireSession("/account/support/new");
   const repair = (await searchParams).repair === "1";
+  // Tickets need a verified phone. Collect it before the shopper writes the message.
+  const here = repair ? "/account/support/new?repair=1" : "/account/support/new";
+  const session = await requirePhoneSession(here);
   const c = session.customer;
   const orders = session.fullAccess
     ? await db.order.findMany({ where: { customerId: c.id, createdAt: { gte: new Date(Date.now() - 365 * 86_400_000) } }, include: { items: { take: 1 } }, orderBy: { createdAt: "desc" }, take: 15 })
@@ -46,7 +48,7 @@ export default async function NewSupportPage({ params, searchParams }: PageProps
           <NewTicketForm repair={repair} topics={TOPICS} orders={orders.map((o) => ({ number: o.number, label: `${o.number} · ${o.items[0]?.name.split(" · ")[0] ?? ""} · ${formatShortDate(o.createdAt, lang)}` }))} />
         ) : (
           <p className="notice notice-warning">
-            {t.verify} <Link href="/account/verify?next=/account/support/new">{t.confirm}</Link>
+            {t.verify} <Link href={`/account/verify?next=${encodeURIComponent(here)}`}>{t.confirm}</Link>
           </p>
         )}
       </div>
