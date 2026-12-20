@@ -15320,11 +15320,13 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   .pdp-renewed {
     gap: var(--s3);
   }
+  /* Full width of its block, kept short by a wider shape: a narrower box left the "Renewed" tag and the
+     heart (pinned to the block's corner) hanging outside the photo. */
   .pdp .gallery-main,
   .pdp-renewed .gallery-main {
-    aspect-ratio: 4 / 3;
-    max-height: 290px;
-    margin-inline: auto;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    max-height: none;
   }
   /* Swipe, the arrows and the 1/4 count do the thumbnails' job on a phone. */
   .gallery-wrap .gallery-thumbs {
