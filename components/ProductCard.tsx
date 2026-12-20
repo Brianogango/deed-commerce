@@ -81,7 +81,8 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
             {cardName(product.name)}
           </Link>
         </h3>
-        {product.keySpecs.length ? <span className="card-specs">{product.keySpecs.slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ")}</span> : null}
+        {/* A renewed unit's battery is on its condition line below, so it isn't repeated here. */}
+        {cardSpecs(product).length ? <span className="card-specs">{cardSpecs(product).slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ")}</span> : null}
         {product.unit ? (
           <span className="unit-condition">
             {sw ? "Daraja" : "Grade"} {product.unit.passport.grade} · {sw ? "Betri" : "Battery"} {product.unit.passport.batteryHealthPct}%
@@ -133,4 +134,8 @@ export function ProductGrid({ products, now }: { products: Product[]; now?: numb
       ))}
     </div>
   );
+}
+
+function cardSpecs(product: Product): string[] {
+  return product.unit ? product.keySpecs.filter((s) => !/^(battery|betri)\b/i.test(s.trim())) : product.keySpecs;
 }

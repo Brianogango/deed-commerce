@@ -8554,6 +8554,12 @@ body:has(.nav-secure) .footer-legal {
   margin-left: auto;
   align-self: center;
 }
+/* On a phone the row wraps: the pill then starts its own line on the left instead of hanging alone at the right. */
+@media (max-width: 600px) {
+  .config-price .deal-pill {
+    margin-left: 0;
+  }
+}
 .config-save {
   margin: -6px 0 0;
   font-size: var(--text-sm);
@@ -11535,6 +11541,24 @@ body:has(.auth-checkout) .to-top {
   }
   .setup-thumb {
     height: 96px;
+  }
+  /* One suggestion: a full-width row, not half a grid with an empty half beside it. */
+  .setup-tiles:has(> :only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setup-tiles:has(> :only-child) .setup-tile {
+    grid-template-rows: none;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: center;
+    padding-right: 52px;
+  }
+  .setup-tiles:has(> :only-child) .setup-thumb {
+    height: 72px;
+  }
+  .setup-tiles:has(> :only-child) .setup-pick {
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
   }
 }
 

@@ -2,7 +2,7 @@ import { getImageProps } from "@/lib/image";
 import { preload } from "react-dom";
 
 import type { Product } from "@/lib/erp/types";
-import { displayImages, placeholderIcon } from "@/lib/standin";
+import { displayImages, isStandin, placeholderIcon } from "@/lib/standin";
 
 import { Icon } from "./Icon";
 
@@ -27,6 +27,7 @@ export function ProductImage({
   index = 0,
   sizes,
   priority,
+  photosOnly,
 }: {
   product: Product;
   index?: number;
@@ -37,8 +38,10 @@ export function ProductImage({
    * at normal priority, so it doesn't compete with the main one on a slow phone connection.
    */
   priority?: boolean | "eager";
+  /** Real photos only, never a stand-in drawing (for tiny thumbnails, where the drawing can't be read). */
+  photosOnly?: boolean;
 }) {
-  const img = displayImages(product)[index];
+  const img = (photosOnly ? product.images.filter((i) => !isStandin(i)) : displayImages(product))[index];
   if (!img) {
     return (
       <div className="ph" role="img" aria-label={`${product.name}: photo coming soon`}>

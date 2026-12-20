@@ -13,6 +13,7 @@ import { NotifyBack } from "@/components/saved/NotifyBack";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductCard } from "@/components/ProductCard";
+import { setupFor } from "@/lib/recommend";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith } from "@/components/ProductSections";
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
@@ -352,7 +353,8 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
       {/* The unit passport above says what's with this unit; the box list is for sealed products. */}
       <DetailTabs details={<ProductDetails product={product} showBox={false} />} reviews={<ProductReviews product={product} />} />
 
-      <WorksWith items={worksWith} now={now} />
+      {/* Anything already offered above (add-ons, the setup) isn't listed again. */}
+      <WorksWith items={worksWith.filter((w) => !addOns.some((a) => a.id === w.id) && !setupFor(product, all, now).some((i) => i.product.id === w.id))} now={now} />
 
       {similar.length && avail.orderable ? (
         <section className="section" aria-labelledby="similar">

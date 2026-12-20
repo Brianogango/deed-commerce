@@ -290,11 +290,12 @@ export function WorksWith({ items, now }: { items: Product[]; now: number }) {
           return (
             <li key={p.id} className="card">
               <span className="works-thumb">
-                <ProductImage product={p} sizes="48px" />
+                {/* At 48px a stand-in drawing reads as an empty box: show the kind's icon until there's a photo. */}
+                <ProductImage product={p} sizes="48px" photosOnly />
               </span>
               <span className="works-text">
                 <Link href={productHref(p)}>{p.name}</Link>
-                <span className={`stock stock-${a.tone}`}>{a.short}</span>
+                <span className={`stock stock-${a.tone}`}>{a.tone === "warning" ? a.label : a.short}</span>
               </span>
               <span className="price">{formatKes(currentPrice(p, now))}</span>
             </li>
