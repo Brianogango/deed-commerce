@@ -146,3 +146,11 @@ See `docs/erp-api-contract.md` for the API shapes this store assumes; they need 
 - **Content to supply:** product photos (the ERP has none in the sample; an icon stands in rather than borrowing another listing's photo), the Grade C definition for the grade guide, IT-services copy, the full privacy policy after ODPC registration, and the lawyer's review of the return policy (§8).
 - **Kiswahili review:** a native speaker checks `lib/i18n/sw.ts`, `lib/i18n/help.ts`, `lib/i18n/messages.ts` and the `sw` half of each `texts({ en, sw })` block, alongside the lawyer's review of the return terms and the privacy notice (`app/[lang]/privacy`), which now describes accounts, orders, payments and uploads.
 - **Real contact details:** `STORE_WHATSAPP`, `STORE_PHONE_DISPLAY`, `STORE_EMAIL`; the sample locations are placeholders.
+
+### Contact sync operations
+
+Apply the Prisma migrations before starting this release. The PostgreSQL trigger queues profile edits even if the response hook never runs. A schema push alone omits the trigger. Keep the daily cron enabled for retries. Existing IDs start as linked, which means a historical link exists without a new acknowledgement. Pending counts include incomplete profiles. The queue lists up to 100 eligible profiles and history shows the latest 30 attempts. Review identity conflicts in the ERP before changing any links.
+
+Set a separate random CONTACT_OPS_SECRET (at least 32 characters) in the server and operator environments. Set STORE_ORIGIN to the trusted HTTPS storefront origin on the operator machine. Run `node scripts/contact-ops.mjs` to inspect results or `node scripts/contact-ops.mjs retry CUSTOMER_ID` for one failed or pending account. Never put the key in the URL. The endpoint is disabled without a key.
+
+The test ERP may require a separate web login even when commerce API calls succeed. For test-erp.deed.co.ke the store checks the unsigned origin before redirecting. Set ERP_PORTAL_CHECK=1 for other gated hosts. A blocked new booking offers verified customers a support request. An appointment still needs staff confirmation. Confirm the deployed ERP revision and look up both test records in Contacts and Business accounts before release.

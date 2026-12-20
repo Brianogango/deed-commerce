@@ -15,3 +15,7 @@ export function can(roles: string[], what: "request" | "approve" | "pay" | "admi
   if (what === "pay") return roles.includes("finance") || roles.includes("admin");
   return roles.includes("admin");
 }
+
+export function mayPurchase(user: { roles: Parameters<typeof can>[0]; organisation: { status: string; erpCompanyId: string | null } }) {
+  return user.organisation.status === "active" && !!user.organisation.erpCompanyId && can(user.roles, "request");
+}

@@ -47,7 +47,7 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
   const available = company.creditLimit - company.creditUsed;
   const route = buildRoute(rules, people, { total, offCatalogue, requesterId: s.user.id });
   // Upfront orders don't draw on credit, so there is nothing to be over.
-  return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available) };
+  return { approved: company.status === "active" && company.companyId === org.erpCompanyId, route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available) };
 }
 
 export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string } | { ok: false; error: string }> {
@@ -81,6 +81,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   const total = quoted ?? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) + vatAmount;
   // Routed by amount like any request: a quotation is priced, not off-catalogue guesswork.
   const preview = await routePreview(s, total, input.costCentre);
+  if (!preview.approved) return { ok: false, error: "Deed needs to confirm your company approval before you can submit." };
   const gap = preview.route.find((r) => !r.approverId);
   if (gap) return { ok: false, error: gapMessage(gap) };
 
@@ -130,6 +131,7 @@ export type DecisionResult = { ok: true; ordered?: string; orderStatus?: OrderSt
  * never the requester, and only in a session that passed the second factor (§9).
  */
 export async function decide(s: BizSession, requestId: string, decision: "approve" | "decline" | "ask", note?: string): Promise<DecisionResult> {
+  if (decision === "approve" && (s.user.organisation.status !== "active" || !s.user.organisation.erpCompanyId)) return { ok: false, error: "Purchases require an approved company account." };
   if (!can(s.user.roles, "approve")) return { ok: false, error: "Your role can't approve purchases." };
   if (!secondFactorDone(s)) return { ok: false, error: "Approvals need your authenticator code. Sign in again to continue." };
   const req = await db.purchaseRequest.findFirst({ where: { id: requestId, organisationId: s.user.organisationId } });
@@ -152,6 +154,7 @@ export async function decide(s: BizSession, requestId: string, decision: "approv
     const lines = req.lines as unknown as RequestLine[];
     // Payment is decided now, not when the request was raised: a credit line granted meanwhile applies.
     const company = await getCompany(s.user.organisation.erpCompanyId!);
+    if (company.status !== "active" || company.companyId !== s.user.organisation.erpCompanyId) return { ok: false, error: "Deed needs to confirm your company approval before ordering." };
     const method = paysUpfront(company) ? "upfront" : "company_credit";
     // Who asked, who approved and when, where and by when: the ERP fills the quotation's contact, reference and notes from these.
     const requester = await db.businessUser.findUnique({ where: { id: req.requesterId }, select: { name: true, email: true, phone: true, title: true } });

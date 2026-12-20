@@ -20,10 +20,11 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/su
   return { title: T[lang].title, robots: { index: false } };
 }
 
-export default async function NewSupportPage({ params }: PageProps<"/[lang]/account/support/new">) {
+export default async function NewSupportPage({ params, searchParams }: PageProps<"/[lang]/account/support/new">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
   const session = await requireSession("/account/support/new");
+  const repair = (await searchParams).repair === "1";
   const c = session.customer;
   const orders = session.fullAccess
     ? await db.order.findMany({ where: { customerId: c.id, createdAt: { gte: new Date(Date.now() - 365 * 86_400_000) } }, include: { items: { take: 1 } }, orderBy: { createdAt: "desc" }, take: 15 })
@@ -38,8 +39,11 @@ export default async function NewSupportPage({ params }: PageProps<"/[lang]/acco
         <h2 className="t-h2" style={{ margin: "6px 0 16px" }}>
           {t.heading}
         </h2>
+        {repair ? <p className="notice notice-warning" role="status">
+          {lang === "sw" ? "Mfumo wa kuweka nafasi haupatikani. Taja kifaa, tatizo na muda unaopendelea. Timu yetu itathibitisha muda baadaye." : "Online booking is unavailable. Tell us the device, the problem and your preferred time. The team will confirm your appointment separately."}
+        </p> : null}
         {session.fullAccess ? (
-          <NewTicketForm topics={TOPICS} orders={orders.map((o) => ({ number: o.number, label: `${o.number} · ${o.items[0]?.name.split(" · ")[0] ?? ""} · ${formatShortDate(o.createdAt, lang)}` }))} />
+          <NewTicketForm repair={repair} topics={TOPICS} orders={orders.map((o) => ({ number: o.number, label: `${o.number} · ${o.items[0]?.name.split(" · ")[0] ?? ""} · ${formatShortDate(o.createdAt, lang)}` }))} />
         ) : (
           <p className="notice notice-warning">
             {t.verify} <Link href="/account/verify?next=/account/support/new">{t.confirm}</Link>

@@ -1,3 +1,4 @@
+import { sendWithRecovery } from "./read-retry";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -160,21 +161,9 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
       cache: "no-store",
       signal: AbortSignal.timeout(10_000),
     });
-  // A read that hit a dropped connection or a gateway hiccup gets one more try; a timeout or a write does not.
-  const retryable = (e: unknown) => method === "GET" && (e as Error)?.name !== "TimeoutError";
-  let res = await once().catch(async (e) => {
-    if (!retryable(e)) throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(e as Error).message})`);
-    await new Promise((r) => setTimeout(r, 400));
-    return once().catch((e2) => {
-      throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(e2 as Error).message})`);
-    });
+  const res = await sendWithRecovery(method, once).catch(() => {
+    throw new ErpCommerceError("ERP request failed: " + method);
   });
-  if (method === "GET" && [502, 503, 504].includes(res.status)) {
-    await new Promise((r) => setTimeout(r, 400));
-    res = await once().catch((e) => {
-      throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(e as Error).message})`);
-    });
-  }
   if (!res.ok) {
     // The ERP's own words for a refusal (409/422), for the person to read.
     const why = res.status === 409 || res.status === 422 ? await res.json().then((j: { error?: unknown }) => (typeof j?.error === "string" ? j.error : null)).catch(() => null) : null;

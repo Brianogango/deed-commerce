@@ -83,3 +83,24 @@ describe("store accounts reach the ERP's Contacts at sign-up", () => {
     expect(await syncMissingErpContacts()).toBe(0);
   });
 });
+
+it("queues profile edits durably and retries failed updates with the same ERP ID", async () => {
+  const c = await account({ firstName: "QA", email: `edit-${stamp}@example.com`, emailVerifiedAt: new Date(), erpContactId: "existing", erpSyncState: "synced" });
+  const edited = await db.customer.update({ where: { id: c.id }, data: { lastName: "Edited" } });
+  expect(edited.erpSyncState).toBe("pending");
+  erpUp = false;
+  expect(await syncErpContact(c.id)).toBe(false);
+  erpUp = true;
+  await syncMissingErpContacts(500);
+  const updated = await db.customer.findUniqueOrThrow({ where: { id: c.id }, include: { erpEvents: true } });
+  expect(updated.erpContactId).toBe("existing");
+  expect(updated.erpSyncState).toBe("synced");
+  expect(updated.erpEvents).toHaveLength(2);
+});
+
+it("does not replace a linked contact with a different ERP identity", async () => {
+  const c = await account({ firstName: "QA", email: `conflict-${stamp}@example.com`, emailVerifiedAt: new Date(), erpContactId: "original" });
+  vi.stubGlobal("fetch", async () => Response.json({ clientId: "different" }));
+  expect(await syncErpContact(c.id)).toBe(false);
+  expect(await db.customer.findUnique({ where: { id: c.id } })).toMatchObject({ erpSyncState: "review", erpContactId: "original" });
+});

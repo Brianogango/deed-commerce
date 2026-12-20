@@ -1,3 +1,4 @@
+import { mayPurchase } from "@/lib/business/roles";
 import Link from "next/link";
 
 import { DecideButtons } from "@/components/business/Decide";
@@ -52,7 +53,7 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
     { done: teamCount + inviteCount > 1, text: "Invite your team: requesters, approvers and finance", href: "/b/settings" },
     { done: Boolean(org.address), text: "Add your registered office and delivery addresses", href: "/b/company" },
     { done: org.status === "active", text: "Deed approves your organisation (usually within one working day)", href: null },
-    { done: everOrdered > 0, text: "Raise your first purchase request. First orders are paid upfront by M-Pesa or bank", href: org.status === "active" ? "/b/requests/new" : null },
+    { done: everOrdered > 0, text: "Raise your first purchase request. First orders are paid upfront by M-Pesa or bank", href: mayPurchase(s.user) ? "/b/requests/new" : null },
   ];
 
   return (
@@ -74,9 +75,9 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
             {company ? (upfront ? " · paying upfront" : ` · ${company.creditTermsDays}-day credit account`) : ""}
           </p>
         </div>
-        <Link href="/b/requests/new" className="btn btn-secondary">
+        {mayPurchase(s.user) ? <Link href="/b/requests/new" className="btn btn-secondary">
           + New purchase request
-        </Link>
+        </Link> : null}
       </div>
       {missing.size ? (
         <p className="notice notice-warning" role="status" style={{ marginBottom: 16 }}>

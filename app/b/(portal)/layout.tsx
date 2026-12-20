@@ -1,3 +1,4 @@
+import { mayPurchase } from "@/lib/business/roles";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -43,7 +44,7 @@ export default async function PortalLayout({ children }: { children: React.React
             {
               label: "Buying",
               items: [
-                { href: "/b/requests/new", label: "New request", icon: <Icon name="plus" /> },
+                ...(mayPurchase(s.user) ? [{ href: "/b/requests/new", label: "New request", icon: <Icon name="plus" /> }] : []),
                 { href: "/b/requests", label: "Requests", icon: <Icon name="list" /> },
                 { href: "/b/approvals", label: "Approvals", icon: <Icon name="circle-check" />, badge: mine },
                 { href: "/b/quotations", label: "Quotations", icon: <Icon name="file-lines" /> },
@@ -92,7 +93,7 @@ export default async function PortalLayout({ children }: { children: React.React
               {org.status !== "active" ? (
                 <div className="notice notice-warning" style={{ marginBottom: 18, flexWrap: "wrap" }}>
                   <span>
-                    <strong>Deed is reviewing your organisation</strong>, usually within one working day. You can invite users and set approval rules meanwhile; requests open once it&apos;s approved.
+                    <strong>Deed is reviewing your organisation</strong>, usually within one working day. Your administrator can invite users and set approval rules while you wait. Purchase requests open after approval.
                   </span>
                   {showMockControls() ? <MockApproveOrg /> : null}
                 </div>

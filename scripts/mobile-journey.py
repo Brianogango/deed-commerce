@@ -43,7 +43,7 @@ def run(browser, width):
     page.reload()
     expect(page.locator(".cart-line")).to_have_count(1)
     fits()
-    page.locator('#cart-go button[type="submit"]').first.click()
+    page.locator('#cart-go button.btn-primary[type="submit"]').first.click()
     page.locator("#contactName").fill("Local Test")
     phone = page.locator("#guestPhone")
     phone.fill("0712")

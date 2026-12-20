@@ -1,6 +1,7 @@
+import { mayPurchase } from "@/lib/business/roles";
 import Link from "next/link";
 
-import { can } from "@/lib/business/roles";
+
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import { erpReads, getQuotations } from "@/lib/erp/business";
@@ -20,7 +21,7 @@ export default async function QuotationsPage() {
     db.purchaseRequest.findMany({ where: { organisationId: s.user.organisationId, quotationNumber: { not: null }, state: { in: ["pending", "ordered", "delivered"] } }, select: { quotationNumber: true, number: true, state: true } }),
   ]);
   const requestFor = new Map(inApproval.map((r) => [r.quotationNumber!, r]));
-  const mayRequest = can(s.user.roles, "request");
+  const mayRequest = mayPurchase(s.user);
   return (
     <>
       <h1 className="t-h1" style={{ marginBottom: 16 }}>
@@ -32,8 +33,8 @@ export default async function QuotationsPage() {
         </p>
       ) : null}
       <div className="biz-two">
-        <div className="table-wrap" tabIndex={0}>
-          <table className="table">
+        {quotes.length ? <div className="table-wrap" tabIndex={0}>
+          <table className="table biz-cards">
             <thead>
               <tr>
                 <th scope="col">Quotation</th>
@@ -51,16 +52,16 @@ export default async function QuotationsPage() {
                 const link = portalLink(q.portalPath);
                 return (
                   <tr key={q.number}>
-                    <td>
+                    <td data-label="Quotation">
                       <strong>{q.number}</strong>
                     </td>
-                    <td>{q.forText}</td>
-                    <td>{new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
-                    <td>{q.total ? KES_NUMBER.format(q.total) : "—"}</td>
-                    <td>
+                    <td data-label="For">{q.forText}</td>
+                    <td data-label="Valid to">{new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                    <td data-label="KES">{q.total ? KES_NUMBER.format(q.total) : "—"}</td>
+                    <td data-label="Status">
                       <span className={`status-chip ${TONE[q.status]}`}>{LABEL[q.status]}</span>
                     </td>
-                    <td style={{ whiteSpace: "nowrap" }}>
+                    <td data-label="" style={{ whiteSpace: "nowrap" }}>
                       {(() => {
                         const pr = requestFor.get(q.number);
                         if (pr) return <Link href="/b/requests">{pr.state === "pending" ? `In approval · ${pr.number}` : pr.number}</Link>;
@@ -78,7 +79,7 @@ export default async function QuotationsPage() {
               })}
             </tbody>
           </table>
-        </div>
+      </div> : erp.failed.includes("quotations") ? null : <p className="t-body2">No quotations yet. When Deed sends a quote, you can review it here.</p>}
         <aside className="card" style={{ padding: 18 }}>
           <h2 className="t-h3">Accepting a quotation</h2>
           <p className="t-small t-body2" style={{ marginTop: 6 }}>

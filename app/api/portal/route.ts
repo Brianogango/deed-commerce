@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth/session";
 import { isMockMode } from "@/lib/erp/client";
 import { listRepairs, type PortalKind, portalLinkFor } from "@/lib/erp/repairs";
-import { portalLink, safeReturnPath, whatsappLink } from "@/lib/site";
+import { safeReturnPath, whatsappLink } from "@/lib/site";
 
 const KINDS: PortalKind[] = ["repair", "repair_new", "repair_track", "warranty"];
 
@@ -42,11 +42,20 @@ export async function GET(request: Request) {
       const to = !session?.fullAccess ? "/account/verify?next=/account/warranty" : `/account/security/phone?next=${encodeURIComponent("/account/warranty")}`;
       return NextResponse.redirect(new URL(to, url), 303);
     }
-    return NextResponse.redirect(new URL(await portalLinkFor({ kind, customerPhone: phone, ref, serial, returnPath: back }), url), 303);
-  } catch (err) {
-    console.error("[portal] could not get a link", err);
-    // The ERP's plain page, else WhatsApp: the customer can still get help.
-    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : "/repair/new");
-    return NextResponse.redirect(plain ?? whatsappLink(`Hello Deed, I need help with a repair${ref ? ` (${ref})` : ""}${serial ? `, serial ending ${serial.slice(-4)}` : ""}.`), 303);
+    const target = new URL(await portalLinkFor({ kind, customerPhone: phone, ref, serial, returnPath: back }), url);
+    if (!isMockMode() && (target.hostname === "test-erp.deed.co.ke" || process.env.ERP_PORTAL_CHECK === "1")) {
+      // Never consume or forward a single-use link while checking the gateway.
+      const gate = await fetch(new URL("/", target.origin), {
+        method: "HEAD", redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(2500),
+      });
+      if ([401, 403].includes(gate.status) || gate.status >= 500) throw new Error("Portal unavailable");
+    }
+    return NextResponse.redirect(target, 303);
+  } catch {
+    console.warn(JSON.stringify({ event: "erp.portal.unavailable", kind }));
+    if (session?.fullAccess && kind === "repair_new") {
+      return NextResponse.redirect(new URL("/account/support/new?repair=1", url), 303);
+    }
+    return NextResponse.redirect(whatsappLink(kind === "warranty" ? "Hello Deed, I need help with a warranty." : "Hello Deed, I need help with a repair."), 303);
   }
 }

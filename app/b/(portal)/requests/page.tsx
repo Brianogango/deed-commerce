@@ -1,3 +1,4 @@
+import { mayPurchase } from "@/lib/business/roles";
 import Link from "next/link";
 
 import type { RequestLine } from "@/lib/business/requests";
@@ -16,9 +17,9 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
     <>
       <div className="section-head">
         <h1 className="t-h1">Requests</h1>
-        <Link href="/b/requests/new" className="btn btn-secondary">
+        {mayPurchase(s.user) ? <Link href="/b/requests/new" className="btn btn-secondary">
           + New request
-        </Link>
+        </Link> : null}
       </div>
       {typeof created === "string" ? <p className="notice notice-success" style={{ marginBottom: 14 }}>Request {created} submitted. Approvers have been notified.</p> : null}
       <div className="table-wrap" tabIndex={0}>
@@ -71,7 +72,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
           </tbody>
         </table>
       </div>
-      {!reqs.length ? <p className="t-body2" style={{ marginTop: 12 }}>No requests yet.</p> : null}
+      {!reqs.length ? <p className="t-body2" style={{ marginTop: 12 }}>No requests yet. {mayPurchase(s.user) ? "Start a request above or use a ready quotation." : "Your company’s requests will appear here."}</p> : null}
     </>
   );
 }

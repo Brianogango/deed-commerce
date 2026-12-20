@@ -1,3 +1,4 @@
+import { sendWithRecovery } from "./read-retry";
 import "server-only";
 
 import { ErpCommerceError } from "./commerce";
@@ -31,13 +32,13 @@ export async function erpCallOrRefusal<T>(method: "GET" | "POST", path: string, 
 
 async function send(method: "GET" | "POST", path: string, body?: unknown): Promise<Response> {
   const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
-  return fetch(`${base}/api/public/v1/commerce${path}`, {
+  return sendWithRecovery(method, () => fetch(`${base}/api/public/v1/commerce${path}`, {
     method,
     headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
     signal: AbortSignal.timeout(10_000),
-  }).catch((e) => {
+  })).catch((e) => {
     throw new ErpCommerceError(`ERP request failed: ${method} ${path} (${(e as Error).message})`);
   });
 }

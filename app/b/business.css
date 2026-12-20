@@ -633,3 +633,39 @@
   flex: none;
   margin-top: 2px;
 }
+
+.biz-main, .biz-main > *, .biz-main .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.biz-main .table-wrap {
+  contain: inline-size;
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+@media (max-width: 600px) {
+  .biz-main .section-head, .biz-main .row { flex-wrap: wrap; }
+  .biz-main :is(input, select, textarea, fieldset, form, .card, .stack-3) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .biz-main .table-wrap:has(tbody:empty) { display: none; }
+}
+@media (max-width: 600px) {
+  .biz-main .biz-cards, .biz-main .biz-cards tbody { display: block; width: 100%; min-width: 0; }
+  .biz-cards thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .biz-cards tbody tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .biz-main .biz-cards tbody :is(th, td) {
+    display: block; padding: 5px 4px; border: 0; white-space: normal !important;
+    overflow-wrap: anywhere; text-align: start;
+  }
+  .biz-cards td[data-label]:not([data-label=""])::before {
+    content: attr(data-label); display: inline-block; min-width: 6em;
+    font-weight: 600; margin-inline-end: 8px;
+  }
+  .biz-cards .qty-input { min-height: 44px; }
+  .req-catalogue .chips { max-width: 100%; overflow-x: auto; }
+}
+.biz-main .notice .chips { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+.biz-main .notice .chip { white-space: normal; height: auto; max-width: 100%; }

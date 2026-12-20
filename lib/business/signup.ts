@@ -117,6 +117,7 @@ export async function finishSignup(token: string | undefined, code: string): Pro
         contactPhone: v.phone,
       })
     ).companyId;
+    if (typeof companyId !== "string" || !companyId.trim()) throw new Error("Missing company ID");
   } catch (e) {
     if (e instanceof AlreadyRegisteredError) {
       await db.businessSignup.delete({ where: { id: s.id } });

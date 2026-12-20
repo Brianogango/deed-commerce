@@ -45,6 +45,7 @@ export async function refreshOrgStatus<T extends OrgLike>(org: T): Promise<T> {
   if (org.statusCheckedAt && Date.now() - org.statusCheckedAt.getTime() < RECHECK_MS) return org;
   try {
     const c = await getCompany(org.erpCompanyId);
+    if (c.companyId !== org.erpCompanyId || !["active", "pending_review", "declined"].includes(c.status)) return org;
     await applyCompanyStatus(org.erpCompanyId, c.status, c.declineReason);
     return { ...org, status: c.status, declineReason: c.status === "declined" ? (c.declineReason ?? null) : null, statusCheckedAt: new Date() };
   } catch {

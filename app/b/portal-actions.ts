@@ -1,4 +1,5 @@
 "use server";
+import { mayPurchase } from "@/lib/business/roles";
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
@@ -58,8 +59,9 @@ export interface ActionState {
 
 export async function previewRoute(total: number, costCentre: string, offCatalogue = false) {
   const s = await session();
-  if (!s.user.organisation.erpCompanyId || total <= 0) return null;
+  if (!mayPurchase(s.user) || total <= 0) return null;
   const p = await routePreview(s, total, costCentre, offCatalogue);
+  if (!p.approved) return null;
   return { summary: routeSummary(p.route), upfront: p.upfront, creditWithin: p.creditWithin, available: p.available, shortfall: p.shortfall, unassigned: p.route.filter((r) => !r.approverId).map(gapMessage) };
 }
 
@@ -99,6 +101,7 @@ export async function decideAction(id: string, decision: "approve" | "decline" |
 
 export async function rfqAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const s = await session();
+  if (!mayPurchase(s.user)) return { error: "Quotation requests open once your company is approved and linked." };
   const text = String(form.get("text") ?? "").trim();
   if (text.length < 5) return { error: "Describe what you need." };
   if (!s.user.organisation.erpCompanyId) return { error: "Your organisation isn't linked yet." };

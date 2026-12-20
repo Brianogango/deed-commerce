@@ -54,7 +54,7 @@ export default async function ApprovalsPage({
               {pending.map((r) => {
                 const route = r.route as unknown as RouteStep[];
                 const step = route[currentStep(route)];
-                const mine = step?.approverId === s.user.id;
+                const mine = s.user.organisation.status === "active" && !!s.user.organisation.erpCompanyId && step?.approverId === s.user.id;
                 const lines = r.lines as unknown as RequestLine[];
                 return (
                   <tr key={r.id}>

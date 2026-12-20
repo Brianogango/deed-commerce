@@ -69,7 +69,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
           <h2 className="t-h3" style={{ margin: "4px 0 12px" }}>
             {quotation.number}: {quotation.forText}
           </h2>
-          <table className="table">
+          <table className="table biz-cards">
             <thead>
               <tr>
                 <th scope="col">Item</th>
@@ -84,9 +84,9 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
                   <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
                     {l.name}
                   </th>
-                  <td>{KES.format(l.unitPrice)}</td>
-                  <td>{l.quantity}</td>
-                  <td>{KES.format(l.unitPrice * l.quantity)}</td>
+                  <td data-label="Price">{KES.format(l.unitPrice)}</td>
+                  <td data-label="Quantity">{l.quantity}</td>
+                  <td data-label="Line total">{KES.format(l.unitPrice * l.quantity)}</td>
                 </tr>
               ))}
             </tbody>
@@ -108,7 +108,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             </button>
           ))}
         </div>
-        <table className="table">
+        <table className="table biz-cards">
           <thead>
             <tr>
               <th scope="col">Item</th>
@@ -123,8 +123,8 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
                 <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
                   {c.name}
                 </th>
-                <td>{KES.format(c.price)}</td>
-                <td>
+                <td data-label="Price">{KES.format(c.price)}</td>
+                <td data-label="Quantity">
                   <input
                     className="qty-input"
                     inputMode="numeric"
@@ -134,7 +134,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
                     onChange={(e) => setQty((x) => ({ ...x, [c.productId]: Math.min(500, Number(e.target.value.replace(/\D/g, "")) || 0) }))}
                   />
                 </td>
-                <td>{qty[c.productId] ? KES.format(qty[c.productId]! * c.price) : "—"}</td>
+                <td data-label="Line total">{qty[c.productId] ? KES.format(qty[c.productId]! * c.price) : "—"}</td>
               </tr>
             ))}
           </tbody>

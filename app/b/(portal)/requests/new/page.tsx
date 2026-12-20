@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { mayPurchase } from "@/lib/business/roles";
 import { RequestBuilder } from "@/components/business/RequestBuilder";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
@@ -16,6 +18,7 @@ function costCentres(departments: (string | null)[]) {
 export default async function NewRequestPage({ searchParams }: PageProps<"/b/requests/new">) {
   const sp = await searchParams;
   const s = await requireBiz("/b/requests/new");
+  if (!mayPurchase(s.user)) redirect("/b");
   const id = s.user.organisation.erpCompanyId;
   const wanted = typeof sp.quotation === "string" ? sp.quotation.slice(0, 40) : null;
   const [catalogue, people, addresses, quotation] = await Promise.all([

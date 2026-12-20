@@ -10,10 +10,10 @@ export function MockApproveOrg() {
   return (
     <span className="chips">
       <button type="button" className="chip chip-sm" disabled={busy} onClick={() => start(() => mockReviewOrgAction("active"))}>
-        {busy ? "Working…" : "Test site: Deed approves this organisation (mock)"}
+        {busy ? "Working…" : "Test approval (mock)"}
       </button>
       <button type="button" className="chip chip-sm" disabled={busy} onClick={() => start(() => mockReviewOrgAction("declined"))}>
-        Test site: Deed declines it (mock)
+        Test decline (mock)
       </button>
     </span>
   );

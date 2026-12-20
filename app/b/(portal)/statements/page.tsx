@@ -39,7 +39,7 @@ export default async function StatementsPage() {
           </span>
         </p>
       ) : null}
-      {company ? (
+      {company && !paysUpfront(company) ? (
         <div className="biz-stats">
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Credit limit</p>
@@ -50,7 +50,7 @@ export default async function StatementsPage() {
             <p className="eyebrow card-eyebrow">Used</p>
             <p className="account-big">{k(company.creditUsed)}</p>
             <div className="meter-track">
-              <span style={{ width: `${Math.round((company.creditUsed / company.creditLimit) * 100)}%` }} />
+              <span style={{ width: `${Math.round((company.creditUsed / Math.max(1, company.creditLimit)) * 100)}%` }} />
             </div>
           </div>
           <div className="card biz-stat">
@@ -65,8 +65,8 @@ export default async function StatementsPage() {
           </div>
         </div>
       ) : null}
-      <div className="table-wrap" tabIndex={0}>
-        <table className="table">
+      {invoices.length ? <div className="table-wrap" tabIndex={0}>
+        <table className="table biz-cards">
           <thead>
             <tr>
               <th scope="col">Invoice</th>
@@ -83,23 +83,23 @@ export default async function StatementsPage() {
           <tbody>
             {invoices.map((i) => (
               <tr key={i.number}>
-                <td>
+                <td data-label="Invoice">
                   <strong>{i.number}</strong>
                   {i.etims ? <span className="t-small t-muted" style={{ display: "block" }}>eTIMS {i.etims.invoiceNumber}</span> : null}
                   <a className="t-small" style={{ display: "block" }} href={`/b/statements/${encodeURIComponent(i.number)}/pdf`} download>
                     Download PDF
                   </a>
                 </td>
-                <td>{d(i.date)}</td>
-                <td>{d(i.due)}</td>
-                <td>
+                <td data-label="Date">{d(i.date)}</td>
+                <td data-label="Due">{d(i.due)}</td>
+                <td data-label="KES">
                   <strong>{KES_NUMBER.format(i.total)}</strong>
                 </td>
-                <td>{i.status === "paid" ? "—" : KES_NUMBER.format(invoiceBalance(i))}</td>
-                <td>
+                <td data-label="Still owed">{i.status === "paid" ? "—" : KES_NUMBER.format(invoiceBalance(i))}</td>
+                <td data-label="Status">
                   <span className={`status-chip ${i.status === "paid" ? "tone-success" : i.status === "overdue" ? "tone-error" : "tone-info"}`}>{i.status === "paid" ? "Paid" : i.status === "overdue" ? "Overdue" : "Open"}</span>
                 </td>
-                <td>
+                <td data-label="">
                   {i.status !== "paid" && payer ? (
                     <details className="pay-details">
                       <summary className="btn btn-primary btn-sm">Pay</summary>
@@ -117,7 +117,7 @@ export default async function StatementsPage() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div> : erp.failed.includes("invoices") ? null : <p className="t-body2">No invoices yet. Invoices will appear here when issued.</p>}
     </>
   );
 }

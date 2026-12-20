@@ -43,7 +43,7 @@ const T = texts({
 });
 
 /** Raise a support request (A3.10). */
-export function NewTicketForm({ orders, topics }: { orders: { number: string; label: string }[]; topics: readonly string[] }) {
+export function NewTicketForm({ orders, topics, repair }: { repair?: boolean; orders: { number: string; label: string }[]; topics: readonly string[] }) {
   const lang = useLang();
   const t = T[lang];
   const topicText = TOPIC_TEXT[lang] as Record<string, string>;
@@ -62,7 +62,7 @@ export function NewTicketForm({ orders, topics }: { orders: { number: string; la
         <div className="chips" role="radiogroup">
           {topics.map((id) => (
             <label key={id} className="chip chip-radio">
-              <input type="radio" name="topic" value={id} defaultChecked={v?.topic === id} />
+              <input type="radio" name="topic" value={id} defaultChecked={(v?.topic ?? (repair ? "product" : "")) === id} />
               <span>{topicText[id]}</span>
             </label>
           ))}
@@ -84,7 +84,7 @@ export function NewTicketForm({ orders, topics }: { orders: { number: string; la
       ) : null}
       <div className="field">
         <label htmlFor="subject">{t.subject}</label>
-        <input id="subject" name="subject" maxLength={120} defaultValue={v?.subject} placeholder={t.subjectPh} aria-invalid={e.subject ? true : undefined} />
+        <input id="subject" name="subject" maxLength={120} defaultValue={v?.subject ?? (repair ? (lang === "sw" ? "Ombi la ukarabati" : "Repair appointment request") : "")} placeholder={t.subjectPh} aria-invalid={e.subject ? true : undefined} />
         {e.subject ? <span className="error">{e.subject}</span> : null}
       </div>
       <div className="field">

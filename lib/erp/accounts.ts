@@ -50,17 +50,21 @@ export interface PhoneChangeSync {
  * before, then phone, then email, or adds the customer; only empty fields are filled. Returns the
  * contact id, or null when the ERP couldn't be reached or refused (it is sent again later).
  */
-export async function erpUpsertCustomer(c: { name: string; phone: string | null; email: string | null; clientId: string | null }): Promise<string | null> {
+export async function erpUpsertCustomer(c: { name: string; phone: string | null; email: string | null; clientId: string | null }, reason?: (value: string) => void): Promise<string | null> {
   if (isMockMode()) return null;
   try {
     const r = await erpCallOrRefusal<{ clientId?: unknown }>("POST", "/customers", { name: c.name, ...(c.phone ? { phone: c.phone } : {}), ...(c.email ? { email: c.email } : {}), ...(c.clientId ? { clientId: c.clientId } : {}) });
     if (!r.ok) {
-      console.warn(`[accounts] ERP refused the customer: ${r.error ?? r.status}`);
+      reason?.("refused-" + r.status);
       return null;
     }
-    return typeof r.data.clientId === "string" && r.data.clientId ? r.data.clientId.slice(0, 80) : null;
-  } catch (e) {
-    console.warn(`[accounts] ERP customer not sent: ${(e as Error).message}`);
+    const id = r.data?.clientId;
+    if (typeof id === "string" && id.trim() && id.length <= 80) return id;
+    reason?.("invalid-response");
+    return null;
+  } catch (error) {
+    const status = (error as { status?: number })?.status;
+    reason?.(typeof status === "number" ? "http-" + status : "unavailable");
     return null;
   }
 }

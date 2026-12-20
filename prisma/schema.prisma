@@ -48,6 +48,11 @@ model Customer {
   /// phone, then email, or adds the customer to Contacts. Sent again later if the ERP was unreachable.
   /// Not unique: an account opened with a phone and one opened with an email can be the same contact.
   erpContactId       String?
+  erpSyncState String @default("pending")
+  erpSyncAt DateTime?
+  erpSyncVersion Int @default(0)
+  erpEvents ErpContactEvent[]
+  @@index([erpSyncState, erpSyncAt])
   /// Recycled-number check (§9): last time this number was seen active.
   lastActiveAt       DateTime?
   /// Set when the recycled-number check has passed on this account's current device.
@@ -1072,4 +1077,14 @@ model SearchMiss {
   lastAt  DateTime @default(now())
 
   @@index([lastAt])
+}
+
+model ErpContactEvent {
+  id String @id @default(cuid())
+  customerId String
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  at DateTime @default(now())
+  outcome String
+  @@index([at])
+  @@index([customerId])
 }
