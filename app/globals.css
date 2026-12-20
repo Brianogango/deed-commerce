@@ -10776,8 +10776,23 @@ body:has(.auth-checkout) .to-top {
   }
 }
 @media (max-width: 520px) {
+  /* Three across on a phone (grade, battery, checks); with a fourth tile (storage), two by two. */
   .bench-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .bench-tiles:has(> :nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bench-tile {
+    padding: 10px;
+  }
+  .bench-tile strong {
+    font-size: var(--text-lg);
+  }
+  .bench-tile dd span {
+    font-size: var(--text-xs);
+    line-height: 1.3;
   }
 }
 .pdp-renewed .pdp-tag {
