@@ -43,10 +43,29 @@ const nextConfig: NextConfig = {
       // (checkout, account security, deleting the account). Nothing legitimately frames the shop.
       { key: "X-Frame-Options", value: "DENY" },
       // Also: no <base> tag can redirect the page's links, no plugins, and on the live site every
-      // request goes over HTTPS. Scripts are not restricted here yet (that needs per-request nonces).
+      // request goes over HTTPS. Everything a page loads comes from the shop itself (or Deed's ERP,
+      // for pictures): a shopper's browser never contacts another website, so their address isn't
+      // shared with anyone. Inline scripts stay allowed (Next.js needs them without per-request
+      // nonces) but no script from another site can run. Paying by card is a normal page change to
+      // Pesapal, which this doesn't restrict.
       {
         key: "Content-Security-Policy",
-        value: ["frame-ancestors 'none'", "base-uri 'self'", "object-src 'none'", ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : [])].join("; "),
+        value: [
+          "default-src 'self'",
+          "frame-ancestors 'none'",
+          "base-uri 'self'",
+          "object-src 'none'",
+          process.env.NODE_ENV === "production" ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+          "style-src 'self' 'unsafe-inline'",
+          ["img-src 'self' data: blob:", ...imageHosts.map((u) => u.origin)].join(" "),
+          "font-src 'self'",
+          "connect-src 'self'",
+          "media-src 'self'",
+          "frame-src 'none'",
+          "worker-src 'self'",
+          "manifest-src 'self'",
+          ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+        ].join("; "),
       },
       // HTTPS only: after one visit the browser refuses a plain-HTTP connection to the shop for a
       // year, so a hostile Wi-Fi network can't downgrade it. Browsers ignore it over HTTP.
