@@ -8,6 +8,8 @@ export const sw: Dict = {
   lang: { name: "Kiswahili", other: "English", switchLabel: "English" },
   chrome: {
     skip: "Ruka hadi maudhui",
+    loadingPage: "Ukurasa unapakia",
+    siteNotice: "Taarifa ya tovuti",
     sampleBar: "Katalogi ya mfano: tovuti hii haijaunganishwa na ERP ya Deed. Bei na bidhaa ni mifano tu.",
     testBar: "Tovuti ya majaribio. Malipo ya M-Pesa na kuongeza akiba yamezimwa.",
     testBarNoSms: "SMS hazitumwi; namba za siri zinaonekana kwenye skrini.",
@@ -23,7 +25,7 @@ export const sw: Dict = {
     openMenu: "Fungua menyu",
     closeMenu: "Funga menyu",
     searchButton: "Tafuta (bonyeza /)",
-    saved: "Vitu ulivyohifadhi na arifa za bei",
+    saved: "Vilivyohifadhiwa: vitu na arifa za bei",
     yourAccount: "Akaunti yako",
     signIn: "Ingia",
     businessPortal: "Lango la biashara",

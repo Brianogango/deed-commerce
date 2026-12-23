@@ -123,6 +123,8 @@ export default async function DealsPage({ params }: PageProps<"/[lang]/deals">) 
         </div>
         <Countdown endsAt={campaign.endsAt} initialNow={now} label={t.endsIn} aria={t.endsInLabel} />
       </header>
+      {/* The cards' names are h3s, so the grid needs an h2 above it for the outline. */}
+      <h2 className="visually-hidden">{t.dealsTitle}</h2>
       <ProductGrid products={deals} now={now} />
       {more}
       <JsonLd data={itemListLd(deals, (path) => localePath(lang, path))} />

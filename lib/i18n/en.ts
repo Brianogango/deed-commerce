@@ -9,6 +9,8 @@ export const en = {
   lang: { name: "English", other: "Kiswahili", switchLabel: "Kiswahili" },
   chrome: {
     skip: "Skip to content",
+    loadingPage: "Loading the page",
+    siteNotice: "Site notice",
     sampleBar: "Sample catalogue: this site is not connected to the Deed ERP. Prices and stock are examples.",
     testBar: "Test site. M-Pesa checkout and plan top-ups are disabled.",
     testBarNoSms: "Texts aren't sent; codes show on screen.",

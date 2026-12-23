@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { ChromeMotion } from "@/components/ChromeMotion";
 import { CollectionHoursProvider } from "@/components/CollectionHoursProvider";
 import { CompareBar } from "@/components/compare/CompareBar";
 import { JsonLd } from "@/components/JsonLd";
 import { LangProvider } from "@/components/LangProvider";
+import { NavProgress } from "@/components/NavProgress";
 import { RememberLang } from "@/components/RememberLang";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { asLang, DEFAULT_SHARE_IMAGE, dict, LANGS } from "@/lib/i18n";
@@ -66,6 +68,10 @@ export default async function LangLayout({
         <a href="#main" className="skip-link">
           {dict(lang).chrome.skip}
         </a>
+        {/* Reads the address's query, so it sits in its own boundary and the page around it still renders on the server. */}
+        <Suspense fallback={null}>
+          <NavProgress label={dict(lang).chrome.loadingPage} />
+        </Suspense>
         <SiteHeader lang={lang} />
         <main id="main">{children}</main>
         <CompareBar />
