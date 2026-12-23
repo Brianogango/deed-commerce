@@ -400,7 +400,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           </h2>
           <p className="t-body2">{askOn ? t.askLede : t.askLedeSearch}</p>
         </div>
-        <form className="home-ask-form" action={askOn ? "/ai" : "/search"} method="get" role="search">
+        <form className="home-ask-form" action={askOn ? "/ai" : "/search"} method="get" role="search" aria-labelledby="home-ask">
           <label htmlFor="home-ask-q" className="visually-hidden">
             {t.askTitle}
           </label>
@@ -700,7 +700,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             ))}
           </ul>
         </nav>
-        <section className="hm-trust" aria-label={dict.chrome.footer.whyLabel}>
+        {/* A group, not a landmark: the footer already has the "Why buy from Deed" region. */}
+        <div className="hm-trust" role="group" aria-label={dict.chrome.footer.whyLabel}>
           <ul tabIndex={0}>
             {dict.chrome.footer.trust.map(([title, text], i) => (
               <li key={title}>
@@ -714,7 +715,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </li>
             ))}
           </ul>
-        </section>
+        </div>
       </div>
 
       {/* ------------------------------------------------ for a returning shopper: what they looked at last time (kept in their browser) */}

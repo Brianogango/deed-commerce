@@ -145,18 +145,18 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
   return (
     <>
       {isMockMode() ? (
-        <div className="sample-bar" role="note">
+        <div className="sample-bar" role="region" aria-label={t.siteNotice}>
           {t.sampleBar}
         </div>
       ) : process.env.SITE_ENV !== "production" ? (
         // Connected to an ERP but not the live site: M-Pesa prompts still reach real phones.
-        <div className="sample-bar" role="note">
+        <div className="sample-bar" role="region" aria-label={t.siteNotice}>
           {t.testBar}
           {smsConfigured() ? null : ` ${t.testBarNoSms}`}
         </div>
       ) : null}
       {campaign ? (
-        <div className="campaign-bar">
+        <div className="campaign-bar" role="region" aria-label={campaign.name}>
           <div className="container">
             <span className="tag">{campaign.name}</span>
             <span>{smallSale ? t.campaignSave(formatKes(campaign.maxSave!), campaign.brands.slice(0, 2).join(" & ")) : t.campaignOff(campaign.maxPct, campaign.brands.slice(0, 2).join(" & "))}</span>

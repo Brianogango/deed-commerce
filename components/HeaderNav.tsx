@@ -112,7 +112,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
   const bar = departments.filter((d) => d.inBar);
 
   const searchForm = (id: string) => (
-    <form action="/search" role="search">
+    <form action="/search" role="search" aria-label={t.searchStore}>
       <label className="search-field">
         {icons.search}
         <span className="visually-hidden">{t.searchStore}</span>
