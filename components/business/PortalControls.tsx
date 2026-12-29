@@ -90,6 +90,7 @@ export function DeviceTable({ devices }: { devices: { serialRef: string; serialM
           </tbody>
         </table>
       </div>
+      {!devices.length ? <p className="t-body2" style={{ marginTop: 12 }}>No devices yet. Laptops, desktops and other serial-numbered items appear here once your orders are delivered, with their warranty.</p> : null}
     </>
   );
 }

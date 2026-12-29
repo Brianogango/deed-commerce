@@ -7,7 +7,8 @@ import { erpReads, getCompany, getInvoices, invoiceBalance, paysUpfront } from "
 import { formatKes, KES_NUMBER } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
-const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
+/** Short money for the tiles: 1.25m, 480k, and small amounts in full (never "0k"). */
+const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(2).replace(/\.?0+$/, "")}m` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.round(n)));
 const d = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" });
 
 /**
@@ -43,14 +44,15 @@ export default async function StatementsPage() {
         <div className="biz-stats">
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Credit limit</p>
-            <p className="account-big">{k(company.creditLimit)}</p>
-            <p className="t-small t-muted">{company.creditTermsDays}-day terms</p>
+            <p className="account-big">{company.creditLimit > 0 ? k(company.creditLimit) : "None"}</p>
+            <p className="t-small t-muted">{company.creditLimit > 0 ? `${company.creditTermsDays}-day terms` : "Orders are paid upfront"}</p>
           </div>
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Used</p>
             <p className="account-big">{k(company.creditUsed)}</p>
             <div className="meter-track">
-              <span style={{ width: `${Math.round((company.creditUsed / company.creditLimit) * 100)}%` }} />
+              {/* No limit, nothing used: an empty bar, not a full one (0 ÷ 0 isn't a width). */}
+              <span style={{ width: `${company.creditLimit > 0 ? Math.min(100, Math.round((company.creditUsed / company.creditLimit) * 100)) : 0}%` }} />
             </div>
           </div>
           <div className="card biz-stat">
@@ -118,6 +120,7 @@ export default async function StatementsPage() {
           </tbody>
         </table>
       </div>
+      {!invoices.length && !erp.failed.includes("invoices") ? <p className="t-body2" style={{ marginTop: 12 }}>No invoices yet. Each order&apos;s tax invoice appears here once Deed issues it.</p> : null}
     </>
   );
 }

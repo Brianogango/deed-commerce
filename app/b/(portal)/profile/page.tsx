@@ -17,7 +17,14 @@ export default async function ProfilePage() {
         My profile
       </h1>
       <p className="t-small t-muted" style={{ marginBottom: 16 }}>
-        {u.email} · {u.title ?? "No position"} · {u.roles.map((r) => ROLE_LABEL[r as Role] ?? r).join(", ")}. Your administrator changes your position and roles.
+        {u.email} · {u.title ?? "No position"} · {u.roles.map((r) => ROLE_LABEL[r as Role] ?? r).join(", ")}.{" "}
+        {u.roles.includes("admin") ? (
+          <>
+            As an administrator you change positions and roles under <Link href="/b/settings">Users and rules</Link>.
+          </>
+        ) : (
+          "Your administrator changes your position and roles."
+        )}
       </p>
       <div className="stack-3">
         <ProfileForm name={u.name} phone={u.phone ? nationalPhone(u.phone) : ""} />
@@ -28,7 +35,7 @@ export default async function ProfilePage() {
           {u.totpEnabledAt ? (
             <>
               <p className="t-body2">
-                On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Without your phone, sign in with a backup code; with none left, ask your administrator to reset it from Users and rules.
+                On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Without your phone, sign in with a backup code; with none left, {u.roles.includes("admin") ? "ask another administrator, or Deed, to reset it." : "ask your administrator to reset it from Users and rules."}
               </p>
               {lowBackup ? (
                 <p className="notice notice-warning" role="status">

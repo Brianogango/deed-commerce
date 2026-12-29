@@ -92,13 +92,13 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             </tbody>
           </table>
           <p className="t-small t-muted" style={{ marginTop: 12 }}>
-            Accepting goes through your approval rules first. Once the last approver agrees, Deed turns this quotation into your order at these prices.
+            {preview?.own ? "Accepting turns this quotation into your order at these prices." : "Accepting goes through your approval rules first. Once the last approver agrees, Deed turns this quotation into your order at these prices."}
           </p>
         </div>
       ) : (
       <div className="card req-catalogue">
         <label className="search-field">
-          <span className="visually-hidden">Search your catalogue</span>
+          <span className="visually-hidden">Search Deed&apos;s store</span>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search Deed's store" />
         </label>
         <div className="chips" style={{ margin: "12px 0" }}>
@@ -108,6 +108,33 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             </button>
           ))}
         </div>
+        <button type="button" className="text-link link-plain" style={{ marginBottom: 12 }} aria-expanded={showRfq} onClick={() => setShowRfq((v) => !v)}>
+          Not listed, or buying in quantity? Ask Deed for a quotation ›
+        </button>
+        {showRfq ? (
+          <form action={rfqSubmit} className="stack-3" style={{ margin: "0 0 16px" }}>
+            <div className="field">
+              <label htmlFor="rfq">What do you need?</label>
+              <textarea id="rfq" name="text" placeholder="e.g. 40 rugged tablets for field staff, 4G, 2-year warranty" />
+            </div>
+            <div className="field">
+              <label htmlFor="rfqDeliverTo">Deliver to</label>
+              <input id="rfqDeliverTo" name="deliverTo" list="addresses" value={deliverTo} onChange={(e) => setDeliverTo(e.target.value)} placeholder="e.g. Head office, Upper Hill · 4th floor" />
+            </div>
+            <div className="field">
+              <label htmlFor="rfqNeededBy">Needed by (optional)</label>
+              <input id="rfqNeededBy" name="neededBy" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
+            </div>
+            <p className="t-small t-muted" style={{ margin: 0 }}>
+              Deed sales get your name, email and phone with the request, so they can ask questions before they price it.
+            </p>
+            {rfq.error ? <p className="error" style={{ color: "var(--error)" }}>{rfq.error}</p> : null}
+            {rfq.ok ? <p className="notice notice-success">{rfq.ok}</p> : null}
+            <button type="submit" className="btn btn-outline" disabled={rfqPending} aria-busy={rfqPending}>
+              {rfqPending ? "Sending…" : "Send to Deed sales"}
+            </button>
+          </form>
+        ) : null}
         <table className="table">
           <thead>
             <tr>
@@ -139,33 +166,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             ))}
           </tbody>
         </table>
-        <button type="button" className="text-link link-plain" style={{ marginTop: 12 }} onClick={() => setShowRfq((v) => !v)}>
-          Ask for something not in the catalogue ›
-        </button>
-        {showRfq ? (
-          <form action={rfqSubmit} className="stack-3" style={{ marginTop: 10 }}>
-            <div className="field">
-              <label htmlFor="rfq">What do you need?</label>
-              <textarea id="rfq" name="text" placeholder="e.g. 40 rugged tablets for field staff, 4G, 2-year warranty" />
-            </div>
-            <div className="field">
-              <label htmlFor="rfqDeliverTo">Deliver to</label>
-              <input id="rfqDeliverTo" name="deliverTo" list="addresses" value={deliverTo} onChange={(e) => setDeliverTo(e.target.value)} placeholder="e.g. Head office, Upper Hill · 4th floor" />
-            </div>
-            <div className="field">
-              <label htmlFor="rfqNeededBy">Needed by (optional)</label>
-              <input id="rfqNeededBy" name="neededBy" type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
-            </div>
-            <p className="t-small t-muted" style={{ margin: 0 }}>
-              Deed sales get your name, email and phone with the request, so they can ask questions before they price it.
-            </p>
-            {rfq.error ? <p className="error" style={{ color: "var(--error)" }}>{rfq.error}</p> : null}
-            {rfq.ok ? <p className="notice notice-success">{rfq.ok}</p> : null}
-            <button type="submit" className="btn btn-outline" disabled={rfqPending} aria-busy={rfqPending}>
-              {rfqPending ? "Sending…" : "Send to Deed sales"}
-            </button>
-          </form>
-        ) : null}
+        {!shown.length ? <p className="t-body2" style={{ marginTop: 12 }}>{q ? `Nothing in the store matches “${q}”. Ask Deed for a quotation above.` : "Nothing in this category right now."}</p> : null}
       </div>
       )}
 
@@ -224,12 +225,12 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
           <p className={`notice ${preview.unassigned.length ? "notice-warning" : preview.creditWithin ? "notice-info" : "notice-warning"}`}>
             <span>
               {preview.upfront ? "Paid upfront: after the final approval Deed sends a proforma to pay by M-Pesa or bank" : preview.creditWithin ? "✓ Within credit" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
-               · approval by {preview.summary}
+              {preview.own ? " · you're the company's only approver, so this is approved and ordered as soon as you submit" : ` · approval by ${preview.summary}`}
             </span>
           </p>
         ) : null}
         <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || total <= 0 || Boolean(preview?.unassigned.length)} aria-busy={pending}>
-          {pending ? "Submitting…" : quotation ? "Accept and send for approval" : "Submit for approval"}
+          {pending ? "Submitting…" : preview?.own ? (quotation ? "Accept and place the order" : "Approve and place the order") : quotation ? "Accept and send for approval" : "Submit for approval"}
         </button>
       </form>
     </div>

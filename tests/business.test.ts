@@ -5,7 +5,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 import { decryptSecret, encryptSecret, hashPassword, passwordProblem, totpCode, verifyPassword, verifyTotp } from "@/lib/business/crypto";
 import { createRequest, decide } from "@/lib/business/requests";
 import { can, needsSecondFactor } from "@/lib/business/roles";
-import { buildRoute, DEFAULT_RULES, gapMessage, pickRule, resolve, ruleWarnings, stepLabel } from "@/lib/business/routing";
+import { buildRoute, DEFAULT_RULES, gapMessage, onlyApprover, pickRule, resolve, ruleWarnings, stepLabel } from "@/lib/business/routing";
 import type { BizSession } from "@/lib/business/session";
 import { db } from "@/lib/db";
 
@@ -82,6 +82,36 @@ describe("approval routing (A4.8)", () => {
     const none = buildRoute(noFallback, people.filter((p) => p.id !== "fh"), { total: 200_000, offCatalogue: false, requesterId: "r" });
     expect(none[1]).toMatchObject({ gap: "nobody" });
     expect(gapMessage(none[1]!)).toBe("No Finance head is set up yet. Your administrator can invite one or change the rule.");
+  });
+  it("a company's only approver signs their own request; with a second approver nobody does", () => {
+    const md = { id: "solo", name: "Solo Admin", title: "Managing Director", roles: ["admin", "approver", "finance", "requester"], active: true, delegateId: null };
+    const clerk = { id: "clerk", name: "Clerk", title: "Clerk", roles: ["requester"], active: true, delegateId: null };
+    expect(onlyApprover([md, clerk])?.id).toBe("solo");
+    // Every default rule ends at the same one person, at any amount.
+    for (const total of [2_200, 200_000, 900_000]) {
+      const route = buildRoute(rules, [md, clerk], { total, offCatalogue: false, requesterId: "solo" });
+      expect(route).toEqual([{ position: "Managing Director", approverId: "solo", approverName: "Solo Admin", status: "waiting", own: true }]);
+      expect(stepLabel(route[0]!)).toContain("only approver");
+    }
+    // Someone else's request goes to them in the usual way, standing in for the missing Department head.
+    const forClerk = buildRoute(rules, [md, clerk], { total: 2_200, offCatalogue: false, requesterId: "clerk" });
+    expect(forClerk.map((s) => [s.approverId, s.standingInFor, s.own])).toEqual([["solo", "Department head", undefined]]);
+    // A second approver exists: the rule against approving your own request holds again.
+    const second = { id: "fin", name: "Fin", title: "Finance head", roles: ["approver"], active: true, delegateId: null };
+    expect(onlyApprover([md, clerk, second])).toBeNull();
+    const own = buildRoute(rules, [md, clerk, second], { total: 2_200, offCatalogue: false, requesterId: "solo" });
+    expect(own[0]).toMatchObject({ approverId: null, gap: "nobody" });
+    expect(own.some((s) => s.own)).toBe(false);
+    // A deactivated second approver doesn't count: they can't sign anything.
+    expect(onlyApprover([md, { ...second, active: false }])?.id).toBe("solo");
+    // The settings page says so instead of warning that requests are stuck.
+    const warnings = rules.flatMap((r) => ruleWarnings(r, [md, clerk]));
+    expect(warnings.some((w) => w.blocking)).toBe(false);
+    expect(warnings.some((w) => w.text === "Solo Admin is the only approver, so they approve their own requests until you invite another approver.")).toBe(true);
+  });
+  it("tells an administrator what to do, not whom to ask", () => {
+    expect(gapMessage({ position: "Finance head", approverId: null, approverName: null, status: "waiting", gap: "nobody" }, true)).toBe("No Finance head is set up yet. Invite one or change the rule under Users and rules.");
+    expect(gapMessage({ position: "Finance head", approverId: null, approverName: null, status: "waiting", gap: "own_request" }, true)).not.toContain("your administrator");
   });
   it("warns the admin when a rule has nobody who can approve", () => {
     const fhOnly = people.filter((p) => p.id !== "dh");

@@ -10,7 +10,7 @@ const STATE = { pending: ["Awaiting approval", "tone-warning"], ordered: ["Order
 
 export default async function RequestsPage({ searchParams }: PageProps<"/b/requests">) {
   const s = await requireBiz("/b/requests");
-  const created = (await searchParams).created;
+  const { created, ordered } = await searchParams;
   const reqs = await db.purchaseRequest.findMany({ where: { organisationId: s.user.organisationId }, include: { requester: true }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <>
@@ -20,7 +20,15 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
           + New request
         </Link>
       </div>
-      {typeof created === "string" ? <p className="notice notice-success" style={{ marginBottom: 14 }}>Request {created} submitted. Approvers have been notified.</p> : null}
+      {typeof created === "string" ? (
+        typeof ordered === "string" ? (
+          <p className="notice notice-success" style={{ marginBottom: 14 }}>
+            Request {created} approved and placed as order {ordered}. <Link href="/b/orders">See it under Orders and LPOs</Link>
+          </p>
+        ) : (
+          <p className="notice notice-success" style={{ marginBottom: 14 }}>Request {created} submitted. Approvers have been notified.</p>
+        )
+      ) : null}
       <div className="table-wrap" tabIndex={0}>
         <table className="table">
           <thead>
@@ -57,6 +65,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
                       <span key={j} style={{ display: "block", color: st.status === "approved" ? "var(--success)" : j === i && r.state === "pending" ? "var(--ink)" : "var(--muted)" }}>
                         {st.status === "approved" ? "✓" : st.status === "asked" ? "?" : st.status === "declined" ? "✕" : "·"} {st.position}: {st.approverName ?? "nobody can approve"}
                         {st.standingInFor ? ` (for ${st.standingInFor})` : ""}
+                        {st.own ? " (only approver)" : ""}
                         {st.note ? ` — “${st.note}”` : ""}
                       </span>
                     ))}

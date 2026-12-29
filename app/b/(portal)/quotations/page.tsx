@@ -76,6 +76,13 @@ export default async function QuotationsPage() {
                   </tr>
                 );
               })}
+              {!quotes.length && !erp.failed.length ? (
+                <tr>
+                  <td colSpan={6} className="t-body2">
+                    No quotations yet. For a quantity price or something not listed, <Link href="/b/requests/new">ask Deed for a quotation</Link>.
+                  </td>
+                </tr>
+              ) : null}
             </tbody>
           </table>
         </div>

@@ -118,6 +118,11 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
           </tbody>
         </table>
       </div>
+      {!orders.length ? (
+        <p className="t-body2" style={{ marginTop: 12 }}>
+          No orders yet. An approved purchase request becomes an order here. <Link href="/b/requests/new">Raise a request</Link>
+        </p>
+      ) : null}
       {selected ? (
         <section className="card" style={{ padding: 18, marginTop: 16 }}>
           <h2 className="t-h3">{selected.orderNumber} · delivery evidence</h2>

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PurchaseRequest } from "@prisma/client";
 
 import { db } from "../db";
 import { businessCatalogue } from "./catalogue";
@@ -50,7 +50,8 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
   return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available) };
 }
 
-export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string } | { ok: false; error: string }> {
+/** `ordered`: the requester is the company's only approver, so their request was approved and placed at once. */
+export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string; ordered?: string } | { ok: false; error: string }> {
   const org = s.user.organisation;
   if (!can(s.user.roles, "request")) return { ok: false, error: "Your role can't raise requests." };
   if (org.status !== "active" || !org.erpCompanyId) return { ok: false, error: "Deed is still reviewing your organisation. You can raise requests once it's approved." };
@@ -72,7 +73,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
       lines.push({ productId: item.erpProductId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.price });
     }
   }
-  if (!lines.length) return { ok: false, error: "Add at least one item from your catalogue." };
+  if (!lines.length) return { ok: false, error: "Add at least one item." };
   if (!input.costCentre) return { ok: false, error: "Choose a cost centre." };
   if (input.deliverTo.length < 3) return { ok: false, error: "Tell us where to deliver." };
   if (input.reason.length < 3) return { ok: false, error: "Add a short reason for the approver." };
@@ -82,16 +83,17 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   // Routed by amount like any request: a quotation is priced, not off-catalogue guesswork.
   const preview = await routePreview(s, total, input.costCentre);
   const gap = preview.route.find((r) => !r.approverId);
-  if (gap) return { ok: false, error: gapMessage(gap) };
+  if (gap) return { ok: false, error: gapMessage(gap, can(s.user.roles, "admin")) };
 
   // Numbers run per organisation (PR-0401, PR-0402, …). Two people submitting at
   // the same moment can pick the same number; the unique index catches it and we retry.
   let number = "";
+  let created!: PurchaseRequest;
   for (let attempt = 0; ; attempt++) {
     const count = await db.purchaseRequest.count({ where: { organisationId: org.id } });
     number = `PR-${String(400 + count + 1 + attempt).padStart(4, "0")}`;
     try {
-      await db.purchaseRequest.create({
+      created = await db.purchaseRequest.create({
         data: {
           organisationId: org.id,
           number,
@@ -120,6 +122,14 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   if (!(await db.businessAddress.findFirst({ where: { organisationId: org.id, address: deliverTo } }))) {
     await db.businessAddress.create({ data: { organisationId: org.id, label: deliverTo.split(",")[0]!.slice(0, 40), address: deliverTo } });
   }
+  // The company's only approver signs their own request (routing.ts): approve it now, so it
+  // doesn't sit in their own queue. Without the second factor, or if the ERP can't take the
+  // order, it stays pending and they approve it under Approvals.
+  if (preview.route.length === 1 && preview.route[0]!.own && preview.route[0]!.approverId === s.user.id && secondFactorDone(s)) {
+    // The request is saved either way: an ERP hiccup here must not lose it.
+    const r = await approveAndMaybeOrder(s, created, preview.route, 0, "Approved on submitting, as the company's only approver").catch(() => null);
+    if (r?.ok && r.ordered) return { ok: true, number, ordered: r.ordered };
+  }
   return { ok: true, number };
 }
 
@@ -127,28 +137,41 @@ export type DecisionResult = { ok: true; ordered?: string; orderStatus?: OrderSt
 
 /**
  * Approve, decline or ask. Only the approver at the current step may decide,
- * never the requester, and only in a session that passed the second factor (§9).
+ * and only in a session that passed the second factor (§9). Never the requester,
+ * except a company's only approver signing their own request (routing.ts).
  */
 export async function decide(s: BizSession, requestId: string, decision: "approve" | "decline" | "ask", note?: string): Promise<DecisionResult> {
   if (!can(s.user.roles, "approve")) return { ok: false, error: "Your role can't approve purchases." };
   if (!secondFactorDone(s)) return { ok: false, error: "Approvals need your authenticator code. Sign in again to continue." };
   const req = await db.purchaseRequest.findFirst({ where: { id: requestId, organisationId: s.user.organisationId } });
   if (!req || req.state !== "pending") return { ok: false, error: "This request isn't waiting for approval." };
-  if (req.requesterId === s.user.id) return { ok: false, error: "You can't approve your own request." };
   const route = req.route as unknown as RouteStep[];
   const i = currentStep(route);
   const step = route[i];
+  // Nobody approves their own request, unless the route says they are the company's only approver.
+  if (req.requesterId === s.user.id && !(step?.own && step.approverId === s.user.id)) return { ok: false, error: "You can't approve your own request." };
   if (!step || step.approverId !== s.user.id) return { ok: false, error: `This step is for ${step?.approverName ?? "another approver"} (${step?.position}).` };
 
+  if (decision === "approve") return approveAndMaybeOrder(s, req, route, i, note);
+  route[i] = { ...step, status: decision === "decline" ? "declined" : "asked", by: s.user.name, at: new Date().toISOString(), note: note?.slice(0, 300) };
+  await db.purchaseRequest.update({ where: { id: req.id }, data: { route: route as unknown as Prisma.InputJsonValue, state: decision === "decline" ? "declined" : req.state } });
+  return { ok: true };
+}
+
+/**
+ * Marks step `i` approved by the signed-in user. When that was the last step the
+ * order is placed in the ERP; if the ERP can't take it, nothing is saved.
+ */
+async function approveAndMaybeOrder(s: BizSession, req: PurchaseRequest, route: RouteStep[], i: number, note?: string): Promise<DecisionResult> {
+  const step = route[i]!;
   const at = new Date().toISOString();
-  route[i] = { ...step, status: decision === "approve" ? "approved" : decision === "decline" ? "declined" : "asked", by: s.user.name, at, note: note?.slice(0, 300) };
+  route[i] = { ...step, status: "approved", by: s.user.name, at, note: note?.slice(0, 300) };
   let state = req.state;
   let orderNumber: string | undefined;
   let erpOrderId: string | undefined;
   let paymentMethod = req.paymentMethod;
   let orderStatus: OrderStatus | undefined;
-  if (decision === "decline") state = "declined";
-  if (decision === "approve" && currentStep(route) === -1) {
+  if (currentStep(route) === -1) {
     const lines = req.lines as unknown as RequestLine[];
     // Payment is decided now, not when the request was raised: a credit line granted meanwhile applies.
     const company = await getCompany(s.user.organisation.erpCompanyId!);
