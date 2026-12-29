@@ -113,6 +113,10 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
     <div className="container order-page">
       <div className="order-pass-col">{pass}</div>
       <div className="order-main">
+        {/* Back to the list: the only link was a small one under the items, off screen on most orders. */}
+        <Link href="/account/orders" className="back-link" style={{ marginTop: 0 }}>
+          <Icon name="chevron-left" /> {t.allOrders}
+        </Link>
         <h1 className="order-head">
           <span className="outcome-mark ok small">
             <Icon name="check" />
