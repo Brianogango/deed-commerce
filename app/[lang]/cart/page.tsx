@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TidyCheckoutForm } from "@/components/cart/TidyCheckoutForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
 
@@ -163,6 +164,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
       </div>
 
       {/* Pickup or delivery: chosen here, carried to checkout in the address (works without JavaScript). How to pay is chosen at checkout. */}
+      <TidyCheckoutForm formId="cart-go" />
       <form id="cart-go" action="/checkout" method="get" className="card cart-summary" aria-label={t.summary}>
         {cart.savings.map((s) => (
           <p key={s.campaignName} className="saved-pill">

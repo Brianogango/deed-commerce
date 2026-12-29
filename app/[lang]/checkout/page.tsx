@@ -54,6 +54,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
   if (typeof sp.pay === "string") choices.set("pay", sp.pay);
   if (typeof sp.point === "string") choices.set("point", sp.point);
   const here = `/checkout${choices.size ? `?${choices}` : ""}`;
+  // The cart's form can bring fields that are not choices (the promo box's own hidden fields, when the
+  // page's script had not loaded): the address is tidied rather than left reading ?code=&$ACTION_….
+  if (Object.keys(sp).some((k) => k === "code" || k.startsWith("$ACTION"))) redirect(here);
   // Signed in, or a guest paying by M-Pesa (lib/guest-checkout.ts).
   const [session, biz] = await Promise.all([getSession(), getBizSession().catch(() => null)]);
   const org = biz?.user.organisation.name;
