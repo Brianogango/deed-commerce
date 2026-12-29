@@ -122,6 +122,7 @@ model EmailCode {
   createdAt   DateTime @default(now())
 
   @@index([email, createdAt])
+  @@index([ip, createdAt])
 }
 
 /// Every change of an account's phone number, by the customer or by staff after an ID check.
@@ -154,6 +155,7 @@ model SecurityLink {
   expiresAt  DateTime
   usedAt     DateTime?
   createdAt  DateTime  @default(now())
+  @@index([customerId])
 }
 
 /// Hashed one-time sign-in codes: 10-minute expiry, 5 tries (§12).
@@ -170,6 +172,7 @@ model OtpCode {
   createdAt   DateTime   @default(now())
 
   @@index([phone, createdAt])
+  @@index([ip, createdAt])
 }
 
 enum OtpPurpose {
@@ -548,6 +551,7 @@ model ReturnRequest {
   lines ReturnLine[]
 
   @@index([customerId])
+  @@index([orderId])
 }
 
 model ReturnLine {
@@ -595,6 +599,7 @@ model TradeInRequest {
   syncStatus      SyncStatus @default(PENDING)
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
+  @@index([customerId])
 }
 
 model QuoteRequest {
@@ -615,6 +620,7 @@ model QuoteRequest {
   erpLeadRef    String?
   syncStatus    SyncStatus @default(PENDING)
   createdAt     DateTime   @default(now())
+  @@index([customerId])
 }
 
 // ------------------------------------------------------------------ reviews
@@ -645,6 +651,8 @@ model Review {
 
   @@index([reviewKey, status])
   @@index([status, createdAt])
+  @@index([customerId])
+  @@index([orderId])
 }
 
 /// Exchange a device (A3.12). States mirror the ERP client exchange.
@@ -823,6 +831,7 @@ model BusinessUser {
   sessions BusinessSession[]
   requests PurchaseRequest[]
   resets   BusinessPasswordReset[]
+  @@index([organisationId])
 }
 
 /// A password reset link an administrator made for a colleague (no email provider yet, §9).
@@ -835,6 +844,7 @@ model BusinessPasswordReset {
   expiresAt   DateTime
   usedAt      DateTime?
   createdAt   DateTime     @default(now())
+  @@index([userId])
 }
 
 /// A registration waiting for the SMS code (A1.14). The organisation is created only once the phone is confirmed.
@@ -874,6 +884,7 @@ model BusinessInvite {
   expiresAt      DateTime
   acceptedAt     DateTime?
   createdAt      DateTime     @default(now())
+  @@index([organisationId])
 }
 
 /// Who approves what (A4.8). Steps name positions (BusinessUser.title), in order.
@@ -891,6 +902,7 @@ model ApprovalRule {
   fallback       String?      @default("Managing Director")
   active         Boolean      @default(true)
   createdAt      DateTime     @default(now())
+  @@index([organisationId])
 }
 
 model BusinessAddress {
@@ -899,6 +911,7 @@ model BusinessAddress {
   organisation   Organisation @relation(fields: [organisationId], references: [id])
   label          String
   address        String
+  @@index([organisationId])
 }
 
 /// A purchase request (A4.2) and its approval route (A4.3).
