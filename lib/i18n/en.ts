@@ -26,6 +26,8 @@ export const en = {
     searchButton: "Search (press /)",
     saved: "Saved items and price alerts",
     yourAccount: "Your account",
+    updates: "Notifications",
+    updatesNew: "Notifications, {n} new",
     signIn: "Sign in",
     businessPortal: "Business portal",
     cartOne: "Cart, 1 item",

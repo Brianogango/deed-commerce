@@ -4,17 +4,20 @@ import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 
 import { notify } from "@/lib/notify";
+import { startUpdates } from "@/lib/updates-client";
 
 const TEXT = {
-  en: { offline: "You're offline. Nothing is lost; try again when you're back.", online: "Back online." },
-  sw: { offline: "Huna mtandao. Hakuna kilichopotea; jaribu tena ukirudi.", online: "Mtandao umerudi." },
+  en: { offline: "You're offline. Nothing is lost; try again when you're back.", online: "Back online.", view: "View", several: (n: number) => `${n} updates on your orders.`, seeAll: "See them" },
+  sw: { offline: "Huna mtandao. Hakuna kilichopotea; jaribu tena ukirudi.", online: "Mtandao umerudi.", view: "Angalia", several: (n: number) => `Taarifa ${n} mpya kuhusu oda zako.`, seeAll: "Ziangalie" },
 };
 
 /**
  * The store's notices (lib/notify.ts) and two things that keep a shopper from losing their place:
  *  - going offline and coming back is said out loud, since a button that does nothing looks broken;
  *  - an error that appears outside the screen (a long form's message at its top, the button at its
- *    bottom) is scrolled into view.
+ *    bottom) is scrolled into view;
+ *  - a signed-in customer is told when their order moves on (paid, ready to collect, on its way)
+ *    while they are on the site, and the header's bell keeps count (lib/updates-client.ts).
  * Phones show notices at the top, clear of the buy bar and the keyboard; wider screens at the bottom right.
  */
 export function Toasts() {
@@ -42,6 +45,16 @@ export function Toasts() {
       window.removeEventListener("offline", off);
       window.removeEventListener("online", on);
     };
+  }, []);
+
+  useEffect(() => {
+    const t = TEXT[document.querySelector(".lang-root")?.getAttribute("lang")?.startsWith("sw") ? "sw" : "en"];
+    return startUpdates((fresh) => {
+      // Checkout shows the payment's own result; a second notice about it would only be noise.
+      if (/\/checkout(\/|$)/.test(window.location.pathname)) return;
+      if (fresh.length > 2) notify.ok(t.several(fresh.length), { label: t.seeAll, href: "/account/notifications" });
+      else for (const u of [...fresh].reverse()) notify.ok(u.text, { label: t.view, href: u.href });
+    });
   }, []);
 
   useEffect(() => {

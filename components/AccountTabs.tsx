@@ -21,11 +21,12 @@ type Href =
   | "/account/billing"
   | "/account/lipa-pole-pole"
   | "/account/trade-ins"
-  | "/account/profile";
+  | "/account/profile"
+  | "/account/notifications";
 
 /** Sections of the account, grouped as on the plan's account map (A3.1). The first group has no heading. */
 const GROUPS: { key: "" | "shopping" | "care" | "payments" | "settings"; items: { href: Href; icon: string }[] }[] = [
-  { key: "", items: [{ href: "/account", icon: "house" }] },
+  { key: "", items: [{ href: "/account", icon: "house" }, { href: "/account/notifications", icon: "bell" }] },
   { key: "shopping", items: [{ href: "/account/orders", icon: "box-open" }, { href: "/account/saved", icon: "heart" }, { href: "/account/reviews", icon: "star" }] },
   {
     key: "care",
@@ -43,7 +44,7 @@ const GROUPS: { key: "" | "shopping" | "care" | "payments" | "settings"; items: 
 
 const T = texts({
   en: {
-    tabs: { "/account": "Overview", "/account/orders": "Orders", "/account/saved": "Saved", "/account/devices": "Devices", "/account/warranty": "Warranty", "/account/billing": "Billing", "/account/repairs": "Repairs", "/account/returns": "Returns", "/account/support": "Support", "/account/reviews": "Reviews", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Trade-ins", "/account/profile": "Profile" },
+    tabs: { "/account": "Overview", "/account/orders": "Orders", "/account/saved": "Saved", "/account/devices": "Devices", "/account/warranty": "Warranty", "/account/billing": "Billing", "/account/repairs": "Repairs", "/account/returns": "Returns", "/account/support": "Support", "/account/reviews": "Reviews", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Trade-ins", "/account/profile": "Profile", "/account/notifications": "Notifications" },
     groups: { "": "", shopping: "Shopping", care: "Devices & care", payments: "Payments", settings: "Settings" },
     since: (y: number) => `My account · since ${y}`,
     hi: (name: string) => `Hi, ${name}.`,
@@ -52,7 +53,7 @@ const T = texts({
     signOut: "Sign out",
   },
   sw: {
-    tabs: { "/account": "Muhtasari", "/account/orders": "Oda", "/account/saved": "Vilivyohifadhiwa", "/account/devices": "Vifaa", "/account/warranty": "Dhamana", "/account/billing": "Malipo", "/account/repairs": "Matengenezo", "/account/returns": "Kurudisha", "/account/support": "Msaada", "/account/reviews": "Maoni", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Kubadilisha", "/account/profile": "Wasifu" },
+    tabs: { "/account": "Muhtasari", "/account/orders": "Oda", "/account/saved": "Vilivyohifadhiwa", "/account/devices": "Vifaa", "/account/warranty": "Dhamana", "/account/billing": "Malipo", "/account/repairs": "Matengenezo", "/account/returns": "Kurudisha", "/account/support": "Msaada", "/account/reviews": "Maoni", "/account/lipa-pole-pole": "Lipa Pole Pole", "/account/trade-ins": "Kubadilisha", "/account/profile": "Wasifu", "/account/notifications": "Taarifa" },
     groups: { "": "", shopping: "Ununuzi", care: "Vifaa na huduma", payments: "Malipo", settings: "Mipangilio" },
     since: (y: number) => `Akaunti yangu · tangu ${y}`,
     hi: (name: string) => `Habari, ${name}.`,

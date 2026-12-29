@@ -50,6 +50,9 @@ export interface NavText {
   saved: string;
   savedShort: string;
   yourAccount: string;
+  /** The bell: "Notifications", and "Notifications, {n} new" when there are some. */
+  updates: string;
+  updatesNew: string;
   signIn: string;
   businessPortal: string;
   cartOne: string;
@@ -85,7 +88,7 @@ interface Props {
   business: { href: string; label: string; icon: ReactNode };
   popularSearches: { label: string; href: string }[];
   campaign?: { label: string; href: string };
-  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check" | "sliders", ReactNode>;
+  icons: Record<"search" | "bars" | "close" | "chevDown" | "chevRight" | "arrow" | "whatsapp" | "home" | "grid" | "tag" | "help" | "cart" | "user" | "shield" | "heart" | "check" | "sliders" | "bell", ReactNode>;
   /** Phase 2 onwards: cart and account in the nav and tab bar. */
   commerce: boolean;
   whatsappHref: string;
@@ -267,8 +270,8 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
               </label>
               {commerce ? (
                 <HeaderSession
-                  icons={{ user: icons.user, heart: icons.heart, cart: icons.cart }}
-                  t={{ account: t.tabs.account, yourAccount: t.yourAccount, signIn: t.signIn, saved: t.saved, savedShort: t.savedShort, cart: t.tabs.cart, cartOne: t.cartOne, cartMany: t.cartMany }}
+                  icons={{ user: icons.user, heart: icons.heart, cart: icons.cart, bell: icons.bell }}
+                  t={{ account: t.tabs.account, yourAccount: t.yourAccount, signIn: t.signIn, saved: t.saved, savedShort: t.savedShort, cart: t.tabs.cart, cartOne: t.cartOne, cartMany: t.cartMany, updates: t.updates, updatesNew: t.updatesNew }}
                 />
               ) : (
                 <a className="btn btn-icon" href={whatsappHref} aria-label={t.whatsapp} rel="noopener">

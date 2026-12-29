@@ -25,6 +25,8 @@ export const sw: Dict = {
     searchButton: "Tafuta (bonyeza /)",
     saved: "Vitu ulivyohifadhi na arifa za bei",
     yourAccount: "Akaunti yako",
+    updates: "Taarifa",
+    updatesNew: "Taarifa, {n} mpya",
     signIn: "Ingia",
     businessPortal: "Lango la biashara",
     cartOne: "Kikapu, bidhaa 1",

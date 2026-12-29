@@ -15927,3 +15927,12 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   font-weight: 700;
   font-size: var(--text-sm);
 }
+
+/* ------------------------------------------------------------ customer notifications (app/[lang]/account/notifications)
+   The "New" tag leads the line here; the header bell's count reuses the cart's badge. */
+.updates-list .chip-tag {
+  margin: 0 var(--s2) 0 0;
+}
+.updates-list .row-actions {
+  flex: none;
+}

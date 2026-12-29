@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { subscribeUpdates, unseenUpdates, updatesServerSnapshot, updatesSnapshot } from "@/lib/updates-client";
 
 /**
  * The header's only client code (§17 speed budget). The header itself is
@@ -188,8 +189,10 @@ export function BusinessLink({ href, label, portalLabel, icon }: { href: string;
 }
 
 /** Account, saved and cart in the top row. */
-export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string } }) {
+export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: ReactNode; cart: ReactNode; bell: ReactNode }; t: { account: string; yourAccount: string; signIn: string; saved: string; savedShort: string; cart: string; cartOne: string; cartMany: string; updates: string; updatesNew: string } }) {
   const m = useMe();
+  // Order updates the customer has not looked at yet (lib/updates-client.ts; asked for by components/Toasts.tsx).
+  const unseen = unseenUpdates(useSyncExternalStore(subscribeUpdates, updatesSnapshot, updatesServerSnapshot));
   const acct = accountLink(m, plainPath(usePathname()));
   const label = acct ? acct.name ?? t.account : m.known ? t.signIn : t.account;
   return (
@@ -198,6 +201,16 @@ export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: R
         {icons.user}
         <span className="hdr-act-label">{label}</span>
       </Link>
+      {m.signedIn && !acct?.business ? (
+        <Link className="hdr-act nav-updates" href="/account/notifications" aria-label={unseen ? t.updatesNew.replace("{n}", String(unseen)) : t.updates}>
+          {icons.bell}
+          {unseen ? (
+            <span key={unseen} className="cart-count" aria-hidden="true">
+              {unseen > 9 ? "9+" : unseen}
+            </span>
+          ) : null}
+        </Link>
+      ) : null}
       <Link className="hdr-act nav-saved" href="/account/saved" aria-label={t.saved}>
         {icons.heart}
         <span className="hdr-act-label">{t.savedShort}</span>
