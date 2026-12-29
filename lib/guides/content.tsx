@@ -114,12 +114,12 @@ const business: Guide = {
   slug: "laptops-for-business-kenya",
   title: "Buying laptops for a business in Kenya",
   question: "How can a business in Kenya buy laptops on account?",
-  description: "Deed Business: contract prices, approvals, LPOs, eTIMS tax invoices and company credit, plus the business laptops in stock today.",
+  description: "Deed Business: store prices with quotations for larger orders, approvals, LPOs, eTIMS tax invoices and company credit, plus the business laptops in stock today.",
   topic: "Business",
   updated: "2026-11-30",
   answer: (c) => (
     <>
-      Register your organisation with Deed Business. Once Deed approves it, your staff raise purchase requests at your agreed prices, the right people approve them, and Deed delivers on company credit with an eTIMS tax invoice in your KRA PIN.
+      Register your organisation with Deed Business. Once Deed approves it, your staff raise purchase requests at the store's prices (or on a quotation Deed has discounted for you), the right people approve them, and Deed delivers on company credit with an eTIMS tax invoice in your KRA PIN.
       {laptops(c).length ? ` ${laptops(c).length} laptops are in stock today, from ${price(c, laptops(c)[0]!)}.` : ""}
     </>
   ),
@@ -131,7 +131,7 @@ const business: Guide = {
           <strong>Register</strong> your organisation with its KRA PIN. Deed reviews it and agrees a credit limit and terms with you.
         </li>
         <li>
-          <strong>Request:</strong> staff choose from your catalogue at contract prices, with a cost centre and delivery address. They see who will approve and whether it fits your credit before they submit.
+          <strong>Request:</strong> staff choose from Deed's price list, the same prices as the store, with a cost centre and delivery address. For a larger order, ask for a quotation and Deed can discount it. They see who will approve and whether it fits your credit before they submit.
         </li>
         <li>
           <strong>Approve:</strong> your approval rules route each request by amount (for example, a department head, then finance). Approvers confirm with an authenticator app.

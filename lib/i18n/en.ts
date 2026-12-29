@@ -660,7 +660,7 @@ export const en = {
     metaTitle: "Checkout",
     bizOnlyEyebrow: "Signed in to Deed Business",
     bizOnlyHeading: "Buying for your organisation?",
-    bizOnlyText: "You're signed in to Deed Business for {org}. Company purchases go through the portal, so your approvals, contract prices, credit and company invoices apply. The store's checkout is for personal purchases only.",
+    bizOnlyText: "You're signed in to Deed Business for {org}. Company purchases go through the portal, so your approvals, quotations, credit and company invoices apply. The store's checkout is for personal purchases only.",
     bizOnlyPortal: "Order in Deed Business",
     bizOnlyPersonal: "Buy for yourself: sign in to your personal account",
     bizPersonalNote: "This is a personal order on your own account, not a purchase for {org}. To buy for {org}, use Deed Business.",

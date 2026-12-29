@@ -656,7 +656,7 @@ export const sw: Dict = {
   checkout: {
     bizOnlyEyebrow: "Umeingia kwenye Deed Business",
     bizOnlyHeading: "Unanunua kwa ajili ya shirika lako?",
-    bizOnlyText: "Umeingia kwenye Deed Business kwa niaba ya {org}. Manunuzi ya kampuni hupitia lango la Deed Business, ili idhini zenu, bei za mkataba, mkopo na ankara za kampuni zitumike. Malipo ya duka ni kwa manunuzi binafsi pekee.",
+    bizOnlyText: "Umeingia kwenye Deed Business kwa niaba ya {org}. Manunuzi ya kampuni hupitia lango la Deed Business, ili idhini zenu, nukuu za bei, mkopo na ankara za kampuni zitumike. Malipo ya duka ni kwa manunuzi binafsi pekee.",
     bizOnlyPortal: "Agiza kwenye Deed Business",
     bizOnlyPersonal: "Unanunua kwa ajili yako? Ingia kwenye akaunti yako binafsi",
     bizPersonalNote: "Hili ni agizo binafsi kwenye akaunti yako, si manunuzi ya {org}. Kununua kwa ajili ya {org}, tumia Deed Business.",

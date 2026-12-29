@@ -9,15 +9,15 @@ import { isRepairState, type Repair } from "./repairs";
 /**
  * Business portal data from the ERP (A4). Figures come from the ERP: credit from
  * the client company's limit and open invoices, devices from serials sold to the
- * organisation, quotations from ERP sales, contract prices from the agreed
- * catalogue. The portal never edits them.
+ * organisation, quotations from ERP sales. Prices are the store's own: there are
+ * no contract prices, and a discount comes on a quotation. The portal never edits them.
  *
  * Endpoints to agree (none are in the §11 list yet):
  *   GET  /companies/lookup?kraPin=          is the company already a Deed client? (name, address, on the portal?)
  *   POST /companies                         register or link a client company (pending review); 409 already_registered
  *   POST /companies/{id}/contacts           a portal user becomes a contact under the company
  *   GET  /companies/{id}                    status, credit limit, used, overdue, terms
- *   GET  /companies/{id}/catalogue          contract prices
+ *   GET  /companies/{id}/catalogue          (not used: the portal sells at store prices)
  *   GET  /companies/{id}/budgets            budgets by cost centre
  *   GET  /companies/{id}/quotations         quotations and RFQs
  *   POST /companies/{id}/rfqs               off-catalogue request → quotation
@@ -134,7 +134,8 @@ export interface Device {
   serialMasked: string;
   serialRef: string;
   model: string;
-  user: string;
+  /** Sent by older ERPs; never shown or kept: who uses a machine is the company's own business. */
+  user?: string;
   warranty: { status: "active" | "expired" | "manufacturer"; daysLeft?: number };
   status: string;
 }

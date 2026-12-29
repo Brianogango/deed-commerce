@@ -41,7 +41,7 @@ export function RegisterAside() {
       title="Open a business account"
       text="For organisations buying IT from Deed: one account, your team, your approval rules."
       points={[
-        ["Your contract prices", "One catalogue for the whole team, at the prices agreed with Deed"],
+        ["One price list", "The store's own prices for the whole team; ask for a quotation and Deed can discount a larger order"],
         ["Approvals that fit you", "By amount and position, with delegates, and a second factor for approvers"],
         ["LPOs and eTIMS invoices", "Attach LPOs to orders; KRA eTIMS tax invoices on delivery"],
         ["Every device by serial", "Warranty status and bulk repairs in one place"],
@@ -62,7 +62,7 @@ export function SignInAside() {
         ["Approve from anywhere", "Requests wait for you with the amount, cost centre and who asked"],
         ["Follow every order", "From quotation and LPO to delivery, with an SMS at each step"],
         ["Invoices and statements", "eTIMS invoices and statements to pay by bank or M-Pesa"],
-        ["Who has each device", "Every serial, its user and its warranty"],
+        ["Every device by serial", "What you bought from Deed, with its warranty"],
       ]}
     />
   );
@@ -76,7 +76,7 @@ export function InviteAside() {
       title="Join your team"
       text="Your organisation buys its IT through Deed Business. Set a password to get started."
       points={[
-        ["Request what you need", "From your organisation's catalogue, at its contract prices"],
+        ["Request what you need", "From Deed's price list, for your approver to sign off"],
         ["See where it is", "Approvals, orders and deliveries, step by step"],
       ]}
     />

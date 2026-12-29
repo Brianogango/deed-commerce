@@ -11,8 +11,8 @@ import { buildRoute, currentStep, gapMessage, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
 
 /**
- * Purchase requests (A4.2) and approvals (A4.3). Contract prices come from the
- * ERP catalogue; credit is checked when the request is created and shown to
+ * Purchase requests (A4.2) and approvals (A4.3). Prices are the store's own
+ * (lib/business/catalogue.ts); a discount comes on a quotation. Credit is checked when the request is created and shown to
  * the approver, and the ERP re-confirms it when it receives the order.
  * Until Deed grants a credit line the organisation pays upfront: the final
  * approval places the order and the ERP issues a proforma to pay.

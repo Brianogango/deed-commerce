@@ -133,20 +133,6 @@ export async function attachLpoAction(orderNumber: string, lpo: string): Promise
   return { ok: `${clean} attached to ${orderNumber}.` };
 }
 
-/** Who has a device (A4.7): the ERP knows the serial, the company knows the person. Empty clears it. */
-export async function assignDeviceAction(serialRef: string, userName: string): Promise<ActionState> {
-  const s = await session();
-  if (!s.user.roles.some((r) => r === "admin" || r === "approver" || r === "finance")) return { error: "Ask an administrator to change who has a device." };
-  const id = s.user.organisation.erpCompanyId;
-  if (!id || !(await getDevices(id)).some((d) => d.serialRef === serialRef)) return { error: "That device isn't on your list." };
-  const name = userName.replace(/\s+/g, " ").trim().slice(0, 80);
-  const key = { organisationId_serialRef: { organisationId: s.user.organisationId, serialRef } };
-  if (!name) await db.businessDeviceAssignment.delete({ where: key }).catch(() => {});
-  else await db.businessDeviceAssignment.upsert({ where: key, create: { organisationId: s.user.organisationId, serialRef, userName: name, updatedById: s.user.id }, update: { userName: name, updatedById: s.user.id } });
-  revalidatePath("/b/devices");
-  return { ok: name ? `Assigned to ${name}.` : "Cleared." };
-}
-
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {
   const s = await session();
   if (!serialRefs.length) return { error: "Select the devices to repair." };

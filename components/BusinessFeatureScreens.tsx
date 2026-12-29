@@ -24,7 +24,8 @@ const L = {
     statement: "December statement",
     mpesa: "M-Pesa",
     bank: "Bank",
-    assigned: "Finance",
+    order: "Order DB-2291",
+    delivered: "Delivered Jun 2026",
     warranty: "Warranty",
     until: "to Jun 2027",
     devices: "devices",
@@ -45,7 +46,8 @@ const L = {
     statement: "Taarifa ya Desemba",
     mpesa: "M-Pesa",
     bank: "Benki",
-    assigned: "Fedha",
+    order: "Oda DB-2291",
+    delivered: "Ilifikishwa Juni 2026",
     warranty: "Dhamana",
     until: "hadi Juni 2027",
     devices: "vifaa",
@@ -186,12 +188,13 @@ export function AssetsScreen({ lang }: { lang: Lang }) {
           </span>
         </span>
         <span className="fx-holder">
+          {/* The order it came on, not a person: who uses a machine is the company's own business. */}
           <span className="fx-avatar fx-avatar-sm" style={{ background: "#006e9c" }}>
-            JO
+            <Tick />
           </span>
           <span className="fx-col">
-            <b>J. Otieno</b>
-            <small>{t.assigned}</small>
+            <b>{t.order}</b>
+            <small>{t.delivered}</small>
           </span>
         </span>
         <span className="fx-warranty">
