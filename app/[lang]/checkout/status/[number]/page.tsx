@@ -11,6 +11,7 @@ import { db } from "@/lib/db";
 import { getLocations, isMockMode } from "@/lib/erp/client";
 import { paymentView } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
+import { getImageProps } from "@/lib/image";
 import { formatWeekdayTime } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 
@@ -53,7 +54,8 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
         collectLine={collectLine}
         confirmLine={confirmLine}
         receiptHref={`/api/orders/${encodeURIComponent(order.number)}/receipt${typeof k === "string" ? `?k=${encodeURIComponent(k)}` : ""}`}
-        items={order.items.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.lineTotal, image: i.imageUrl }))}
+        // Through the image service: the ERP's photo address isn't one a shopper's browser loads directly.
+        items={order.items.map((i) => ({ name: i.name, quantity: i.quantity, lineTotal: i.lineTotal, image: i.imageUrl ? getImageProps({ src: i.imageUrl, alt: "", width: 96, height: 96, sizes: "96px" }).props.src : null }))}
         retryHref={order.priceValidUntil ? `/orders/${order.number}/pay` : "/checkout"}
         t={t.payment}
         icons={{ check: <Icon name="check" />, xmark: <Icon name="xmark" />, clock: <Icon name="clock" />, shield: <Icon name="shield-halved" />, card: <Icon name="credit-card" />, download: <Icon name="download" /> }}

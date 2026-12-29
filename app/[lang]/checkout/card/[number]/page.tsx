@@ -8,9 +8,11 @@ import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
 import { cardCheckoutUrlAllowed } from "@/lib/erp/commerce";
 import { formatKes } from "@/lib/format";
+import { getImageProps } from "@/lib/image";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Pay · Deed Technologies", robots: { index: false } };
+// The layout adds " · Deed Technologies".
+export const metadata: Metadata = { title: "Pay", robots: { index: false } };
 
 const tick = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;
 const icon = (d: string) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -91,7 +93,7 @@ export default async function CardPayPage({ params }: PageProps<"/[lang]/checkou
               <ul className="card-pay__items">
                 {order.items.map((i) => (
                   <li key={i.id}>
-                    <span className="card-pay__thumb">{i.imageUrl ? <img src={i.imageUrl} alt="" /> : icon("M4 5h16v11H4z M9 20h6 M12 16v4")}</span>
+                    <span className="card-pay__thumb">{i.imageUrl ? <img {...getImageProps({ src: i.imageUrl, alt: "", width: 52, height: 52, sizes: "52px" }).props} alt="" /> : icon("M4 5h16v11H4z M9 20h6 M12 16v4")}</span>
                     <span className="card-pay__item">
                       <span className="card-pay__item-name">{i.name}</span>
                       <span className="card-pay__item-meta">
