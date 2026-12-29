@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { hashToken, maskPhone, newToken } from "@/lib/auth/tokens";
+import { businessCatalogue } from "@/lib/business/catalogue";
 import { createRequest, decide, routePreview } from "@/lib/business/requests";
 import { can, ROLES } from "@/lib/business/roles";
 import { gapMessage, routeSummary, type RouteStep } from "@/lib/business/routing";
@@ -14,7 +15,7 @@ import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/cr
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
 import { clearAuthenticator } from "@/lib/business/mfa-reset";
-import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, bookBulkRepair, createRfq, TooManyQuotationsError, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
@@ -104,29 +105,68 @@ export async function decideAction(id: string, decision: "approve" | "decline" |
   redirect(`${from}?decided=${encodeURIComponent(req?.number ?? "")}`);
 }
 
+/**
+ * Ask Deed for a quotation, three ways (lib/erp/business.ts RfqInput):
+ *  - the free-text form: something that isn't listed;
+ *  - kind "better_price": the items picked on the request, for sales to price;
+ *  - kind "list": a quotation at store prices for those items, ready at once.
+ * With lines, the names and prices are read from the store here: only the product and quantity come from the browser.
+ */
 export async function rfqAction(_prev: ActionState, form: FormData): Promise<ActionState> {
   const s = await session();
-  const text = String(form.get("text") ?? "").trim();
-  if (text.length < 5) return { error: "Describe what you need." };
-  if (!s.user.organisation.erpCompanyId) return { error: "Your organisation isn't linked yet." };
+  const org = s.user.organisation;
+  if (!org.erpCompanyId || org.status !== "active") return { error: "Deed is still reviewing your organisation. You can ask for quotations once it's approved." };
+  if (!can(s.user.roles, "request")) return { error: "Your role can't ask for quotations." };
+  const kind = form.get("quote") === "list" ? ("list" as const) : form.get("quote") === "better_price" ? ("better_price" as const) : null;
   const deliverTo = String(form.get("deliverTo") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   const neededBy = String(form.get("neededBy") ?? "").trim();
   if (neededBy && (!/^\d{4}-\d{2}-\d{2}$/.test(neededBy) || neededBy < new Date().toISOString().slice(0, 10))) return { error: "Pick a needed-by date from today on." };
-  const q = await orNotYet(() =>
-    createRfq(s.user.organisation.erpCompanyId!, {
-      text: text.slice(0, 2000),
-      contactName: s.user.name ?? undefined,
-      contactEmail: s.user.email ?? undefined,
-      contactPhone: s.user.phone ?? undefined,
-      deliverTo: deliverTo || undefined,
-      neededBy: neededBy || undefined,
-    }),
-  );
+
+  let text = String(form.get("text") ?? "").trim().slice(0, 2000);
+  let lines: { productId: string; name: string; quantity: number; unitPrice: number }[] | undefined;
+  if (kind) {
+    let picked: { productId: string; quantity: number }[] = [];
+    try {
+      picked = JSON.parse(String(form.get("lines") ?? "[]"));
+    } catch {
+      /* empty */
+    }
+    const catalogue = await businessCatalogue();
+    lines = [];
+    for (const l of Array.isArray(picked) ? picked.slice(0, 100) : []) {
+      const item = catalogue.find((c) => c.productId === l?.productId);
+      const quantity = Math.floor(Number(l?.quantity));
+      if (!item || !(quantity >= 1)) continue;
+      lines.push({ productId: item.erpProductId, name: item.name, quantity: Math.min(quantity, 500), unitPrice: item.price });
+    }
+    if (!lines.length) return { error: "Add the items and quantities first." };
+    // With lines, the Reason box is the note sales read.
+    text = String(form.get("reason") ?? "").replace(/\s+/g, " ").trim().slice(0, 500);
+  } else if (text.length < 5) return { error: "Describe what you need." };
+
+  let q: Awaited<ReturnType<typeof createRfq>> | { error: string };
+  try {
+    q = await orNotYet(() =>
+      createRfq(org.erpCompanyId!, {
+        text,
+        ...(lines ? { lines, kind: kind!, vat: org.vatInvoices } : {}),
+        contactName: s.user.name ?? undefined,
+        contactEmail: s.user.email ?? undefined,
+        contactPhone: s.user.phone ?? undefined,
+        deliverTo: deliverTo || undefined,
+        neededBy: neededBy || undefined,
+      }),
+    );
+  } catch (e) {
+    if (e instanceof TooManyQuotationsError) return { error: "Your organisation has asked for a lot of quotations today. Call Deed sales for anything more." };
+    throw e;
+  }
   if ("error" in q) return { error: q.error };
   // So the person who asked hears when Deed sends the price.
-  await db.businessRfq.create({ data: { organisationId: s.user.organisationId, number: q.number, requesterId: s.user.id, text: text.slice(0, 500) } }).catch(() => {});
+  await db.businessRfq.create({ data: { organisationId: s.user.organisationId, number: q.number, requesterId: s.user.id, text: (text || q.forText).slice(0, 500) } }).catch(() => {});
   revalidatePath("/b/quotations");
-  return { ok: `Sent to Deed sales as ${q.number}. The quotation will appear under Quotations.` };
+  if (q.status === "ready") return { ok: `Quotation ${q.number} is ready under Quotations, at store prices and valid for 7 days. Open it there to download it, or accept it to order.` };
+  return { ok: kind === "list" ? `Sent to Deed sales as ${q.number}: these prices need a check before the quotation is issued. It will appear under Quotations.` : `Sent to Deed sales as ${q.number}. The quotation will appear under Quotations.` };
 }
 
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {

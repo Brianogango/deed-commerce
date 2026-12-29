@@ -16,7 +16,7 @@ export default async function CataloguesPage() {
       <section className="card" style={{ padding: 18 }}>
         <h1 className="t-h3">Price list · {items.length} items</h1>
         <p className="t-small t-muted" style={{ marginTop: 4 }}>
-          The same prices as on the store. Buying in quantity? <Link href="/b/quotations">Ask for a quotation</Link> and Deed sales will price it for you.
+          The same prices as on the store: order at them under <Link href="/b/requests/new">New request</Link>, no quotation needed. There you can also get a quotation for your LPO, ask for a better price on a quantity, or ask for something not listed.
         </p>
         <table className="table" style={{ marginTop: 8 }}>
           <thead>

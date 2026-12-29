@@ -381,8 +381,19 @@ export async function getQuotation(id: string, number: string): Promise<Quotatio
   return { ...q, lines: [{ productId: "", name: q.forText, quantity: 1, unitPrice: total }] };
 }
 
+/**
+ * Three ways to ask for a quotation (the ERP's createRfq):
+ *  - `text` alone: something that isn't listed. Sales price it.
+ *  - `lines` with kind "better_price": the picked items and quantities; sales see the lines ready-made.
+ *  - `lines` with kind "list": a quotation at the store's own prices, issued at once (status ready).
+ */
 export interface RfqInput {
+  /** What they need, or a note with the lines. */
   text: string;
+  lines?: { productId: string; name: string; quantity: number; unitPrice: number }[];
+  kind?: "list" | "better_price";
+  /** The company wants VAT invoices: the ERP adds 16% on the lines. */
+  vat?: boolean;
   contactName?: string;
   contactEmail?: string;
   contactPhone?: string;
@@ -391,11 +402,24 @@ export interface RfqInput {
   neededBy?: string;
 }
 
-/** Something not on the price list: a quotation request in the ERP's Sales → Quotations, with who to call, where it goes and by when. */
+/** The ERP's daily limit on quotation requests from one company was reached. */
+export class TooManyQuotationsError extends Error {}
+
+/** A quotation request in the ERP's Sales → Quotations, with who to call, where it goes and by when. See RfqInput for the three kinds. */
 export async function createRfq(id: string, input: RfqInput): Promise<Quotation> {
   const text = input.text;
-  if (!isMockMode()) return write("POST", `/companies/${encodeURIComponent(id)}/rfqs`, input);
-  const q: Quotation = { number: `RFQ-${String(300 + Math.floor(Math.random() * 600))}`, forText: text.slice(0, 80), validTo: iso(2), total: null, status: "rfq", portalPath: "/rfqs" };
+  if (!isMockMode()) {
+    try {
+      return await write("POST", `/companies/${encodeURIComponent(id)}/rfqs`, input);
+    } catch (e) {
+      if (e instanceof ErpCommerceError && e.status === 429) throw new TooManyQuotationsError();
+      throw e;
+    }
+  }
+  const lines = input.lines ?? [];
+  const forText = lines.length ? lines.map((l) => `${l.quantity > 1 ? `${l.quantity} × ` : ""}${l.name}`).join(", ").slice(0, 120) : text.slice(0, 80);
+  const ready = input.kind === "list" && lines.length > 0;
+  const q: Quotation = { number: `RFQ-${String(300 + Math.floor(Math.random() * 600))}`, forText, validTo: iso(ready ? 7 : 30), total: ready ? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) : null, status: ready ? "ready" : "rfq", portalPath: "/rfqs" };
   mock.rfqs.set(id, [q, ...(mock.rfqs.get(id) ?? [])]);
   return q;
 }

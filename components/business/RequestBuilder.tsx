@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useMemo, useState } from "react";
 
 import { type ActionState, createRequestAction, previewRoute, rfqAction } from "@/app/b/portal-actions";
@@ -29,7 +30,9 @@ export interface AcceptingQuotation {
 
 export function RequestBuilder({ catalogue, costCentres, addresses, quotation, vatInvoices = false }: { catalogue: Item[]; costCentres: { code: string; label: string }[]; addresses: string[]; quotation?: AcceptingQuotation; vatInvoices?: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(createRequestAction, {});
+  // Something that isn't listed (the free-text form), and a quotation for the items picked (the two buttons under the total).
   const [rfq, rfqSubmit, rfqPending] = useActionState<ActionState, FormData>(rfqAction, {});
+  const [quote, quoteSubmit, quotePending] = useActionState<ActionState, FormData>(rfqAction, {});
   const categories = [...new Set(catalogue.map((c) => c.category))];
   const [cat, setCat] = useState(categories[0] ?? "");
   const [q, setQ] = useState("");
@@ -109,7 +112,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
           ))}
         </div>
         <button type="button" className="text-link link-plain" style={{ marginBottom: 12 }} aria-expanded={showRfq} onClick={() => setShowRfq((v) => !v)}>
-          Not listed, or buying in quantity? Ask Deed for a quotation ›
+          Need something not listed? Ask Deed for a quotation ›
         </button>
         {showRfq ? (
           <form action={rfqSubmit} className="stack-3" style={{ margin: "0 0 16px" }}>
@@ -166,7 +169,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             ))}
           </tbody>
         </table>
-        {!shown.length ? <p className="t-body2" style={{ marginTop: 12 }}>{q ? `Nothing in the store matches “${q}”. Ask Deed for a quotation above.` : "Nothing in this category right now."}</p> : null}
+        {!shown.length ? <p className="t-body2" style={{ marginTop: 12 }}>{q ? `Nothing in the store matches “${q}”. Use “Need something not listed?” above.` : "Nothing in this category right now."}</p> : null}
       </div>
       )}
 
@@ -232,6 +235,38 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
         <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || total <= 0 || Boolean(preview?.unassigned.length)} aria-busy={pending}>
           {pending ? "Submitting…" : preview?.own ? (quotation ? "Accept and place the order" : "Approve and place the order") : quotation ? "Accept and send for approval" : "Submit for approval"}
         </button>
+        {/* Listed items need no quotation to order. These two are for a company that wants the paper, or a better price. */}
+        {!quotation && lines.length ? (
+          <div className="stack-3" style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+            <p className="t-small t-muted" style={{ margin: 0 }}>
+              Not ordering yet?
+            </p>
+            <div className="field">
+              <button type="submit" name="quote" value="list" formAction={quoteSubmit} className="btn btn-outline btn-block" disabled={quotePending || pending} aria-busy={quotePending}>
+                Get a quotation for these items
+              </button>
+              <span className="hint">At these prices, ready at once and valid for 7 days. For your LPO or your records.</span>
+            </div>
+            <div className="field">
+              <button type="submit" name="quote" value="better_price" formAction={quoteSubmit} className="btn btn-outline btn-block" disabled={quotePending || pending} aria-busy={quotePending}>
+                Ask for a better price
+              </button>
+              <span className="hint">Deed sales look at these quantities and reply with a quotation. Put anything they should know under Reason.</span>
+            </div>
+            {quote.error ? (
+              <p className="notice notice-error" role="alert">
+                {quote.error}
+              </p>
+            ) : null}
+            {quote.ok ? (
+              <p className="notice notice-success" role="status">
+                <span>
+                  {quote.ok} <Link href="/b/quotations">Open Quotations ›</Link>
+                </span>
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </form>
     </div>
   );

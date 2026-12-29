@@ -79,7 +79,7 @@ export default async function QuotationsPage() {
               {!quotes.length && !erp.failed.length ? (
                 <tr>
                   <td colSpan={6} className="t-body2">
-                    No quotations yet. For a quantity price or something not listed, <Link href="/b/requests/new">ask Deed for a quotation</Link>.
+                    No quotations yet. Listed items need none: order them under <Link href="/b/requests/new">New request</Link>. There you can also get a quotation for your LPO, ask for a better price, or ask for something not listed.
                   </td>
                 </tr>
               ) : null}
