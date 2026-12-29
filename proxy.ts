@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 import { LANG_COOKIE } from "@/lib/i18n/config";
+import { SHARED_SECONDS } from "@/lib/shared-briefly";
 
 /** Top-level pages of the business portal (app/b), as served at business.deed.africa/<page>. */
 export const PORTAL_PAGES = [
@@ -53,17 +54,30 @@ export function proxy(request: NextRequest) {
   const swFiltered = filteredDepartment(url.pathname.replace(/^\/sw(?=\/)/, ""), url.search);
   if (swFiltered && url.pathname.startsWith("/sw/")) {
     url.pathname = `/sw${swFiltered}`;
-    return NextResponse.rewrite(url);
+    return sharedBriefly(NextResponse.rewrite(url));
   }
   if (NOT_STORE.test(url.pathname)) return NextResponse.next();
   const lang = request.cookies.get(LANG_COOKIE)?.value === "sw" ? "sw" : "en";
-  const path = filteredDepartment(url.pathname, url.search) ?? url.pathname;
+  const filtered = filteredDepartment(url.pathname, url.search);
+  const path = filtered ?? url.pathname;
   url.pathname = `/${lang}${path === "/" ? "" : path}`;
   const res = NextResponse.rewrite(url);
   // The same address is English or Kiswahili by the shopper's cookie. The shop's own page cache keeps the
   // two apart (inside they are different pages, /en/… and /sw/…). A cache in FRONT of the shop (a CDN)
   // only sees the address, so it is told not to keep store pages: it would hand one language to everyone.
+  // (Our own Nginx page cache, scripts/nginx-page-cache.sh, does look at the language cookie.)
   res.headers.set("CDN-Cache-Control", "no-store");
+  return filtered ? sharedBriefly(res) : res;
+}
+
+/**
+ * A filtered department (/c/laptops?brand=hp) is made per visit because it reads the address, but it shows
+ * every visitor the same thing: it is the cached department page with a filter, and reads no cookie. The
+ * menu's own links are such addresses, so they are among the busiest pages. X-Accel-Expires is a note to
+ * our Nginx only (Nginx never passes it on to the browser): keep this answer for a few seconds.
+ */
+function sharedBriefly(res: NextResponse): NextResponse {
+  res.headers.set("X-Accel-Expires", SHARED_SECONDS);
   return res;
 }
 
