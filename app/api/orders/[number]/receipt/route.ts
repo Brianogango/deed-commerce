@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
 import { orderAccess } from "@/lib/guest-checkout";
 import { receiptPdf } from "@/lib/receipt-pdf";
+import { getOrderReceiptPdf } from "@/lib/erp/commerce";
 
 const PAID = ["PAID", "PAID_NEEDS_RESOLUTION", "PREPARING", "READY_TO_COLLECT", "OUT_FOR_DELIVERY", "COLLECTED", "DELIVERED", "COMPLETED"];
 
@@ -21,6 +22,17 @@ export async function GET(req: Request, ctx: RouteContext<"/api/orders/[number]/
   });
   if (!order) return new Response("Order not found.", { status: 404 });
   if (!PAID.includes(order.state)) return new Response("The receipt is ready once the payment is confirmed.", { status: 409 });
+  // The ERP's receipt, on the same letterhead as Deed's invoices; the plain one
+  // below only when the ERP can't give it (a test site with no ERP, or it's down).
+  // erpSaleOrderId holds the ERP's order id (the one POST /orders returned).
+  if (order.erpSaleOrderId) {
+    const erp = await getOrderReceiptPdf(order.erpSaleOrderId);
+    if (erp) {
+      return new Response(erp.body, {
+        headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="Deed-receipt-${order.number}.pdf"`, "Cache-Control": "private, no-store" },
+      });
+    }
+  }
   const pay = order.payments[0];
   const loc = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
   const pdf = receiptPdf({

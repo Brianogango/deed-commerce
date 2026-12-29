@@ -539,3 +539,23 @@ export function mockConfirmVendor(erpOrderId: string, outcome: "available" | "un
   o.events.push(event);
   return event;
 }
+
+/**
+ * GET /orders/{id}/receipt: the paid order's receipt on Deed's letterhead (logo,
+ * layout and footer shared with the ERP's invoices). Null when the ERP has no
+ * receipt for it yet, or on a test site with no ERP; the store then falls back
+ * to its own plain receipt.
+ */
+export async function getOrderReceiptPdf(erpOrderId: string): Promise<{ filename: string; body: ArrayBuffer } | null> {
+  if (isMockMode()) return null;
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const path = `/orders/${encodeURIComponent(erpOrderId)}/receipt`;
+  const res = await fetch(`${base}/api/public/v1/commerce${path}`, {
+    headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}`, Accept: "application/pdf" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  if (!res || !res.ok || !(res.headers.get("content-type") ?? "").includes("pdf")) return null;
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1];
+  return { filename: name && /^[\w.\-]+$/.test(name) ? name : `Deed-receipt.pdf`, body: await res.arrayBuffer() };
+}
