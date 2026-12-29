@@ -15887,28 +15887,32 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 }
 
 /* ------------------------------------------------------------ notices (components/Toasts.tsx, lib/notify.ts)
-   Sonner draws and moves them; these are the company colours. Good news: white with a cyan mark.
-   An error: light cyan with a navy edge, like every other error on the store. */
+   Sonner draws and moves them; these are the company colours. Good news: navy with a cyan mark, so it
+   stands out from the white page. An error: light cyan with a navy edge, like every other error on the store. */
 /* Sonner adds its own stylesheet after this one, so these are written to outrank it rather than
    through its colour variables. */
 [data-sonner-toaster] [data-sonner-toast].deed-toast {
   padding: 14px 16px;
   gap: 10px;
-  background: var(--white);
-  color: var(--navy);
-  border: 1px solid var(--line);
+  background: var(--navy);
+  color: var(--white);
+  border: 1px solid var(--navy);
   border-radius: var(--radius-btn);
   font-family: var(--font);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: 600;
   line-height: 1.4;
-  box-shadow: 0 10px 30px -10px rgba(23, 18, 58, 0.45);
+  box-shadow: 0 14px 34px -12px rgba(23, 18, 58, 0.6);
+}
+[data-sonner-toast].deed-toast [data-title] {
+  font-weight: 600;
 }
 [data-sonner-toast].deed-toast [data-icon] {
-  color: var(--cyan-text);
+  color: var(--cyan);
 }
 [data-sonner-toaster] [data-sonner-toast].deed-toast.deed-toast-error {
   background: var(--light-cyan);
+  color: var(--navy);
   border: 1.5px solid var(--navy);
 }
 [data-sonner-toast].deed-toast-error [data-icon] {
