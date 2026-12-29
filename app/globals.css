@@ -5481,12 +5481,18 @@ main {
   border-top: 1px solid var(--line);
 }
 .account-list li a,
-.account-list li > span {
+.account-list li > span:not(.status-chip) {
   display: flex;
   flex-direction: column;
   color: var(--ink);
   text-decoration: none;
   min-width: 0;
+}
+/* The status badge is not one of the list's text columns: it keeps its own row (mark, then word)
+   and its full width. Caught by the rule above, its mark sat on top of the word, which hung out
+   of a squeezed pill. */
+.account-list li > .status-chip {
+  flex: none;
 }
 .status-chip {
   display: inline-flex;

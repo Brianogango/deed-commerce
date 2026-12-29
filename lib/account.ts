@@ -40,8 +40,12 @@ export async function ownedItems(orderWhere: Prisma.OrderWhereInput) {
   );
 }
 
-/** The Shop menu department for cables, chargers, bags and spares: covered by warranty, but not "devices". */
-const ACCESSORIES_DEPARTMENT = "parts-accessories";
+/**
+ * The Shop menu department for cables, chargers, bags and spares: covered by warranty, but not
+ * "devices". The live store calls it "parts" (/c/parts, shown as Accessories); the stand-in
+ * catalogue calls it "parts-accessories".
+ */
+const ACCESSORIES_DEPARTMENTS = new Set(["parts", "parts-accessories"]);
 
 /**
  * The owned items that are devices (A3.4): laptops, monitors, printers and the like.
@@ -52,5 +56,5 @@ export async function ownedDevices(orderWhere: Prisma.OrderWhereInput) {
   const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
   const ids = [...new Set(owned.filter((o) => o.item.sellingMode !== "DEED_RENEWED").map((o) => o.item.erpProductId))];
   const departments = new Map(await Promise.all(ids.map(async (id) => [id, (await getProduct(id).catch(() => null))?.departmentSlug ?? null] as const)));
-  return owned.filter((o) => o.item.sellingMode === "DEED_RENEWED" || departments.get(o.item.erpProductId) !== ACCESSORIES_DEPARTMENT);
+  return owned.filter((o) => o.item.sellingMode === "DEED_RENEWED" || !ACCESSORIES_DEPARTMENTS.has(departments.get(o.item.erpProductId) ?? ""));
 }
