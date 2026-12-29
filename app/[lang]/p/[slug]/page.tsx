@@ -24,7 +24,8 @@ import { productLd } from "@/lib/structured-data";
 import { CollectWhen } from "@/components/CollectWhen";
 import { heldAt } from "@/lib/collection";
 
-export const revalidate = 3600;
+// Cached for every visitor; made again at most once a minute, and at once when the ERP reports a change.
+export const revalidate = 60;
 
 // Product pages are built on their first visit and then cached, not all at once at build time: a build
 // would otherwise ask the ERP for every product in both languages, far beyond its per-key request limit.

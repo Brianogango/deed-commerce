@@ -15,6 +15,9 @@ import { getImageProps } from "@/lib/image";
 import { formatWeekdayTime } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/checkout/status/[number]">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.payment.metaTitle, ...pageMeta(lang, `/checkout/status/${(await params).number}`), robots: { index: false } };

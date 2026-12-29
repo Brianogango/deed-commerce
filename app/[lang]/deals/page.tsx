@@ -12,7 +12,8 @@ import { JsonLd } from "@/components/JsonLd";
 import { type Lang, localePath, pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
-export const revalidate = 3600;
+// Cached for every visitor; made again at most once a minute (deals end by the clock), and at once when the ERP reports a change.
+export const revalidate = 60;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/deals">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);

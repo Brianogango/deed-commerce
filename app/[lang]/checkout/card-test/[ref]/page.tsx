@@ -7,6 +7,9 @@ import { db } from "@/lib/db";
 import { isMockMode } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Test card payment", robots: { index: false } };
 
 /**

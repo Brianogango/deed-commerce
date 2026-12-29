@@ -7,6 +7,9 @@ import { sellUnlocked } from "@/lib/academy";
 import { sellCatalogue } from "@/lib/agent-app";
 import { requireAgent } from "@/lib/agent-session";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** Sell (A5.3): catalogue with commission, cart, payment link. Opens once the required courses are passed (A5.8). */
 export default async function SellPage() {
   const { agent } = await requireAgent("/xpress/app/sell");

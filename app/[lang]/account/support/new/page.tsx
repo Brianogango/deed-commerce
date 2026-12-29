@@ -10,6 +10,9 @@ import { formatShortDate } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: { title: "New support request", back: "‹ All requests", heading: "How can we help?", verify: "Confirm a past order first, so we know this account is yours.", confirm: "Confirm a past order" },
   sw: { title: "Ombi jipya la msaada", back: "‹ Maombi yote", heading: "Tukusaidie vipi?", verify: "Thibitisha oda ya zamani kwanza, ili tujue akaunti hii ni yako.", confirm: "Thibitisha oda ya zamani" },

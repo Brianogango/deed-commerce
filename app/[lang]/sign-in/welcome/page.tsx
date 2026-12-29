@@ -8,6 +8,9 @@ import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { fullName } from "@/lib/format";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/sign-in/welcome">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.auth.welcomeTitle, ...pageMeta(lang, "/sign-in/welcome"), robots: { index: false } };

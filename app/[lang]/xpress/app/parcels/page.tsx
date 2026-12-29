@@ -5,6 +5,9 @@ import { Icon } from "@/components/Icon";
 import { listParcels } from "@/lib/agents";
 import { requireAgent } from "@/lib/agent-session";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** Incoming parcels (A5.4) and parcels ready for collection (A5.5). Unpaid orders are locked. */
 export default async function ParcelsPage() {
   const { agent } = await requireAgent("/xpress/app/parcels");

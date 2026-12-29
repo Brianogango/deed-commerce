@@ -14,6 +14,9 @@ import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 import { IN_PROGRESS } from "@/lib/order-view";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: {
     title: "My account",

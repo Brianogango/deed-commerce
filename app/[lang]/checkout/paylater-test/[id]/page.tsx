@@ -8,6 +8,9 @@ import { isMockMode } from "@/lib/erp/client";
 import { mockApplication } from "@/lib/erp/financing";
 import { formatKes } from "@/lib/format";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "Test pay-later partner", robots: { index: false } };
 
 /**

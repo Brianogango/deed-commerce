@@ -36,6 +36,9 @@ import { nationalPhone } from "@/lib/phone";
 import { collectionAt, collectionContext } from "@/lib/collection";
 import { openLine, pointLine } from "@/lib/hours";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/checkout">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.checkout.metaTitle, ...pageMeta(lang, "/checkout"), robots: { index: false } };

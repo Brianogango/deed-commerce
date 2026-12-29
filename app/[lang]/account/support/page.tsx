@@ -13,6 +13,9 @@ import { texts } from "@/lib/i18n/texts";
 import { myTicket, myTickets } from "@/lib/support";
 import { TOPIC_TEXT } from "@/lib/support-text";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: {
     title: "Support",

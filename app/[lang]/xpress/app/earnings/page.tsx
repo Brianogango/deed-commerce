@@ -4,6 +4,9 @@ import { agentEarnings, type EarningStatus } from "@/lib/agent-app";
 import { requireAgent } from "@/lib/agent-session";
 import { isMockMode } from "@/lib/erp/client";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const CHIP: Record<EarningStatus, [string, string]> = { pending: ["Pending", "tone-muted"], due: ["Due", "tone-info"], paid: ["Paid", "tone-success"], held: ["Held", "tone-warning"], cancelled: ["Cancelled", "tone-muted"] };
 

@@ -6,6 +6,9 @@ import { LEAD_KINDS, LEAD_STATUS, type LeadKind } from "@/lib/agent-app";
 import { requireAgent } from "@/lib/agent-session";
 import { db } from "@/lib/db";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** Leads (A5.6): customers the agent referred for things they can't buy on the spot. */
 export default async function LeadsPage({ searchParams }: PageProps<"/[lang]/xpress/app/leads">) {
   const { agent } = await requireAgent("/xpress/app/leads");

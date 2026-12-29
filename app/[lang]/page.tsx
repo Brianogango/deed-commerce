@@ -37,7 +37,8 @@ import { deliverySummary, homeFaqs } from "@/lib/home-faq";
 import { texts } from "@/lib/i18n/texts";
 
 // Pre-built on the CDN; ERP webhooks refresh it within seconds of a change.
-export const revalidate = 3600;
+// Cached for every visitor; made again at most once a minute, and at once when the ERP reports a change.
+export const revalidate = 60;
 
 
 

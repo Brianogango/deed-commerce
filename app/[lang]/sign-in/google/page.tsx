@@ -10,6 +10,9 @@ import { pageLang } from "@/lib/i18n/request";
 
 import { googleStandInSignIn } from "../actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/sign-in/google">): Promise<Metadata> {
   const { t } = await pageLang(params);
   return { title: t.auth.googleTestTitle, robots: { index: false } };

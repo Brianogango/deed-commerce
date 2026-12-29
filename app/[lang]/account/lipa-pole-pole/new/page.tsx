@@ -9,6 +9,9 @@ import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: { title: "New savings plan", heading: "New plan", choose: "Choose what you're saving for on the", page: "Lipa Pole Pole page", orAny: ", or from any laptop's page." },
   sw: { title: "Mpango mpya wa akiba", heading: "Mpango mpya", choose: "Chagua unachowekea akiba kwenye", page: "ukurasa wa Lipa Pole Pole", orAny: ", au kutoka ukurasa wa laptop yoyote." },

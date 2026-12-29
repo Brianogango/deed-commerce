@@ -12,6 +12,9 @@ import { getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { itemListLd } from "@/lib/structured-data";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export const revalidate = 3600;
 
 // Made on first visit and then cached (see app/[lang]/layout.tsx): the build needs no ERP.

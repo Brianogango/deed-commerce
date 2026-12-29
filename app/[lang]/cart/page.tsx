@@ -23,6 +23,9 @@ import { pageLang } from "@/lib/i18n/request";
 
 import { clearCartAction, removeItemAction, updateQuantityAction } from "./actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** "Ready in 1 working days" → "Ready in 1 working day". */
 const oneDay = (s: string) => s.replace(/\b1 working days\b/, "1 working day");
 

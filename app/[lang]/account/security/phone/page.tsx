@@ -15,6 +15,9 @@ import { devLastCode } from "@/lib/sms";
 
 import { confirmNewPhone, sendNewPhone } from "../actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: {
     title: "Change your phone number",

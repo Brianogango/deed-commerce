@@ -19,6 +19,9 @@ import { nationalPhone } from "@/lib/phone";
 
 import { makeDefaultAddress, removeAddress, signOutOtherDevices } from "./actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: {
     title: "Profile",

@@ -23,10 +23,13 @@ export function generateStaticParams() {
   return [];
 }
 export const dynamicParams = true;
-// Made per visit. Many store pages read the visitor's cookies or filters, which a page cached on its first
-// visit may not do. The ERP catalogue, menu and offers are still cached for an hour and refreshed by the
-// ERP's webhook (lib/erp/client sets each fetch's revalidate), so a visit doesn't ask the ERP again.
-export const dynamic = "force-dynamic";
+// Catalogue and content pages (home, departments, products, deals, guides, help) are made once and then
+// served from the cache to every visitor: nothing on them depends on who is looking (the header's cart
+// count and sign-in state are fetched by the browser from /api/session). Drawing each of them afresh for
+// every visit capped the shop at about 8 pages a second (load test, December 2026).
+// Pages that DO read the visitor's cookies, session or filters say so themselves with
+// `export const dynamic = "force-dynamic"`: a page cached on its first visit may not read them.
+// A new page under app/[lang] that needs the visitor must carry that line too.
 
 export async function generateMetadata({
   params,

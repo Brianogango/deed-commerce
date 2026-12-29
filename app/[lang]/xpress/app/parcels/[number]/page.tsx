@@ -8,6 +8,9 @@ import { listParcels } from "@/lib/agents";
 import { requireAgent } from "@/lib/agent-session";
 import { whatsappLink } from "@/lib/site";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export default async function HandoverPage({ params }: PageProps<"/[lang]/xpress/app/parcels/[number]">) {
   const { number } = await params;
   const { agent } = await requireAgent(`/xpress/app/parcels/${number}`);

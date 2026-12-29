@@ -16,6 +16,9 @@ import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { whatsappLink } from "@/lib/site";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/search">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.pages.searchTitle, ...pageMeta(lang, "/search"), robots: { index: false, follow: true } };

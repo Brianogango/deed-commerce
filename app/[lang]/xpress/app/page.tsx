@@ -10,6 +10,9 @@ import { getLocations } from "@/lib/erp/client";
 import { formatKes } from "@/lib/format";
 import { hoursOn, nairobiNow } from "@/lib/hours";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** Agent home (A5.2): the agent's day as a route board — what to hand over, what's arriving, what they've earned. */
 export default async function AgentHome() {
   const { session, agent } = await requireAgent("/xpress/app");

@@ -6,6 +6,9 @@ import { progress } from "@/lib/academy";
 import { courses } from "@/lib/store-content";
 import { requireAgent } from "@/lib/agent-session";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export default async function CoursePage({ params }: PageProps<"/[lang]/xpress/app/training/[id]">) {
   const { id } = await params;
   const course = (await courses()).find((c) => c.id === id);

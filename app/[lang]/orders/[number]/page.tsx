@@ -20,6 +20,9 @@ import { pageMeta } from "@/lib/i18n";
 import { translateMessage } from "@/lib/i18n/messages";
 import { pageLang } from "@/lib/i18n/request";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/orders/[number]">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.order.metaTitle, ...pageMeta(lang, `/orders/${(await params).number}`), robots: { index: false } };

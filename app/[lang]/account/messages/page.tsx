@@ -7,6 +7,9 @@ import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 import { CHANNELS, resolvePrefs, TOPIC_LABEL_SW, TOPICS } from "@/lib/messages";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({ en: { title: "Messages" }, sw: { title: "Ujumbe" } });
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/account/messages">): Promise<Metadata> {

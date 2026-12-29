@@ -11,6 +11,9 @@ import { formatKes } from "@/lib/format";
 import { getImageProps } from "@/lib/image";
 import { site } from "@/lib/site";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 // The layout adds " · Deed Technologies".
 export const metadata: Metadata = { title: "Pay", robots: { index: false } };
 

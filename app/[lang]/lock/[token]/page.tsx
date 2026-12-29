@@ -9,6 +9,9 @@ import { site } from "@/lib/site";
 
 import { lockAccountFromLink } from "../../account/security/actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 const T = texts({
   en: {
     title: "Lock your Deed account",

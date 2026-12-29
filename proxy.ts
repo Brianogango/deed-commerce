@@ -49,10 +49,40 @@ export function proxy(request: NextRequest) {
     url.pathname = `/b${url.pathname === "/" ? "" : url.pathname}`;
     return NextResponse.rewrite(url);
   }
+  // /sw/c/laptops?brand=hp: Kiswahili is in the address already; only the filtered page needs sending on.
+  const swFiltered = filteredDepartment(url.pathname.replace(/^\/sw(?=\/)/, ""), url.search);
+  if (swFiltered && url.pathname.startsWith("/sw/")) {
+    url.pathname = `/sw${swFiltered}`;
+    return NextResponse.rewrite(url);
+  }
   if (NOT_STORE.test(url.pathname)) return NextResponse.next();
   const lang = request.cookies.get(LANG_COOKIE)?.value === "sw" ? "sw" : "en";
-  url.pathname = `/${lang}${url.pathname === "/" ? "" : url.pathname}`;
-  return NextResponse.rewrite(url);
+  const path = filteredDepartment(url.pathname, url.search) ?? url.pathname;
+  url.pathname = `/${lang}${path === "/" ? "" : path}`;
+  const res = NextResponse.rewrite(url);
+  // The same address is English or Kiswahili by the shopper's cookie. The shop's own page cache keeps the
+  // two apart (inside they are different pages, /en/… and /sw/…). A cache in FRONT of the shop (a CDN)
+  // only sees the address, so it is told not to keep store pages: it would hand one language to everyone.
+  res.headers.set("CDN-Cache-Control", "no-store");
+  return res;
+}
+
+/**
+ * A department address that carries filters (/c/laptops?brand=hp) is served by the per-visit page
+ * app/[lang]/cq/[department]; the plain address (/c/laptops) by the cached one. Returns the path to
+ * serve instead, or null when the address is not a filtered department.
+ */
+export function filteredDepartment(pathname: string, search: string): string | null {
+  const m = /^\/c\/([^/]+)\/?$/.exec(pathname);
+  // A bare "?" or tracking tags alone (utm_…, fbclid, gclid) filter nothing: the cached page serves them.
+  if (!m || !hasFilters(search)) return null;
+  return `/cq/${m[1]}`;
+}
+
+const NOT_FILTERS = /^(?:utm_[a-z]+|fbclid|gclid|gbraid|wbraid|msclkid|ref|_rsc)$/i;
+function hasFilters(search: string): boolean {
+  for (const key of new URLSearchParams(search).keys()) if (!NOT_FILTERS.test(key)) return true;
+  return false;
 }
 
 export const config = {

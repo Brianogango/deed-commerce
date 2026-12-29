@@ -6,6 +6,9 @@ import { requireAgent } from "@/lib/agent-session";
 import { getLocations } from "@/lib/erp/client";
 import { site, whatsappLink } from "@/lib/site";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 /** More (A5.9, in part): Academy, leads, shop location and hours, support. Merchandise orders come later. */
 export default async function MorePage() {
   const { agent } = await requireAgent("/xpress/app/more");

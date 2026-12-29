@@ -10,6 +10,9 @@ import { pageLang } from "@/lib/i18n/request";
 
 import { sendEmailCode } from "../actions";
 
+// Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({ params }: PageProps<"/[lang]/sign-in/email">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
   return { title: t.auth.emailTitle, ...pageMeta(lang, "/sign-in/email"), robots: { index: false } };
