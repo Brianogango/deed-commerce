@@ -1,5 +1,6 @@
 import { getLiveCampaigns } from "@/lib/erp/client";
 import { dealShowsIn } from "@/lib/catalog";
+import { CARDS_AT_ONCE, cardsToShow } from "@/lib/catalog";
 import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
 import Link from "next/link";
@@ -87,11 +88,12 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
   const asked = parseListingQuery(params, [...facets, brands], false);
   const askedResults = oneCardPerModel(applyListingQuery(products, asked, facets, now, ranked), now);
   // Everything here is sold out (and no filter was set): show it, with Notify me on each card, rather than an empty page.
-  const onlySoldOut = !askedResults.length && !asked.soldOut && params.sold === undefined && products.length > 0 && Object.keys(params).every((k) => k === "sort" || k === "category" || keep.includes(k));
+  const onlySoldOut = !askedResults.length && !asked.soldOut && params.sold === undefined && products.length > 0 && Object.keys(params).every((k) => k === "sort" || k === "category" || k === "show" || keep.includes(k));
   const query = onlySoldOut ? { ...asked, soldOut: true } : asked;
   const results = onlySoldOut ? oneCardPerModel(applyListingQuery(products, query, facets, now, ranked), now) : askedResults;
   // Counts follow the filters: each says what ticking that option would give, and options that would give nothing are hidden.
   const live = liveCounts(products, query, hideBrand || brands.values.length < 2 ? facets : [...facets, brands], now);
+  const showing = cardsToShow(params.show, results.length);
   const discounted = results.filter((p) => activeCampaign(p, now));
   const campaigns = discounted.length ? await getLiveCampaigns(now) : [];
   const onSale = discounted.filter((p) => dealShowsIn(p, campaigns, "category_strip", now));
@@ -377,7 +379,15 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
               ) : null}
               {/* Keeps the heading order h1 → h2 → h3 (product names) for screen readers. */}
               <h2 className="visually-hidden">{lang === "sw" ? "Bidhaa" : "Products"}</h2>
-              <ProductGrid products={results} now={now} />
+              <ProductGrid products={showing < results.length ? results.slice(0, showing) : results} now={now} />
+              {showing < results.length ? (
+                <p className="listing-more">
+                  <Link className="btn btn-outline" href={href("show", String(showing + CARDS_AT_ONCE))} scroll={false}>
+                    {t.showMore(Math.min(CARDS_AT_ONCE, results.length - showing))}
+                  </Link>
+                  <span className="t-small t-muted">{t.showingOf(showing, results.length)}</span>
+                </p>
+              ) : null}
               {live.soldOut && !query.soldOut ? (
                 <p className="listing-sold-note t-small t-muted">
                   {t.soldOutHidden(live.soldOut)}{" "}

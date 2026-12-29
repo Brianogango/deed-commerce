@@ -470,18 +470,32 @@ export interface LiveCounts {
  */
 export function liveCounts(products: Product[], q: ListingQuery, facets: Facet[], now?: number): LiveCounts {
   const chosen = (f: Facet, v: string) => (f.id === "brand" ? q.brands : (q.attrs[f.id] ?? [])).some((x) => valueKey(x) === valueKey(v));
+  // One pass per filter, not one per option: the products that pass everything except this filter are
+  // found once and sorted into its options. (Counting option by option walked the whole list for each
+  // of them, which on a broad search was the largest share of the work of making the page.)
+  const cardsBy = (skip: Skip, keyOf: (p: Product) => string | undefined): Map<string, Set<string>> => {
+    const groups = new Map<string, Set<string>>();
+    for (const p of products) {
+      if (!matchesQuery(p, q, now, skip)) continue;
+      const key = keyOf(p);
+      if (key === undefined) continue;
+      const cards = groups.get(key);
+      if (cards) cards.add(modelKey(p));
+      else groups.set(key, new Set([modelKey(p)]));
+    }
+    return groups;
+  };
   const out = facets.map((f) => {
+    const groups = cardsBy(f.id, (p) => valueKey(f.id === "brand" ? p.brand : (facetValuesOf(p)[f.id] ?? "")));
     const values = f.values
-      .map((v) => ({
-        value: v.value,
-        count: countCards(products, q, now, f.id, (p) => (f.id === "brand" ? valueKey(p.brand) === valueKey(v.value) : valueKey(facetValuesOf(p)[f.id] ?? "") === valueKey(v.value))),
-      }))
+      .map((v) => ({ value: v.value, count: groups.get(valueKey(v.value))?.size ?? 0 }))
       .filter((v) => v.count > 0 || chosen(f, v.value));
     return { ...f, values };
   });
   const categories: Record<string, number> = {};
   for (const p of products) categories[p.categorySlug] ??= 0;
-  for (const slug of Object.keys(categories)) categories[slug] = countCards(products, q, now, "category", (p) => p.categorySlug === slug);
+  const byCategory = cardsBy("category", (p) => p.categorySlug);
+  for (const slug of Object.keys(categories)) categories[slug] = byCategory.get(slug)?.size ?? 0;
   return {
     // A filter stays in view while it still has a value to show, so the shopper sees what is left (16 GB · 1).
     facets: out.filter((f) => f.values.length > 0),
@@ -494,6 +508,21 @@ export function liveCounts(products: Product[], q: ListingQuery, facets: Facet[]
     soldOut: q.soldOut ? 0 : countCards(products, q, now, "sold", isSoldOut),
     categories,
   };
+}
+
+/**
+ * Cards drawn at once. A broad search or a big department used to draw every match: hundreds of cards, a page
+ * close to a megabyte, and the slowest page the server made. The rest is one tap away ("Show 48 more"), and
+ * the address keeps how many are showing (?show=96), so Back and a shared link land on the same list.
+ */
+export const CARDS_AT_ONCE = 48;
+const CARDS_AT_MOST = 960;
+
+/** How many cards to draw: the usual 48, or what the address asks for, within what there is. */
+export function cardsToShow(asked: string | string[] | undefined, total: number): number {
+  const n = Math.floor(Number(Array.isArray(asked) ? asked[0] : asked));
+  const wanted = Number.isFinite(n) && n > CARDS_AT_ONCE ? Math.min(n, CARDS_AT_MOST) : CARDS_AT_ONCE;
+  return Math.min(total, wanted);
 }
 
 export function sortProducts(products: Product[], sort: SortKey, now?: number): Product[] {

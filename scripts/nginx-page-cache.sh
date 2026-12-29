@@ -87,7 +87,8 @@ fi
 
 say "1/4 Checks"
 grep -qE "include[[:space:]]+($NGINX_DIR/)?conf\.d/\*\.conf" "$NGINX_DIR/nginx.conf" || die "$NGINX_DIR/nginx.conf does not load conf.d/*.conf, so the cache settings would never be read. Nothing was changed."
-PASSES=$(grep -cE '^[[:space:]]*proxy_pass[[:space:]]+http://127\.0\.0\.1:[0-9]+;' "$SITE" || true)
+# One copy of the shop (http://127.0.0.1:PORT) or several behind a named group (scripts/shop-processes.sh).
+PASSES=$(grep -cE '^[[:space:]]*proxy_pass[[:space:]]+http://(127\.0\.0\.1:[0-9]+|[A-Za-z0-9_]+);' "$SITE" || true)
 [ "$PASSES" -ge 1 ] || die "$SITE has no 'proxy_pass http://127.0.0.1:PORT;' line, so this is not the shop's site file as server-setup.sh wrote it. Nothing was changed."
 # add_header in a location replaces the ones set above it; only add ours where there are none to lose.
 SHOW_STATUS=1; grep -qE '^[[:space:]]*add_header[[:space:]]' "$SITE" && SHOW_STATUS=0
@@ -165,7 +166,7 @@ else
   # After each place requests are handed to the shop.
   awk -v inc="$INCLUDE_LINE" '
     { print }
-    /^[[:space:]]*proxy_pass[[:space:]]+http:\/\/127\.0\.0\.1:[0-9]+;/ { match($0, /^[[:space:]]*/); printf "%s%s\n", substr($0, 1, RLENGTH), inc }
+    /^[[:space:]]*proxy_pass[[:space:]]+http:\/\/(127\.0\.0\.1:[0-9]+|[A-Za-z0-9_]+);/ { match($0, /^[[:space:]]*/); printf "%s%s\n", substr($0, 1, RLENGTH), inc }
   ' "$BACKUP" > "$SITE"
   echo "Added \"$INCLUDE_LINE\" in $PASSES place(s). The file as it was: $BACKUP"
 fi

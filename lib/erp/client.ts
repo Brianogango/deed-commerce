@@ -7,7 +7,7 @@ import { type DeliveryRate, parseDeliveryRates } from "./delivery-rates";
 import { mockDeliveryRates } from "./mock-delivery-rates";
 import { parseLocationList, parseMenu, parseProduct, parseProductList } from "./parse";
 import type { LeadRequest, LeadResult, Location, Menu, Product } from "./types";
-import { withStoreRatings } from "../reviews";
+import { storeRatings, withStoreRatings } from "../reviews";
 import type { Lang } from "../i18n/config";
 
 /**
@@ -412,9 +412,23 @@ async function toListings(items: unknown[]): Promise<unknown[]> {
 export async function getProducts(): Promise<Product[]> {
   assertNotMockInProduction();
   // Ratings always come from the store's published verified-buyer reviews (§12, §17).
-  if (isMockMode()) return withStoreRatings(mockList().filter(publishable));
+  return listed(isMockMode() ? mockList() : await catalogue());
+}
 
-  return withStoreRatings((await catalogue()).filter(publishable));
+// What every page asks for: the catalogue's publishable products, with the store's ratings on them.
+// The SAME list is handed out until the catalogue or the ratings change. Making it afresh for each
+// visit copied every product on every page that reads the catalogue (search, cart, checkout, account),
+// and threw away whatever had been worked out from the list: the search index was rebuilt per search.
+// The list is frozen, because it is shared: sort or filter a copy ([...products], .filter()), never it.
+const listings = new WeakMap<Product[], { ratings: object; products: Product[] }>();
+
+async function listed(source: Product[]): Promise<Product[]> {
+  const ratings = await storeRatings();
+  const kept = listings.get(source);
+  if (kept && kept.ratings === ratings) return kept.products;
+  const products = Object.freeze(await withStoreRatings(source.filter(publishable), ratings)) as Product[];
+  listings.set(source, { ratings, products });
+  return products;
 }
 
 // Pages built or rendered at the same moment share one catalogue read, so the store

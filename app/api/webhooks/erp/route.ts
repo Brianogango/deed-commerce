@@ -1,11 +1,11 @@
-import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 
 import { Prisma } from "@prisma/client";
 
 import { applyInvoiceIssued, applyInvoicePaid, applyOrderChange, applyQuotationChange } from "@/lib/business/erp-updates";
 import { db } from "@/lib/db";
-import { CACHE_TAGS, forgetSharedCatalogue } from "@/lib/erp/client";
+import { CACHE_TAGS } from "@/lib/erp/client";
+import { expireTags } from "@/lib/refresh";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
 import { parseOrderUnits } from "@/lib/order-units";
 import { applyOrderEvent, applyOrderUnits, applyPaymentStatus } from "@/lib/orders";
@@ -44,8 +44,8 @@ import { isCompanyStatus } from "@/lib/erp/business";
  * once, recorded in WebhookLog (§12).
  */
 
-// Correctness over speed: after a price change, no one should be served the old price.
-const EXPIRE_NOW = { expire: 0 };
+// Correctness over speed: after a price change, no one should be served the old price. expireTags
+// (lib/refresh.ts) expires at once, in this copy of the shop and in every other one on the server.
 
 export async function POST(request: Request) {
   const raw = await request.text();
@@ -69,9 +69,7 @@ export async function POST(request: Request) {
       const ids = Array.isArray(event.data?.product_ids) ? event.data.product_ids.filter((x): x is string => typeof x === "string") : [];
       // The product list carries every price and stock level, so the whole catalogue tag is expired;
       // the per-product tags make sure detail fetches for these ids are refreshed too.
-      revalidateTag(CACHE_TAGS.catalog, EXPIRE_NOW);
-      forgetSharedCatalogue();
-      for (const pid of ids.slice(0, 500)) revalidateTag(CACHE_TAGS.product(pid), EXPIRE_NOW);
+      expireTags([CACHE_TAGS.catalog, ...ids.slice(0, 500).map((pid) => CACHE_TAGS.product(pid))], { catalogue: true });
       // Phase 4: price alerts for the changed products (one SMS per drop).
       const alerts = ids.length ? await checkPriceAlerts(ids.slice(0, 500)).catch((e) => (console.error("[alerts]", e), 0)) : 0;
       const backInStock = await checkStockAlerts().catch((e) => (console.error("[stock alerts]", e), 0));
@@ -91,14 +89,12 @@ export async function POST(request: Request) {
       // The ERP counts campaign banners (names, dates, placements, posters) as part of the menu and sends
       // menu.changed when one is saved, starts or ends; the home carousel and top bar read them.
       // The store's contact details (E-commerce → Settings → Contact details) are tagged with the menu too.
-      revalidateTag(CACHE_TAGS.menu, EXPIRE_NOW);
-      revalidateTag(CACHE_TAGS.campaigns, EXPIRE_NOW);
-      revalidateTag(CACHE_TAGS.home, EXPIRE_NOW);
+      expireTags([CACHE_TAGS.menu, CACHE_TAGS.campaigns, CACHE_TAGS.home]);
       console.info(`[webhook] ${id} menu.changed`);
       return Response.json({ ok: true, applied: "menu.changed" });
     case "home.changed":
       // Home slides edited in the ERP (Settings → Online store → Home slides).
-      revalidateTag(CACHE_TAGS.home, EXPIRE_NOW);
+      expireTags([CACHE_TAGS.home]);
       console.info(`[webhook] ${id} home.changed`);
       return Response.json({ ok: true, applied: "home.changed" });
     case "payment.booked":
@@ -181,7 +177,7 @@ export async function POST(request: Request) {
         if (!reviewId || !decision) return false;
         const r = await moderateReview(reviewId, decision, typeof d.reason === "string" ? d.reason : undefined);
         if (!r) return false;
-        revalidateTag(CACHE_TAGS.product(r.erpProductId), EXPIRE_NOW);
+        expireTags([CACHE_TAGS.product(r.erpProductId)]);
         return true;
       });
     case "repair.status_changed":

@@ -340,6 +340,8 @@ export const en = {
     deptEmptyText: "Tell us what you need on WhatsApp and we'll tell you what we have or can get.",
     bestMatch: "Best match",
     showSoldOut: "Show sold out",
+    showMore: (n: number) => `Show ${n} more`,
+    showingOf: (shown: number, total: number) => `Showing ${shown} of ${total}`,
     withSoldOut: "Including sold out",
     nothingAvailable: "Nothing available matches those filters",
     soldOutHidden: (n: number) => `${n} sold-out ${n === 1 ? "item is" : "items are"} hidden.`,

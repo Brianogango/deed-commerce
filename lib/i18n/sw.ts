@@ -337,6 +337,8 @@ export const sw: Dict = {
     deptEmptyText: "Tuambie unachohitaji kwenye WhatsApp na tutakuambia tulicho nacho au tunachoweza kupata.",
     bestMatch: "Inayolingana zaidi",
     showSoldOut: "Onyesha zilizoisha",
+    showMore: (n) => `Onyesha ${n} zaidi`,
+    showingOf: (shown, total) => `Inaonyesha ${shown} kati ya ${total}`,
     withSoldOut: "Pamoja na zilizoisha",
     nothingAvailable: "Hakuna inayopatikana inayolingana na vichujio hivyo",
     soldOutHidden: (n: number) => `Bidhaa ${n} zilizoisha zimefichwa.`,

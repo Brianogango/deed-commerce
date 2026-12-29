@@ -15942,3 +15942,12 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 .updates-list .row-actions {
   flex: none;
 }
+
+/* Listing: the rest of a long list, one tap away (components/Listing.tsx, CARDS_AT_ONCE). */
+.listing-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 24px 0 8px;
+}

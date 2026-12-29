@@ -2,7 +2,7 @@
 
 import { localize } from "@/lib/i18n/messages";
 
-import { revalidateTag } from "next/cache";
+import { expireTags } from "@/lib/refresh";
 
 import { revalidateStore } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
@@ -33,7 +33,7 @@ export async function mockModerateAction(reviewId: string, decision: "publish" |
   const own = await db.review.findFirst({ where: { id: reviewId, customerId: session.customerId } });
   if (!own) return;
   const r = await moderateReview(reviewId, decision, decision === "reject" ? "Test moderator rejected it" : undefined);
-  if (r) revalidateTag(CACHE_TAGS.product(r.erpProductId), { expire: 0 });
+  if (r) expireTags([CACHE_TAGS.product(r.erpProductId)]);
   revalidateStore("/account/reviews");
 }
 

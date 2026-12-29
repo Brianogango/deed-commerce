@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Prisma, Review } from "@prisma/client";
-import { revalidateStore } from "./revalidate";
+import { refreshStorePage } from "./refresh";
 
 import { db } from "./db";
 import type { Product, Rating } from "./erp/types";
@@ -127,8 +127,9 @@ export async function moderateReview(reviewId: string, decision: "publish" | "re
   // pooled per model, so every renewed unit page is refreshed (moderation is rare, pages rebuild on next view).
   const item = await db.orderItem.findUnique({ where: { id: r.orderItemId }, select: { productPath: true } });
   try {
-    if (r.reviewKey.startsWith("model:")) revalidateStore("/renewed/[slug]", "page");
-    else if (item?.productPath) revalidateStore(item.productPath);
+    // In every copy of the shop (lib/refresh.ts): these pages are cached by each of them.
+    if (r.reviewKey.startsWith("model:")) refreshStorePage("/renewed/[slug]", "page");
+    else if (item?.productPath) refreshStorePage(item.productPath);
   } catch {
     /* not in a request (tests, scripts) */
   }
@@ -158,13 +159,22 @@ async function ratings(): Promise<Map<string, Rating>> {
  * Replaces any rating on the products with the store's published reviews.
  * If the database can't be reached, products show no rating rather than a guess.
  */
-export async function withStoreRatings<T extends Product>(products: T[]): Promise<T[]> {
-  let map: Map<string, Rating>;
+const NO_RATINGS = new Map<string, Rating>();
+
+/**
+ * The published ratings by review key. The same Map object comes back until the ratings are read again
+ * (once a minute, or when a review is published), so a caller can tell "nothing changed" by identity.
+ */
+export async function storeRatings(): Promise<Map<string, Rating>> {
   try {
-    map = await ratings();
+    return await ratings();
   } catch {
-    map = new Map();
+    return NO_RATINGS;
   }
+}
+
+export async function withStoreRatings<T extends Product>(products: T[], known?: Map<string, Rating>): Promise<T[]> {
+  const map = known ?? (await storeRatings());
   return products.map((p) => {
     const r = map.get(reviewKeyFor(p));
     return { ...p, rating: r && r.count > 0 ? r : undefined };
