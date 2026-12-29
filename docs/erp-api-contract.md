@@ -333,6 +333,19 @@ At most six slides are shown. With none (or before this exists), the store build
 
 `soldLast7Days` (integer) on each product in `GET /products`: units sold in the last seven days, all channels. The home page's "Selling fast" shelf ranks by it and says "Bought N times this week". Without it the shelf ranks by verified reviews and says so; nothing is estimated.
 
+## Messages: the store sends through the ERP (built)
+
+The store has no SMS, email or WhatsApp account. Every message it sends (sign-in codes, order and payment confirmations, security alerts, business invites, review requests) is handed to the ERP, which sends it on its own channels: the company mailbox on Deed's letterhead, its SMS provider, WhatsApp Business.
+
+### POST /messages
+
+`{ channel: "sms" | "email" | "whatsapp", to, text, subject? }` (one recipient; `subject` for email only; text up to 640 / 8,000 / 2,000 characters) → `200 { sent: true, channel }` or `200 { sent: false, reason, detail? }` with `reason` `test_erp` (the test ERP doesn't message this recipient: only its `TEST_MESSAGES_ALLOWED_TO` list and the company mail domain), `rate_limited` or `failed`. `422` when the message can't be sent as written.
+
+- The email body is the store's plain text inside the ERP's branded frame; only links to the store itself are clickable.
+- The ERP never logs the words (they carry sign-in codes), only the channel, a masked recipient and the result.
+- When a message isn't sent, a non-production store logs it and shows the code on screen; the live store treats it as an error.
+- `GET /orders/{id}/receipt` (PDF) and `POST /messages` are the only two places a customer-facing document or message is produced: both in the ERP.
+
 ## Webhooks → POST {SITE_URL}/api/webhooks/erp
 
 Header `X-Deed-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody" with ERP_WEBHOOK_SECRET>`, five-minute tolerance, several `v1` values allowed during secret rotation.

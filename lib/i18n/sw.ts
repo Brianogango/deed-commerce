@@ -10,7 +10,7 @@ export const sw: Dict = {
     skip: "Ruka hadi maudhui",
     sampleBar: "Katalogi ya mfano: tovuti hii haijaunganishwa na ERP ya Deed. Bei na bidhaa ni mifano tu.",
     testBar: "Tovuti ya majaribio. Malipo ya M-Pesa na kuongeza akiba yamezimwa.",
-    testBarNoSms: "SMS hazitumwi; namba za siri zinaonekana kwenye skrini.",
+    testBarNoSms: "SMS na barua pepe hupitia ERP ya majaribio, inayotuma kwa orodha yake tu; namba za siri zinaonekana kwenye skrini.",
     campaignOff: (pct, brands) => `Punguzo hadi ${pct}% kwa ${brands}`,
     campaignSave: (kes, brands) => `Okoa hadi ${kes} kwa ${brands}`,
     endsIn: "Inaisha baada ya",

@@ -11,7 +11,7 @@ export const en = {
     skip: "Skip to content",
     sampleBar: "Sample catalogue: this site is not connected to the Deed ERP. Prices and stock are examples.",
     testBar: "Test site. M-Pesa checkout and plan top-ups are disabled.",
-    testBarNoSms: "Texts aren't sent; codes show on screen.",
+    testBarNoSms: "Texts and emails go through the test ERP, which only sends to its allow-list; codes show on screen.",
     campaignOff: (pct: number, brands: string) => `Up to ${pct}% off ${brands}`,
     campaignSave: (kes: string, brands: string) => `Save up to ${kes} on ${brands}`,
     endsIn: "Ends in",
