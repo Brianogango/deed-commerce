@@ -4924,7 +4924,7 @@ main {
   gap: 8px;
   font-size: var(--text-sm);
   font-weight: 700;
-  color: var(--success);
+  color: var(--navy);
   padding-right: 8px;
 }
 @media (max-width: 600px) {
@@ -15708,4 +15708,22 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 .promo-applied {
   display: flex; align-items: center; justify-content: space-between; gap: var(--s3);
   padding: var(--s3) var(--s4); border-radius: var(--r-card); background: #e0f7fe; color: var(--navy);
+}
+
+/* Pay by card on the shop's own page (/checkout/card/[number]): Pesapal's form in a frame, the order beside it. */
+.card-pay { padding-top: 24px; padding-bottom: 48px; }
+.card-pay__grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.card-pay__form, .card-pay__summary { padding: 24px; display: flex; flex-direction: column; gap: 12px; }
+.card-pay__lede { color: var(--navy); margin: 0; }
+.card-pay__frame { width: 100%; min-height: 640px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #fff; }
+.card-pay__note { margin: 0; }
+.card-pay__items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.card-pay__items li { display: flex; justify-content: space-between; gap: 12px; }
+@media (min-width: 900px) {
+  .card-pay__grid { grid-template-columns: minmax(0, 1fr) 320px; }
+  .card-pay__summary { position: sticky; top: 96px; }
+}
+@media (max-width: 599px) {
+  .card-pay__form, .card-pay__summary { padding: 16px; }
+  .card-pay__frame { min-height: 720px; }
 }

@@ -33,7 +33,7 @@ export const en = {
     shop: "Shop",
     seeAll: "See all {name}",
     checkout: "Checkout",
-    secure: "Secure · M-Pesa verified with Safaricom",
+    secure: "Secure checkout · every payment confirmed before it counts",
     menu: "Menu",
     main: "Main",
     searchDialog: "Search",

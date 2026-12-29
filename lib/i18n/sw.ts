@@ -32,7 +32,7 @@ export const sw: Dict = {
     shop: "Duka",
     seeAll: "Angalia zote: {name}",
     checkout: "Malipo",
-    secure: "Salama · M-Pesa inathibitishwa na Safaricom",
+    secure: "Malipo salama · kila malipo yanathibitishwa kabla ya kuhesabiwa",
     menu: "Menyu",
     main: "Kuu",
     searchDialog: "Tafuta",

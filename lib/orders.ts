@@ -339,11 +339,13 @@ async function supersedeWaiting(orderId: string, keepRef?: string) {
 
 /** Opens a card session with the provider through the ERP and returns its hosted page. */
 async function startCardPayment(orderId: string, erpOrderId: string, number: string, amount: number): Promise<string> {
-  const r = await requestCardPayment({ erpOrderId, orderNumber: number, amount, returnUrl: absoluteUrl(`/checkout/status/${number}`) });
+  // Pesapal returns into the frame on the shop's card page; /api/card-return lifts the customer out to the status page.
+  const r = await requestCardPayment({ erpOrderId, orderNumber: number, amount, returnUrl: absoluteUrl(`/api/card-return/${number}`) });
   await supersedeWaiting(orderId);
   await db.payment.create({ data: { orderId, method: "CARD", amount, erpPaymentRef: r.paymentRef, checkoutUrl: r.checkoutUrl, status: "PENDING" } });
   await db.order.update({ where: { id: orderId }, data: { holdExpiresAt: new Date(r.holdExpiresAt) } });
-  return r.checkoutUrl;
+  // The real provider's form opens inside the shop's own card page; the test stand-in is already a shop page.
+  return isMockMode() ? r.checkoutUrl : `/checkout/card/${number}`;
 }
 
 /** Card again after a decline, on the same hold or confirmed-price window. */

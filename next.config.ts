@@ -5,6 +5,12 @@ const imageHosts = [process.env.ERP_BASE_URL, process.env.ERP_IMAGE_BASE_URL]
   .filter((v): v is string => Boolean(v))
   .map((u) => new URL(u));
 
+/** frame-src for the CSP: the card provider's payment form hosts (CARD_PROVIDER_HOSTS), else nothing. */
+function cardFrameSrc(): string {
+  const hosts = (process.env.CARD_PROVIDER_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9.-]+$/.test(h));
+  return hosts.length ? `frame-src ${hosts.map((h) => `https://${h}`).join(" ")}` : "frame-src 'none'";
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Pages that read the ERP are made one at a time at build: the first fetch of the catalogue and menu is
@@ -61,7 +67,8 @@ const nextConfig: NextConfig = {
           "font-src 'self'",
           "connect-src 'self'",
           "media-src 'self'",
-          "frame-src 'none'",
+          // Only the card provider's payment form may be framed (the shop's card page shows it inside a frame).
+          cardFrameSrc(),
           "worker-src 'self'",
           "manifest-src 'self'",
           ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
@@ -75,7 +82,18 @@ const nextConfig: NextConfig = {
     if (process.env.SITE_ENV !== "production" && process.env.ALLOW_INDEXING !== "true") {
       headers.push({ key: "X-Robots-Tag", value: "noindex, nofollow" });
     }
-    return [{ source: "/:path*", headers }];
+    return [
+      { source: "/:path*", headers },
+      // Pesapal's return lands inside the frame on the shop's own card page: this one page may be framed by the
+      // shop itself (still by no other site), so it can lift the customer out to the order's status page.
+      {
+        source: "/api/card-return/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'" },
+        ],
+      },
+    ];
   },
 };
 
