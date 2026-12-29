@@ -51,7 +51,7 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
 }
 
 /** `ordered`: the requester is the company's only approver, so their request was approved and placed at once. */
-export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string; ordered?: string } | { ok: false; error: string }> {
+export async function createRequest(s: BizSession, input: NewRequestInput): Promise<{ ok: true; number: string; ordered?: string; orderStatus?: OrderStatus } | { ok: false; error: string }> {
   const org = s.user.organisation;
   if (!can(s.user.roles, "request")) return { ok: false, error: "Your role can't raise requests." };
   if (org.status !== "active" || !org.erpCompanyId) return { ok: false, error: "Deed is still reviewing your organisation. You can raise requests once it's approved." };
@@ -128,7 +128,7 @@ export async function createRequest(s: BizSession, input: NewRequestInput): Prom
   if (preview.route.length === 1 && preview.route[0]!.own && preview.route[0]!.approverId === s.user.id && secondFactorDone(s)) {
     // The request is saved either way: an ERP hiccup here must not lose it.
     const r = await approveAndMaybeOrder(s, created, preview.route, 0, "Approved on submitting, as the company's only approver").catch(() => null);
-    if (r?.ok && r.ordered) return { ok: true, number, ordered: r.ordered };
+    if (r?.ok && r.ordered) return { ok: true, number, ordered: r.ordered, ...(r.orderStatus ? { orderStatus: r.orderStatus } : {}) };
   }
   return { ok: true, number };
 }

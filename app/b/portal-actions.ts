@@ -83,7 +83,9 @@ export async function createRequestAction(_prev: ActionState, form: FormData): P
   // The company's only approver: approved and placed at once, so show the order, not a wait for approvers.
   if (r.ordered) {
     revalidatePath("/b/orders");
-    redirect(`/b/requests?created=${r.number}&ordered=${encodeURIComponent(r.ordered)}`);
+    // What happens next differs: pay the proforma, wait for Deed's finance team, or nothing more to do.
+    const next = r.orderStatus === "awaiting_credit_approval" ? "credit" : r.orderStatus === "awaiting_payment" ? "pay" : r.orderStatus === "awaiting_quote" ? "quote" : "";
+    redirect(`/b/requests?created=${r.number}&ordered=${encodeURIComponent(r.ordered)}${next ? `&next=${next}` : ""}`);
   }
   redirect(`/b/requests?created=${r.number}`);
 }

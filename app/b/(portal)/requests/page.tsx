@@ -10,7 +10,7 @@ const STATE = { pending: ["Awaiting approval", "tone-warning"], ordered: ["Order
 
 export default async function RequestsPage({ searchParams }: PageProps<"/b/requests">) {
   const s = await requireBiz("/b/requests");
-  const { created, ordered } = await searchParams;
+  const { created, ordered, next } = await searchParams;
   const reqs = await db.purchaseRequest.findMany({ where: { organisationId: s.user.organisationId }, include: { requester: true }, orderBy: { createdAt: "desc" }, take: 100 });
   return (
     <>
@@ -23,7 +23,15 @@ export default async function RequestsPage({ searchParams }: PageProps<"/b/reque
       {typeof created === "string" ? (
         typeof ordered === "string" ? (
           <p className="notice notice-success" style={{ marginBottom: 14 }}>
-            Request {created} approved and placed as order {ordered}. <Link href="/b/orders">See it under Orders and LPOs</Link>
+            Request {created} approved and placed as order {ordered}.{" "}
+            {next === "credit"
+              ? "It is over the credit you have left, so Deed's finance team confirms it before it is prepared. "
+              : next === "pay"
+                ? "Pay its proforma to have it prepared. "
+                : next === "quote"
+                  ? "Deed sales confirm the price first. "
+                  : ""}
+            <Link href="/b/orders">{next === "pay" ? "Pay under Orders and LPOs" : "See it under Orders and LPOs"}</Link>
           </p>
         ) : (
           <p className="notice notice-success" style={{ marginBottom: 14 }}>Request {created} submitted. Approvers have been notified.</p>
