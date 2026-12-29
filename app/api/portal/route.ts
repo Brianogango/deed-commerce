@@ -46,8 +46,11 @@ export async function GET(request: Request) {
     return NextResponse.redirect(publicUrl(await portalLinkFor({ kind, customerPhone: phone, ref, serial, returnPath: back }), request), 303);
   } catch (err) {
     console.error("[portal] could not get a link", err);
+    // No certificate to open (not issued yet, or not this customer's): say so on the warranty page,
+    // not a WhatsApp message about a repair.
+    if (kind === "warranty") return NextResponse.redirect(publicUrl("/account/warranty?certificate=unavailable", request), 303);
     // The ERP's plain page, else WhatsApp: the customer can still get help.
-    const plain = isMockMode() ? null : portalLink(kind === "warranty" && ref ? `/warranty/${encodeURIComponent(ref)}` : kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : "/repair/new");
+    const plain = isMockMode() ? null : portalLink(kind === "repair" && ref ? `/repair/${encodeURIComponent(ref)}` : "/repair/new");
     return NextResponse.redirect(plain ?? whatsappLink(`Hello Deed, I need help with a repair${ref ? ` (${ref})` : ""}${serial ? `, serial ending ${serial.slice(-4)}` : ""}.`), 303);
   }
 }

@@ -16,6 +16,7 @@ const T = texts({
     cols: { device: "Device", cover: "Cover", ends: "Ends", status: "Status", actions: "Actions" },
     startsOnCollection: "starts on collection",
     certificate: "Certificate ↗",
+    certNotReady: "That certificate isn't ready yet. It's issued when the device is handed over to you; if you've already collected it, give it a few minutes or ask us on WhatsApp.",
     empty: "Devices you buy from Deed show their warranty here, from the day you collect them.",
     wrong: "Something wrong?",
     wrongText: "Warranty claims are booked as a repair; we check cover when the device arrives. Deed handles claims with every manufacturer for you.",
@@ -28,6 +29,7 @@ const T = texts({
     cols: { device: "Kifaa", cover: "Dhamana", ends: "Inaisha", status: "Hali", actions: "Vitendo" },
     startsOnCollection: "inaanza ukichukua",
     certificate: "Cheti ↗",
+    certNotReady: "Cheti hicho bado hakiko tayari. Hutolewa kifaa kinapokabidhiwa kwako; ikiwa tayari umekichukua, subiri dakika chache au tuulize kwa WhatsApp.",
     empty: "Vifaa unavyonunua kutoka Deed vinaonyesha dhamana yake hapa, kuanzia siku unapovichukua.",
     wrong: "Kuna tatizo?",
     wrongText: "Madai ya dhamana yanawekwa kama matengenezo; tunakagua dhamana kifaa kikifika. Deed inashughulikia madai na kila mtengenezaji kwa niaba yako.",
@@ -46,8 +48,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/wa
  * Warranty centre (A3.5). Cover and dates come from the ERP e-warranty; the
  * certificate and live check open the ERP warranty page already identified.
  */
-export default async function WarrantyPage({ params }: PageProps<"/[lang]/account/warranty">) {
+export default async function WarrantyPage({ params, searchParams }: PageProps<"/[lang]/account/warranty">) {
   const { lang } = await pageLang(params);
+  const certNotReady = (await searchParams).certificate === "unavailable";
   const t = T[lang];
   const { session, orderWhere } = await accountScope("/account/warranty");
   const owned = (await ownedItems(orderWhere)).filter((o) => o.item.warrantyMonths > 0);
@@ -57,6 +60,7 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
       <h2 className="t-h2" style={{ marginBottom: 16 }}>
         {t.title}
       </h2>
+      {certNotReady ? <p className="notice" role="status" style={{ marginBottom: 16 }}>{t.certNotReady}</p> : null}
       {owned.length ? (
         <div className="table-wrap" tabIndex={0}>
           <table className="table">
@@ -74,7 +78,8 @@ export default async function WarrantyPage({ params }: PageProps<"/[lang]/accoun
             <tbody>
               {owned.map((o) => {
                 // The certificate and live check are the ERP's e-warranty page, opened signed in (A3.5).
-                const cert = isMockMode() ? null : `/api/portal?to=warranty&ref=${encodeURIComponent(o.item.erpUnitId ?? o.item.erpProductId)}`;
+                // The ERP issues an e-warranty per serial-numbered unit, so only those have a certificate to open.
+                const cert = isMockMode() || !o.item.erpUnitId ? null : `/api/portal?to=warranty&ref=${encodeURIComponent(o.item.erpUnitId)}`;
                 return (
                   <tr key={o.item.id}>
                     <th scope="row" style={{ color: "var(--ink)", fontWeight: 700 }}>
