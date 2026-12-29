@@ -14,7 +14,7 @@ import { verifyPassword, hashPassword, passwordProblem } from "@/lib/business/cr
 import { applyCompanyStatus, resubmitOrganisation } from "@/lib/business/organisation";
 import { createResetLink } from "@/lib/business/passwords";
 import { clearAuthenticator } from "@/lib/business/mfa-reset";
-import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, attachLpo, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { ErpRefusal, NotServedError, applyForCredit, invoicePaymentStatus, payInvoiceByMpesa, payOrderByMpesa, setDocumentEmails, bookBulkRepair, createRfq, getCompany, getDevices, mockDecideCredit, mockMarkPaid, mockReviewCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 import { codeProblem, requestEmailCode, verifyEmailCode } from "@/lib/auth/email-codes";
 import { requestCode, verifyCode } from "@/lib/auth/otp";
 import { requestMeta } from "@/lib/auth/request";
@@ -125,17 +125,6 @@ export async function rfqAction(_prev: ActionState, form: FormData): Promise<Act
   await db.businessRfq.create({ data: { organisationId: s.user.organisationId, number: q.number, requesterId: s.user.id, text: text.slice(0, 500) } }).catch(() => {});
   revalidatePath("/b/quotations");
   return { ok: `Sent to Deed sales as ${q.number}. The quotation will appear under Quotations.` };
-}
-
-export async function attachLpoAction(orderNumber: string, lpo: string): Promise<ActionState> {
-  const s = await session();
-  const clean = lpo.trim().toUpperCase().slice(0, 40);
-  if (clean.length < 3) return { error: "Enter the LPO number." };
-  const done = await orNotYet(() => attachLpo(s.user.organisation.erpCompanyId!, orderNumber, clean));
-  if (done && typeof done === "object" && "error" in done) return { error: done.error };
-  await db.purchaseRequest.updateMany({ where: { organisationId: s.user.organisationId, orderNumber }, data: { lpoNumber: clean } });
-  revalidatePath("/b/orders");
-  return { ok: `${clean} attached to ${orderNumber}.` };
 }
 
 export async function bulkRepairAction(serialRefs: string[], note: string): Promise<ActionState> {

@@ -22,7 +22,8 @@ import { isRepairState, type Repair } from "./repairs";
  *   GET  /companies/{id}/quotations         quotations and RFQs
  *   POST /companies/{id}/rfqs               off-catalogue request → quotation
  *   GET  /companies/{id}/orders             orders, LPOs and delivery evidence
- *   POST /orders/{orderNumber}/lpo          attach an LPO number { companyId, lpo }
+ *   POST /orders/{orderNumber}/lpo          attach the signed LPO { companyId, lpo, signed, by, file: { type, name, base64 } }
+ *   GET  /orders/{orderNumber}/lpo?companyId=  the latest signed copy, for that company only
  *   GET  /companies/{id}/invoices           statement
  *   GET  /companies/{id}/devices            serials sold to the organisation
  *   POST /companies/{id}/repairs            one repair request for several serials { serials, note, contactName, contactPhone }
@@ -63,7 +64,10 @@ export interface Company {
   creditTermsDays: number;
   /** 0 until Deed grants a credit line; until then orders are paid upfront. */
   creditLimit: number;
+  /** Unpaid invoices plus credit orders Deed has confirmed but not invoiced yet. */
   creditUsed: number;
+  /** The part of creditUsed that is ordered and not invoiced yet (0 from an older ERP). */
+  creditOrdered?: number;
   overdue: number;
   paidOrders: number;
   creditApplication?: CreditApplication | null;
@@ -107,6 +111,8 @@ export interface BizOrder {
   payment?: PayInstructions;
   evidence?: { note: string; signedBy: string; at: string; serials: string[] };
   invoice?: string;
+  /** The latest signed LPO the company uploaded for this order. The copy is fetched with getLpoFile. */
+  lpoFile?: { name: string; at: string; by: string };
 }
 export interface Invoice {
   number: string;
@@ -253,6 +259,8 @@ interface MockBiz {
   prompts?: Map<string, InvoicePayment & { companyId: string; polls: number; orderNumber?: string }>;
   /** Test site: bulk repair collections asked for on Devices. */
   repairRequests?: Map<string, CompanyRepairs["requests"]>;
+  /** Test site: signed LPOs uploaded ("companyId:orderNumber"). */
+  lpoFiles?: Map<string, { name: string; contentType: string; body: Buffer }>;
 }
 const g = globalThis as unknown as { __deedMockBiz?: MockBiz };
 const mock: MockBiz = (g.__deedMockBiz ??= { orders: new Map(), companies: new Map(), rfqs: new Map() });
@@ -482,6 +490,66 @@ export async function attachLpo(id: string, orderNumber: string, lpo: string): P
   }
   const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber);
   if (o) o.lpo = lpo;
+}
+
+/** The ERP refused the LPO file (wrong kind, too big, unsafe content, too many copies): its reason is for the person uploading. */
+export class LpoRefusedError extends Error {}
+
+/**
+ * POST /orders/{orderNumber}/lpo with the signed LPO itself. The ERP checks the
+ * file again, keeps it with the order's attachments and sets the LPO number.
+ */
+export async function attachLpoFile(id: string, orderNumber: string, input: { lpo: string; by: string; file: { type: string; name: string; bytes: Buffer } }): Promise<{ name: string; at: string; by: string }> {
+  if (isMockMode()) {
+    const o = (mock.orders.get(id) ?? []).find((x) => x.orderNumber === orderNumber);
+    const file = { name: `LPO-${input.lpo.replace(/[^A-Z0-9]+/gi, "-")}.${input.file.type === "application/pdf" ? "pdf" : input.file.type === "image/png" ? "png" : "jpg"}`, at: new Date().toISOString(), by: input.by };
+    if (o) {
+      o.lpo = input.lpo;
+      o.lpoFile = file;
+      (mock.lpoFiles ??= new Map()).set(`${id}:${orderNumber}`, { name: file.name, contentType: input.file.type, body: input.file.bytes });
+    }
+    return file;
+  }
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const path = `/orders/${encodeURIComponent(orderNumber)}/lpo`;
+  const res = await fetch(`${base}/api/public/v1/commerce${path}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}`, Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ companyId: id, lpo: input.lpo, signed: true, by: input.by, file: { type: input.file.type, name: input.file.name, base64: input.file.bytes.toString("base64") } }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
+  }).catch((e) => {
+    throw new ErpCommerceError(`ERP request failed: POST ${path} (${(e as Error).message})`);
+  });
+  const body = (await res.json().catch(() => null)) as { error?: string; file?: { name: string; at: string; by: string } } | null;
+  if (res.status === 404) throw new NotServedError(path);
+  if ([409, 413, 415, 422].includes(res.status)) throw new LpoRefusedError(body?.error || "The LPO wasn't accepted. Upload a plain scan or photo of the signed LPO.");
+  if (!res.ok || !body?.file) throw new ErpCommerceError(`ERP returned ${res.status} for POST ${path}`, res.status);
+  return body.file;
+}
+
+/** GET /orders/{orderNumber}/lpo: the latest signed LPO, or null when the order has none. Only ever a PDF, JPEG or PNG. */
+export async function getLpoFile(id: string, orderNumber: string): Promise<{ filename: string; contentType: string; body: ArrayBuffer } | null> {
+  if (isMockMode()) {
+    const f = mock.lpoFiles?.get(`${id}:${orderNumber}`);
+    return f ? { filename: f.name, contentType: f.contentType, body: new Uint8Array(f.body).buffer } : null;
+  }
+  const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
+  const path = `/orders/${encodeURIComponent(orderNumber)}/lpo?companyId=${encodeURIComponent(id)}`;
+  const res = await fetch(`${base}/api/public/v1/commerce${path}`, {
+    headers: { Authorization: `Bearer ${process.env.ERP_API_KEY ?? ""}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
+  }).catch((e) => {
+    throw new ErpCommerceError(`ERP request failed: GET ${path} (${(e as Error).message})`);
+  });
+  if (res.status === 404 || res.status === 405) return null;
+  const contentType = (res.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
+  // Whatever the ERP sends, only these three are ever passed on to a browser.
+  if (!res.ok || !["application/pdf", "image/jpeg", "image/png"].includes(contentType)) throw new ErpCommerceError(`ERP returned ${res.status} for GET ${path}`, res.status);
+  const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1];
+  const ext = contentType === "application/pdf" ? "pdf" : contentType === "image/png" ? "png" : "jpg";
+  return { filename: name && /^[\w.\-]+$/.test(name) ? name : `LPO-${orderNumber.replace(/[^\w-]+/g, "-")}.${ext}`, contentType, body: await res.arrayBuffer() };
 }
 
 export async function getInvoices(id: string): Promise<Invoice[]> {

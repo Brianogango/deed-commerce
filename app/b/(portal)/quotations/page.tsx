@@ -55,7 +55,7 @@ export default async function QuotationsPage() {
                       <strong>{q.number}</strong>
                     </td>
                     <td>{q.forText}</td>
-                    <td>{new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                    <td>{new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}</td>
                     <td>{q.total ? KES_NUMBER.format(q.total) : "—"}</td>
                     <td>
                       <span className={`status-chip ${TONE[q.status]}`}>{LABEL[q.status]}</span>

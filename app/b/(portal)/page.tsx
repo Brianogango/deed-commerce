@@ -9,7 +9,8 @@ import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
 import { erpReads, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
-const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : `${Math.round(n / 1000)}k`);
+/** Short money for the tiles: 1.25m, 480k, and small amounts in full (never "0k"). */
+const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.max(0, Math.round(n))));
 
 function greeting() {
   const h = Number(new Date().toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Africa/Nairobi" }));
@@ -118,9 +119,9 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
         ) : company && !upfront ? (
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Credit available</p>
-            <p className="account-big">{k(company.creditLimit - company.creditUsed)}</p>
+            <p className="account-big">{k(Math.max(0, company.creditLimit - company.creditUsed))}</p>
             <div className="meter-track">
-              <span style={{ width: `${Math.round((company.creditUsed / company.creditLimit) * 100)}%` }} />
+              <span style={{ width: `${Math.min(100, Math.round((company.creditUsed / company.creditLimit) * 100))}%` }} />
             </div>
             <p className="t-small t-muted">
               of KES {k(company.creditLimit)} · {k(company.creditUsed)} used
@@ -199,7 +200,7 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
                 <span>
                   <strong>Quotation {q.number}</strong>
                   <span className="t-small t-muted">
-                    {q.forText} · valid to {new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                    {q.forText} · valid to {new Date(q.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" })}
                   </span>
                 </span>
                 <Link href="/b/quotations" className="text-link">

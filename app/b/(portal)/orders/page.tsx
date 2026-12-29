@@ -27,7 +27,8 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
   const id = s.user.organisation.erpCompanyId;
   const orders = id ? await getOrders(id) : [];
   const sel = (await searchParams).order;
-  const selected = orders.find((o) => o.orderNumber === sel) ?? orders.find((o) => o.evidence);
+  // The order that was clicked; otherwise the newest delivered one, or simply the newest.
+  const selected = orders.find((o) => o.orderNumber === sel) ?? orders.find((o) => o.evidence) ?? orders[0];
   // Payment only against a proforma the ERP issued; until then the order waits for Deed.
   const toPay = orders.filter((o) => o.status === "awaiting_payment" && o.payment?.proforma);
   const waiting = orders.filter((o) => o.status === "awaiting_quote");
@@ -103,7 +104,18 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
                       <strong>{o.orderNumber}</strong>
                     </Link>
                   </td>
-                  <td>{o.lpo ?? <AttachLpo orderNumber={o.orderNumber} />}</td>
+                  <td>
+                    {o.lpo ? <span style={{ display: "block" }}>{o.lpo}</span> : null}
+                    {o.lpoFile ? (
+                      <a className="t-small" href={`/b/orders/lpo?order=${encodeURIComponent(o.orderNumber)}`}>
+                        Signed copy
+                      </a>
+                    ) : o.status === "cancelled" ? null : (
+                      <Link className="t-small" href={`/b/orders?order=${encodeURIComponent(o.orderNumber)}#lpo`} scroll={false}>
+                        {o.lpo ? "Add the signed copy ›" : "Attach LPO ›"}
+                      </Link>
+                    )}
+                  </td>
                   <td>{o.items.replace(/ \[[A-Z]+-\d+\]$/, "")}</td>
                   <td>
                     <strong>{KES_NUMBER.format(o.total)}</strong>
@@ -125,21 +137,39 @@ export default async function BizOrdersPage({ searchParams }: PageProps<"/b/orde
       ) : null}
       {selected ? (
         <section className="card" style={{ padding: 18, marginTop: 16 }}>
-          <h2 className="t-h3">{selected.orderNumber} · delivery evidence</h2>
+          <h2 className="t-h3">{selected.orderNumber} · delivery and LPO</h2>
           {selected.evidence ? (
             <p className="t-small t-body2" style={{ marginTop: 6 }}>
-              Delivery note {selected.evidence.note} · signed by {selected.evidence.signedBy} · {new Date(selected.evidence.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · serial numbers ({selected.evidence.serials.length}): {selected.evidence.serials.join(", ")}
+              Delivery note {selected.evidence.note} · signed by {selected.evidence.signedBy} · {new Date(selected.evidence.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })}
+              {selected.evidence.serials.length ? ` · serial numbers (${selected.evidence.serials.length}): ${selected.evidence.serials.join(", ")}` : ""}
             </p>
           ) : (
             <p className="t-small t-muted" style={{ marginTop: 6 }}>Not delivered yet. The signed note and serials appear here once Deed delivers.</p>
           )}
           <p className="action-row" style={{ marginTop: 10 }}>
             {selected.invoice ? <span className="text-link">Tax invoice {selected.invoice}</span> : null}
-            {!selected.lpo ? <AttachLpo orderNumber={selected.orderNumber} /> : null}
             <a className="text-link" href="mailto:business@deed.africa">
               Report a problem ›
             </a>
           </p>
+          {selected.status === "cancelled" ? null : (
+            <div id="lpo" style={{ marginTop: 16, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
+              <h3 className="t-h3" style={{ fontSize: 16 }}>
+                LPO
+              </h3>
+              {selected.lpoFile ? (
+                <p className="t-small t-body2" style={{ margin: "6px 0 10px" }}>
+                  {selected.lpo} · signed copy uploaded by {selected.lpoFile.by} on {new Date(selected.lpoFile.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" })} ·{" "}
+                  <a href={`/b/orders/lpo?order=${encodeURIComponent(selected.orderNumber)}`}>Download {selected.lpoFile.name}</a>
+                </p>
+              ) : (
+                <p className="t-small t-muted" style={{ margin: "6px 0 10px" }}>
+                  {selected.lpo ? `LPO ${selected.lpo} is on this order without its signed copy. ` : ""}Upload the LPO as signed and stamped. Deed delivers credit orders against a signed LPO.
+                </p>
+              )}
+              <AttachLpo key={`${selected.orderNumber}:${selected.lpoFile?.at ?? ""}`} orderNumber={selected.orderNumber} lpo={selected.lpo} company={s.user.organisation.name} replacing={Boolean(selected.lpoFile)} />
+            </div>
+          )}
         </section>
       ) : null}
     </>

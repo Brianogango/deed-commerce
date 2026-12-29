@@ -1,6 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+
+import { CREDIT_FORM_NEEDS } from "@/lib/business/credit-form";
 
 import { type ActionState, addAddressAction, saveDocEmailsAction, applyCreditAction, changeEmailAction, changePasswordAction, resubmitOrgAction, updateCompanyAction, updateProfileAction } from "@/app/b/portal-actions";
 
@@ -181,6 +183,13 @@ export function ResubmitOrg({ name, kraPin, registrationNumber }: { name: string
 
 export function CreditForm({ contactName, contactPhone }: { contactName: string; contactPhone: string }) {
   const [s, action, pending] = useActionState<ActionState, FormData>(applyCreditAction, {});
+  // Controlled, so a refused submit (a limit under KES 50,000, say) doesn't clear what was typed.
+  const [limit, setLimit] = useState("");
+  const [terms, setTerms] = useState("30");
+  const [name, setName] = useState(contactName);
+  const [phone, setPhone] = useState(contactPhone);
+  const [note, setNote] = useState("");
+  const [agree, setAgree] = useState(false);
   return (
     <form action={action} className="card stack-3" style={{ padding: 18 }} noValidate>
       <h2 className="t-h3">Apply for company credit</h2>
@@ -188,33 +197,34 @@ export function CreditForm({ contactName, contactPhone }: { contactName: string;
       <div className="form-grid">
         <div className="field">
           <label htmlFor="limit">Credit limit you need (KES)</label>
-          <input id="limit" name="limit" inputMode="numeric" placeholder="e.g. 500,000" />
+          <input id="limit" name="limit" inputMode="numeric" placeholder="e.g. 500,000" value={limit} onChange={(e) => setLimit(e.target.value)} />
+          <span className="hint">KES 50,000 or more</span>
         </div>
         <div className="field">
           <label htmlFor="terms">Pay within</label>
-          <select id="terms" name="terms" defaultValue="30">
+          <select id="terms" name="terms" value={terms} onChange={(e) => setTerms(e.target.value)}>
             <option value="30">30 days of invoice</option>
             <option value="60">60 days of invoice</option>
           </select>
         </div>
         <div className="field">
           <label htmlFor="contactName">Finance contact</label>
-          <input id="contactName" name="contactName" defaultValue={contactName} />
+          <input id="contactName" name="contactName" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="contactPhone">Their mobile number</label>
-          <input id="contactPhone" name="contactPhone" type="tel" defaultValue={contactPhone} />
+          <input id="contactPhone" name="contactPhone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
       </div>
       <div className="field">
         <label htmlFor="note">Anything Deed should know (optional)</label>
-        <textarea id="note" name="note" rows={3} placeholder="e.g. we buy laptops for new staff each quarter" />
+        <textarea id="note" name="note" rows={3} placeholder="e.g. we buy laptops for new staff each quarter" value={note} onChange={(e) => setNote(e.target.value)} />
       </div>
       <label className="check-row">
-        <input type="checkbox" name="agree" />
+        <input type="checkbox" name="agree" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
         I can agree credit terms for the organisation.
       </label>
-      <p className="t-small t-muted">Next you complete Deed&apos;s full credit form: business details, directors, references, and the signed form with your CR12, KRA PIN certificate and recent bank statements.</p>
+      <p className="t-small t-muted">Next you complete Deed&apos;s full credit form: {CREDIT_FORM_NEEDS}. Deed asks for an undated guarantee cheque when it approves.</p>
       <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Opening…" : "Start the application"}
       </button>

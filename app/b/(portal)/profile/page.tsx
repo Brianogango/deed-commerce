@@ -35,7 +35,7 @@ export default async function ProfilePage() {
           {u.totpEnabledAt ? (
             <>
               <p className="t-body2">
-                On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}. Without your phone, sign in with a backup code; with none left, {u.roles.includes("admin") ? "ask another administrator, or Deed, to reset it." : "ask your administrator to reset it from Users and rules."}
+                On since {u.totpEnabledAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })}. Without your phone, sign in with a backup code; with none left, {u.roles.includes("admin") ? "ask another administrator, or Deed, to reset it." : "ask your administrator to reset it from Users and rules."}
               </p>
               {lowBackup ? (
                 <p className="notice notice-warning" role="status">
@@ -43,7 +43,7 @@ export default async function ProfilePage() {
                 </p>
               ) : (
                 <p className="t-small t-muted">
-                  {u.backupCodes.length} of 10 backup codes unused{u.backupCodesAt ? `, made ${u.backupCodesAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}. New codes replace the old ones.
+                  {u.backupCodes.length} of 10 backup codes unused{u.backupCodesAt ? `, made ${u.backupCodesAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })}` : ""}. New codes replace the old ones.
                 </p>
               )}
               <RenewBackupCodesForm />

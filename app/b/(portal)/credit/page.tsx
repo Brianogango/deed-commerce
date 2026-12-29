@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { MockDecideCredit } from "@/components/business/MockApproveOrg";
 import { CreditForm } from "@/components/business/ProfileForms";
+import { CREDIT_FORM_NEEDS } from "@/lib/business/credit-form";
 import { formatKes } from "@/lib/format";
 import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
@@ -32,8 +33,15 @@ export default async function CreditPage({ searchParams }: PageProps<"/b/credit"
       ) : !paysUpfront(company) ? (
         <section className="card stack-3" style={{ padding: 18 }}>
           <p className="t-body2">
-            You have a {company.creditTermsDays}-day credit line of {formatKes(company.creditLimit)}, with {formatKes(company.creditLimit - company.creditUsed)} available. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
+            You have a {company.creditTermsDays}-day credit line of {formatKes(company.creditLimit)}, with {formatKes(Math.max(0, company.creditLimit - company.creditUsed))} available. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
           </p>
+          {company.creditUsed > 0 ? (
+            <p className="t-small t-muted">
+              In use: {formatKes(company.creditUsed)}
+              {company.creditOrdered ? `, of which ${formatKes(company.creditOrdered)} is ordered and not invoiced yet` : ""}. A request over what is available waits for Deed&apos;s finance team to approve it.
+            </p>
+          ) : null}
+          {company.overdue > 0 ? <p className="notice notice-warning">{formatKes(company.overdue)} is past its due date. New credit orders wait for Deed&apos;s finance team until it is settled.</p> : null}
         </section>
       ) : app?.status === "under_review" ? (
         <section className="card stack-3" style={{ padding: 18 }}>
@@ -41,7 +49,7 @@ export default async function CreditPage({ searchParams }: PageProps<"/b/credit"
           {app.formUrl ? (
             <>
               <p className="t-body2">
-                <strong>{app.formStep === "info_requested" ? `Deed asked for more on application ${app.reference}.` : `Complete application ${app.reference} on Deed's form.`}</strong> It asks for your business details, directors, bank and trade references, and the signed form with your CR12, KRA PIN certificate and recent bank statements. You can save it and come back; the link stays valid for 30 days.
+                <strong>{app.formStep === "info_requested" ? `Deed asked for more on application ${app.reference}.` : `Complete application ${app.reference} on Deed's form.`}</strong> It asks for {CREDIT_FORM_NEEDS}. You can save it and come back; the link stays valid for 30 days.
               </p>
               <a href={app.formUrl} className="btn btn-secondary" target="_blank" rel="noopener">
                 {app.formStep === "info_requested" ? "Send what Deed asked for ↗" : "Open the credit application form ↗"}

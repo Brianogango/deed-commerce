@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState, useTransition } from "react";
 
-import { type ActionState, addRuleAction, attachLpoAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, setRuleFallbackAction, toggleRuleAction } from "@/app/b/portal-actions";
+import { type ActionState, addRuleAction, bulkRepairAction, deactivateUserAction, inviteAction, resetLinkAction, resetMfaAction, setRuleFallbackAction, toggleRuleAction } from "@/app/b/portal-actions";
 import { ROLE_LABEL, ROLES } from "@/lib/business/roles";
 
 function Msg({ s }: { s: ActionState | null }) {
@@ -13,27 +13,97 @@ function Msg({ s }: { s: ActionState | null }) {
   return null;
 }
 
-/** Attach an LPO to an order (A4.5). */
-export function AttachLpo({ orderNumber }: { orderNumber: string }) {
-  const [open, setOpen] = useState(false);
-  const [lpo, setLpo] = useState("");
-  const [busy, start] = useTransition();
+/**
+ * Attach the signed LPO to an order (A4.5): its number and a scan or photo of
+ * the LPO itself. The file goes to /b/orders/lpo, which checks it before the
+ * ERP does (lib/business/lpo-file.ts); here the browser only saves a wasted
+ * upload by refusing the obviously wrong kind or size first.
+ */
+const LPO_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const LPO_MAX = 5 * 1024 * 1024;
+
+export function AttachLpo({ orderNumber, lpo: current, company, replacing = false }: { orderNumber: string; lpo?: string | null; company: string; replacing?: boolean }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(!replacing);
+  const [lpo, setLpo] = useState(current ?? "");
+  const [file, setFile] = useState<File | null>(null);
+  const [signed, setSigned] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<ActionState | null>(null);
+  const id = `lpo-${orderNumber.replace(/[^\w]+/g, "-")}`;
+
+  const choose = (f: File | null) => {
+    setMsg(null);
+    if (f && !LPO_TYPES.includes(f.type)) {
+      setFile(null);
+      return setMsg({ error: "Upload the signed LPO as a PDF, or a JPG or PNG photo of it." });
+    }
+    if (f && f.size > LPO_MAX) {
+      setFile(null);
+      return setMsg({ error: "The LPO must be 5 MB or smaller. Scan it at a lower quality or as fewer pages." });
+    }
+    setFile(f);
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    if (lpo.trim().length < 3) return setMsg({ error: "Enter the LPO number." });
+    if (!file) return setMsg({ error: "Choose the signed LPO to upload." });
+    if (!signed) return setMsg({ error: "Confirm the LPO is signed by someone authorised to order for your organisation." });
+    setBusy(true);
+    setMsg(null);
+    try {
+      const body = new FormData();
+      body.set("order", orderNumber);
+      body.set("lpo", lpo.trim());
+      body.set("signed", "on");
+      body.set("file", file);
+      const res = await fetch("/b/orders/lpo", { method: "POST", body });
+      const out = (await res.json().catch(() => null)) as { ok?: string; error?: string } | null;
+      if (!res.ok || !out?.ok) return setMsg({ error: out?.error ?? "The LPO couldn't be uploaded. Try again." });
+      setMsg({ ok: out.ok });
+      setFile(null);
+      setSigned(false);
+      router.refresh();
+    } catch {
+      setMsg({ error: "The upload didn't go through. Check your connection and try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!open) {
     return (
       <button type="button" className="text-link link-plain" onClick={() => setOpen(true)}>
-        Attach LPO ›
+        Upload a corrected LPO ›
       </button>
     );
   }
   return (
-    <span className="decide">
-      <input className="decide-note" value={lpo} onChange={(e) => setLpo(e.target.value)} placeholder="LPO number" aria-label="LPO number" />
-      <button type="button" className="btn btn-outline btn-sm" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await attachLpoAction(orderNumber, lpo)))}>
-        Attach
-      </button>
+    <form onSubmit={send} className="stack-3 lpo-form" noValidate>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor={`${id}-n`}>LPO number</label>
+          <input id={`${id}-n`} value={lpo} onChange={(e) => setLpo(e.target.value)} maxLength={40} autoComplete="off" placeholder="e.g. LPO-2026/0041" />
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-f`}>Signed LPO</label>
+          <input id={`${id}-f`} type="file" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" onChange={(e) => choose(e.target.files?.[0] ?? null)} />
+          <span className="hint">A scan or photo of the LPO with its signature and stamp. PDF, JPG or PNG, up to 5 MB.</span>
+        </div>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={signed} onChange={(e) => setSigned(e.target.checked)} />
+        This LPO is signed by someone authorised to order for {company}.
+      </label>
       <Msg s={msg} />
-    </span>
+      <div>
+        <button type="submit" className="btn btn-secondary" disabled={busy} aria-busy={busy}>
+          {busy ? "Uploading…" : "Attach the signed LPO"}
+        </button>
+      </div>
+    </form>
   );
 }
 

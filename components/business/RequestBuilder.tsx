@@ -65,7 +65,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
     <div className="req-builder">
       {quotation ? (
         <div className="card req-catalogue">
-          <p className="t-small t-muted">Deed quotation · valid to {new Date(quotation.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
+          <p className="t-small t-muted">Deed quotation · valid to {new Date(quotation.validTo).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })}</p>
           <h2 className="t-h3" style={{ margin: "4px 0 12px" }}>
             {quotation.number}: {quotation.forText}
           </h2>

@@ -36,7 +36,7 @@ export default async function StatementsPage() {
       {company && paysUpfront(company) ? (
         <p className="notice notice-info" style={{ marginBottom: 16 }}>
           <span>
-            Your orders are paid upfront for now, so there&apos;s no statement yet. <Link href="/b/credit">Company credit ›</Link>
+            Your orders are paid upfront for now{invoices.length ? "" : ", so there's no statement yet"}. <Link href="/b/credit">Company credit ›</Link>
           </span>
         </p>
       ) : null}
@@ -50,6 +50,7 @@ export default async function StatementsPage() {
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Used</p>
             <p className="account-big">{k(company.creditUsed)}</p>
+            {company.creditOrdered ? <p className="t-small t-muted">{formatKes(company.creditOrdered)} ordered, not invoiced yet</p> : null}
             <div className="meter-track">
               {/* No limit, nothing used: an empty bar, not a full one (0 ÷ 0 isn't a width). */}
               <span style={{ width: `${company.creditLimit > 0 ? Math.min(100, Math.round((company.creditUsed / company.creditLimit) * 100)) : 0}%` }} />
@@ -58,7 +59,7 @@ export default async function StatementsPage() {
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Overdue</p>
             <p className="account-big">{company.overdue ? k(company.overdue) : "0"}</p>
-            <p className="t-small t-muted">{company.overdue ? "Please settle to keep ordering on credit" : "All within terms"}</p>
+            <p className="t-small t-muted">{company.overdue ? (company.creditLimit > 0 ? "Please settle to keep ordering on credit" : "Past its due date: please settle it") : "All within terms"}</p>
           </div>
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Open invoices</p>
