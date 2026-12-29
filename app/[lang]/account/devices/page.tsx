@@ -5,12 +5,13 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { Icon } from "@/components/Icon";
 import { ProductImage } from "@/components/ProductImage";
 import { WarrantyChip } from "@/components/WarrantyChip";
-import { accountScope, ownedItems } from "@/lib/account";
+import { accountScope, ownedDevices } from "@/lib/account";
 import { getProduct } from "@/lib/erp/client";
 import { exchangeableDevices } from "@/lib/exchanges";
 import { findModel, listModels } from "@/lib/erp/parts";
 import { formatLongDate } from "@/lib/format";
 import { translateMessage } from "@/lib/i18n/messages";
+import { STATE_LABEL, STATE_LABEL_SW } from "@/lib/order-view";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 
@@ -20,8 +21,6 @@ const T = texts({
     empty: "Devices you buy from Deed appear here with their serial and warranty.",
     shop: "Shop laptops",
     warrantyDays: (n: number) => `warranty ${n} days`,
-    preparing: "Preparing",
-    onItsWay: "On its way",
     bought: (d: string, n: string) => `Bought ${d} · online, order ${n}`,
     serial: "Serial",
     warranty: "Warranty",
@@ -35,8 +34,6 @@ const T = texts({
     empty: "Vifaa unavyonunua kutoka Deed vinaonekana hapa pamoja na namba ya siri na dhamana yake.",
     shop: "Nunua laptop",
     warrantyDays: (n: number) => `dhamana siku ${n}`,
-    preparing: "Inaandaliwa",
-    onItsWay: "Iko njiani",
     bought: (d: string, n: string) => `Ilinunuliwa ${d} · mtandaoni, oda ${n}`,
     serial: "Namba ya siri",
     warranty: "Dhamana",
@@ -60,7 +57,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
   const { lang } = await pageLang(params);
   const t = T[lang];
   const { session, orderWhere } = await accountScope("/account/devices");
-  const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
+  const owned = await ownedDevices(orderWhere);
   const raw = (await searchParams).id;
   const selected = owned.find((o) => o.item.id === raw) ?? owned[0];
   const exchangeable = selected ? Boolean((await exchangeableDevices(orderWhere)).find((d) => d.item.id === selected.item.id)?.eligibility.eligible) : false;
@@ -93,7 +90,7 @@ export default async function DevicesPage({ params, searchParams }: PageProps<"/
                   <strong>{o.item.name.split(" · ")[0]}</strong>
                   <span className="t-small t-muted">
                     {o.item.serialMasked ? `S/N ${o.item.serialMasked} · ` : ""}
-                    {o.warranty.status === "active" ? t.warrantyDays(o.warranty.daysLeft ?? 0) : o.warranty.status === "pending" ? (o.order.state === "PREPARING" ? t.preparing : t.onItsWay) : translateMessage(o.warranty.cover, lang)}
+                    {o.warranty.status === "active" ? t.warrantyDays(o.warranty.daysLeft ?? 0) : o.warranty.status === "pending" ? (lang === "sw" ? STATE_LABEL_SW : STATE_LABEL)[o.order.state] : translateMessage(o.warranty.cover, lang)}
                   </span>
                 </Link>
               </li>

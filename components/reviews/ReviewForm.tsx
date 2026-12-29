@@ -45,7 +45,14 @@ export function ReviewForm({ itemId, icons }: { itemId: string; icons: { star: R
   const [hover, setHover] = useState(0);
   const [title, setTitle] = useState(v?.title ?? "");
   const [body, setBody] = useState(v?.body ?? "");
-  const e = state.errors;
+  // An error stays only until its field is changed: "Choose 1 to 5 stars" under five chosen stars reads as a fault.
+  const [seen, setSeen] = useState(state);
+  const [fixed, setFixed] = useState<{ rating?: boolean; title?: boolean; body?: boolean }>({});
+  if (seen !== state) {
+    setSeen(state);
+    setFixed({});
+  }
+  const e = { ...state.errors, ...(fixed.rating ? { rating: undefined } : {}), ...(fixed.title ? { title: undefined } : {}), ...(fixed.body ? { body: undefined } : {}) };
   const shown = hover || rating;
   return (
     <form action={action} className="stack-3" noValidate>
@@ -60,7 +67,7 @@ export function ReviewForm({ itemId, icons }: { itemId: string; icons: { star: R
         <div className="star-pick" onMouseLeave={() => setHover(0)}>
           {[1, 2, 3, 4, 5].map((n) => (
             <label key={n} className={n <= shown ? "is-on" : ""} onMouseEnter={() => setHover(n)}>
-              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} />
+              <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => { setRating(n); setFixed((f) => ({ ...f, rating: true })); }} />
               <span aria-hidden="true">{n <= shown ? icons.star : icons.empty}</span>
               <span className="visually-hidden">
                 {t.stars(n)}
@@ -79,12 +86,12 @@ export function ReviewForm({ itemId, icons }: { itemId: string; icons: { star: R
       </fieldset>
       <div className="field">
         <label htmlFor="title">{t.title}</label>
-        <input id="title" name="title" value={title} onChange={(x) => setTitle(x.target.value)} maxLength={80} placeholder={t.titlePh} aria-invalid={e.title ? true : undefined} />
+        <input id="title" name="title" value={title} onChange={(x) => { setTitle(x.target.value); setFixed((f) => ({ ...f, title: true })); }} maxLength={80} placeholder={t.titlePh} aria-invalid={e.title ? true : undefined} />
         {e.title ? <span className="error">{e.title}</span> : null}
       </div>
       <div className="field">
         <label htmlFor="body">{t.body}</label>
-        <textarea id="body" name="body" value={body} onChange={(x) => setBody(x.target.value)} rows={6} maxLength={1500} placeholder={t.bodyPh} aria-invalid={e.body ? true : undefined} />
+        <textarea id="body" name="body" value={body} onChange={(x) => { setBody(x.target.value); setFixed((f) => ({ ...f, body: true })); }} rows={6} maxLength={1500} placeholder={t.bodyPh} aria-invalid={e.body ? true : undefined} />
         <span className="t-small t-muted">{t.count(body.trim().length)}</span>
         {e.body ? <span className="error">{e.body}</span> : null}
       </div>

@@ -10,6 +10,8 @@ import { localize, translateErrors, actionLang } from "@/lib/i18n/messages";
 
 export interface AddressState {
   errors?: AddressErrors;
+  /** What was typed, handed back when something needs fixing so the form keeps it (a form clears itself after every send). */
+  values?: Record<"label" | "recipient" | "phone" | "town" | "street" | "landmark", string>;
   error?: string;
   saved?: boolean;
 }
@@ -25,10 +27,11 @@ async function fullSession() {
 export async function addAddress(_prev: AddressState, form: FormData): Promise<AddressState> {
   const session = await fullSession();
   const get = (k: string) => String(form.get(k) ?? "");
-  const r = checkAddress({ label: get("label"), recipient: get("recipient"), phone: get("phone"), town: get("town"), street: get("street"), landmark: get("landmark") });
-  if (!r.ok) return { errors: translateErrors(r.errors, await actionLang()) };
+  const values = { label: get("label").slice(0, 40), recipient: get("recipient").slice(0, 120), phone: get("phone").slice(0, 30), town: get("town").slice(0, 80), street: get("street").slice(0, 160), landmark: get("landmark").slice(0, 160) };
+  const r = checkAddress(values);
+  if (!r.ok) return { errors: translateErrors(r.errors, await actionLang()), values };
   const count = await db.address.count({ where: { customerId: session.customerId } });
-  if (count >= MAX_ADDRESSES) return localize({ error: "You can keep up to 5 addresses. Remove one to add another." });
+  if (count >= MAX_ADDRESSES) return { ...(await localize({ error: "You can keep up to 5 addresses. Remove one to add another." })), values };
   await db.address.create({ data: { ...r.address, county: DELIVERY_COUNTY, customerId: session.customerId, isDefault: count === 0 } });
   revalidatePath("/account/profile");
   return { saved: true };

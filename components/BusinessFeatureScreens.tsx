@@ -186,7 +186,7 @@ export function AssetsScreen({ lang }: { lang: Lang }) {
           </span>
         </span>
         <span className="fx-holder">
-          <span className="fx-avatar fx-avatar-sm" style={{ background: "#0b7a3d" }}>
+          <span className="fx-avatar fx-avatar-sm" style={{ background: "#006e9c" }}>
             JO
           </span>
           <span className="fx-col">

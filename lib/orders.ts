@@ -16,6 +16,7 @@ import { normaliseKenyanPhone } from "./phone";
 import { holdLinesOf } from "./promo";
 import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
+import { assignOrderUnits, type ErpOrderUnit } from "./order-units";
 import { sendEmailQuietly } from "./email";
 import { fullName } from "./format";
 import { linesVat, VAT_RATE } from "./business/vat";
@@ -532,6 +533,18 @@ const ORDER_STATE: Record<ErpOrderState, OrderState> = {
   partly_refunded: "PARTLY_REFUNDED",
   return_requested: "RETURN_REQUESTED",
 };
+
+/**
+ * The units the ERP delivered for an order, saved on the lines that had none, so the
+ * warranty page can link each to its certificate. Safe to apply again: a line keeps the unit it has.
+ */
+export async function applyOrderUnits(erpOrderId: string, units: ErpOrderUnit[]): Promise<boolean> {
+  const order = await db.order.findUnique({ where: { erpSaleOrderId: erpOrderId }, include: { items: { orderBy: { id: "asc" } } } });
+  if (!order) return false;
+  const changes = assignOrderUnits(order.items, units);
+  if (changes.length) await db.$transaction(changes.map((c) => db.orderItem.update({ where: { id: c.id }, data: { erpUnitId: c.erpUnitId, ...(c.serialMasked ? { serialMasked: c.serialMasked } : {}) } })));
+  return true;
+}
 
 /** order.status_changed from the ERP (§11). Each event is applied once. */
 export async function applyOrderEvent(erpOrderId: string, e: ErpOrderEvent) {

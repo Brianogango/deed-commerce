@@ -7,7 +7,8 @@ import { applyInvoiceIssued, applyInvoicePaid, applyOrderChange, applyQuotationC
 import { db } from "@/lib/db";
 import { CACHE_TAGS, forgetSharedCatalogue } from "@/lib/erp/client";
 import type { ErpOrderEvent, ErpReturnEvent } from "@/lib/erp/commerce-types";
-import { applyOrderEvent, applyPaymentStatus } from "@/lib/orders";
+import { parseOrderUnits } from "@/lib/order-units";
+import { applyOrderEvent, applyOrderUnits, applyPaymentStatus } from "@/lib/orders";
 import { applyReturnEvent } from "@/lib/returns";
 import { moderateReview } from "@/lib/reviews";
 import { checkPriceAlerts, checkStockAlerts } from "@/lib/saved";
@@ -103,12 +104,22 @@ export async function POST(request: Request) {
     case "payment.booked":
     case "payment.failed":
     case "order.status_changed":
+    case "order.units_assigned":
       return applyOnce(id, event.type, raw, async () => {
         const d = (event.data ?? {}) as Record<string, unknown>;
+        // Which serial left the shop, once staff delivered it in the ERP: the warranty certificate is asked for by it.
+        if (event.type === "order.units_assigned") {
+          const orderId = typeof d.order_id === "string" ? d.order_id : "";
+          const units = parseOrderUnits(d.units);
+          if (!orderId || !units.length) return false;
+          return applyOrderUnits(orderId, units);
+        }
         if (event.type === "order.status_changed") {
           const orderId = typeof d.order_id === "string" ? d.order_id : "";
           const state = typeof d.state === "string" ? d.state : "";
           if (!orderId || !state) return false;
+          const units = parseOrderUnits(d.units);
+          if (units.length) await applyOrderUnits(orderId, units);
           return applyOrderEvent(orderId, {
             eventId: id,
             state: state as ErpOrderEvent["state"],

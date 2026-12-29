@@ -944,6 +944,7 @@ export const en = {
     mpesaConfirmed: (r: string, at: string) => `M-Pesa ${r} confirmed${at ? ` at ${at}` : ""}. `,
     cardConfirmed: (summary: string, at: string) => `Card${summary ? ` (${summary})` : ""} payment confirmed${at ? ` at ${at}` : ""}. `,
     receiptOnWay: (p: string) => `Your eTIMS receipt is on its way to ${p}.`,
+    downloadReceipt: "Download receipt",
     lateNote: "Your payment arrived after the hold ended and the unit had sold. We'll offer an equivalent unit or a refund within one business day.",
     order: "Order",
     paid: "Paid",

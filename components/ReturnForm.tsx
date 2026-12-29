@@ -48,6 +48,12 @@ const T = texts({
     damaged: "Damaged items are checked when they arrive. If it was damaged in use, we offer a repair instead.",
     sending: "Sending…",
     send: "Send request",
+    pickFirst: "Choose what you're returning first.",
+    faultOnly: "This item was ordered in from a supplier for you, so it can be returned only if it arrived damaged or doesn't work.",
+    unusedOnly: "Licences can be returned only unused and unactivated.",
+    mixed: "These items have different return rules. Send one request for each.",
+    needReason: "Choose what's wrong to send the request.",
+    needPhoto: "Add at least one photo of the fault to send the request.",
   },
   sw: {
     what: "Unarudisha nini?",
@@ -73,6 +79,12 @@ const T = texts({
     damaged: "Bidhaa zilizoharibika hukaguliwa zikifika. Ikiwa iliharibika ikitumika, tunatoa matengenezo badala yake.",
     sending: "Inatuma…",
     send: "Tuma ombi",
+    pickFirst: "Chagua kwanza unachorudisha.",
+    faultOnly: "Bidhaa hii iliagizwa kwa ajili yako kutoka kwa msambazaji, kwa hiyo inarudishwa tu ikiwa ilifika imeharibika au haifanyi kazi.",
+    unusedOnly: "Leseni zinarudishwa tu zikiwa hazijatumika wala kuwashwa.",
+    mixed: "Bidhaa hizi zina kanuni tofauti za kurudisha. Tuma ombi moja kwa kila bidhaa.",
+    needReason: "Chagua tatizo ni nini ili kutuma ombi.",
+    needPhoto: "Ongeza angalau picha moja ya hitilafu ili kutuma ombi.",
   },
 });
 
@@ -91,6 +103,9 @@ export function ReturnForm({ order, lines, refundTo, icon, exchangeHref }: { ord
   const chosen = lines.filter((l) => picked.includes(l.id));
   const allowed = useMemo(() => (chosen.length ? (["damaged", "defective", "unwanted"] as ReturnReason[]).filter((r) => chosen.every((l) => l.reasons.includes(r))) : []), [chosen]);
   const amount = chosen.reduce((n, l) => n + l.unitPrice, 0);
+  // Why some reasons are greyed out, and what is still missing before the request can go: a dead control with no reason reads as broken.
+  const reasonNote = !chosen.length ? t.pickFirst : !allowed.length ? t.mixed : !allowed.includes("unwanted") ? t.faultOnly : allowed.length === 1 ? t.unusedOnly : null;
+  const missing = !chosen.length ? t.pickFirst : !reason ? t.needReason : fault && photos < 1 ? t.needPhoto : null;
 
   return (
     <form action={action} className="stack-4" noValidate>
@@ -144,6 +159,11 @@ export function ReturnForm({ order, lines, refundTo, icon, exchangeHref }: { ord
             </label>
           ))}
         </div>
+        {reasonNote ? (
+          <p className="t-small t-muted" style={{ marginTop: 8 }}>
+            {reasonNote}
+          </p>
+        ) : null}
       </fieldset>
 
       <fieldset className="segmented">
@@ -191,9 +211,14 @@ export function ReturnForm({ order, lines, refundTo, icon, exchangeHref }: { ord
           : ""}
         {t.damaged}
       </p>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen.length || !reason || (fault && photos < 1)}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || Boolean(missing)} aria-describedby={missing ? "return-missing" : undefined}>
         {pending ? t.sending : t.send}
       </button>
+      {missing && !pending ? (
+        <p className="t-small t-muted" id="return-missing" role="status" style={{ textAlign: "center" }}>
+          {missing}
+        </p>
+      ) : null}
     </form>
   );
 }

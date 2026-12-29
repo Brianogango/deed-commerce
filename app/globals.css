@@ -29,8 +29,8 @@
   /* The logo blue stays for buttons, fills and icons. As text it is only 2.5:1 on white, so text in the
      brand blue uses this darker shade: 5.7:1 on white, 5.3:1 on --off-white (WCAG AA needs 4.5:1). */
   --cyan-text: #006e9c;
-  /* Rating stars only (not a status or brand colour). */
-  --star: #f5a524;
+  /* Rating stars: the brand cyan (company colours only: navy, cyan, light cyan). */
+  --star: var(--cyan);
   /* Offers use the company navy too (no separate campaign black). */
   --campaign: var(--navy);
 
@@ -46,13 +46,16 @@
   --on-dark: #d6d3ec; /* body text on navy */
   --on-dark-muted: #c4c0e0; /* secondary text on navy */
 
-  /* Status: only for status */
-  --success: #0b7a3d;
-  --success-bg: #e7f5ec;
-  --warning: #9a5b00;
-  --warning-bg: #fdf3e2;
-  --error: #b42318;
-  --error-bg: #fdecea;
+  /* Status, in company colours only (no red, amber or green): good news is the text cyan,
+     warnings and errors are navy on light cyan, and an error also carries a navy edge
+     (.notice-error, .tone-error, invalid fields), so the three never rely on hue alone. */
+  --light-cyan: #e0f7fe;
+  --success: var(--cyan-text);
+  --success-bg: var(--light-cyan);
+  --warning: var(--navy);
+  --warning-bg: var(--light-cyan);
+  --error: var(--navy);
+  --error-bg: var(--light-cyan);
 
   /* Layout */
   --page: 1240px;
@@ -1483,7 +1486,7 @@ main {
   box-shadow: 0 0 0 3px rgba(0, 174, 239, 0.35);
 }
 .footer-subscribe input[aria-invalid="true"] {
-  border-color: #ff9b8f;
+  border-color: #5fd0f7;
 }
 .footer-subscribe .btn {
   min-height: var(--btn-md);
@@ -1492,7 +1495,7 @@ main {
 .footer-subscribe-msg {
   margin: 6px 0 0;
   font-size: var(--text-sm);
-  color: #ffb4ab;
+  color: #5fd0f7;
 }
 .footer-subscribe-msg:empty {
   display: none;
@@ -1754,6 +1757,7 @@ main {
 .field .error {
   color: var(--error);
   font-size: var(--text-sm);
+  font-weight: 600;
 }
 .form-grid {
   display: grid;
@@ -1796,11 +1800,14 @@ main {
 }
 .notice-warning {
   background: var(--warning-bg);
+  box-shadow: inset 0 0 0 1px var(--cyan);
   color: var(--warning);
 }
 .notice-error {
   background: var(--error-bg);
+  box-shadow: inset 0 0 0 1.5px var(--navy);
   color: var(--error);
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------ empty and error states */
@@ -1931,7 +1938,7 @@ main {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(11, 122, 61, 0.45);
+  background: rgba(0, 110, 156, 0.45);
   opacity: 0;
   animation: live-pulse 2.4s ease-out 3; /* pulses three times, then stays still */
 }
@@ -4865,6 +4872,7 @@ main {
 }
 .outcome-mark.bad {
   background: var(--error-bg);
+  box-shadow: inset 0 0 0 2px var(--navy);
   color: var(--error);
 }
 .outcome-mark.warn {
@@ -5401,11 +5409,13 @@ main {
   color: var(--navy);
 }
 .tone-warning {
-  background: var(--warning-bg);
+  background: var(--white);
+  box-shadow: inset 0 0 0 1px var(--cyan);
   color: var(--warning);
 }
 .tone-error {
   background: var(--error-bg);
+  box-shadow: inset 0 0 0 1.5px var(--navy);
   color: var(--error);
 }
 .tone-muted {
@@ -6268,7 +6278,7 @@ body:has(.agent-app) .tabbar {
   gap: 6px;
 }
 .save-link[aria-pressed="true"] .icon {
-  color: #e0245e;
+  color: var(--cyan);
 }
 .compare .section-head {
   align-items: flex-end;
@@ -7419,7 +7429,7 @@ html:has(.drawer:popover-open) .tab-shop {
   font-weight: 600;
 }
 .apply-chat .icon {
-  color: #25d366;
+  color: var(--cyan-text);
   width: var(--icon-md);
   height: var(--icon-md);
 }
@@ -7649,8 +7659,8 @@ html:has(.drawer:popover-open) .tab-shop {
   --accent-bg: rgba(32, 22, 77, 0.08);
 }
 .apply-perks li:nth-child(4) {
-  --accent: #c77700;
-  --accent-bg: #fdf1dc;
+  --accent: var(--cyan-text);
+  --accent-bg: var(--light-cyan);
 }
 .apply-perks li::before {
   content: "";
@@ -11449,7 +11459,7 @@ body:has(.auth-checkout) .to-top {
   height: var(--icon-sm);
 }
 .setup-pick input:focus-visible + .box {
-  outline: 2px solid var(--blue, #0a84ff);
+  outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
 .setup-thumb {
@@ -12739,6 +12749,7 @@ body:has(.auth-checkout) .to-top {
 }
 .cover-void .lookup-mark {
   background: var(--error-bg);
+  box-shadow: inset 0 0 0 2px var(--navy);
   color: var(--error);
 }
 .lookup-headline {
@@ -13830,7 +13841,7 @@ body:has(.auth-checkout) .to-top {
   font-weight: 800;
 }
 .home-grade strong { font-size: var(--text-lg, 1.125rem); }
-.home-grade-stock { font-size: var(--text-sm); color: var(--success-text, #0b7a3d); font-weight: 700; }
+.home-grade-stock { font-size: var(--text-sm); color: var(--success); font-weight: 700; }
 .home-grade dl { margin: 4px 0 0; display: grid; gap: 6px; }
 .home-grade dl > div { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; border-top: 1px solid var(--line); font-size: var(--text-sm); }
 .home-grade dt { color: var(--muted); }
@@ -14082,8 +14093,8 @@ body:has(.auth-checkout) .to-top {
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--success, #1a7f37) 12%, transparent);
-  color: var(--success, #1a7f37);
+  background: var(--success-bg);
+  color: var(--success);
   font-size: var(--text-xs, 0.75rem);
   font-weight: 700;
   white-space: nowrap;
@@ -14686,7 +14697,7 @@ fieldset.config-fold-body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   transform: rotate(-12deg);
-  background: rgba(231, 245, 236, 0.9);
+  background: rgba(224, 247, 254, 0.9);
 }
 .fx-file {
   right: 14px;
@@ -14806,9 +14817,9 @@ fieldset.config-fold-body {
   font-weight: 700;
 }
 .fx-pill.is-mpesa {
-  background: #e8f6e9;
-  border-color: #b9e0bd;
-  color: #1f7a2c;
+  background: var(--light-cyan);
+  border-color: var(--cyan);
+  color: var(--navy);
 }
 
 /* Assets: one device card on top of the rest of the registry. */
@@ -14872,7 +14883,7 @@ fieldset.config-fold-body {
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--success), #3fbf6b);
+  background: linear-gradient(90deg, var(--success), var(--cyan));
 }
 .fx-count {
   position: absolute;

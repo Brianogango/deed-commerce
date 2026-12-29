@@ -4,6 +4,7 @@ import type { Prisma } from "@prisma/client";
 
 import { requireSession } from "./auth/session";
 import { db } from "./db";
+import { getProduct } from "./erp/client";
 import { warrantyFor } from "./warranty";
 
 /** The orders a session may see: everything once verified, otherwise only what it placed itself (§9). */
@@ -37,4 +38,19 @@ export async function ownedItems(orderWhere: Prisma.OrderWhereInput) {
       return { item, order: o, handedOverAt, warranty: warrantyFor(item, handedOverAt) };
     }),
   );
+}
+
+/** The Shop menu department for cables, chargers, bags and spares: covered by warranty, but not "devices". */
+const ACCESSORIES_DEPARTMENT = "parts-accessories";
+
+/**
+ * The owned items that are devices (A3.4): laptops, monitors, printers and the like.
+ * Cables and other accessories keep their warranty on the Warranty page but are left out here.
+ * An item the catalogue no longer lists is kept, so nothing a customer bought disappears.
+ */
+export async function ownedDevices(orderWhere: Prisma.OrderWhereInput) {
+  const owned = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
+  const ids = [...new Set(owned.filter((o) => o.item.sellingMode !== "DEED_RENEWED").map((o) => o.item.erpProductId))];
+  const departments = new Map(await Promise.all(ids.map(async (id) => [id, (await getProduct(id).catch(() => null))?.departmentSlug ?? null] as const)));
+  return owned.filter((o) => o.item.sellingMode === "DEED_RENEWED" || departments.get(o.item.erpProductId) !== ACCESSORIES_DEPARTMENT);
 }

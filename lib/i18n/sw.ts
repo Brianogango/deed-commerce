@@ -941,6 +941,7 @@ export const sw: Dict = {
     mpesaConfirmed: (r, at) => `M-Pesa ${r} imethibitishwa${at ? ` saa ${at}` : ""}. `,
     cardConfirmed: (summary, at) => `Malipo ya kadi${summary ? ` (${summary})` : ""} yamethibitishwa${at ? ` saa ${at}` : ""}. `,
     receiptOnWay: (p) => `Risiti yako ya eTIMS inatumwa kwa ${p}.`,
+    downloadReceipt: "Pakua risiti",
     lateNote: "Malipo yako yalifika baada ya muda wa kukuwekea kuisha na kifaa kikawa kimeuzwa. Tutakupa kifaa kinachofanana au kukurejeshea pesa ndani ya siku moja ya kazi.",
     order: "Oda",
     paid: "Imelipwa",

@@ -23,6 +23,8 @@ const T = texts({
   en: {
     title: "Profile",
     details: "Your details",
+    saveDetails: "Save details",
+    detailsSaved: "Saved.",
     signedIn: (p: string) => `Signed in with ${p}.`,
     securityLink: "Change your number, add a passkey or confirm your email ›",
     messages: "Message preferences ›",
@@ -52,6 +54,8 @@ const T = texts({
   sw: {
     title: "Wasifu",
     details: "Taarifa zako",
+    saveDetails: "Hifadhi taarifa",
+    detailsSaved: "Imehifadhiwa.",
     signedIn: (p: string) => `Umeingia kwa ${p}.`,
     securityLink: "Badilisha namba yako, ongeza passkey au thibitisha barua pepe ›",
     messages: "Mapendeleo ya ujumbe ›",
@@ -94,7 +98,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/account/pr
 }
 
 /** Profile (A3.11): details, delivery addresses, where you're signed in, and your data rights. */
-export default async function ProfilePage({ params }: PageProps<"/[lang]/account/profile">) {
+export default async function ProfilePage({ params, searchParams }: PageProps<"/[lang]/account/profile">) {
   const { lang, t: d } = await pageLang(params);
   const t = T[lang];
   const session = await requireSession("/account/profile");
@@ -105,6 +109,7 @@ export default async function ProfilePage({ params }: PageProps<"/[lang]/account
   ]);
   const others = sessions.filter((s) => s.id !== session.id);
   const name = fullName(c);
+  const detailsSaved = (await searchParams).saved === "1";
   return (
     <div className="container">
       <AccountHeader name={c.firstName} since={c.createdAt} current="/account/profile" />
@@ -120,7 +125,7 @@ export default async function ProfilePage({ params }: PageProps<"/[lang]/account
           <p className="t-small">
             <Link href="/account/messages">{t.messages}</Link> · <Link href="/account/saved">{t.saved}</Link>
           </p>
-          <WelcomeForm next="/account/profile" name={session.fullAccess ? name : (c.firstName ?? "")} email={session.fullAccess ? (c.email ?? undefined) : undefined} t={{ name: d.auth.name, emailOptional: d.auth.emailOptional, forReceipts: d.auth.forReceipts, saving: d.auth.saving, continue: d.auth.continue }} />
+          <WelcomeForm next="/account/profile?saved=1" savedNote={detailsSaved ? t.detailsSaved : undefined} name={session.fullAccess ? name : (c.firstName ?? "")} email={session.fullAccess ? (c.email ?? undefined) : undefined} t={{ name: d.auth.name, emailOptional: d.auth.emailOptional, forReceipts: d.auth.forReceipts, saving: d.auth.saving, continue: t.saveDetails }} />
         </section>
 
         <section className="card profile-card" aria-labelledby="profile-security">

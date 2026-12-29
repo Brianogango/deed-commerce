@@ -5,7 +5,7 @@ import { AccountHeader } from "@/components/AccountTabs";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { StatusChip } from "@/components/StatusChip";
-import { accountScope, ownedItems } from "@/lib/account";
+import { accountScope, ownedDevices, ownedItems } from "@/lib/account";
 import { db } from "@/lib/db";
 import { getLocations } from "@/lib/erp/client";
 import { listRepairs, needsAttention } from "@/lib/erp/repairs";
@@ -38,8 +38,8 @@ const T = texts({
     payNow: "Pay now",
     track: "Track order",
     warranty: "Warranty",
-    covered: "devices covered",
-    nextEnds: (d: string) => `devices covered · next ends ${d}`,
+    covered: (n: number) => (n === 1 ? "item covered" : "items covered"),
+    nextEnds: (n: number, d: string) => `${n === 1 ? "item covered · ends" : "items covered · next ends"} ${d}`,
     starting: (n: number) => ` · ${n} starting when collected`,
     checkCoverage: "Check coverage ›",
     orders: "Orders",
@@ -82,8 +82,8 @@ const T = texts({
     payNow: "Lipa sasa",
     track: "Fuatilia oda",
     warranty: "Dhamana",
-    covered: "vifaa vyenye dhamana",
-    nextEnds: (d: string) => `vifaa vyenye dhamana · inayofuata inaisha ${d}`,
+    covered: (n: number) => (n === 1 ? "bidhaa yenye dhamana" : "bidhaa zenye dhamana"),
+    nextEnds: (n: number, d: string) => (n === 1 ? `bidhaa yenye dhamana · inaisha ${d}` : `bidhaa zenye dhamana · inayofuata inaisha ${d}`),
     starting: (n: number) => ` · ${n} zitaanza ukichukua`,
     checkCoverage: "Angalia dhamana ›",
     orders: "Oda",
@@ -131,9 +131,10 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
   const now = ready ?? (repair ? undefined : orders.find((o) => IN_PROGRESS.includes(o.state) && o.state !== "AWAITING_PAYMENT") ?? orders.find((o) => o.state === "AWAITING_PAYMENT" && o.holdExpiresAt && o.holdExpiresAt.getTime() > Date.now()));
   const locations = await getLocations().catch(() => []);
   const pointOf = (id: string | null) => locations.find((l) => l.id === id)?.name.split(",")[0];
-  const devices = (await ownedItems(orderWhere)).filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0);
-  const covered = devices.filter((d) => d.warranty.status === "active");
-  const pending = devices.filter((d) => d.warranty.status === "pending").length;
+  // The warranty tile counts everything with cover (cables too); "My devices" lists devices only.
+  const [warranted, devices] = await Promise.all([ownedItems(orderWhere).then((all) => all.filter((o) => o.item.sellingMode === "DEED_RENEWED" || o.item.warrantyMonths > 0)), ownedDevices(orderWhere)]);
+  const covered = warranted.filter((d) => d.warranty.status === "active");
+  const pending = warranted.filter((d) => d.warranty.status === "pending").length;
   const nextEnd = covered.map((d) => d.warranty.endsAt!).sort((a, b) => a.getTime() - b.getTime())[0];
 
   return (
@@ -191,7 +192,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
           </p>
           <p className="account-big">{covered.length}</p>
           <p className="t-small t-body2">
-            {covered.length ? t.nextEnds(formatLongDate(nextEnd!, lang)) : t.covered}
+            {covered.length ? t.nextEnds(covered.length, formatLongDate(nextEnd!, lang)) : t.covered(0)}
             {pending ? t.starting(pending) : ""}
           </p>
           <Link href="/account/warranty" className="text-link">

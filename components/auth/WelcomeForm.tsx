@@ -4,7 +4,11 @@ import { useActionState } from "react";
 
 import { saveWelcome, type WelcomeState } from "@/app/[lang]/sign-in/actions";
 
-export function WelcomeForm({ next, name, email, t }: { next: string; name?: string; email?: string; t?: { name: string; emailOptional: string; forReceipts: string; saving: string; continue: string } }) {
+/**
+ * Name and email: the welcome step after a first sign-in, and "Your details" on the profile.
+ * `savedNote` is the profile's confirmation, shown under the button once a save went through.
+ */
+export function WelcomeForm({ next, name, email, t, savedNote }: { next: string; name?: string; email?: string; t?: { name: string; emailOptional: string; forReceipts: string; saving: string; continue: string }; savedNote?: string }) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(saveWelcome, {});
   return (
     <form action={action} className="stack-4" noValidate>
@@ -25,6 +29,11 @@ export function WelcomeForm({ next, name, email, t }: { next: string; name?: str
       <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
         {pending ? (t?.saving ?? "Saving…") : (t?.continue ?? "Continue")}
       </button>
+      {savedNote && !pending && !state.error ? (
+        <p className="t-small t-success" role="status">
+          {savedNote}
+        </p>
+      ) : null}
     </form>
   );
 }

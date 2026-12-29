@@ -125,8 +125,17 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
         </h1>
         <p className="t-body2">
           {paid?.mpesaReceipt ? t.mpesaConfirmed(maskReceipt(paid.mpesaReceipt), order.paidAt ? time(order.paidAt) : "") : paid?.method === "CARD" ? t.cardConfirmed(paid.cardSummary ?? "", order.paidAt ? time(order.paidAt) : "") : ""}
-          {t.receiptOnWay(maskPhone(order.contactPhone))}
+          {/* The tax receipt follows by message after payment; once the order is handed over that line is old news. */}
+          {handedOver ? null : t.receiptOnWay(maskPhone(order.contactPhone))}
         </p>
+        {/* The receipt was only on the page shown straight after paying; a customer coming back later had no way to get it. */}
+        {paid ? (
+          <p style={{ marginTop: 8 }}>
+            <a className="text-link" href={`/api/orders/${encodeURIComponent(order.number)}/receipt${keep}`}>
+              <Icon name="download" /> {t.downloadReceipt}
+            </a>
+          </p>
+        ) : null}
         {order.state === "PAID_NEEDS_RESOLUTION" ? (
           <p className="notice notice-warning">{t.lateNote}</p>
         ) : null}
