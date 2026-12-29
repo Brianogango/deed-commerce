@@ -35,10 +35,10 @@ export function OfferChoice({ id, offer, credit }: { id: string; offer: number; 
           </span>
         </label>
       </div>
-      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={() => start(() => respondAction(id, true, settlement))}>
+      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} aria-busy={busy} onClick={() => start(() => respondAction(id, true, settlement))}>
         {busy ? t.accepting : t.accept}
       </button>
-      <button type="button" className="text-link link-plain" disabled={busy} onClick={() => start(() => respondAction(id, false, settlement))}>
+      <button type="button" className="text-link link-plain" disabled={busy} aria-busy={busy} onClick={() => start(() => respondAction(id, false, settlement))}>
         {t.decline}
       </button>
     </div>
@@ -50,7 +50,7 @@ export function MockTradeIn({ id, label }: { id: string; label: string }) {
   return (
     <div className="dev-panel" role="note">
       <strong>Test site: play the ERP technician (mock)</strong>
-      <button type="button" className="chip chip-sm" disabled={busy} onClick={() => start(() => mockTradeInAction(id))}>
+      <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => start(() => mockTradeInAction(id))}>
         {busy ? "Working…" : label}
       </button>
     </div>

@@ -252,13 +252,13 @@ export function AssistantChat({
                         {icons.check} {fill(t.added, { n: e.reply.products[0].name })}
                       </a>
                     ) : (
-                      <button type="button" className="chip" disabled={adding} onClick={() => add(e.reply.products[0]!)}>
+                      <button type="button" className="chip" disabled={adding} aria-busy={adding} onClick={() => add(e.reply.products[0]!)}>
                         {icons.cart} {fill(t.addTo, { n: shortName(e.reply.products[0].name) })}
                       </button>
                     )
                   ) : null}
                   {e.reply.suggestions.map((s) => (
-                    <button key={s} type="button" className="chip" disabled={busy} onClick={() => void send(s)}>
+                    <button key={s} type="button" className="chip" disabled={busy} aria-busy={busy} onClick={() => void send(s)}>
                       {s}
                     </button>
                   ))}
@@ -334,7 +334,7 @@ export function AssistantChat({
           enterKeyHint="send"
           disabled={mode === "off"}
         />
-        <button type="submit" className="btn btn-secondary" disabled={busy || !input.trim() || mode === "off"}>
+        <button type="submit" className="btn btn-secondary" disabled={busy || !input.trim() || mode === "off"} aria-busy={busy}>
           {t.send}
         </button>
       </form>

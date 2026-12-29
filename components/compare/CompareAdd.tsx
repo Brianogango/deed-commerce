@@ -21,7 +21,7 @@ export function CompareAdd({ productId }: { productId: string }) {
       <button
         type="button"
         className="btn btn-secondary btn-sm compare-add"
-        disabled={busy}
+        disabled={busy} aria-busy={busy}
         onClick={() =>
           start(async () => {
             const r = await quickAddAction(productId);

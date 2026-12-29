@@ -15,7 +15,7 @@ export function MockReturnAdvance({ id }: { id: string }) {
       <button
         type="button"
         className="chip chip-sm"
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() =>
           start(async () => {
             await mockAdvanceReturnAction(id);

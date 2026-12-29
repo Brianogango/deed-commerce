@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -39,9 +40,9 @@ export default async function CodePage({ params, searchParams }: PageProps<"/[la
         <CodeForm next={next} t={{ sixDigit: t.sixDigit, digit: t.digit, checking: t.checking, continue: t.continue }} />
         <form action={resendCode}>
           <input type="hidden" name="next" value={next} />
-          <button type="submit" className="text-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}>
+          <SubmitButton className="text-link" style={{ background: "none", border: 0, padding: 0, cursor: "pointer" }}>
             {t.resend}
-          </button>
+          </SubmitButton>
         </form>
         {dev ? (
           <p className="dev-note" role="note">

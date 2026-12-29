@@ -95,7 +95,7 @@ export function WarrantyCheckForm({ action, icons, next }: Props) {
             </span>
           ) : null}
         </div>
-        <button className="btn btn-primary btn-lg" type="submit" disabled={pending}>
+        <button className="btn btn-primary btn-lg" type="submit" disabled={pending} aria-busy={pending}>
           {icons.search} {pending ? t.checking : t.check}
         </button>
       </form>

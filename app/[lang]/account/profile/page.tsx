@@ -36,7 +36,8 @@ const T = texts({
     makeDefault: "Make default",
     remove: "Remove",
     addAddress: "Add an address",
-    form: { label: "Name it (optional)", labelHint: "Home, office…", recipient: "Who the rider asks for", phone: "Their phone", town: "Town or estate", townHint: "e.g. Westlands", street: "Street or building", landmark: "Landmark (optional)", landmarkHint: "e.g. next to the chemist", save: "Save address", saving: "Saving…" },
+    form: { label: "Name it (optional)", labelHint: "Home, office…", recipient: "Who the rider asks for", phone: "Their phone", town: "Town or estate", townHint: "e.g. Westlands", street: "Street or building", landmark: "Landmark (optional)", landmarkHint: "e.g. next to the chemist", save: "Save address", saving: "Saving…", saved: "Address saved." },
+    done: { makeDefault: "Default address changed.", remove: "Address removed.", signOutOthers: "Signed out of your other devices." },
     security: "Signed in",
     thisDevice: "This device",
     lastSeen: (d: string) => `Last used ${d}`,
@@ -67,7 +68,8 @@ const T = texts({
     makeDefault: "Ifanye kuu",
     remove: "Ondoa",
     addAddress: "Ongeza anwani",
-    form: { label: "Ipe jina (si lazima)", labelHint: "Nyumbani, ofisini…", recipient: "Mpelekaji amuulizie nani", phone: "Simu yake", town: "Mji au mtaa", townHint: "mf. Westlands", street: "Barabara au jengo", landmark: "Alama ya karibu (si lazima)", landmarkHint: "mf. karibu na duka la dawa", save: "Hifadhi anwani", saving: "Inahifadhi…" },
+    form: { label: "Ipe jina (si lazima)", labelHint: "Nyumbani, ofisini…", recipient: "Mpelekaji amuulizie nani", phone: "Simu yake", town: "Mji au mtaa", townHint: "mf. Westlands", street: "Barabara au jengo", landmark: "Alama ya karibu (si lazima)", landmarkHint: "mf. karibu na duka la dawa", save: "Hifadhi anwani", saving: "Inahifadhi…", saved: "Anwani imehifadhiwa." },
+    done: { makeDefault: "Anwani kuu imebadilishwa.", remove: "Anwani imeondolewa.", signOutOthers: "Umetoka kwenye vifaa vyako vingine." },
     security: "Umeingia",
     thisDevice: "Kifaa hiki",
     lastSeen: (d: string) => `Kilitumika ${d}`,
@@ -146,7 +148,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
             ))}
           </ul>
           {others.length ? (
-            <ActionButton action={signOutOtherDevices} className="btn btn-outline btn-sm">
+            <ActionButton action={signOutOtherDevices} className="btn btn-outline btn-sm" done={t.done.signOutOthers}>
               {t.signOutOthers} · {t.otherDevices(others.length)}
             </ActionButton>
           ) : null}
@@ -175,11 +177,11 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
                       </span>
                       <span className="row-actions">
                         {!a.isDefault ? (
-                          <ActionButton action={makeDefaultAddress} fields={{ id: a.id }}>
+                          <ActionButton action={makeDefaultAddress} fields={{ id: a.id }} done={t.done.makeDefault}>
                             {t.makeDefault}
                           </ActionButton>
                         ) : null}
-                        <ActionButton action={removeAddress} fields={{ id: a.id }} className="link-btn link-danger">
+                        <ActionButton action={removeAddress} fields={{ id: a.id }} className="link-btn link-danger" done={t.done.remove}>
                           {t.remove}
                         </ActionButton>
                       </span>

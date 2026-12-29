@@ -78,7 +78,7 @@ export function SavedRow({ id, name, href, price, savedPrice, alertBelow, availa
               {t.alertLabel}
             </label>
             <input id={`alert-${id}`} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => start(async () => { const r = await setAlertAction(id, amount); setMsg(r); if (r.ok) setEditing(false); })}>
+            <button type="button" className="btn btn-outline btn-sm" disabled={busy} aria-busy={busy} onClick={() => start(async () => { const r = await setAlertAction(id, amount); setMsg(r); if (r.ok) setEditing(false); })}>
               {t.setAlert}
             </button>
           </span>
@@ -90,15 +90,15 @@ export function SavedRow({ id, name, href, price, savedPrice, alertBelow, availa
               </button>
             ) : null}
             {alertBelow ? (
-              <button type="button" className="link-btn" disabled={busy} onClick={() => start(async () => setMsg(await setAlertAction(id, "")))}>
+              <button type="button" className="link-btn" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await setAlertAction(id, "")))}>
                 {t.stopAlert}
               </button>
             ) : null}
-            <button type="button" className="link-btn" disabled={busy} onClick={() => start(async () => { await toggleSavedAction(id); })}>
+            <button type="button" className="link-btn" disabled={busy} aria-busy={busy} onClick={() => start(async () => { await toggleSavedAction(id); })}>
               {t.remove}
             </button>
             {mock && price !== null ? (
-              <button type="button" className="chip chip-sm" disabled={busy} onClick={() => start(() => mockDropPriceAction(id))}>
+              <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => start(() => mockDropPriceAction(id))}>
                 Test: ERP drops price 15%
               </button>
             ) : null}

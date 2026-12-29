@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
 
 import { BizShell } from "@/components/business/BizShell";
@@ -70,10 +71,10 @@ export default async function PortalLayout({ children }: { children: React.React
           ]}
           footer={
             <form action={signOutBusiness} className="account-nav-signout">
-              <button type="submit" className="account-nav-link">
+              <SubmitButton className="account-nav-link">
                 <Icon name="arrow-left" />
                 <span>Sign out</span>
-              </button>
+              </SubmitButton>
             </form>
           }
         />

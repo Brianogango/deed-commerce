@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef } from "react";
 
 import { addAddress, type AddressState } from "@/app/[lang]/account/profile/actions";
+import { notify } from "@/lib/notify";
 
 import { Field } from "../Field";
 
@@ -18,6 +19,7 @@ export interface AddressFormText {
   landmarkHint: string;
   save: string;
   saving: string;
+  saved: string;
 }
 
 /** Add a delivery address (A3.11). The form clears once the address is saved. */
@@ -25,7 +27,10 @@ export function AddressForm({ t, defaultName, defaultPhone }: { t: AddressFormTe
   const [state, action, pending] = useActionState<AddressState, FormData>(addAddress, {});
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
-    if (state.saved) formRef.current?.reset();
+    if (!state.saved) return;
+    formRef.current?.reset();
+    notify.ok(t.saved);
+    // Only when a save comes back (the text is left out of the list on purpose).
   }, [state]);
   const e = state.errors ?? {};
   // A form empties itself after every send, so what was typed comes back from the server when a field needs fixing.

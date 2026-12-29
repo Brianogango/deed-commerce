@@ -120,6 +120,8 @@
 
   /* 14.5 Motion */
   --press: 100ms ease-out;
+  /* A strong ease-out for things that arrive (notices, errors): quick off the mark, soft landing. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --exit: 160ms ease-in;
   /* Critically damped spring, ~480 ms, no overshoot. */
   --spring: linear(0, 0.0115, 0.0434, 0.0921, 0.1544, 0.2269, 0.3066, 0.3907, 0.4766, 0.5622, 0.6455, 0.7247, 0.7983,
@@ -454,6 +456,80 @@ main {
   cursor: not-allowed;
   transform: none;
 }
+/* Busy: the action this button started is still running. The button that was pressed keeps its
+   colour and gains a spinner, so a slow connection never looks like a dead button; other buttons
+   waiting on the same action just stay disabled. data-pressed is set by the script in app/layout.tsx.
+   A form that sends itself (the sign-in code, once its last digit is typed) has no pressed button, so
+   its submit button is the one that shows it.
+   The spinner is a CSS animation, so it keeps turning while the page itself is busy. */
+.btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]),
+.btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])[disabled] {
+  cursor: progress;
+  transform: none;
+}
+.btn-primary[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]),
+.btn-secondary[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]),
+.pay-btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]) {
+  background: var(--cyan);
+  color: var(--navy);
+  border-color: transparent;
+}
+.btn-outline[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]),
+.btn-light[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]),
+.btn-danger[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]) {
+  background: var(--white);
+  color: var(--ink);
+  border-color: #c9cfdd;
+}
+.btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"]):not(:has(.btn-spinner))::before,
+.link-btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before,
+.text-link[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before {
+  content: "";
+  flex: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: page-spin 700ms linear infinite;
+}
+.account-nav-link[aria-busy="true"],
+.cart-trash[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.55;
+}
+.link-btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before,
+.text-link[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before {
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.link-btn[aria-busy="true"],
+.text-link[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.75;
+}
+/* Small text buttons ("Remove", "Make default") answer a press too. */
+.link-btn,
+.cart-trash {
+  transition: transform var(--press);
+}
+.link-btn:active,
+.cart-trash:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The spinner still says "working", only slower; nothing else here moves. */
+  .btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before,
+  .link-btn[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before,
+  .text-link[aria-busy="true"]:is([data-pressed], form:not(:has([aria-busy="true"][data-pressed])) [type="submit"])::before,
+  .btn-spinner {
+    animation-duration: 1.6s;
+  }
+}
+
 .btn-icon {
   width: 44px;
   height: 44px;
@@ -1780,6 +1856,30 @@ main {
   border-radius: var(--radius-btn);
   font-size: var(--text-sm);
   line-height: 1.45;
+}
+/* A message (an error, "Saved.") arrives with a short rise, so the eye catches it when it
+   appears after an action. Errors written into the page are also scrolled into view
+   (components/Toasts.tsx). */
+[role="alert"],
+[role="status"]:not(.outcome):not(.visually-hidden) {
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+}
+@starting-style {
+  [role="alert"],
+  [role="status"]:not(.outcome):not(.visually-hidden) {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    [role="alert"],
+    [role="status"]:not(.outcome):not(.visually-hidden) {
+      translate: none;
+    }
+  }
 }
 .notice .icon {
   width: var(--icon-sm);
@@ -15784,4 +15884,42 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   .card-pay__bar-tag { display: none; }
   .card-pay__frame { min-height: 700px; }
   .card-pay__card { padding: 14px; }
+}
+
+/* ------------------------------------------------------------ notices (components/Toasts.tsx, lib/notify.ts)
+   Sonner draws and moves them; these are the company colours. Good news: white with a cyan mark.
+   An error: light cyan with a navy edge, like every other error on the store. */
+/* Sonner adds its own stylesheet after this one, so these are written to outrank it rather than
+   through its colour variables. */
+[data-sonner-toaster] [data-sonner-toast].deed-toast {
+  padding: 14px 16px;
+  gap: 10px;
+  background: var(--white);
+  color: var(--navy);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 10px 30px -10px rgba(23, 18, 58, 0.45);
+}
+[data-sonner-toast].deed-toast [data-icon] {
+  color: var(--cyan-text);
+}
+[data-sonner-toaster] [data-sonner-toast].deed-toast.deed-toast-error {
+  background: var(--light-cyan);
+  border: 1.5px solid var(--navy);
+}
+[data-sonner-toast].deed-toast-error [data-icon] {
+  color: var(--navy);
+}
+[data-sonner-toast].deed-toast [data-button].deed-toast-action {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  background: var(--cyan);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: var(--text-sm);
 }

@@ -17,7 +17,7 @@ export function ContinueFromLink({ token, signedIn }: { token: string; signedIn:
   const [error, setError] = useState<string | null>(null);
   return (
     <>
-      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} onClick={() => start(async () => setError((await continueFromLinkAction(token))?.error ?? null))}>
+      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={busy} aria-busy={busy} onClick={() => start(async () => setError((await continueFromLinkAction(token))?.error ?? null))}>
         {busy ? t.opening : signedIn ? t.pay : t.signIn}
       </button>
       {error ? (

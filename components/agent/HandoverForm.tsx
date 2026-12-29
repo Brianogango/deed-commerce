@@ -88,7 +88,7 @@ export function HandoverForm({ order, supportHref, icons }: { order: string; sup
         ))}
       </fieldset>
       <p className="t-small t-muted">Hand over only when the customer has checked the item. Releasing completes the order: your KES 100 fee becomes due.</p>
-      <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending || code.length < 4}>
+      <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending || code.length < 4} aria-busy={pending}>
         {pending ? "Checking…" : "Release order"}
       </button>
     </form>

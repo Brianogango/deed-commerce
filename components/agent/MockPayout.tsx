@@ -10,7 +10,7 @@ export function MockPayout() {
     <div className="dev-panel" role="note">
       <strong>Test site: the ERP&apos;s weekly payout run</strong>
       <div className="chips">
-        <button type="button" className="chip chip-sm" disabled={busy} onClick={() => start(() => mockPayoutAction())}>
+        <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => start(() => mockPayoutAction())}>
           Pay what&apos;s due
         </button>
       </div>

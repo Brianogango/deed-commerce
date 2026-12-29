@@ -80,7 +80,7 @@ export function ParcelScanner({ icons }: { icons: { check: ReactNode; alert: Rea
           <span className="visually-hidden">Order number</span>
           <input ref={input} name="code" placeholder="Or type the order number, e.g. DC-10482" autoCapitalize="characters" />
         </label>
-        <button type="submit" className="btn btn-secondary" disabled={pending}>
+        <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
           {pending ? "Receiving…" : "Receive"}
         </button>
       </form>

@@ -138,7 +138,7 @@ export function RepairTrackForm({ action, defaultPhone, whatsapp, icons }: Props
             </span>
           ) : null}
         </div>
-        <button className="btn btn-primary btn-lg" type="submit" disabled={pending}>
+        <button className="btn btn-primary btn-lg" type="submit" disabled={pending} aria-busy={pending}>
           {icons.search} {pending ? t.tracking : t.track}
         </button>
       </form>

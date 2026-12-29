@@ -29,7 +29,7 @@ export function AttachLpo({ orderNumber }: { orderNumber: string }) {
   return (
     <span className="decide">
       <input className="decide-note" value={lpo} onChange={(e) => setLpo(e.target.value)} placeholder="LPO number" aria-label="LPO number" />
-      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => start(async () => setMsg(await attachLpoAction(orderNumber, lpo)))}>
+      <button type="button" className="btn btn-outline btn-sm" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await attachLpoAction(orderNumber, lpo)))}>
         Attach
       </button>
       <Msg s={msg} />
@@ -190,7 +190,7 @@ export function InviteUser({ titles }: { titles: string[] }) {
         </fieldset>
       </div>
       <p className="t-small t-muted">Approvers, finance and administrators must set up an authenticator app at first sign-in.</p>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Creating…" : "Create invite link"}
       </button>
       {s.error ? <p className="t-small" style={{ color: "var(--error)" }}>{s.error}</p> : null}
@@ -221,7 +221,7 @@ export function UserActions({ userId, others, hasMfa }: { userId: string; others
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => start(async () => setMsg(await deactivateUserAction(userId, delegate)))}>
+          <button type="button" className="btn btn-danger btn-sm" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await deactivateUserAction(userId, delegate)))}>
             Deactivate
           </button>
         </>
@@ -231,11 +231,11 @@ export function UserActions({ userId, others, hasMfa }: { userId: string; others
             Deactivate
           </button>
           {hasMfa ? (
-            <button type="button" className="link-btn" disabled={busy} onClick={() => start(async () => setMsg(await resetMfaAction(userId)))}>
+            <button type="button" className="link-btn" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await resetMfaAction(userId)))}>
               Reset authenticator
             </button>
           ) : null}
-          <button type="button" className="link-btn" disabled={busy} onClick={() => start(async () => setMsg(await resetLinkAction(userId)))}>
+          <button type="button" className="link-btn" disabled={busy} aria-busy={busy} onClick={() => start(async () => setMsg(await resetLinkAction(userId)))}>
             Password reset link
           </button>
         </>
@@ -276,7 +276,7 @@ export function AddRule() {
       <label className="check-row">
         <input type="checkbox" name="offCatalogue" /> Applies to off-catalogue items
       </label>
-      <button type="submit" className="btn btn-outline" disabled={pending}>
+      <button type="submit" className="btn btn-outline" disabled={pending} aria-busy={pending}>
         + Add rule
       </button>
       {s.error ? <p className="t-small" style={{ color: "var(--error)" }}>{s.error}</p> : null}
@@ -295,7 +295,7 @@ export function ToggleRule({ id, active }: { id: string; active: boolean }) {
     <button
       type="button"
       className="link-btn"
-      disabled={busy}
+      disabled={busy} aria-busy={busy}
       onClick={() =>
         start(async () => {
           await toggleRuleAction(id);

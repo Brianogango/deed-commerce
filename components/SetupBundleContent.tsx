@@ -78,7 +78,7 @@ export function SetupBundle({
         <button
           type="button"
           className={`btn btn-secondary${state.kind === "done" ? " is-done" : ""}`}
-          disabled={pending || !picked.length}
+          disabled={pending || !picked.length} aria-busy={pending}
           onClick={() =>
             start(async () => {
               const r = await addSetupAction(

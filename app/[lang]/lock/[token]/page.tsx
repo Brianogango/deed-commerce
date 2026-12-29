@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
 
 import { linkFor } from "@/lib/auth/security";
@@ -72,9 +73,9 @@ export default async function LockPage({ params, searchParams }: PageProps<"/[la
             <p className="t-small">{t.ask}</p>
             <form action={lockAccountFromLink}>
               <input type="hidden" name="token" value={token} />
-              <button type="submit" className="btn btn-danger btn-lg btn-block">
+              <SubmitButton className="btn btn-danger btn-lg btn-block">
                 {t.lock}
-              </button>
+              </SubmitButton>
             </form>
             <p className="t-small t-muted">{t.then}</p>
             <Link href="/" className="text-link">

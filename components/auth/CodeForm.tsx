@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { checkCode, type SignInState, switchToPhoneSignIn } from "@/app/[lang]/sign-in/actions";
 import { OtpBoxes } from "@/components/auth/OtpBoxes";
@@ -41,9 +42,9 @@ export function CodeForm({
     </form>
     {state.signInWithPhone ? (
       <form action={switchToPhoneSignIn}>
-        <button type="submit" className="btn btn-outline btn-block">
+        <SubmitButton className="btn btn-outline btn-block">
           {t?.usePhoneAccount ?? "Sign in with that number instead"}
-        </button>
+        </SubmitButton>
       </form>
     ) : null}
     </>

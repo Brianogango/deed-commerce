@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { signOut } from "@/app/[lang]/sign-in/actions";
 import { getRequestLang } from "@/lib/i18n/request";
@@ -91,10 +92,10 @@ export function AccountHeader({ name, since, current }: { name: string | null; s
           </div>
         ))}
         <form action={signOut} className="account-nav-signout">
-          <button type="submit" className="account-nav-link">
+          <SubmitButton className="account-nav-link">
             <Icon name="arrow-left" />
             <span>{t.signOut}</span>
-          </button>
+          </SubmitButton>
         </form>
         <AccountNavFocus />
       </nav>

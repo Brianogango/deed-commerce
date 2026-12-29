@@ -212,7 +212,7 @@ export function TradeInFlow({ guest = false }: { guest?: boolean }) {
             <span className="visually-hidden">{t.serial}</span>
             <input value={serial} onChange={(e) => setSerial(e.target.value)} placeholder={t.serialPh} autoCapitalize="characters" />
           </label>
-          <button type="button" className="btn btn-outline" onClick={look} disabled={busy || serial.trim().length < 5}>
+          <button type="button" className="btn btn-outline" onClick={look} disabled={busy || serial.trim().length < 5} aria-busy={busy}>
             {busy ? t.looking : t.lookUp}
           </button>
         </div>
@@ -324,7 +324,7 @@ export function TradeInFlow({ guest = false }: { guest?: boolean }) {
             <PhotoPicker name="photo" purpose="trade_in" hint={t.photoHint} onCount={setPhotoCount} />
           </>
         )}
-        <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={busy || (!guest && photoCount < 2)} onClick={toOffer}>
+        <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={busy || (!guest && photoCount < 2)} aria-busy={busy} onClick={toOffer}>
           {busy ? t.working : t.seeOffer}
         </button>
         <button type="button" className="text-link link-plain" onClick={() => setStep(1)}>
@@ -370,7 +370,7 @@ export function TradeInFlow({ guest = false }: { guest?: boolean }) {
                 </a>
               </div>
             ) : (
-              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={booking}>
+              <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={booking} aria-busy={booking}>
                 {booking ? t.booking : t.book}
               </button>
             )}

@@ -53,7 +53,7 @@ export function LeadForm() {
           {s.error}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Sending…" : "Send to Deed sales"}
       </button>
     </form>

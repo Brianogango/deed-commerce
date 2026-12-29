@@ -165,7 +165,7 @@ export function NewPlanForm({ productId, price, specLabel, specNote, terms, phon
             <input type="checkbox" name="accept" />
             <span>{t.accept}</span>
           </label>
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending}>
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending} aria-busy={pending}>
             {pending ? t.starting : t.start(KES.format(value))}
           </button>
           <button type="button" className="text-link link-plain" onClick={() => setStep("amount")}>

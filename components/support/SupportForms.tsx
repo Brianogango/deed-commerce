@@ -92,7 +92,7 @@ export function NewTicketForm({ orders, topics }: { orders: { number: string; la
         <textarea id="body" name="body" rows={6} maxLength={2000} defaultValue={v?.body} placeholder={t.bodyPh} aria-invalid={e.body ? true : undefined} />
         {e.body ? <span className="error">{e.body}</span> : null}
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? t.sending : t.send}
       </button>
       <p className="t-small t-muted">{t.note}</p>
@@ -126,7 +126,7 @@ export function ReplyForm({ ticketId }: { ticketId: string }) {
         {t.replyLabel}
       </label>
       <textarea id="reply" rows={2} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t.reply} />
-      <button type="submit" className="btn btn-secondary" disabled={busy || body.trim().length < 2}>
+      <button type="submit" className="btn btn-secondary" disabled={busy || body.trim().length < 2} aria-busy={busy}>
         {busy ? t.sending : t.sendReply}
       </button>
       {error ? (
@@ -151,10 +151,10 @@ export function MockSupport({ ticketId }: { ticketId: string }) {
     <div className="dev-panel" role="note">
       <strong>Test site: play Deed Support (mock ERP helpdesk)</strong>
       <div className="chips">
-        <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(false)}>
+        <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(false)}>
           Support replies
         </button>
-        <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(true)}>
+        <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(true)}>
           Close the request
         </button>
       </div>

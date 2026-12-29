@@ -95,7 +95,7 @@ export function ReviewForm({ itemId, icons }: { itemId: string; icons: { star: R
         <span className="t-small t-muted">{t.count(body.trim().length)}</span>
         {e.body ? <span className="error">{e.body}</span> : null}
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? t.sending : t.send}
       </button>
       <p className="t-small t-muted">{t.note}</p>

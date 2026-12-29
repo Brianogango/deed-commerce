@@ -126,7 +126,7 @@ export function ReserveForm({ productId, quantity, defaultName, defaultPhone, de
       <p className="t-body2">
         {t.noPayment}
       </p>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? t.reserving : t.reserve}
       </button>
     </form>

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { mergeSavedAction, toggleSavedAction } from "@/app/[lang]/account/saved/actions";
 import { useText } from "@/components/LangProvider";
+import { notify } from "@/lib/notify";
 import { readLocalSaved, writeLocalSaved } from "@/lib/saved-local";
 
 // One request per page for every Save button on it.
@@ -31,7 +32,10 @@ function load() {
 
 /** Save an item and set a price alert later (A3.11). Guests' saved items stay in the browser until they sign in. */
 export function SaveButton({ productId, variant, icons }: { productId: string; variant: "heart" | "link"; icons: { off: ReactNode; on: ReactNode } }) {
-  const t = useText({ en: { remove: "Saved. Remove from saved items", save: "Save for later", saved: "Saved", saveShort: "Save" }, sw: { remove: "Imehifadhiwa. Ondoa kwenye ulivyohifadhi", save: "Hifadhi kwa baadaye", saved: "Imehifadhiwa", saveShort: "Hifadhi" } });
+  const t = useText({
+    en: { remove: "Saved. Remove from saved items", save: "Save for later", saved: "Saved", saveShort: "Save", savedNote: "Saved for later.", see: "See saved", failed: "That didn't save. Check your connection and try again." },
+    sw: { remove: "Imehifadhiwa. Ondoa kwenye ulivyohifadhi", save: "Hifadhi kwa baadaye", saved: "Imehifadhiwa", saveShort: "Hifadhi", savedNote: "Imehifadhiwa kwa baadaye.", see: "Angalia", failed: "Haikuhifadhiwa. Angalia mtandao wako kisha ujaribu tena." },
+  });
   const [, force] = useState(0);
   // The heart fills the moment it is tapped; the server is told in the background and the heart
   // goes back only if that fails.
@@ -54,8 +58,11 @@ export function SaveButton({ productId, variant, icons }: { productId: string; v
   const onClick = async () => {
     if (busy) return;
     if (state && !state.signedIn) {
-      flip(!state.ids.has(productId));
+      const on = !state.ids.has(productId);
+      flip(on);
       writeLocalSaved([...state.ids]);
+      // The heart fills where it was tapped; the notice says where the item went.
+      if (on) notify.ok(t.savedNote, { label: t.see, href: "/account/saved" });
       return;
     }
     const was = state?.ids.has(productId) ?? false;
@@ -68,10 +75,17 @@ export function SaveButton({ productId, variant, icons }: { productId: string; v
         window.location.assign(`/sign-in?next=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      if (typeof r.saved === "boolean") flip(r.saved);
-      else flip(was);
+      if (typeof r.saved === "boolean") {
+        flip(r.saved);
+        if (r.saved) notify.ok(t.savedNote, { label: t.see, href: "/account/saved" });
+      } else {
+        flip(was);
+        notify.error(t.failed);
+      }
     } catch {
+      // The heart goes back; without a word that looked like the tap was ignored.
       flip(was);
+      notify.error(t.failed);
     } finally {
       setBusy(false);
     }

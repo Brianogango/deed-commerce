@@ -161,7 +161,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             </p>
             {rfq.error ? <p className="error" style={{ color: "var(--error)" }}>{rfq.error}</p> : null}
             {rfq.ok ? <p className="notice notice-success">{rfq.ok}</p> : null}
-            <button type="submit" className="btn btn-outline" disabled={rfqPending}>
+            <button type="submit" className="btn btn-outline" disabled={rfqPending} aria-busy={rfqPending}>
               {rfqPending ? "Sending…" : "Send to Deed sales"}
             </button>
           </form>
@@ -228,7 +228,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
             </span>
           </p>
         ) : null}
-        <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || total <= 0 || Boolean(preview?.unassigned.length)}>
+        <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || total <= 0 || Boolean(preview?.unassigned.length)} aria-busy={pending}>
           {pending ? "Submitting…" : quotation ? "Accept and send for approval" : "Submit for approval"}
         </button>
       </form>

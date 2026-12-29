@@ -259,7 +259,7 @@ export function RegisterForm({ initial, startAt }: { initial?: Record<string, st
           </div>
         </div>
         <p className="t-small t-muted">You&apos;ll be the administrator: you invite colleagues and set who approves what. If Deed already has you as a contact at {company.name || "the company"}, your account is linked to it.</p>
-        <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+        <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
           {pending ? "Checking…" : "Continue"}
         </button>
       </div>
@@ -284,7 +284,7 @@ export function SignInForm({ next }: { next: string }) {
           Forgot your password?
         </Link>
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
     </form>
@@ -321,7 +321,7 @@ export function BackupCodeEntry({ next }: { next: string }) {
         <input id="backupCode" name="backupCode" autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} placeholder="ABCDE-23456" />
         <span className="hint">Each code works once</span>
       </div>
-      <button type="submit" className="btn btn-outline btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-outline btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Checking…" : "Use backup code"}
       </button>
     </form>
@@ -338,7 +338,7 @@ export function RenewBackupCodesForm() {
         <label htmlFor="backupPassword">Your password</label>
         <input id="backupPassword" name="password" type="password" autoComplete="current-password" />
       </div>
-      <button type="submit" className="btn btn-outline" disabled={pending}>
+      <button type="submit" className="btn btn-outline" disabled={pending} aria-busy={pending}>
         {pending ? "Making codes…" : "Make new backup codes"}
       </button>
     </form>
@@ -362,7 +362,7 @@ export function InviteForm({ token, email }: { token: string; email: string }) {
         <span className="hint">If you forget your password, we text a code here</span>
       </div>
       <NewPassword />
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Joining…" : "Join"}
       </button>
     </form>
@@ -440,7 +440,7 @@ export function ForgotForm() {
         <label htmlFor="email">Work email</label>
         <input id="email" name="email" type="email" defaultValue={s.values?.email} autoComplete="username" autoFocus />
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Sending…" : "Text me a code"}
       </button>
     </form>

@@ -543,7 +543,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
           <Kes value={total} className="price" />
           {needsArea ? <span className="t-small"> + {t.delivery}</span> : null}
         </div>
-        <button type="submit" className="btn btn-primary" disabled={pending || (!needsArea && testSite && method === "mpesa")}>
+        <button type="submit" className="btn btn-primary" disabled={pending || (!needsArea && testSite && method === "mpesa")} aria-busy={pending}>
           {pending ? t.holdingShort : needsArea ? areaPrompt : method === "card" ? t.payByCard : method === "paylater" ? partner(t.payLaterBtn) : fill(t.payAmount, "amount", <Kes value={total} />)}
         </button>
       </div>

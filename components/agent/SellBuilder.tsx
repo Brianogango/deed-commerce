@@ -95,7 +95,7 @@ export function SellBuilder({ items, groups, pointName, icons }: { items: Item[]
         <button
           type="button"
           className="btn btn-primary btn-lg btn-block"
-          disabled={busy || phone.replace(/\D/g, "").length < 9}
+          disabled={busy || phone.replace(/\D/g, "").length < 9} aria-busy={busy}
           onClick={() => start(async () => setResult(await sendLinkAction(lines.map((l) => ({ productId: l.id, quantity: l.quantity })), phone)))}
         >
           {busy ? "Sending…" : `Send payment link by SMS · KES ${KES.format(total)}`}

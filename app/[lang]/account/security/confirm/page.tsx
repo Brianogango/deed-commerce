@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -98,17 +99,17 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
         {f.email ? (
           <form action={sendReauthEmail}>
             <input type="hidden" name="next" value={next} />
-            <button type="submit" className="btn btn-outline btn-block">
+            <SubmitButton className="btn btn-outline btn-block">
               {t.emailCode(maskEmail(f.email))}
-            </button>
+            </SubmitButton>
           </form>
         ) : null}
         {f.smsAllowed ? (
           <form action={sendReauthSms}>
             <input type="hidden" name="next" value={next} />
-            <button type="submit" className={sent ? "btn btn-outline btn-block" : "btn btn-secondary btn-lg btn-block"}>
+            <SubmitButton className={sent ? "btn btn-outline btn-block" : "btn btn-secondary btn-lg btn-block"}>
               {t.smsCode(maskPhone(c.phone ?? ""))}
-            </button>
+            </SubmitButton>
           </form>
         ) : (
           <p className="t-small t-muted">{t.strong}</p>

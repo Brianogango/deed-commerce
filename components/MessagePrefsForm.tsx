@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { savePrefsAction } from "@/app/[lang]/account/messages/actions";
 import { useLang } from "@/components/LangProvider";
 import { texts } from "@/lib/i18n/texts";
+import { notify } from "@/lib/notify";
 
 const T = texts({
   en: {
@@ -38,6 +39,10 @@ export function MessagePrefsForm({ rows, hasEmail }: { rows: Row[]; hasEmail: bo
   const t = T[useLang()];
   const CH = [["sms", "SMS"], ["whatsapp", "WhatsApp"], ["email", t.email]] as const;
   const [s, action, pending] = useActionState(savePrefsAction, {});
+  // The button is at the foot of a long table; the notice is seen wherever the page is scrolled.
+  useEffect(() => {
+    if (s.ok) notify.ok(s.ok);
+  }, [s]);
   return (
     <form action={action} className="stack-3">
       <div className="table-wrap" tabIndex={0}>
@@ -79,14 +84,9 @@ export function MessagePrefsForm({ rows, hasEmail }: { rows: Row[]; hasEmail: bo
         {hasEmail ? "" : t.addEmail}
         {t.today}
       </p>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? t.saving : t.save}
       </button>
-      {s.ok ? (
-        <p className="t-small t-success" role="status">
-          {s.ok}
-        </p>
-      ) : null}
     </form>
   );
 }

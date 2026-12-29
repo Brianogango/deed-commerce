@@ -127,7 +127,7 @@ export function ExchangeBuilder({ itemId, oldName, oldSpecs, paid, until, option
           {state.error}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen || !unmarked}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || !chosen || !unmarked} aria-busy={pending}>
         {pending ? t.sending : t.request}
       </button>
     </form>

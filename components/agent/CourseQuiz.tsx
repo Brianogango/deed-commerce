@@ -47,7 +47,7 @@ export function CourseQuiz({ courseId, questions, passed }: { courseId: string; 
           {wrong.includes(i) ? <span className="t-small" style={{ color: "var(--error)" }}>Not quite. Read the lesson again and try once more.</span> : null}
         </fieldset>
       ))}
-      <button type="submit" className="btn btn-secondary btn-block" disabled={busy || answers.includes(-1)}>
+      <button type="submit" className="btn btn-secondary btn-block" disabled={busy || answers.includes(-1)} aria-busy={busy}>
         {busy ? "Checking…" : "Submit answers"}
       </button>
     </form>

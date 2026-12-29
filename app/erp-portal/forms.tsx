@@ -31,7 +31,7 @@ export function BookRepairForm({ t, signedIn, device, serialMasked, back }: { t:
           {state.error}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Booking…" : "Book the repair"}
       </button>
       <p className="t-small t-muted">Bring it to the Deed shop or any Deed Xpress point, or we can collect it.</p>
@@ -56,7 +56,7 @@ export function TrackRepairForm() {
           {state.error}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-secondary btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-block" disabled={pending} aria-busy={pending}>
         {pending ? "Looking…" : "Find my repair"}
       </button>
     </form>

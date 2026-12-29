@@ -19,7 +19,7 @@ export function PayConfirmedButton({ number, label }: { number: string; label: s
   const [msg, setMsg] = useState<string | null>(null);
   return (
     <>
-      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={pending} onClick={() => start(async () => setMsg((await payConfirmedAction(number))?.message ?? null))}>
+      <button type="button" className="btn btn-primary btn-lg btn-block" disabled={pending} aria-busy={pending} onClick={() => start(async () => setMsg((await payConfirmedAction(number))?.message ?? null))}>
         {pending ? t.sending : label}
       </button>
       {msg ? (
@@ -41,7 +41,7 @@ export function PayByCardButton({ number }: { number: string }) {
       <button
         type="button"
         className="btn btn-outline btn-lg btn-block"
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() =>
           start(async () => {
             const r = await retryCardAction(number);
@@ -65,7 +65,7 @@ export function CancelReservationButton({ number }: { number: string }) {
   const t = T[useLang()];
   const [pending, start] = useTransition();
   return (
-    <button type="button" className="text-link link-plain" disabled={pending} onClick={() => start(() => cancelReservationAction(number))}>
+    <button type="button" className="text-link link-plain" disabled={pending} aria-busy={pending} onClick={() => start(() => cancelReservationAction(number))}>
       {pending ? t.cancelling : t.cancel}
     </button>
   );
@@ -83,10 +83,10 @@ export function MockVendor({ number }: { number: string }) {
     <div className="dev-panel" role="note">
       <strong>Test site: play the partner (mock ERP)</strong>
       <div className="chips">
-        <button type="button" className="chip chip-sm" disabled={pending} onClick={() => run("available")}>
+        <button type="button" className="chip chip-sm" disabled={pending} aria-busy={pending} onClick={() => run("available")}>
           Partner confirms
         </button>
-        <button type="button" className="chip chip-sm" disabled={pending} onClick={() => run("unavailable")}>
+        <button type="button" className="chip chip-sm" disabled={pending} aria-busy={pending} onClick={() => run("unavailable")}>
           Partner doesn&apos;t have it
         </button>
       </div>

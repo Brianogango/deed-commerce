@@ -66,7 +66,7 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
       <button
         type="button"
         className="btn btn-primary btn-lg btn-block"
-        disabled={busy || value < 500}
+        disabled={busy || value < 500} aria-busy={busy}
         onClick={() =>
           start(async () => {
             const r = await topUpAction(id, value);
@@ -88,7 +88,7 @@ export function CancelPlan({ id }: { id: string }) {
   const [busy, start] = useTransition();
   return confirm ? (
     <span className="action-row">
-      <button type="button" className="btn btn-danger btn-sm" disabled={busy} onClick={() => start(() => cancelPlanAction(id))}>
+      <button type="button" className="btn btn-danger btn-sm" disabled={busy} aria-busy={busy} onClick={() => start(() => cancelPlanAction(id))}>
         {busy ? t.cancelling : t.yesCancel}
       </button>
       <button type="button" className="text-link link-plain" onClick={() => setConfirm(false)}>
@@ -116,18 +116,18 @@ export function MockPlan({ id, pending }: { id: string; pending: boolean }) {
       <div className="chips">
         {pending ? (
           <>
-            <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(() => mockTopUpAction(id, "booked"))}>
+            <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(() => mockTopUpAction(id, "booked"))}>
               Enter PIN (pay)
             </button>
-            <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(() => mockTopUpAction(id, "cancelled"))}>
+            <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(() => mockTopUpAction(id, "cancelled"))}>
               Cancel prompt
             </button>
           </>
         ) : null}
-        <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(() => mockPriceAction(id, -2500))}>
+        <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(() => mockPriceAction(id, -2500))}>
           Price drops KES 2,500
         </button>
-        <button type="button" className="chip chip-sm" disabled={busy} onClick={() => run(() => mockPriceAction(id, 2000))}>
+        <button type="button" className="chip chip-sm" disabled={busy} aria-busy={busy} onClick={() => run(() => mockPriceAction(id, 2000))}>
           Price rises KES 2,000
         </button>
       </div>

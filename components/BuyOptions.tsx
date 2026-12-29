@@ -165,10 +165,10 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
           </div>
           {viaCart ? (
             <>
-              <button type="submit" form={formId} name="intent" value="cart" className="btn btn-outline buy-bar-cart" disabled={adding}>
+              <button type="submit" form={formId} name="intent" value="cart" className="btn btn-outline buy-bar-cart" disabled={adding} aria-busy={adding}>
                 {icons.cart} {t.addToCart}
               </button>
-              <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding}>
+              <button type="submit" form={formId} name="intent" value="buy" className="btn btn-primary" disabled={adding} aria-busy={adding}>
                 {t.buyMpesa}
               </button>
             </>

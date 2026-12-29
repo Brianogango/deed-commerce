@@ -29,7 +29,7 @@ export function QuickAdd({ productId, name, cartIcon, doneIcon }: { productId: s
         type="button"
         className={`quick${state === "done" ? " is-done" : ""}`}
         aria-label={sw ? (state === "done" ? `${name} imeongezwa kwenye kikapu` : `Ongeza ${name} kwenye kikapu`) : state === "done" ? `${name} added to cart` : `Add ${name} to cart`}
-        disabled={pending}
+        disabled={pending} aria-busy={pending}
         onClick={() =>
           start(async () => {
             const r = await quickAddAction(productId);

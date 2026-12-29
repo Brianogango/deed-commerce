@@ -50,7 +50,7 @@ export function PromoCode({ applied, refused, t }: Props) {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "promo-error" : undefined}
         />
-        <button type="submit" formAction={apply} formNoValidate className="btn btn-outline" disabled={pending}>
+        <button type="submit" formAction={apply} formNoValidate className="btn btn-outline" disabled={pending} aria-busy={pending}>
           {pending ? t.applying : t.apply}
         </button>
       </div>

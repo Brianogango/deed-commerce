@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { preload } from "react-dom";
 
+import { Toasts } from "@/components/Toasts";
 import { site } from "@/lib/site";
 
 import "./globals.css";
@@ -37,6 +38,14 @@ const MARK_LOADED_IMAGES =
   "addEventListener('load',function(e){var t=e.target;t&&t.tagName==='IMG'&&t.setAttribute('data-loaded','')},true);" +
   "addEventListener('error',function(e){var t=e.target;t&&t.tagName==='IMG'&&t.setAttribute('data-loaded','')},true);";
 
+// Remembers which button was pressed last (data-pressed), so when several buttons go busy together
+// ("Approve" and "Decline" share one wait) only the one that was pressed shows the spinner (globals.css,
+// .btn[aria-busy]). Pressing Enter in a form counts as pressing its submit button.
+const MARK_PRESSED_BUTTON =
+  "addEventListener('click',function(e){var t=e.target,b=t&&t.closest&&t.closest('button,.btn');if(!b)return;" +
+  "var p=document.querySelectorAll('[data-pressed]');for(var i=0;i<p.length;i++)p[i]!==b&&p[i].removeAttribute('data-pressed');" +
+  "b.setAttribute('data-pressed','')},true);";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   // The one text font, fetched with the page rather than after the stylesheet asks for it. Through React's
   // preload() it's listed once; a <link> written in <head> was sent twice.
@@ -45,9 +54,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-KE">
       {/* Store pages add their header, footer and language in app/[lang]/layout.tsx; the business portal has its own. */}
       <head>
-        <script dangerouslySetInnerHTML={{ __html: MARK_LOADED_IMAGES }} />
+        <script dangerouslySetInnerHTML={{ __html: MARK_LOADED_IMAGES + MARK_PRESSED_BUTTON }} />
       </head>
-      <body suppressHydrationWarning>{children}</body>
+      <body suppressHydrationWarning>
+        {children}
+        <Toasts />
+      </body>
     </html>
   );
 }

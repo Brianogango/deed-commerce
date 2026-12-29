@@ -27,7 +27,7 @@ export function VerifyForm({ next }: { next: string }) {
           </span>
         ) : null}
       </div>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? t.checking : t.confirm}
       </button>
     </form>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -64,9 +65,9 @@ export default async function UnsubscribePage({ params, searchParams }: PageProp
                 <input id="unsub-email" type="email" name="email" autoComplete="email" required maxLength={150} />
               </div>
             )}
-            <button className="btn btn-primary" type="submit">
+            <SubmitButton className="btn btn-primary">
               {t.button}
-            </button>
+            </SubmitButton>
           </form>
         </>
       )}

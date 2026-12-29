@@ -202,15 +202,15 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
         <p className="t-body2">{isCard ? t.cardDeclined : t.mpesaCancelled}</p>
         {isCard && left > 0 ? (
           <>
-            <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={cardAgain} disabled={busy}>
+            <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={cardAgain} disabled={busy} aria-busy={busy}>
               {busy ? t.opening : t.cardAgain}
             </button>
-            <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy}>
+            <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy} aria-busy={busy}>
               {t.mpesaInstead}
             </button>
           </>
         ) : left > 0 ? (
-          <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={resend} disabled={busy}>
+          <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={resend} disabled={busy} aria-busy={busy}>
             {busy ? t.sending : t.tryAgain}
           </button>
         ) : (
@@ -252,7 +252,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
                 {t.backCardPage}
               </a>
             ) : null}
-            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy}>
+            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy} aria-busy={busy}>
               {busy ? t.sending : t.mpesaInstead}
             </button>
             {note ? <p className="t-small t-muted" role="status">{note}</p> : null}
@@ -298,7 +298,7 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
           </div>
           <p className="t-small t-muted">{t.runsOut}</p>
           {waiting ? (
-            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy || (s.payment?.resends ?? 0) >= 1}>
+            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy || (s.payment?.resends ?? 0) >= 1} aria-busy={busy}>
               {(s.payment?.resends ?? 0) >= 1 ? t.promptAgain : busy ? t.sending : t.noPrompt}
             </button>
           ) : null}

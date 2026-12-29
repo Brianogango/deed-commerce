@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
@@ -242,9 +243,9 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
               <dd className="t-small">
                 {promo.message}{" "}
                 <form action={removePromoAction} style={{ display: "inline" }}>
-                  <button type="submit" className="link-btn">
+                  <SubmitButton className="link-btn">
                     {t.promoRemove}
-                  </button>
+                  </SubmitButton>
                 </form>
               </dd>
             </div>

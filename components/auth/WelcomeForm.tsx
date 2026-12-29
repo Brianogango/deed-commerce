@@ -1,15 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import { saveWelcome, type WelcomeState } from "@/app/[lang]/sign-in/actions";
+import { notify } from "@/lib/notify";
 
 /**
  * Name and email: the welcome step after a first sign-in, and "Your details" on the profile.
- * `savedNote` is the profile's confirmation, shown under the button once a save went through.
+ * `savedNote` is the profile's confirmation, said in a notice once a save went through.
  */
 export function WelcomeForm({ next, name, email, t, savedNote }: { next: string; name?: string; email?: string; t?: { name: string; emailOptional: string; forReceipts: string; saving: string; continue: string }; savedNote?: string }) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(saveWelcome, {});
+  // The profile comes back here after a save (?saved=1): say so once, then drop the flag so a reload is quiet.
+  useEffect(() => {
+    if (!savedNote) return;
+    notify.ok(savedNote);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("saved")) {
+      url.searchParams.delete("saved");
+      window.history.replaceState(null, "", url);
+    }
+  }, [savedNote]);
   return (
     <form action={action} className="stack-4" noValidate>
       <input type="hidden" name="next" value={next} />
@@ -26,14 +37,9 @@ export function WelcomeForm({ next, name, email, t, savedNote }: { next: string;
           {state.error}
         </p>
       ) : null}
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending} aria-busy={pending}>
         {pending ? (t?.saving ?? "Saving…") : (t?.continue ?? "Continue")}
       </button>
-      {savedNote && !pending && !state.error ? (
-        <p className="t-small t-success" role="status">
-          {savedNote}
-        </p>
-      ) : null}
     </form>
   );
 }

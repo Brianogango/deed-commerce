@@ -211,7 +211,7 @@ export function ReturnForm({ order, lines, refundTo, icon, exchangeHref }: { ord
           : ""}
         {t.damaged}
       </p>
-      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || Boolean(missing)} aria-describedby={missing ? "return-missing" : undefined}>
+      <button type="submit" className="btn btn-secondary btn-lg btn-block" disabled={pending || Boolean(missing)} aria-busy={pending} aria-describedby={missing ? "return-missing" : undefined}>
         {pending ? t.sending : t.send}
       </button>
       {missing && !pending ? (

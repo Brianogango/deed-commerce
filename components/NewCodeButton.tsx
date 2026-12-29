@@ -11,7 +11,7 @@ export function NewCodeButton({ number, t }: { number: string; t?: { sent: strin
     <button
       type="button"
       className="text-link link-plain"
-      disabled={pending || done}
+      disabled={pending || done} aria-busy={pending}
       onClick={() =>
         start(async () => {
           const r = await newCollectionCodeAction(number);

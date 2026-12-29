@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 
 import { VerifyForm } from "@/components/auth/VerifyForm";
 import { safeNext } from "@/lib/auth/request";
@@ -51,9 +52,9 @@ export default async function VerifyPage({ params, searchParams }: PageProps<"/[
         <VerifyForm next={next} />
         <form action={continueWithoutHistory}>
           <input type="hidden" name="next" value={next} />
-          <button type="submit" className="text-link link-plain">
+          <SubmitButton className="text-link link-plain">
             {t.without}
-          </button>
+          </SubmitButton>
         </form>
         <p className="t-small t-muted">{t.newOwner}</p>
       </div>

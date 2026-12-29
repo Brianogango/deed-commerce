@@ -96,7 +96,7 @@ export default function CompareView({
               {icons.check} {t.viewCart}
             </a>
           ) : (
-            <button type="button" className="btn btn-primary btn-lg" disabled={adding} onClick={onAdd}>
+            <button type="button" className="btn btn-primary btn-lg" disabled={adding} aria-busy={adding} onClick={onAdd}>
               {fill(t.addPrice, { n: shortName(c.a.name), p: c.a.price.toLocaleString("en-KE") })}
             </button>
           )}

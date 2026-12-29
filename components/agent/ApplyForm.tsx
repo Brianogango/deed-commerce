@@ -258,12 +258,12 @@ export function ApplyForm({ phone, phoneDisplay, types }: { phone: string; phone
               {codeSent ? (
                 <>
                   <input aria-label={t.code} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ maxWidth: 140 }} />
-                  <button type="button" className="btn btn-outline" disabled={busy || code.length !== 6} onClick={() => start(async () => { const r = await verifyPayoutCodeAction(payout, code); if (r.token) setToken(r.token); setPayoutMsg(r.error ?? null); })}>
+                  <button type="button" className="btn btn-outline" disabled={busy || code.length !== 6} aria-busy={busy} onClick={() => start(async () => { const r = await verifyPayoutCodeAction(payout, code); if (r.token) setToken(r.token); setPayoutMsg(r.error ?? null); })}>
                     {t.confirm}
                   </button>
                 </>
               ) : (
-                <button type="button" className="btn btn-outline" disabled={busy} onClick={() => start(async () => { const r = await sendPayoutCodeAction(payout); if (r.token) setToken(r.token); setCodeSent(Boolean(r.sent)); setPayoutMsg(r.error ?? (r.sent ? t.codeSent : null)); })}>
+                <button type="button" className="btn btn-outline" disabled={busy} aria-busy={busy} onClick={() => start(async () => { const r = await sendPayoutCodeAction(payout); if (r.token) setToken(r.token); setCodeSent(Boolean(r.sent)); setPayoutMsg(r.error ?? (r.sent ? t.codeSent : null)); })}>
                   {busy ? t.sending : t.sendCode}
                 </button>
               )}
@@ -275,7 +275,7 @@ export function ApplyForm({ phone, phoneDisplay, types }: { phone: string; phone
           <input type="checkbox" name="accept" />
           <span>{t.accept}</span>
         </label>
-        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending || !step3}>
+        <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={pending || !step3} aria-busy={pending}>
           {pending ? t.submitting : t.submit}
         </button>
         <button type="button" className="text-link link-plain" onClick={() => setStep(2)}>

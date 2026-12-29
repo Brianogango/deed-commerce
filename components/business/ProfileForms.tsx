@@ -49,7 +49,7 @@ export function ProfileForm({ name, phone }: { name: string; phone: string }) {
           <input id="pw-confirm" name="password" type="password" autoComplete="current-password" />
         </div>
       )}
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : s.needCode ? "Confirm number" : "Save"}
       </button>
     </form>
@@ -81,7 +81,7 @@ export function EmailForm({ email }: { email: string }) {
           </div>
         )}
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : s.needCode ? "Confirm email" : "Change email"}
       </button>
     </form>
@@ -105,7 +105,7 @@ export function PasswordForm() {
           <span className="hint">10+ characters; a short phrase works well</span>
         </div>
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : "Change password"}
       </button>
     </form>
@@ -122,7 +122,7 @@ export function CompanyAddressForm({ address }: { address: string }) {
         <input id="address" name="address" defaultValue={address} placeholder="Building, street, town" />
         <span className="hint">Printed on your quotations and tax invoices</span>
       </div>
-      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : "Save address"}
       </button>
     </form>
@@ -145,7 +145,7 @@ export function AddAddressForm() {
           <input id="del-address" name="address" placeholder="Building, floor, street, town" />
         </div>
       </div>
-      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending}>
+      <button type="submit" className="btn btn-secondary btn-sm" disabled={pending} aria-busy={pending}>
         {pending ? "Adding…" : "Add address"}
       </button>
     </form>
@@ -172,7 +172,7 @@ export function ResubmitOrg({ name, kraPin, registrationNumber }: { name: string
           <input id="rs-reg" name="registrationNumber" defaultValue={registrationNumber} />
         </div>
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Sending…" : "Send for review again"}
       </button>
     </form>
@@ -215,7 +215,7 @@ export function CreditForm({ contactName, contactPhone }: { contactName: string;
         I can agree credit terms for the organisation.
       </label>
       <p className="t-small t-muted">Next you complete Deed&apos;s full credit form: business details, directors, references, and the signed form with your CR12, KRA PIN certificate and recent bank statements.</p>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Opening…" : "Start the application"}
       </button>
     </form>
@@ -239,7 +239,7 @@ export function DocEmailsForm({ saved, suggested }: { saved: string[]; suggested
         <input id="doc-emails" name="emails" type="text" inputMode="email" autoComplete="off" defaultValue={(saved.length ? saved : suggested).join(", ")} placeholder="accounts@yourcompany.co.ke" />
         {unsaved ? <span className="hint">{suggested.length ? "Suggested from your finance team. Not saved yet: until you save, they go to the company email Deed holds." : "Until you save an address, they go to the company email Deed holds."}</span> : null}
       </div>
-      <button type="submit" className="btn btn-secondary" disabled={pending}>
+      <button type="submit" className="btn btn-secondary" disabled={pending} aria-busy={pending}>
         {pending ? "Saving…" : "Save"}
       </button>
     </form>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
 
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
@@ -147,9 +148,9 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   <span className="price">{formatKes(l.lineTotal)}</span>
                   <form action={removeItemAction}>
                     <input type="hidden" name="itemId" value={l.itemId} />
-                    <button type="submit" className="cart-trash" aria-label={`${t.remove} ${l.product.name}`} title={t.remove}>
+                    <SubmitButton className="cart-trash" aria-label={`${t.remove} ${l.product.name}`} title={t.remove}>
                       <Icon name="trash" />
-                    </button>
+                    </SubmitButton>
                   </form>
                 </div>
               </li>
@@ -157,7 +158,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
           })}
         </ul>
         <form action={clearCartAction} className="cart-clear">
-          <button type="submit" className="link-btn">{t.clearCart}</button>
+          <SubmitButton className="link-btn">{t.clearCart}</SubmitButton>
         </form>
       </div>
 
