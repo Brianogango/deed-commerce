@@ -18,6 +18,7 @@ export default async function BizDevicesPage() {
         serialMasked: d.serialMasked,
         model: d.model,
         status: d.status,
+        inRepair: Boolean(d.inRepair),
         warranty: d.warranty.status === "active" ? `Active · ${d.warranty.daysLeft} d` : d.warranty.status === "manufacturer" ? "Manufacturer" : "Expired",
         warrantyTone: d.warranty.status === "active" ? "tone-success" : d.warranty.status === "manufacturer" ? "tone-info" : "tone-muted",
       }))}

@@ -108,7 +108,8 @@ export function AttachLpo({ orderNumber, lpo: current, company, replacing = fals
 }
 
 /** Devices and bulk repair (A4.7): one ERP repair request for every selected serial; collection is arranged once. */
-export function DeviceTable({ devices }: { devices: { serialRef: string; serialMasked: string; model: string; warranty: string; warrantyTone: string; status: string }[] }) {
+export function DeviceTable({ devices }: { devices: { serialRef: string; serialMasked: string; model: string; warranty: string; warrantyTone: string; status: string; inRepair?: boolean }[] }) {
+  const router = useRouter();
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, start] = useTransition();
@@ -117,7 +118,20 @@ export function DeviceTable({ devices }: { devices: { serialRef: string; serialM
     <>
       <div className="section-head">
         <h1 className="t-h1">Devices</h1>
-        <button type="button" className="btn btn-secondary" disabled={!picked.length || busy} onClick={() => start(async () => setMsg(await bulkRepairAction(picked, note)))}>
+        <button type="button" className="btn btn-secondary" disabled={!picked.length || busy} onClick={() =>
+            start(async () => {
+              const out = await bulkRepairAction(picked, note);
+              setMsg(out);
+              // Booked: nothing stays ticked, and the list shows these devices as "Repair requested".
+              if (out.ok) {
+                setPicked([]);
+                setNote("");
+                router.refresh();
+              }
+            })
+          }
+          aria-busy={busy}
+        >
           {busy ? "Booking…" : `Book repairs for selected (${picked.length})`}
         </button>
       </div>
@@ -145,7 +159,7 @@ export function DeviceTable({ devices }: { devices: { serialRef: string; serialM
             {devices.map((d) => (
               <tr key={d.serialRef}>
                 <td>
-                  <input type="checkbox" aria-label={`Select ${d.model} ${d.serialMasked}`} checked={picked.includes(d.serialRef)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, d.serialRef] : p.filter((x) => x !== d.serialRef)))} />
+                  <input type="checkbox" aria-label={d.inRepair ? `${d.model} ${d.serialMasked}: a repair is already requested` : `Select ${d.model} ${d.serialMasked}`} disabled={d.inRepair} title={d.inRepair ? "A repair is already asked for or under way. Follow it under Repairs." : undefined} checked={!d.inRepair && picked.includes(d.serialRef)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, d.serialRef] : p.filter((x) => x !== d.serialRef)))} />
                 </td>
                 <td>
                   <strong>{d.serialMasked}</strong>
@@ -154,7 +168,15 @@ export function DeviceTable({ devices }: { devices: { serialRef: string; serialM
                 <td>
                   <span className={`status-chip ${d.warrantyTone}`}>{d.warranty}</span>
                 </td>
-                <td>{d.status}</td>
+                <td>
+                  {d.inRepair ? (
+                    <a href="/b/repairs" className="status-chip tone-info">
+                      {d.status}
+                    </a>
+                  ) : (
+                    d.status
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

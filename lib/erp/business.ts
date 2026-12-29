@@ -144,6 +144,8 @@ export interface Device {
   user?: string;
   warranty: { status: "active" | "expired" | "manufacturer"; daysLeft?: number };
   status: string;
+  /** A repair is already asked for or under way: the portal doesn't offer the device for another. */
+  inRepair?: boolean;
 }
 
 /** An ERP error, with the reason it gave when it refused (409/422). */

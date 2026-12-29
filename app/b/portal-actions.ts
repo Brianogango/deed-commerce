@@ -174,8 +174,17 @@ export async function bulkRepairAction(serialRefs: string[], note: string): Prom
   if (!serialRefs.length) return { error: "Select the devices to repair." };
   if (!s.user.phone) return { error: "Add your mobile number under Profile first, so the workshop can call you to arrange the collection." };
   const phone = s.user.phone;
-  const r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500), { name: s.user.name, phone }));
+  let r: Awaited<ReturnType<typeof bookBulkRepair>> | { error: string };
+  try {
+    r = await orNotYet(() => bookBulkRepair(s.user.organisation.erpCompanyId!, serialRefs.slice(0, 50), note.slice(0, 500), { name: s.user.name, phone }));
+  } catch (e) {
+    // The ERP's own words when a device already has a repair asked for or under way.
+    if (e instanceof ErpRefusal && e.status === 409 && e.reason) return { error: e.reason };
+    throw e;
+  }
   if ("error" in r) return { error: r.error };
+  revalidatePath("/b/devices");
+  revalidatePath("/b/repairs");
   return { ok: `Repair request ${r.repairRef} opened for ${serialRefs.length} ${serialRefs.length === 1 ? "device" : "devices"}. We'll call to arrange one collection; follow it under Repairs.` };
 }
 
