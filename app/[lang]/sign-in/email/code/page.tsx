@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { CodeForm } from "@/components/auth/CodeForm";
 import { safeNext } from "@/lib/auth/request";
-import { devLastEmailCode, maskEmail } from "@/lib/email";
+import { maskEmail } from "@/lib/email";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 
@@ -25,7 +25,6 @@ export default async function EmailCodePage({ params, searchParams }: PageProps<
   const next = safeNext((await searchParams).next);
   const email = (await cookies()).get("deed_signin_email")?.value;
   if (!email) redirect(`/sign-in/email?next=${encodeURIComponent(next)}`);
-  const dev = devLastEmailCode(email);
   return (
     <div className="container">
       <div className="auth-card">
@@ -35,11 +34,6 @@ export default async function EmailCodePage({ params, searchParams }: PageProps<
         <h1 className="t-h2">{t.codeTitle}</h1>
         <p className="t-small t-muted">{t.emailSentTo(maskEmail(email))}</p>
         <CodeForm next={next} action={checkEmailCode} t={{ sixDigit: t.sixDigit, digit: t.digit, checking: t.checking, continue: t.continue }} />
-        {dev ? (
-          <p className="dev-note" role="note">
-            {t.devEmailCode} <strong>{dev}</strong>
-          </p>
-        ) : null}
       </div>
     </div>
   );

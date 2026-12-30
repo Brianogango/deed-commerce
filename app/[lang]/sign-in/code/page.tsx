@@ -7,7 +7,6 @@ import { redirect } from "next/navigation";
 import { CodeForm } from "@/components/auth/CodeForm";
 import { isCheckout, safeNext } from "@/lib/auth/request";
 import { maskPhone } from "@/lib/auth/tokens";
-import { devLastCode } from "@/lib/sms";
 
 import { resendCode } from "../actions";
 import { pageMeta } from "@/lib/i18n";
@@ -28,7 +27,6 @@ export default async function CodePage({ params, searchParams }: PageProps<"/[la
   const next = safeNext(sp.next);
   const phone = (await cookies()).get("deed_signin_phone")?.value;
   if (!phone) redirect(`/sign-in/phone?next=${encodeURIComponent(next)}`);
-  const dev = devLastCode(phone);
   return (
     <div className="container">
       <div className={`auth-card${isCheckout(next) ? " auth-checkout" : ""}`}>
@@ -47,11 +45,6 @@ export default async function CodePage({ params, searchParams }: PageProps<"/[la
             {t.resend}
           </SubmitButton>
         </form>
-        {dev ? (
-          <p className="dev-note" role="note">
-            {t.devCode} <strong>{dev}</strong>
-          </p>
-        ) : null}
       </div>
     </div>
   );

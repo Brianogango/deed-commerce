@@ -7,7 +7,7 @@ import { CodeForm } from "@/components/auth/CodeForm";
 import { EmailForm } from "@/components/auth/EmailForm";
 import { recentlyVerified } from "@/lib/auth/security";
 import { requireSession } from "@/lib/auth/session";
-import { devLastEmailCode, maskEmail } from "@/lib/email";
+import { maskEmail } from "@/lib/email";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 
@@ -23,7 +23,6 @@ const T = texts({
     sentTo: (e: string) => `Enter the code we emailed to ${e}.`,
     other: "‹ Use a different email",
     back: "‹ Sign-in and security",
-    devCode: "Test site, no email provider yet: your code is",
   },
   sw: {
     title: "Thibitisha barua pepe yako",
@@ -31,7 +30,6 @@ const T = texts({
     sentTo: (e: string) => `Weka namba ya siri tuliyotuma kwa ${e}.`,
     other: "‹ Tumia barua pepe nyingine",
     back: "‹ Kuingia na usalama",
-    devCode: "Tovuti ya majaribio, bado hakuna mtoa huduma wa barua pepe: namba yako ni",
   },
 });
 
@@ -48,7 +46,6 @@ export default async function ConfirmEmailPage({ params, searchParams }: PagePro
   if (!recentlyVerified(session)) redirect("/account/security/confirm?next=/account/security/email");
   const pending = (await cookies()).get("deed_new_email")?.value;
   const step = (await searchParams).step === "code" && pending ? "code" : "email";
-  const dev = step === "code" && pending ? devLastEmailCode(pending) : undefined;
   const c = session.customer;
 
   return (
@@ -67,11 +64,6 @@ export default async function ConfirmEmailPage({ params, searchParams }: PagePro
           <>
             <p className="t-small">{t.sentTo(maskEmail(pending!))}</p>
             <CodeForm next="/account/security" action={confirmEmail} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue }} />
-            {dev ? (
-              <p className="dev-note" role="note">
-                {t.devCode} <strong>{dev}</strong>
-              </p>
-            ) : null}
           </>
         )}
       </div>

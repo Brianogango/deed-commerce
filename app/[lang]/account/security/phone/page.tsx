@@ -11,7 +11,6 @@ import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
-import { devLastCode } from "@/lib/sms";
 
 import { confirmNewPhone, sendNewPhone } from "../actions";
 
@@ -28,7 +27,6 @@ const T = texts({
     sentTo: (p: string) => `Enter the code we texted to ${p}.`,
     other: "‹ Use a different number",
     back: "‹ Sign-in and security",
-    devCode: "Test site: your code is",
     addTitle: "Add your phone number",
     addHow: "We use it for M-Pesa payments and SMS updates on your orders and repairs. We'll text a code to check it's yours.",
     phone: "Phone number",
@@ -44,7 +42,6 @@ const T = texts({
     sentTo: (p: string) => `Weka namba ya siri tuliyotuma kwa ${p}.`,
     other: "‹ Tumia namba nyingine",
     back: "‹ Kuingia na usalama",
-    devCode: "Tovuti ya majaribio: namba yako ni",
     addTitle: "Ongeza namba yako ya simu",
     addHow: "Tunaitumia kwa malipo ya M-Pesa na taarifa za SMS kuhusu oda na matengenezo yako. Tutatuma namba ya siri kuhakikisha ni yako.",
     phone: "Namba ya simu",
@@ -71,7 +68,6 @@ export default async function ChangePhonePage({ params, searchParams }: PageProp
   const adding = !session.customer.phone;
   const pending = (await cookies()).get("deed_new_phone")?.value;
   const step = sp.step === "code" && pending ? "code" : "phone";
-  const dev = step === "code" && pending ? devLastCode(pending) : undefined;
 
   return (
     <div className="container">
@@ -91,11 +87,6 @@ export default async function ChangePhonePage({ params, searchParams }: PageProp
           <>
             <p className="t-small">{t.sentTo(maskPhone(pending!))}</p>
             <CodeForm next={next} action={confirmNewPhone} t={{ sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue, usePhoneAccount: t.usePhoneAccount }} />
-            {dev ? (
-              <p className="dev-note" role="note">
-                {t.devCode} <strong>{dev}</strong>
-              </p>
-            ) : null}
           </>
         )}
       </div>

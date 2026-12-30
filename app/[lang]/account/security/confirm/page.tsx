@@ -9,10 +9,9 @@ import { safeNext } from "@/lib/auth/request";
 import { factorsOf } from "@/lib/auth/security";
 import { requireSession } from "@/lib/auth/session";
 import { maskPhone } from "@/lib/auth/tokens";
-import { devLastEmailCode, maskEmail } from "@/lib/email";
+import { maskEmail } from "@/lib/email";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
-import { devLastCode } from "@/lib/sms";
 
 import { checkReauth, passkeyReauth, passkeyReauthOptions, sendReauthEmail, sendReauthSms } from "../actions";
 
@@ -32,7 +31,6 @@ const T = texts({
     strong: "Because this account has a passkey or a confirmed email, a text message alone can't confirm changes. That keeps it safe if someone gets hold of your SIM.",
     stuck: "Can't use any of these? Visit a Deed shop with your ID.",
     back: "‹ Back",
-    devCode: "Test site: your code is",
   },
   sw: {
     title: "Thibitisha ni wewe",
@@ -46,7 +44,6 @@ const T = texts({
     strong: "Kwa sababu akaunti hii ina passkey au barua pepe iliyothibitishwa, SMS peke yake haiwezi kuthibitisha mabadiliko. Hii inailinda mtu akipata SIM yako.",
     stuck: "Huwezi kutumia yoyote kati ya hizi? Tembelea duka la Deed ukiwa na kitambulisho.",
     back: "‹ Rudi",
-    devCode: "Tovuti ya majaribio: namba yako ni",
   },
 });
 
@@ -66,7 +63,6 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
   const f = await factorsOf(c);
   const sent = sp.sent === "email" && f.email ? "email" : sp.sent === "sms" && f.smsAllowed ? "sms" : null;
   const codeT = { sixDigit: d.auth.sixDigit, digit: d.auth.digit, checking: d.auth.checking, continue: d.auth.continue };
-  const dev = sent === "email" && f.email ? devLastEmailCode(f.email) : sent === "sms" && c.phone ? devLastCode(c.phone) : undefined;
 
   return (
     <div className="container">
@@ -82,11 +78,6 @@ export default async function ConfirmPage({ params, searchParams }: PageProps<"/
           <>
             <p className="t-small">{sent === "email" ? t.sentEmail(maskEmail(f.email!)) : t.sentSms(maskPhone(c.phone ?? ""))}</p>
             <CodeForm next={next} action={checkReauth} fields={{ via: sent }} t={codeT} />
-            {dev ? (
-              <p className="dev-note" role="note">
-                {t.devCode} <strong>{dev}</strong>
-              </p>
-            ) : null}
           </>
         ) : null}
 

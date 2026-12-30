@@ -10,7 +10,6 @@ import {
 import { RegisterAside } from "@/components/business/RegisterAside";
 import { maskPhone } from "@/lib/auth/tokens";
 import { pendingSignup } from "@/lib/business/signup";
-import { devLastCode } from "@/lib/sms";
 
 /** Register, step 2: confirm the applicant's phone (A1.14). */
 export default async function RegisterVerifyPage({
@@ -22,7 +21,6 @@ export default async function RegisterVerifyPage({
   );
   if (!signup) redirect("/b/register");
   const { phone, name, confirmed } = signup.details;
-  const dev = confirmed ? undefined : devLastCode(phone);
   return (
     <div className="reg-layout">
       <RegisterAside />
@@ -50,9 +48,6 @@ export default async function RegisterVerifyPage({
             </button>
           </form>
         )}
-        {dev ? (
-          <p className="t-small t-muted">Test site: the code is {dev}</p>
-        ) : null}
       </div>
     </div>
   );
