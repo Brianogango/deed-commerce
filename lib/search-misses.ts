@@ -13,6 +13,9 @@ export function missKey(q: string): string | null {
   if (k.length < 2) return null;
   // An email address is somebody's, not a product.
   if (/\S+@\S+\.\S+/.test(k)) return null;
+  // The site's own search template (/search?q={search_term_string}, in the page's structured data),
+  // fetched as written by crawlers: nobody typed it.
+  if (/[{}]/.test(k)) return null;
   return k;
 }
 

@@ -11,6 +11,7 @@ describe("searches that found nothing", () => {
   });
   it("masks phone and ID numbers and drops email addresses", () => {
     expect(missKey("call me 0712345678")).toBe("call me #");
+    expect(missKey("{search_term_string}")).toBeNull();
     expect(missKey("jane@example.com laptop")).toBeNull();
   });
   it("ignores one-letter searches and caps the length", () => {
