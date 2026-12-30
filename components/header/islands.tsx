@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useSyncExternalStore } from "react";
+import { type ComponentType, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { subscribeUpdates, unseenUpdates, updatesServerSnapshot, updatesSnapshot } from "@/lib/updates-client";
 
 /**
@@ -65,6 +65,23 @@ const closeDetails = () =>
     d.open = false;
     d.classList.remove("is-closing", "is-switch", "by-hover");
   });
+
+/**
+ * Deed Business idle sign-out (components/business/IdleGuard.tsx). Loaded only for a browser with a
+ * business user signed in, so shoppers download nothing for it.
+ */
+function BizIdle() {
+  const m = useMe();
+  const [Guard, setGuard] = useState<ComponentType<{ onSignedOut: () => void }> | null>(null);
+  const signedIn = Boolean(m.business);
+  useEffect(() => {
+    if (!signedIn || Guard) return;
+    let off = false;
+    void import("@/components/business/IdleGuard").then((mod) => { if (!off) setGuard(() => mod.IdleGuard); }).catch(() => {});
+    return () => { off = true; };
+  }, [signedIn, Guard]);
+  return signedIn && Guard ? <Guard onSignedOut={() => set({ business: null })} /> : null;
+}
 
 /** Effects only: refresh the session, close menus on navigation, Esc, click outside and "/". */
 export function HeaderEffects({ commerce }: { commerce: boolean }) {
@@ -161,7 +178,7 @@ export function HeaderEffects({ commerce }: { commerce: boolean }) {
       document.removeEventListener("click", onClick);
     };
   }, []);
-  return null;
+  return <BizIdle />;
 }
 
 const inPortal = (path: string) => path === "/b" || path.startsWith("/b/");
