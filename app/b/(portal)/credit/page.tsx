@@ -8,7 +8,7 @@ import { can } from "@/lib/business/roles";
 import { requireBiz } from "@/lib/business/session";
 import { showMockControls } from "@/lib/business/test-site";
 import { nationalPhone } from "@/lib/phone";
-import { erpReads, getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { creditHasLimit, creditHasPeriod, erpReads, getCompany, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 /** Company credit: upfront until the third paid order, then an application Deed decides in the ERP. */
 export default async function CreditPage({ searchParams }: PageProps<"/b/credit">) {
@@ -32,16 +32,26 @@ export default async function CreditPage({ searchParams }: PageProps<"/b/credit"
         <p className="t-body2">Credit opens after Deed approves your organisation and you&apos;ve paid {PAID_ORDERS_FOR_CREDIT} orders upfront.</p>
       ) : !paysUpfront(company) ? (
         <section className="card stack-3" style={{ padding: 18 }}>
-          <p className="t-body2">
-            You have a {company.creditTermsDays}-day credit line of {formatKes(company.creditLimit)}, with {formatKes(Math.max(0, company.creditLimit - company.creditUsed))} available. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
-          </p>
+          {creditHasLimit(company) ? (
+            <p className="t-body2">
+              You have a credit line of {formatKes(company.creditLimit)}, with {formatKes(Math.max(0, company.creditLimit - company.creditUsed))} available, and {company.creditTermsDays} days to pay each invoice. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
+            </p>
+          ) : (
+            <p className="t-body2">
+              You buy on {company.creditTermsDays}-day credit with no set limit: each invoice is due {company.creditTermsDays} days after it is issued. Approved requests are ordered on credit and invoiced to your <Link href="/b/statements">statement</Link>.
+            </p>
+          )}
           {company.creditUsed > 0 ? (
             <p className="t-small t-muted">
               In use: {formatKes(company.creditUsed)}
-              {company.creditOrdered ? `, of which ${formatKes(company.creditOrdered)} is ordered and not invoiced yet` : ""}. A request over what is available waits for Deed&apos;s finance team to approve it.
+              {company.creditOrdered ? `, of which ${formatKes(company.creditOrdered)} is ordered and not invoiced yet` : ""}.{creditHasLimit(company) ? " A request over what is available waits for Deed's finance team to approve it." : ""}
             </p>
           ) : null}
-          {company.overdue > 0 ? <p className="notice notice-warning">{formatKes(company.overdue)} is past its due date. New credit orders wait for Deed&apos;s finance team until it is settled.</p> : null}
+          {company.overdue > 0 ? (
+            <p className="notice notice-warning">
+              {formatKes(company.overdue)} is past its due date. {creditHasPeriod(company) ? "New credit orders wait for Deed's finance team until it is settled." : "Please settle it."}
+            </p>
+          ) : null}
         </section>
       ) : app?.status === "under_review" ? (
         <section className="card stack-3" style={{ padding: 18 }}>

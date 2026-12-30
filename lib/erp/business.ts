@@ -56,13 +56,23 @@ export type CompanyLookup = { found: false } | { found: true; companyId: string;
 /** The ERP refused a registration because the company already has a portal account. */
 export class AlreadyRegisteredError extends Error {}
 
+export type CreditBasis = "both" | "amount" | "period";
+
 export interface Company {
   companyId: string;
   status: CompanyStatus;
   /** Set when status is declined: Deed's reason, shown to the organisation. */
   declineReason?: string;
   creditTermsDays: number;
-  /** 0 until Deed grants a credit line; until then orders are paid upfront. */
+  /**
+   * What the credit is held to: a limit and a period (both), a limit only (amount), or a period
+   * only (period: no limit, orders go through while no invoice is past its due date).
+   * Missing from an older ERP, which means both.
+   */
+  creditBasis?: CreditBasis;
+  /** Whether Deed has granted credit. Missing from an older ERP: then a limit above 0 means credit. */
+  hasCredit?: boolean;
+  /** 0 until Deed grants a credit line, and 0 for credit by period only (see creditBasis). */
   creditLimit: number;
   /** Unpaid invoices plus credit orders Deed has confirmed but not invoiced yet. */
   creditUsed: number;
@@ -84,8 +94,25 @@ export interface PayInstructions {
   payBy: string;
 }
 
-/** A company with no credit line pays each order upfront. */
-export const paysUpfront = (c: Pick<Company, "creditLimit">) => c.creditLimit <= 0;
+/** A company with no credit pays each order upfront. Credit by period only has no limit, so the limit alone can't say. */
+export const paysUpfront = (c: Pick<Company, "creditLimit" | "hasCredit">) => (c.hasCredit === undefined ? c.creditLimit <= 0 : !c.hasCredit);
+
+const basisOf = (c: Pick<Company, "creditBasis">): CreditBasis => (c.creditBasis === "amount" || c.creditBasis === "period" ? c.creditBasis : "both");
+/** Is this company's credit held to a limit? Not when it is by period only. */
+export const creditHasLimit = (c: Pick<Company, "creditBasis">) => basisOf(c) !== "period";
+/** Does an invoice past its due date stop new credit orders? Not when credit is by limit only. */
+export const creditHasPeriod = (c: Pick<Company, "creditBasis">) => basisOf(c) !== "amount";
+
+/**
+ * Would an order of this total go straight through on credit, or wait for Deed's finance team?
+ * `hold` says why it waits; `available` is null when there is no limit.
+ */
+export function creditFor(c: Pick<Company, "creditBasis" | "creditLimit" | "creditUsed" | "overdue">, total: number): { within: boolean; available: number | null; shortfall: number; hold: "over_limit" | "overdue" | null } {
+  const available = creditHasLimit(c) ? c.creditLimit - c.creditUsed : null;
+  const shortfall = available === null ? 0 : Math.max(0, total - available);
+  const hold = shortfall > 0 ? "over_limit" : creditHasPeriod(c) && c.overdue > 0 ? "overdue" : null;
+  return { within: hold === null, available, shortfall, hold };
+}
 export interface Quotation {
   number: string;
   forText: string;

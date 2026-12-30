@@ -13,7 +13,7 @@ export function orderPlacedMessage(input: {
   paymentMethod: string;
   /** The order as the ERP lists it; null when the ERP couldn't be read just now. */
   order: Pick<BizOrder, "status" | "payment" | "total"> | null;
-  company: Pick<Company, "creditLimit" | "creditUsed"> | null;
+  company: (Pick<Company, "creditLimit" | "creditUsed"> & Partial<Pick<Company, "creditBasis" | "overdue">>) | null;
 }): string {
   const { requestNumber: pr, orderNumber: n, order } = input;
   if (order?.status === "cancelled") return `${pr} approved, but Deed has since cancelled order ${n}. Nothing is owed for it.`;
@@ -26,7 +26,15 @@ export function orderPlacedMessage(input: {
     if (order?.status === "awaiting_quote") return `${pr} approved and sent to Deed as order ${n}. Deed is confirming the prices; you can pay once Deed issues the proforma.`;
     return `${pr} approved and sent to Deed as order ${n}. We'll confirm the proforma shortly; it appears under Orders and LPOs.`;
   }
-  const credit = input.company && input.company.creditLimit > 0 ? ` (KES ${KES_NUMBER.format(input.company.creditUsed)} of ${KES_NUMBER.format(input.company.creditLimit)} used)` : "";
-  if (order?.status === "awaiting_credit_approval") return `${pr} approved. Order ${n} is over the credit left${credit}, so Deed's finance team confirms it first.`;
+  const c = input.company;
+  // creditBasis: "period" has no limit, "amount" has no due-date stop; missing means both.
+  const limited = Boolean(c && c.creditBasis !== "period" && c.creditLimit > 0);
+  // Held for an overdue invoice, not for the limit: credit by period only, or the order fits and something is overdue.
+  const overdueHold = Boolean(c && c.creditBasis !== "amount" && (c.overdue ?? 0) > 0 && (!limited || c.creditLimit - c.creditUsed >= (order?.total ?? 0)));
+  const credit = c && limited ? ` (KES ${KES_NUMBER.format(c.creditUsed)} of ${KES_NUMBER.format(c.creditLimit)} used)` : "";
+  if (order?.status === "awaiting_credit_approval") {
+    if (overdueHold || (c && c.creditBasis === "period")) return `${pr} approved. An invoice is past its due date, so Deed's finance team confirms order ${n} first.`;
+    return `${pr} approved. Order ${n} is over the credit left${credit}, so Deed's finance team confirms it first.`;
+  }
   return `${pr} approved. Order ${n} sent to Deed on your company credit${credit}.`;
 }

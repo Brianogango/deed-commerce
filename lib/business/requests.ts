@@ -5,7 +5,7 @@ import type { Prisma, PurchaseRequest } from "@prisma/client";
 import { db } from "../db";
 import { businessCatalogue } from "./catalogue";
 import { linesVat, VAT_RATE } from "./vat";
-import { createBusinessOrder, getCompany, getQuotation, NotServedError, type OrderStatus, paysUpfront } from "../erp/business";
+import { createBusinessOrder, creditFor, getCompany, getQuotation, NotServedError, type OrderStatus, paysUpfront } from "../erp/business";
 import { can } from "./roles";
 import { buildRoute, currentStep, gapMessage, type RouteStep } from "./routing";
 import { type BizSession, secondFactorDone } from "./session";
@@ -44,10 +44,11 @@ export async function routePreview(s: BizSession, total: number, costCentre: str
     getCompany(org.erpCompanyId!),
   ]);
   const upfront = paysUpfront(company);
-  const available = company.creditLimit - company.creditUsed;
+  // By limit the order has to fit in what is left; by period nothing may be overdue; by both, both.
+  const credit = creditFor(company, total);
   const route = buildRoute(rules, people, { total, offCatalogue, requesterId: s.user.id });
   // Upfront orders don't draw on credit, so there is nothing to be over.
-  return { route, upfront, creditWithin: upfront || total <= available, available, shortfall: upfront ? 0 : Math.max(0, total - available) };
+  return { route, upfront, creditWithin: upfront || credit.within, available: credit.available, shortfall: upfront ? 0 : credit.shortfall, creditHold: upfront ? null : credit.hold };
 }
 
 /** `ordered`: the requester is the company's only approver, so their request was approved and placed at once. */

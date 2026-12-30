@@ -3,7 +3,7 @@ import { requireBiz } from "@/lib/business/session";
 import Link from "next/link";
 
 import { PayInvoice } from "@/components/business/PayInvoice";
-import { erpReads, getCompany, getInvoices, invoiceBalance, paysUpfront } from "@/lib/erp/business";
+import { creditHasLimit, creditHasPeriod, erpReads, getCompany, getInvoices, invoiceBalance, paysUpfront } from "@/lib/erp/business";
 import { formatKes, KES_NUMBER } from "@/lib/format";
 import { nationalPhone } from "@/lib/phone";
 
@@ -22,6 +22,9 @@ export default async function StatementsPage() {
   const erp = erpReads();
   const [company, invoices] = await Promise.all([id ? erp.read("company", getCompany(id), null) : null, id ? erp.read("invoices", getInvoices(id), []) : []]);
   const open = invoices.filter((i) => i.status !== "paid");
+  // On credit, and whether that credit has a limit (credit by period only has none).
+  const onCredit = company ? !paysUpfront(company) : false;
+  const limited = company ? creditHasLimit(company) : true;
   const payer = can(s.user.roles, "pay");
   return (
     <>
@@ -44,8 +47,8 @@ export default async function StatementsPage() {
         <div className="biz-stats">
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Credit limit</p>
-            <p className="account-big">{company.creditLimit > 0 ? k(company.creditLimit) : "None"}</p>
-            <p className="t-small t-muted">{company.creditLimit > 0 ? `${company.creditTermsDays}-day terms` : "Orders are paid upfront"}</p>
+            <p className="account-big">{onCredit ? (limited ? k(company.creditLimit) : "No limit") : "None"}</p>
+            <p className="t-small t-muted">{onCredit ? `${company.creditTermsDays}-day terms` : "Orders are paid upfront"}</p>
           </div>
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Used</p>
@@ -53,13 +56,13 @@ export default async function StatementsPage() {
             {company.creditOrdered ? <p className="t-small t-muted">{formatKes(company.creditOrdered)} ordered, not invoiced yet</p> : null}
             <div className="meter-track">
               {/* No limit, nothing used: an empty bar, not a full one (0 ÷ 0 isn't a width). */}
-              <span style={{ width: `${company.creditLimit > 0 ? Math.min(100, Math.round((company.creditUsed / company.creditLimit) * 100)) : 0}%` }} />
+              <span style={{ width: `${limited && company.creditLimit > 0 ? Math.min(100, Math.round((company.creditUsed / company.creditLimit) * 100)) : 0}%` }} />
             </div>
           </div>
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Overdue</p>
             <p className="account-big">{company.overdue ? k(company.overdue) : "0"}</p>
-            <p className="t-small t-muted">{company.overdue ? (company.creditLimit > 0 ? "Please settle to keep ordering on credit" : "Past its due date: please settle it") : "All within terms"}</p>
+            <p className="t-small t-muted">{company.overdue ? (onCredit && creditHasPeriod(company) ? "Please settle to keep ordering on credit" : "Past its due date: please settle it") : "All within terms"}</p>
           </div>
           <div className="card biz-stat">
             <p className="eyebrow card-eyebrow">Open invoices</p>

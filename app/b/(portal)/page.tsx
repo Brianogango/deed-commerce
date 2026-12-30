@@ -7,7 +7,7 @@ import type { RequestLine } from "@/lib/business/requests";
 import { currentStep, type RouteStep } from "@/lib/business/routing";
 import { requireBiz } from "@/lib/business/session";
 import { db } from "@/lib/db";
-import { erpReads, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
+import { creditHasLimit, erpReads, getCompany, getDevices, getInvoices, getQuotations, PAID_ORDERS_FOR_CREDIT, paysUpfront } from "@/lib/erp/business";
 
 /** Short money for the tiles: 1.25m, 480k, and small amounts in full (never "0k"). */
 const k = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 1).replace(/\.?0+$/, "")}m` : n >= 1000 ? `${Math.round(n / 1000)}k` : String(Math.max(0, Math.round(n))));
@@ -115,6 +115,15 @@ export default async function BizDashboard({ searchParams }: PageProps<"/b">) {
             <p className="eyebrow card-eyebrow">Company credit</p>
             <p className="account-big">—</p>
             <p className="t-small t-muted">Not available right now</p>
+          </div>
+        ) : company && !upfront && !creditHasLimit(company) ? (
+          <div className="card biz-stat">
+            <p className="eyebrow card-eyebrow">Company credit</p>
+            <p className="account-big">No limit</p>
+            <p className="t-small t-muted">
+              Pay within {company.creditTermsDays} days · {k(company.creditUsed)} in use
+              {company.overdue > 0 ? ` · ${k(company.overdue)} overdue` : ""}
+            </p>
           </div>
         ) : company && !upfront ? (
           <div className="card biz-stat">

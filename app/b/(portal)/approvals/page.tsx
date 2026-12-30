@@ -78,11 +78,11 @@ export default async function ApprovalsPage({
                         </span>
                       ) : r.creditWithin ? (
                         <span className="status-chip tone-success">
-                          Within limit
+                          Within credit
                         </span>
                       ) : (
                         <span className="status-chip tone-warning">
-                          Over by {Math.round(r.creditShortfall / 1000)}k
+                          {r.creditShortfall > 0 ? `Over by ${Math.round(r.creditShortfall / 1000)}k` : "Invoice overdue"}
                         </span>
                       )}
                     </td>

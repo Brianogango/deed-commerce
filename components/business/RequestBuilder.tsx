@@ -227,7 +227,7 @@ export function RequestBuilder({ catalogue, costCentres, addresses, quotation, v
         ) : preview ? (
           <p className={`notice ${preview.unassigned.length ? "notice-warning" : preview.creditWithin ? "notice-info" : "notice-warning"}`}>
             <span>
-              {preview.upfront ? "Paid upfront: after the final approval Deed sends a proforma to pay by M-Pesa or bank" : preview.creditWithin ? "✓ Within credit" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
+              {preview.upfront ? "Paid upfront: after the final approval Deed sends a proforma to pay by M-Pesa or bank" : preview.creditWithin ? "✓ Within credit" : preview.creditHold === "overdue" ? "An invoice is past its due date, so Deed's finance team confirms this order first" : `Over available credit by KES ${KES.format(preview.shortfall)}; Deed will confirm`}
               {preview.own ? " · you're the company's only approver, so this is approved and ordered as soon as you submit" : ` · approval by ${preview.summary}`}
             </span>
           </p>
