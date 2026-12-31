@@ -347,7 +347,7 @@ export const sw: Dict = {
     deptTitle: (name) => `${name} jijini Nairobi`,
     deptDescription: (name, blurb, n) => `${name}: ${blurb}. ${n} zipo kwa Deed. Bei kwa KES, chukua Nairobi au uletewe.`,
     deptSubtitle: (total: number, ready: number, blurb: string) =>
-      ready > 0 ? `Bidhaa ${total} · ${ready} tayari kuchukua leo · ${blurb}` : `Bidhaa ${total}, tunakuagizia · ${blurb}`,
+      ready > 0 ? `Bidhaa ${total} · ${ready} zipo stoo · ${blurb}` : `Bidhaa ${total}, tunakuagizia · ${blurb}`,
   },
   pages: {
     searchTitle: "Tafuta",
