@@ -72,3 +72,10 @@ pages show the test ERP's catalogue. Never paste the key into chat or Git.
 ## Going back to the sample catalogue
 
 Empty `ERP_BASE_URL` and restart.
+
+## Moving the shop to the live ERP
+
+On the server, `bash scripts/use-live-erp.sh` checks everything and changes nothing; `--go` switches,
+`--payments-on` opens the cart and checkout once the live ERP has live M-Pesa keys, `--back` returns to
+the settings, database and build from before the last change. The shop gets a new empty database, because
+its accounts and orders point at records of the test ERP.
