@@ -76,7 +76,7 @@ card_live() { [ "$(value "$ERP_ENV" PESAPAL_ENV)" = live ] && [ -n "$(value "$ER
 payment_settings() {
   case "$M$C" in
     1*) echo "STORE_PHASE=3"; echo "MPESA_PROMPTS=on" ;;
-    01) echo "STORE_PHASE=2"; echo "MPESA_PROMPTS=off" ;;
+    01) echo "STORE_PHASE=3"; echo "MPESA_PROMPTS=off" ;;
     *) echo "STORE_PHASE=1"; echo "MPESA_PROMPTS=off" ;;
   esac
   if [ "$C" = 1 ]; then echo "CARD_PROVIDER_HOSTS=pay.pesapal.com"; else echo "CARD_PROVIDER_HOSTS="; fi
@@ -146,7 +146,7 @@ if card_live; then C=1; echo "Card:       live Pesapal keys on the live ERP"; el
 if [ "$MODE" = payments ]; then
   [ "$NOW" = "$LIVE" ] || die "The shop is not on the live ERP yet. Run --go first."
   [ "$M$C" != 00 ] || die "Online orders need live payment keys on the live ERP first: Pesapal (scripts/deploy/live-pesapal-keys.sh in the ERP) or Safaricom. Nothing was changed."
-  [ "$M" = 1 ] || echo "Customers will sign in and pay on Pesapal's page. Lipa Pole Pole and trade-in stay closed: they need Safaricom's own prompts."
+  [ "$M" = 1 ] || echo "Customers will sign in and pay on Pesapal's page."
   read -r -p "Customers will be able to order and pay online. Type PAYMENTS ON to continue: " a; [ "$a" = "PAYMENTS ON" ] || die "Nothing was changed."
   keep; CHANGING=1
   payment_settings | set_values

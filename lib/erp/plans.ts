@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 
 import { currentPrice } from "../catalog";
 import { getProduct, isMockMode } from "./client";
-import { ErpCommerceError } from "./commerce";
+import { cardCheckoutUrlAllowed, ErpCommerceError, mpesaPromptsOn } from "./commerce";
 
 /**
  * Lipa Pole Pole plans (§5, §6, A1.18, A3.7). Plans save toward a
@@ -15,7 +15,8 @@ import { ErpCommerceError } from "./commerce";
  * ERP endpoints (§11 lists POST /plans and GET /plans/{id}; the rest are to agree):
  *   POST /plans                    create a plan
  *   GET  /plans/{id}               the plan with its balance and contributions
- *   POST /plans/{id}/topups        M-Pesa prompt against the plan reference → { paymentRef }
+ *   POST /plans/{id}/topups        M-Pesa prompt against the plan reference → { paymentRef }; with returnUrl,
+ *                                  Pesapal's payment page → { paymentRef, checkoutUrl }
  *   GET  /payments/{ref}           as for orders
  *   POST /plans/{id}/cancel        cancel and refund the savings to M-Pesa
  */
@@ -99,11 +100,19 @@ export async function getPlan(planId: string): Promise<Plan | null> {
   });
 }
 
-export async function topUpPlan(planId: string, phone: string, amount: number): Promise<{ paymentRef: string }> {
+/**
+ * Pay into a plan: an M-Pesa prompt, or while the ERP sends none (MPESA_PROMPTS=off) Pesapal's page, where the
+ * customer goes to `checkoutUrl` and comes back to `returnUrl`.
+ */
+export async function topUpPlan(planId: string, phone: string, amount: number, returnUrl?: string): Promise<{ paymentRef: string; checkoutUrl?: string }> {
   if (amount < MIN_TOPUP) throw new ErpCommerceError(`Top-ups start at KES ${MIN_TOPUP}`, 422);
   if (isMockMode()) return mockPlans.topUp(planId, phone, amount);
   if (process.env.SITE_ENV !== "production") throw new ErpCommerceError("M-Pesa is disabled on this test site.", 403);
-  return call("POST", `/plans/${encodeURIComponent(planId)}/topups`, { phone, amount });
+  const path = `/plans/${encodeURIComponent(planId)}/topups`;
+  if (mpesaPromptsOn()) return call("POST", path, { phone, amount });
+  const r = await call<{ paymentRef: string; checkoutUrl?: string }>("POST", path, { phone, amount, returnUrl });
+  if (!r.checkoutUrl || !cardCheckoutUrlAllowed(r.checkoutUrl)) throw new ErpCommerceError("Payment page not on an allowed host", 502);
+  return r;
 }
 
 export async function cancelPlan(planId: string): Promise<void> {
@@ -127,7 +136,7 @@ const plans = (g.__deedMockPlans ??= new Map());
 const MOCK_TERMS = [
   "You're saving toward a specification at today's price. If the price falls while you save, your target falls with it.",
   "If the price rises, you choose: top up the difference, choose another item for the amount saved, or cancel and get your savings back.",
-  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa against your plan number.",
+  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa or card.",
   "Your savings are held by Deed as a refundable deposit. We allocate a unit when the plan is paid in full and send your collection code by SMS.",
 ].join("\n");
 

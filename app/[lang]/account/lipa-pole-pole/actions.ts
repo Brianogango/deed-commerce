@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 
 import { getSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
+import { mpesaPromptsOn } from "@/lib/erp/commerce";
+import { absoluteUrl } from "@/lib/site";
 import { cancelPlan, createPlan, getPlan, MIN_TOPUP, mockPlanPriceChange, mockSettleTopUp, topUpPlan } from "@/lib/erp/plans";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
@@ -34,8 +36,14 @@ async function startPlanActionInner(_prev: PlanFormState, form: FormData): Promi
   try {
     const plan = await createPlan({ customerRef: s.customerId, phone, referenceProductId: productId, amount, frequency });
     const ref = await db.savingsPlan.create({ data: { customerId: s.customerId, erpPlanId: plan.planId, number: plan.number } });
-    await topUpPlan(plan.planId, phone, amount);
-    redirect(`/account/lipa-pole-pole/${ref.id}`);
+    const page = `/account/lipa-pole-pole/${ref.id}`;
+    // The plan is kept even when the payment page can't open: the customer pays from the plan's own page.
+    const paid = await topUpPlan(plan.planId, phone, amount, absoluteUrl(page)).catch((err) => {
+      if (mpesaPromptsOn()) throw err;
+      console.error("[plans] payment page failed", err);
+      return null;
+    });
+    redirect(paid?.checkoutUrl ?? page);
   } catch (err) {
     if ((err as { digest?: string }).digest?.startsWith("NEXT_REDIRECT")) throw err;
     console.error("[plans] create failed", err);
@@ -43,14 +51,15 @@ async function startPlanActionInner(_prev: PlanFormState, form: FormData): Promi
   }
 }
 
-async function topUpActionInner(id: string, amount: number): Promise<{ error?: string }> {
+async function topUpActionInner(id: string, amount: number): Promise<{ error?: string; url?: string }> {
   const own = await ownPlan(id);
   if (!own) return { error: "Sign in again to continue." };
   try {
     if (!own.session.customer.phone) return { error: "Add a phone number to your account to pay by M-Pesa." };
-    await topUpPlan(own.ref.erpPlanId, own.session.customer.phone, Math.round(amount));
+    const r = await topUpPlan(own.ref.erpPlanId, own.session.customer.phone, Math.round(amount), absoluteUrl(`/account/lipa-pole-pole/${id}`));
+    if (r.checkoutUrl) return { url: r.checkoutUrl };
   } catch (err) {
-    return { error: (err as Error).message.includes("start at") ? `Top-ups start at KES ${MIN_TOPUP}.` : "We couldn't send the prompt. Try again shortly." };
+    return { error: (err as Error).message.includes("start at") ? `Top-ups start at KES ${MIN_TOPUP}.` : mpesaPromptsOn() ? "We couldn't send the prompt. Try again shortly." : "The payment page isn't available right now. Nothing has been charged; try again shortly." };
   }
   revalidateStore(`/account/lipa-pole-pole/${id}`);
   return {};

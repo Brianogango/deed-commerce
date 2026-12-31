@@ -121,10 +121,11 @@ const SW: Record<string, string> = {
   // Lipa Pole Pole
   "Please read and accept the plan terms.": "Tafadhali soma na ukubali masharti ya mpango.",
   "We can't reach our system right now. Nothing has been charged; try again shortly.": "Hatuwezi kufikia mfumo wetu kwa sasa. Hujatozwa chochote; jaribu tena baada ya muda mfupi.",
+  "The payment page isn't available right now. Nothing has been charged; try again shortly.": "Ukurasa wa malipo haupatikani kwa sasa. Hujatozwa chochote; jaribu tena baada ya muda mfupi.",
   "We couldn't send the prompt. Try again shortly.": "Hatukuweza kutuma ombi la malipo. Jaribu tena baada ya muda mfupi.",
   "You're saving toward a specification at today's price. If the price falls while you save, your target falls with it.": "Unaweka akiba kwa ajili ya vipimo fulani kwa bei ya leo. Bei ikishuka unapoweka akiba, lengo lako linashuka pia.",
   "If the price rises, you choose: top up the difference, choose another item for the amount saved, or cancel and get your savings back.": "Bei ikipanda, unachagua: ongeza tofauti, chagua bidhaa nyingine kwa kiasi ulichoweka, au sitisha upate akiba yako.",
-  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa against your plan number.": "Hakuna riba wala ukaguzi wa mkopo. Ongeza kiasi chochote kuanzia KES 500, siku yoyote, kwa M-Pesa ukitumia namba ya mpango wako.",
+  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa or card.": "Hakuna riba wala ukaguzi wa mkopo. Ongeza kiasi chochote kuanzia KES 500, siku yoyote, kwa M-Pesa au kadi.",
   "Your savings are held by Deed as a refundable deposit. We allocate a unit when the plan is paid in full and send your collection code by SMS.": "Akiba yako inashikiliwa na Deed kama amana inayorejesheka. Tunakutengea kifaa mpango ukilipwa wote na kukutumia namba ya kuchukua kwa SMS.",
   // ERP notes shown to the customer (sample ERP wording; the real ERP's own text falls back to English)
   "Inspected: works well; a deeper scratch on the lid than described.": "Imekaguliwa: inafanya kazi vizuri; kuna mkwaruzo mkubwa zaidi kwenye kifuniko kuliko ulivyoeleza.",

@@ -8,6 +8,7 @@ import { CancelPlan, MockPlan, TopUp } from "@/components/plans/PlanControls";
 import { requireSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { isMockMode } from "@/lib/erp/client";
+import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import { getPlan, pendingRise } from "@/lib/erp/plans";
 import { formatDate, formatKes } from "@/lib/format";
 import { whatsappLink } from "@/lib/site";
@@ -161,7 +162,7 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/account/li
                   </dd>
                 </div>
               </dl>
-              <TopUp id={ref.id} suggested={plan.schedule.amount} max={left} pending={Boolean(plan.pendingPaymentRef)} />
+              <TopUp id={ref.id} suggested={plan.schedule.amount} max={left} pending={Boolean(plan.pendingPaymentRef)} onPage={!mpesaPromptsOn()} />
               <p className="t-small t-muted plan-links">
                 <a href={whatsappLink(`Hello Deed, I'd like to change my savings plan ${plan.number}.`)}>{t.pause}</a> · <CancelPlan id={ref.id} />
               </p>
@@ -176,7 +177,7 @@ export default async function PlanPage({ params }: PageProps<"/[lang]/account/li
                     <span>
                       <strong>{formatKes(c.amount)}</strong>
                       <span className="t-small t-muted">
-                        {formatDate(c.at, lang)} · M-Pesa {c.receipt.slice(0, 4)}••••
+                        {formatDate(c.at, lang)} · {mpesaPromptsOn() ? "M-Pesa " : ""}{c.receipt.slice(0, 4)}••••
                       </span>
                     </span>
                   </li>

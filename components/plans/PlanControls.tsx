@@ -11,7 +11,10 @@ const T = texts({
   en: {
     checkPhone: "Check your phone and enter your M-Pesa PIN. The account number is your plan number.",
     topUp: "Top up (KES)",
+    checkingPage: "We're checking your payment with Pesapal. This page updates by itself, usually within a minute.",
+    payAgain: "Didn't finish paying? Start again",
     sending: "Sending the prompt…",
+    openingPage: "Opening the payment page…",
     pay: (a: string) => `Pay KES ${a} now`,
     cancelling: "Cancelling…",
     yesCancel: "Yes, cancel and refund",
@@ -21,7 +24,10 @@ const T = texts({
   sw: {
     checkPhone: "Angalia simu yako na uweke PIN yako ya M-Pesa. Namba ya akaunti ni namba ya mpango wako.",
     topUp: "Ongeza (KES)",
+    checkingPage: "Tunathibitisha malipo yako na Pesapal. Ukurasa huu hujisasisha wenyewe, kwa kawaida ndani ya dakika moja.",
+    payAgain: "Hukumaliza kulipa? Anza tena",
     sending: "Tunatuma ombi la malipo…",
+    openingPage: "Tunafungua ukurasa wa malipo…",
     pay: (a: string) => `Lipa KES ${a} sasa`,
     cancelling: "Inasitisha…",
     yesCancel: "Ndiyo, sitisha na urejeshe pesa",
@@ -32,11 +38,13 @@ const T = texts({
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 
-export function TopUp({ id, suggested, max, pending }: { id: string; suggested: number; max: number; pending: boolean }) {
+/** `onPage`: paid on Pesapal's page (no M-Pesa prompts from the ERP), so the button leads there and back. */
+export function TopUp({ id, suggested, max, pending, onPage = false }: { id: string; suggested: number; max: number; pending: boolean; onPage?: boolean }) {
   const t = T[useLang()];
   const [amount, setAmount] = useState(String(Math.min(suggested, max)));
   const [busy, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
+  const [again, setAgain] = useState(false);
   const router = useRouter();
 
   // While a prompt is out, refresh until the ERP books it.
@@ -49,11 +57,18 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
     return () => clearInterval(timer);
   }, [pending, id, router]);
 
-  if (pending) {
+  if (pending && !again) {
     return (
-      <p className="notice notice-info" role="status">
-        {t.checkPhone}
-      </p>
+      <div className="stack-3">
+        <p className="notice notice-info" role="status">
+          {onPage ? t.checkingPage : t.checkPhone}
+        </p>
+        {onPage ? (
+          <button type="button" className="text-link link-plain" onClick={() => setAgain(true)}>
+            {t.payAgain}
+          </button>
+        ) : null}
+      </div>
     );
   }
   const value = Number(amount) || 0;
@@ -70,12 +85,13 @@ export function TopUp({ id, suggested, max, pending }: { id: string; suggested: 
         onClick={() =>
           start(async () => {
             const r = await topUpAction(id, value);
+            if (r.url) return void window.location.assign(r.url);
             setMsg(r.error ?? null);
             router.refresh();
           })
         }
       >
-        {busy ? t.sending : t.pay(KES.format(value))}
+        {busy ? (onPage ? t.openingPage : t.sending) : t.pay(KES.format(value))}
       </button>
       {msg ? <p className="error" style={{ color: "var(--error)" }}>{msg}</p> : null}
     </div>
