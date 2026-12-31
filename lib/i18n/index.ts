@@ -7,7 +7,61 @@ export type { Dict, Lang };
 export { asLang, LANGS, localePath };
 
 export function dict(lang: Lang): Dict {
-  return lang === "sw" ? sw : en;
+  const d = lang === "sw" ? sw : en;
+  // No M-Pesa prompts of our own (MPESA_PROMPTS=off, lib/erp/commerce.ts): everything is paid on Pesapal's
+  // page, so the words that promise a prompt, or call that page "card", say what happens instead.
+  if (!process.env.ERP_BASE_URL || (process.env.MPESA_PROMPTS ?? "").trim().toLowerCase() !== "off") return d;
+  return (onePage[lang] ??= payOnOnePage(d, ONE_PAGE[lang]));
+}
+
+const ONE_PAGE = {
+  en: {
+    buy: "Buy now",
+    method: "Pay online",
+    hint: "M-Pesa · Visa · Mastercard",
+    payAmount: "Pay {amount}",
+    pay: "Pay",
+    note: "You'll pay by M-Pesa or card on Pesapal's secure page; Deed never sees your PIN or card number. Nothing is charged if you cancel there.",
+    google: "Continue with Google or your email, no password needed. Your cart is saved.",
+    email: "We'll email you a code, no password needed. Your cart is saved.",
+    declined: "The payment was declined or cancelled. Nothing was charged.",
+    again: "Try again",
+    finishing: "Finishing your payment",
+    waiting: "Waiting for Pesapal.",
+    back: "Back to the payment page ›",
+    safe: "Deed never sees your PIN or card number. We mark this paid only once the payment is booked. Closing this screen is safe.",
+    charged: "If you were charged, we will match the payment and confirm by SMS; otherwise nothing is taken.",
+  },
+  sw: {
+    buy: "Nunua sasa",
+    method: "Lipa mtandaoni",
+    hint: "M-Pesa · Visa · Mastercard",
+    payAmount: "Lipa {amount}",
+    pay: "Lipa",
+    note: "Utalipa kwa M-Pesa au kadi kwenye ukurasa salama wa Pesapal; Deed haioni PIN wala namba ya kadi yako. Hutozwi chochote ukighairi huko.",
+    google: "Endelea na Google au barua pepe yako, bila nenosiri. Kikapu chako kimehifadhiwa.",
+    email: "Tutakutumia msimbo kwa barua pepe, bila nenosiri. Kikapu chako kimehifadhiwa.",
+    declined: "Malipo yalikataliwa au kughairiwa. Hujatozwa chochote.",
+    again: "Jaribu tena",
+    finishing: "Tunakamilisha malipo yako",
+    waiting: "Tunasubiri Pesapal.",
+    back: "Rudi kwenye ukurasa wa malipo ›",
+    safe: "Deed haioni PIN wala namba ya kadi yako. Tunaweka oda kuwa imelipwa malipo yakishathibitishwa tu. Ni salama kufunga ukurasa huu.",
+    charged: "Ikiwa ulitozwa, tutalinganisha malipo na kuthibitisha kwa SMS; vinginevyo hakuna kilichochukuliwa.",
+  },
+} as const;
+
+const onePage: Partial<Record<Lang, Dict>> = {};
+
+function payOnOnePage(d: Dict, w: Record<keyof (typeof ONE_PAGE)["en"], string>): Dict {
+  return {
+    ...d,
+    buy: { ...d.buy, buyMpesa: w.buy },
+    config: { ...d.config, buyMpesa: w.buy },
+    checkout: { ...d.checkout, card: w.method, cardHint: w.hint, payCard: w.payAmount, payByCard: w.pay, cardNote: w.note },
+    auth: { ...d.auth, checkoutSub: w.google, checkoutSubNoGoogle: w.email },
+    payment: { ...d.payment, cardDeclined: w.declined, cardAgain: w.again, finishingCard: w.finishing, waitingProvider: w.waiting, backCardPage: w.back, cardSafe: w.safe, cardCharged: w.charged },
+  };
 }
 
 /** The picture link previews show (WhatsApp, Facebook, X, Google Discover) when a page has none of its own. */

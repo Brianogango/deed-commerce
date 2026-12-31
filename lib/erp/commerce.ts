@@ -127,6 +127,14 @@ export async function requestMpesaPayment(input: { erpOrderId: string; orderNumb
 }
 
 /**
+ * M-Pesa prompts sent by the ERP straight through Safaricom. MPESA_PROMPTS=off while Deed has no live
+ * Safaricom keys: customers then pay on Pesapal's page only, which takes cards and M-Pesa.
+ */
+export function mpesaPromptsOn(): boolean {
+  return isMockMode() || (process.env.MPESA_PROMPTS ?? "").trim().toLowerCase() !== "off";
+}
+
+/**
  * Card payments are switched on once a card provider is set up (its hosted page
  * listed in CARD_PROVIDER_HOSTS). Test sites on the sample catalogue have a
  * stand-in card page, so card is on there. Until then card shows "Coming soon".

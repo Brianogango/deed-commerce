@@ -9,6 +9,7 @@ import { maskPhone } from "@/lib/auth/tokens";
 import { maskEmail } from "@/lib/email";
 import { db } from "@/lib/db";
 import { getLocations, isMockMode } from "@/lib/erp/client";
+import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import { paymentView } from "@/lib/orders";
 import { pageMeta } from "@/lib/i18n";
 import { getImageProps } from "@/lib/image";
@@ -53,6 +54,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
           payment: paymentView(pay),
           holdExpiresAt: order.holdExpiresAt?.toISOString() ?? null,
         }}
+        mpesaOn={mpesaPromptsOn()}
         mock={isMockMode() && process.env.SITE_ENV !== "production"}
         collectLine={collectLine}
         confirmLine={confirmLine}

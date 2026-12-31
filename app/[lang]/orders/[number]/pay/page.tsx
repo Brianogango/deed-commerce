@@ -9,6 +9,7 @@ import { accountScope } from "@/lib/account";
 import { availability } from "@/lib/catalog";
 import { db } from "@/lib/db";
 import { getProduct, getProducts, isMockMode } from "@/lib/erp/client";
+import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import { formatKes } from "@/lib/format";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
@@ -36,6 +37,7 @@ const T = texts({
     total: "Total",
     payBy: (when: string) => `Pay by ${when} to keep this price.`,
     payMpesa: (a: string) => `Pay ${a} by M-Pesa`,
+    payOnline: (a: string) => `Pay ${a} by M-Pesa or card`,
     questions: "Questions?",
     contact: "Contact us",
   },
@@ -58,6 +60,7 @@ const T = texts({
     total: "Jumla",
     payBy: (when: string) => `Lipa kabla ya ${when} ili kubaki na bei hii.`,
     payMpesa: (a: string) => `Lipa ${a} kwa M-Pesa`,
+    payOnline: (a: string) => `Lipa ${a} kwa M-Pesa au kadi`,
     questions: "Maswali?",
     contact: "Wasiliana nasi",
   },
@@ -173,8 +176,8 @@ export default async function ConfirmThenPayPage({ params }: PageProps<"/[lang]/
         </p>
       ) : null}
       <div style={{ marginTop: 16 }}>
-        <PayConfirmedButton number={number} label={t.payMpesa(formatKes(order.total))} />
-        <PayByCardButton number={number} />
+        {mpesaPromptsOn() ? <PayConfirmedButton number={number} label={t.payMpesa(formatKes(order.total))} /> : null}
+        <PayByCardButton number={number} label={mpesaPromptsOn() ? undefined : t.payOnline(formatKes(order.total))} />
       </div>
       <p style={{ marginTop: 10 }}>
         <CancelReservationButton number={number} />

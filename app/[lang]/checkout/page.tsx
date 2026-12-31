@@ -25,7 +25,7 @@ import { getDeliveryRates, getLocations, getProducts, isMockMode } from "@/lib/e
 import { currentPrice, productHref } from "@/lib/catalog";
 import { setupFor } from "@/lib/recommend";
 import { cheapestRate } from "@/lib/erp/delivery-rates";
-import { cardSwitchedOn } from "@/lib/erp/commerce";
+import { cardSwitchedOn, mpesaPromptsOn } from "@/lib/erp/commerce";
 import { financingFor, financingSwitchedOn } from "@/lib/erp/financing";
 import { cartVat } from "@/lib/business/vat";
 import { formatKes, fullName } from "@/lib/format";
@@ -82,6 +82,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
       </div>
     );
   }
+  // A guest is known by the phone an M-Pesa prompt is answered on. Without prompts everyone signs in first.
+  if (!session && !mpesaPromptsOn()) redirect(`/sign-in?next=${encodeURIComponent(here)}`);
   // (A chosen Deed Xpress point arrives as ?point= and is offered first.)
   const cart = await loadCart();
   const lines = cart.lines.filter((l) => l.available);
@@ -208,7 +210,8 @@ export default async function CheckoutPage({ params, searchParams }: PageProps<"
           initialFulfilment={get}
           initialPointId={typeof point === "string" ? point : undefined}
           cardOn={cardSwitchedOn()}
-          initialMethod={!session || (pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
+          mpesaOn={mpesaPromptsOn()}
+          initialMethod={!mpesaPromptsOn() ? (pay === "paylater" && offer ? pay : "card") : !session || (pay === "paylater" && !offer) || (pay === "card" && !cardSwitchedOn()) ? "mpesa" : pay}
           lppHref={lines.length === 1 && lines[0]!.quantity === 1 && lines[0]!.product.departmentSlug === "laptops" ? `/lipa-pole-pole?product=${encodeURIComponent(lines[0]!.product.id)}` : undefined}
         />
       </div>

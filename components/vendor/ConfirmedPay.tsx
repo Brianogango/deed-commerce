@@ -32,7 +32,7 @@ export function PayConfirmedButton({ number, label }: { number: string; label: s
 }
 
 /** Card through the provider's hosted page (§6); same confirmed-price window. */
-export function PayByCardButton({ number }: { number: string }) {
+export function PayByCardButton({ number, label }: { number: string; label?: string }) {
   const t = T[useLang()];
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function PayByCardButton({ number }: { number: string }) {
     <>
       <button
         type="button"
-        className="btn btn-outline btn-lg btn-block"
+        className={`btn ${label ? "btn-primary" : "btn-outline"} btn-lg btn-block`}
         disabled={pending} aria-busy={pending}
         onClick={() =>
           start(async () => {
@@ -50,7 +50,7 @@ export function PayByCardButton({ number }: { number: string }) {
           })
         }
       >
-        {pending ? t.opening : t.card}
+        {pending ? t.opening : (label ?? t.card)}
       </button>
       {msg ? (
         <p className="notice notice-error" role="alert">

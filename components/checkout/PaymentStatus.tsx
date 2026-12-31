@@ -18,6 +18,8 @@ interface Props {
   initial: Status;
   holdStartedAt: string;
   mock: boolean;
+  /** False while the ERP sends no M-Pesa prompts: "Pay by M-Pesa instead" is not offered. */
+  mpesaOn?: boolean;
   collectLine: string;
   /** "We've texted a confirmation to 07••…" (sent when the payment is booked). */
   confirmLine?: string;
@@ -45,7 +47,7 @@ function remaining(expiresAt: string | null, now: number) {
  * polls the store, which asks the ERP. Success uses the receipt motion, never
  * a confetti burst.
  */
-export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, collectLine, confirmLine, receiptHref, items = [], retryHref = "/checkout", icons, t }: Props) {
+export function PaymentStatus({ number, total, phoneMasked, initial, holdStartedAt, mock, mpesaOn = true, collectLine, confirmLine, receiptHref, items = [], retryHref = "/checkout", icons, t }: Props) {
   const [s, setS] = useState<Status>(initial);
   const [now, setNow] = useState(() => Date.now());
   const [note, setNote] = useState<string | null>(null);
@@ -205,9 +207,11 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
             <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={cardAgain} disabled={busy} aria-busy={busy}>
               {busy ? t.opening : t.cardAgain}
             </button>
-            <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy} aria-busy={busy}>
-              {t.mpesaInstead}
-            </button>
+            {mpesaOn ? (
+              <button type="button" className="btn btn-outline btn-lg btn-block" onClick={resend} disabled={busy} aria-busy={busy}>
+                {t.mpesaInstead}
+              </button>
+            ) : null}
           </>
         ) : left > 0 ? (
           <button type="button" className="btn btn-secondary btn-lg btn-block" onClick={resend} disabled={busy} aria-busy={busy}>
@@ -252,9 +256,11 @@ export function PaymentStatus({ number, total, phoneMasked, initial, holdStarted
                 {t.backCardPage}
               </a>
             ) : null}
-            <button type="button" className="text-link link-plain" onClick={resend} disabled={busy} aria-busy={busy}>
-              {busy ? t.sending : t.mpesaInstead}
-            </button>
+            {mpesaOn ? (
+              <button type="button" className="text-link link-plain" onClick={resend} disabled={busy} aria-busy={busy}>
+                {busy ? t.sending : t.mpesaInstead}
+              </button>
+            ) : null}
             {note ? <p className="t-small t-muted" role="status">{note}</p> : null}
           </div>
         </div>

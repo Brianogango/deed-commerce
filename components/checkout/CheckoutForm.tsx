@@ -60,6 +60,8 @@ interface Props {
   /** Chosen on the cart. */
   initialFulfilment?: "collect" | "delivery";
   initialMethod?: "mpesa" | "card" | "paylater";
+  /** False while the ERP sends no M-Pesa prompts: the provider's page takes M-Pesa too. */
+  mpesaOn?: boolean;
   t: Record<keyof (typeof import("@/lib/i18n/en"))["en"]["checkout"], string>;
 }
 
@@ -75,7 +77,7 @@ const kes = (n: number) => `KES ${KES.format(n)}`;
  * prompt through the ERP, or opens the card provider's hosted page. Payment
  * methods are shown by eligibility: Lipa Pole Pole only for a single laptop.
  */
-export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, vat, deliveryFee, deliveryRates = [], readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
+export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, savedAddress, email, subtotal, vat, deliveryFee, deliveryRates = [], readyIn, locations, icons, lppHref, payLater, financingNote, guestSignInHref, needsPhone = false, googleOn = true, testSite = false, cardOn = true, mpesaOn = true, initialPointId, initialFulfilment = "collect", initialMethod = "mpesa", t }: Props) {
   const [state, action, pending] = useActionState<CheckoutState, FormData>(placeOrderAction, { errors: {} });
   const shops = locations.filter((l) => l.kind === "shop");
   const points = locations.filter((l) => l.kind === "xpress");
@@ -472,11 +474,13 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
         <span className="step-summary">{method === "card" ? t.card : method === "paylater" ? t.payLater : t.mpesa}</span>
         <div className="step-body">
           <div className="segments pay-methods" role="radiogroup" aria-label={t.payHow}>
+            {mpesaOn ? (
             <label className="segment">
               <input type="radio" name="method" value="mpesa" checked={method === "mpesa"} onChange={() => setMethod("mpesa")} />
               <span className="segment-label">{t.mpesa}</span>
               <span className="segment-delta">{t.mpesaHint}</span>
             </label>
+            ) : null}
             {lppHref ? (
               <a className="segment" href={lppHref}>
                 <span className="segment-label">{t.lpp}</span>

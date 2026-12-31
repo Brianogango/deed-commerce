@@ -9,7 +9,7 @@ import { getSession } from "@/lib/auth/session";
 import { getBizSession } from "@/lib/business/session";
 import { guestCustomer, orderAccess, rememberGuestOrder } from "@/lib/guest-checkout";
 import { db } from "@/lib/db";
-import { mockAdvanceOrder, mockSetPaymentOutcome } from "@/lib/erp/commerce";
+import { mockAdvanceOrder, mockSetPaymentOutcome, mpesaPromptsOn } from "@/lib/erp/commerce";
 import { isMockMode } from "@/lib/erp/client";
 import { normaliseKenyanPhone } from "@/lib/phone";
 import { applyOrderEvent, type CheckoutErrors, placeOrder, resendPrompt, retryCard } from "@/lib/orders";
@@ -31,6 +31,8 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
   if (guest && (await getBizSession().catch(() => null))) {
     return { errors: translateErrors({ form: "You're signed in to Deed Business. Order for your organisation there, or sign in to your personal account to buy for yourself." }, await actionLang()) };
   }
+  const prompts = mpesaPromptsOn();
+  if (guest && !prompts) return { errors: translateErrors({ form: "Sign in again to continue." }, await actionLang()) };
   let customerId = session?.customerId;
   if (guest) {
     const name = str(form, "contactName", 120);
@@ -68,7 +70,7 @@ export async function placeOrderAction(_prev: CheckoutState, form: FormData): Pr
     kraPin: str(form, "kraPin", 20) || undefined,
     companyName: str(form, "companyName", 160) || undefined,
     email: str(form, "email") || undefined,
-    method: str(form, "method") === "card" ? "card" : str(form, "method") === "paylater" ? "paylater" : "mpesa",
+    method: str(form, "method") === "card" ? "card" : str(form, "method") === "paylater" ? "paylater" : prompts ? "mpesa" : "card",
     partnerId: str(form, "partnerId", 60) || undefined,
     rateId: fulfilment === "delivery" ? str(form, "rateId", 70) || undefined : undefined,
     // An account with no phone pays from the number it gave in step 1 unless it typed another.

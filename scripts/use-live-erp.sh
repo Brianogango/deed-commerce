@@ -4,7 +4,7 @@
 # Usage, as root on the server, from the shop's folder:
 #   bash scripts/use-live-erp.sh                 check only, changes nothing
 #   bash scripts/use-live-erp.sh --go            switch to the live ERP
-#   bash scripts/use-live-erp.sh --payments-on   open the cart and checkout (needs live M-Pesa keys on the live ERP)
+#   bash scripts/use-live-erp.sh --payments-on   open the cart and checkout (needs live Pesapal or M-Pesa keys on the live ERP)
 #   bash scripts/use-live-erp.sh --back          return to the settings, database and build from before the last change
 #
 # What --go does:
@@ -12,7 +12,8 @@
 #   - gives the shop a new, empty database, because the accounts and orders in the present one point at
 #     customers and orders of the test ERP. The present database is kept as it is.
 #   - builds the shop on the live ERP's catalogue and restarts it. If anything fails, everything is put back.
-#   - without live M-Pesa keys on the live ERP the shop opens as a catalogue: customers order on WhatsApp.
+#   - with live Pesapal keys only, customers sign in and pay on Pesapal's page (cards and M-Pesa).
+#   - without any live payment keys the shop opens as a catalogue: customers order on WhatsApp.
 #     No cart, no online payment, until --payments-on.
 # Neither ERP is changed.
 set -Eeuo pipefail
@@ -70,6 +71,16 @@ shop_uses() {
 clear_page_cache() { local c="/var/cache/nginx/$NAME"; [ ! -d "$c" ] || find "$c" -type f -delete 2>/dev/null || true; }
 mpesa_live() { [ "$(value "$ERP_ENV" MPESA_ENV)" = production ] && [ -n "$(value "$ERP_ENV" MPESA_SHORTCODE)" ] && [ "$(value "$ERP_ENV" MPESA_SHORTCODE)" != 174379 ] && [ -n "$(value "$ERP_ENV" MPESA_PASSKEY)" ] && [ -n "$(value "$ERP_ENV" MPESA_CONSUMER_KEY)" ] && [ -n "$(value "$ERP_ENV" MPESA_CONSUMER_SECRET)" ]; }
 card_live() { [ "$(value "$ERP_ENV" PESAPAL_ENV)" = live ] && [ -n "$(value "$ERP_ENV" PESAPAL_CONSUMER_KEY)" ] && [ -n "$(value "$ERP_ENV" PESAPAL_CONSUMER_SECRET)" ]; }
+
+# What the shop offers, from the live keys the live ERP has.
+payment_settings() {
+  case "$M$C" in
+    1*) echo "STORE_PHASE=3"; echo "MPESA_PROMPTS=on" ;;
+    01) echo "STORE_PHASE=2"; echo "MPESA_PROMPTS=off" ;;
+    *) echo "STORE_PHASE=1"; echo "MPESA_PROMPTS=off" ;;
+  esac
+  if [ "$C" = 1 ]; then echo "CARD_PROVIDER_HOSTS=pay.pesapal.com"; else echo "CARD_PROVIDER_HOSTS="; fi
+}
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 NOW="$(value "$ENV_FILE" ERP_BASE_URL)"; NOW="${NOW%/}"
@@ -134,10 +145,11 @@ if card_live; then C=1; echo "Card:       live Pesapal keys on the live ERP"; el
 
 if [ "$MODE" = payments ]; then
   [ "$NOW" = "$LIVE" ] || die "The shop is not on the live ERP yet. Run --go first."
-  [ "$M" = 1 ] || die "Online orders need live M-Pesa keys on the live ERP first (MPESA_ENV=production and your own paybill or till). Nothing was changed."
+  [ "$M$C" != 00 ] || die "Online orders need live payment keys on the live ERP first: Pesapal (scripts/deploy/live-pesapal-keys.sh in the ERP) or Safaricom. Nothing was changed."
+  [ "$M" = 1 ] || echo "Customers will sign in and pay on Pesapal's page. Lipa Pole Pole and trade-in stay closed: they need Safaricom's own prompts."
   read -r -p "Customers will be able to order and pay online. Type PAYMENTS ON to continue: " a; [ "$a" = "PAYMENTS ON" ] || die "Nothing was changed."
   keep; CHANGING=1
-  { echo "STORE_PHASE=3"; [ "$C" = 1 ] && echo "CARD_PROVIDER_HOSTS=pay.pesapal.com" || echo "CARD_PROVIDER_HOSTS="; } | set_values
+  payment_settings | set_values
   say "Build (a few minutes)"; build
   restart; shop_uses "${LIVE#https://}"; clear_page_cache
   CHANGING=0; rm -rf "$KEEP"; mv "$KEEP.new" "$KEEP"
@@ -162,7 +174,7 @@ NEW_DB="${NEW_DB:-${OLD_DB}_live}"
 count() { $PSQL_ADMIN -d "$OLD_DB" -tAc "SELECT count(*) FROM \"$1\"" 2>/dev/null || echo "?"; }
 echo "Present database $OLD_DB: $(count Customer) shop accounts, $(count Order) orders, $(count Organisation) business accounts. It is kept, but the shop stops using it."
 if $PSQL_ADMIN -tAc "SELECT 1 FROM pg_database WHERE datname='$NEW_DB'" | grep -q 1; then echo "The new database $NEW_DB exists already and is used again."; else echo "A new empty database $NEW_DB will be made: customers sign up again."; fi
-[ "$M" = 1 ] && echo "The shop will open with cart and checkout." || echo "The shop will open as a catalogue with WhatsApp ordering: no cart and no online payment yet."
+[ "$M$C" != 00 ] && echo "The shop will open with cart and checkout." || echo "The shop will open as a catalogue with WhatsApp ordering: no cart and no online payment yet."
 
 if [ "$MODE" = check ]; then echo; echo "Nothing was changed. To switch: bash scripts/use-live-erp.sh --go"; exit 0; fi
 
@@ -209,8 +221,7 @@ sed -i "s#https://$TEST_HOST#$LIVE#g" "$ENV_FILE"
   echo "ERP_API_KEY=$KEY"
   echo "ERP_WEBHOOK_SECRET=$SECRET"
   echo "DATABASE_URL=\"$NEW_DB_URL\""
-  echo "STORE_PHASE=$([ "$M" = 1 ] && echo 3 || echo 1)"
-  echo "CARD_PROVIDER_HOSTS=$([ "$M$C" = 11 ] && echo pay.pesapal.com || true)"
+  payment_settings
 } | set_values
 DATABASE_URL="$NEW_DB_URL" npx prisma migrate deploy
 unset KEY SECRET NEW_DB_URL OLD_DB_URL
