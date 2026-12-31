@@ -17,7 +17,7 @@ import { SaveButton } from "./SaveButton";
 
 /**
  * Product card (§14.4): white photo well (deal % top-left, condition top-right,
- * save heart) · brand and rating · name (two lines) · key specs · price with the
+ * save heart) · category · brand and rating · name (two lines) · key specs · price with the
  * struck price on a deal · quick add · "excl. VAT" and the stock line.
  * The grade is on the product page, not the card. No monthly prices.
  *
@@ -65,6 +65,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
       </div>
       <div className="body">
+        {product.categoryName ? <span className="card-cat">{product.categoryName}</span> : null}
         <div className="card-top">
           {hasBrand(product) ? <span className="brand">{product.brand}</span> : <span />}
           {product.rating ? (
