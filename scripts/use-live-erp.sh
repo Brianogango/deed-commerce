@@ -181,7 +181,7 @@ esac
 read -r -s -p "Webhook secret (starts with whsec_): " SECRET; echo
 SECRET="$(printf '%s' "$SECRET" | tr -d '[:space:]')"
 [[ "$SECRET" =~ ^whsec_[A-Za-z0-9]{32,}$ ]] || die "The secret starts with whsec_. Nothing was changed."
-[ "$SECRET" != "$(value "$ENV_FILE" ERP_WEBHOOK_SECRET)" ] || die "That is the test ERP's secret. Make a new one on the live ERP. Nothing was changed."
+[ "$SECRET" != "$(value "$ENV_FILE" ERP_WEBHOOK_SECRET)" ] || echo "Note: this secret is already in the shop's settings. Fine if you put it there yourself; if it is the test ERP's, the test update will say so afterwards."
 if [ "$(ask_live "$KEY" "$TMP/rates" delivery-rates)" = 200 ]; then echo "Delivery areas are set on the live ERP."; else echo "Note: no delivery areas are switched on in the live ERP yet (E-commerce > Settings > Delivery rates)."; fi
 # The live shop refuses to start without a real phone and WhatsApp number: say so now, not after the build.
 [ "$(ask_live "$KEY" "$TMP/profile" store-profile)" = 200 ] || echo '{}' > "$TMP/profile"
