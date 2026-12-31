@@ -177,6 +177,8 @@ export interface Product {
   unitsOfModel?: number;
   /** On a list: how many different configurations (memory, storage …) those units come in, when more than one. */
   configsOfModel?: number;
+  /** On a list: this card stands for one item in several colours or lengths (lib/choices.ts). */
+  choices?: { by: "colour" | "length" | "both"; count: number; name: string; colours: string[]; from: boolean };
   vendorOption?: VendorOption;
   warranty: Warranty;
   images: ProductImage[];

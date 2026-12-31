@@ -80,6 +80,7 @@ function summary(p: Product, now: number) {
     ...(camp ? { usual_price_kes: camp.referencePrice, campaign: camp.campaignName } : {}),
     key_specs: [...p.keySpecs, ...Object.entries(p.attributes).filter(([k]) => k !== "condition").map(([, v]) => v)].slice(0, 6),
     ...(p.unit ? { grade: p.unit.passport.grade, battery_health_pct: p.unit.passport.batteryHealthPct } : {}),
+    ...(p.choices ? { comes_in: `${p.choices.count} ${p.choices.by === "length" ? "lengths" : "colours"}: the customer picks on its page`, colours: p.choices.colours } : {}),
     ...((p.unitsOfModel ?? 1) > 1 ? { tested_units_of_this_model: p.unitsOfModel } : {}),
     availability: availability(p).short,
     orderable: availability(p).orderable,

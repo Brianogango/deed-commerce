@@ -15977,3 +15977,100 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
 .biz-idle__stay { align-self: flex-start; }
 @media (max-width: 900px) { .biz-idle { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .biz-idle { transition: opacity 200ms ease; } @starting-style { .biz-idle { translate: none; } } }
+
+/* ------------------------------------------------------------ colours and lengths of one item (lib/choices.ts) */
+.product-card .card-choices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--cyan-text);
+}
+.card-swatches {
+  display: inline-flex;
+}
+.card-swatches i {
+  width: 14px;
+  height: 14px;
+  margin-left: -4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff, inset 0 0 0 1px rgb(32 22 77 / 0.22);
+}
+.card-swatches i:first-child {
+  margin-left: 0;
+}
+.pdp-choices {
+  margin: 18px 0;
+}
+.pdp-choices-title {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.pdp-choices-title strong {
+  color: var(--navy);
+}
+.pdp-choices ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 16px;
+  border-radius: var(--r-md, 12px);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 150ms ease;
+}
+.choice:active {
+  transform: scale(0.97);
+}
+.choice.is-on {
+  box-shadow: inset 0 0 0 2px #20164d;
+  background: #e0f7fe;
+}
+.choice.is-out {
+  color: var(--muted);
+}
+.choice.is-out .choice-dot {
+  opacity: 0.45;
+}
+.choice-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(32 22 77 / 0.25);
+}
+.choice-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.choice-text small {
+  font-weight: 500;
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice:not(.is-on):hover {
+    box-shadow: inset 0 0 0 1.5px #00aeef;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+  .choice:active {
+    transform: none;
+  }
+}

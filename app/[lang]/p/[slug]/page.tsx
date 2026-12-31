@@ -13,7 +13,7 @@ import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
-import { activeCampaign, availability, currentPrice, maxOrderable, productHref, totalStock, titleParts } from "@/lib/catalog";
+import { activeCampaign, availability, choicesFor, currentPrice, maxOrderable, productHref, totalStock, titleParts } from "@/lib/catalog";
 import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
@@ -21,6 +21,7 @@ import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
 import { pageMeta, productShareImage, type Dict } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
+import { ProductChoices } from "@/components/ProductChoices";
 import { CollectWhen } from "@/components/CollectWhen";
 import { heldAt } from "@/lib/collection";
 
@@ -94,6 +95,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   } else if (product.mode === "new_stocked" && !v) {
     options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.outAtDeed, good: false, price: currentPrice(product, now), orderable: false });
   }
+  // The same item in other colours or lengths: picked here, each with its own photo, price and stock.
+  const choices = choicesFor(product, all, now);
   const askForPrice = Boolean(v && !v.orderable && qty === 0);
 
   const brandWarranty = product.warranty.providerName ?? product.brand;
@@ -139,6 +142,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             <Price product={product} size={30} now={now} />
             {!askForPrice && <span className="price-vat">{t.excludesVat}</span>}
           </div>
+          {choices ? <ProductChoices set={choices} current={product.id} now={now} t={t} /> : null}
           <KeySpecs product={product} />
 
           <SummaryTiles

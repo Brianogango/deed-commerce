@@ -401,6 +401,11 @@ export const sw: Dict = {
     newItems: "Mpya",
   },
   product: {
+    chooseColour: "Rangi",
+    chooseLength: "Urefu",
+    chooseOption: "Rangi na urefu",
+    choiceOut: "Imeisha",
+    choiceAsk: "Uliza bei",
     metaDescription: (name, desc, price) => `${name}: ${desc} ${price}, bila VAT.`,
     none: "Hakuna",
     months: (n, who) => `Miezi ${n} · ${who}`,

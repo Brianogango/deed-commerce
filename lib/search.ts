@@ -1,4 +1,5 @@
 import type { MenuDepartment, Product } from "./erp/types";
+import { choiceCount } from "./choices";
 import { availability, conditionLabel, currentPrice, oneCardPerModel, productHref, smallPhoto, sortProducts } from "./catalog";
 import { isStandin } from "./standin";
 
@@ -375,13 +376,13 @@ export function suggest(products: Product[], departments: MenuDepartment[], raw:
     .slice(0, 6)
     .map((p) => ({
       id: p.id,
-      name: p.unit ? p.name.split(" — ")[0]! : p.name,
+      name: p.unit ? p.name.split(" — ")[0]! : (p.choices?.name ?? p.name),
       href: productHref(p),
       price: currentPrice(p, now),
       // Not a stand-in drawing: those are product-kind pictures, not this product.
       image: smallPhoto(p.images.find((i) => !isStandin(i))?.url),
-      note: p.configsOfModel ? `${p.configsOfModel} options` : p.unitsOfModel && p.unitsOfModel > 1 ? `${p.unitsOfModel} units` : conditionLabel(p),
-      addable: !p.configsOfModel && !(p.unitsOfModel && p.unitsOfModel > 1) && availability(p).orderable,
+      note: p.choices ? choiceCount(p.choices) : p.configsOfModel ? `${p.configsOfModel} options` : p.unitsOfModel && p.unitsOfModel > 1 ? `${p.unitsOfModel} units` : conditionLabel(p),
+      addable: !p.choices && !p.configsOfModel && !(p.unitsOfModel && p.unitsOfModel > 1) && availability(p).orderable,
     }));
   return out;
 }

@@ -404,6 +404,11 @@ export const en = {
     newItems: "New",
   },
   product: {
+    chooseColour: "Colour",
+    chooseLength: "Length",
+    chooseOption: "Colour and length",
+    choiceOut: "Sold out",
+    choiceAsk: "Ask for a price",
     metaDescription: (name: string, desc: string, price: string) => `${name}: ${desc} ${price}, excluding VAT.`,
     none: "None",
     months: (n: number, who: string) => `${n} months · ${who}`,

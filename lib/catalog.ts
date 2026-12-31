@@ -1,5 +1,6 @@
 import type { CampaignPrice, Product } from "./erp/types";
 import { splitListingId } from "./erp/from-erp";
+import { choiceOf, choicesAmong, type ChoiceSet } from "./choices";
 import { compareValues, FACET_DEFS, facetLabel, productFacetValues } from "./facets";
 
 /**
@@ -586,10 +587,28 @@ export function baseModelName(name: string): string {
 
 /**
  * Renewed units of the same model share a card on lists, whatever their memory, storage or grade:
- * the card opens the model's page, where every unit is listed to pick from.
+ * the card opens the model's page, where every unit is listed to pick from. Other items share a card when
+ * they differ only by colour or length (lib/choices.ts); anything else stands alone.
  */
 export function modelKey(p: Product): string {
-  return p.mode === "deed_renewed" ? `renewed|${valueKey(p.brand)}|${p.categorySlug}|${baseModelName(p.name)}` : p.id;
+  if (p.mode === "deed_renewed") return `renewed|${valueKey(p.brand)}|${p.categorySlug}|${baseModelName(p.name)}`;
+  const c = choiceOf(p);
+  return c ? `item|${p.mode === "vendor_refurbished" ? "refurbished" : "new"}|${c.key}` : p.id;
+}
+
+/** Of two products that are the same choice: the one that can be had soonest, then the cheaper. */
+const byItemChoice = (now?: number) => (a: Product, b: Product) =>
+  Number(!availability(a).orderable) - Number(!availability(b).orderable) ||
+  Number(!availability(a).collectToday) - Number(!availability(b).collectToday) ||
+  currentPrice(a, now) - currentPrice(b, now);
+
+/** The colours and lengths a product comes in, itself included, or null when it comes in one only. */
+export function choicesFor(product: Product, all: Product[], now?: number): ChoiceSet | null {
+  if (!choiceOf(product)) return null;
+  const k = modelKey(product);
+  const better = byItemChoice(now);
+  // The page the customer is on always stands for its own choice.
+  return choicesAmong(all.filter((p) => modelKey(p) === k), (a, b) => (a.id === product.id ? -1 : b.id === product.id ? 1 : better(a, b)));
 }
 
 const GRADE_RANK: Record<string, number> = { A: 0, B: 1, C: 2 };
@@ -619,6 +638,28 @@ export function oneCardPerModel(products: Product[], now?: number): Product[] {
   for (const g of groups.values()) {
     if (g.length === 1) {
       out.push(g[0]!);
+      continue;
+    }
+    if (g[0]!.mode !== "deed_renewed") {
+      const set = choicesAmong(g, byItemChoice(now));
+      if (!set) {
+        // The same item listed twice (one Deed holds, one ordered in): both stay, as before.
+        out.push(...g);
+        continue;
+      }
+      // The list's own first (the best match for a search, the cheapest when sorted by price) that can be bought.
+      const shown = g.find((p) => availability(p).orderable) ?? g[0]!;
+      const forSale = set.items.filter((i) => availability(i.product).orderable);
+      const prices = (forSale.length ? forSale : set.items).map((i) => currentPrice(i.product, now));
+      const lowest = Math.min(...prices);
+      out.push({
+        ...shown,
+        choices: {
+          by: set.by, count: set.items.length, name: choiceOf(shown)!.name,
+          colours: [...new Set(set.items.flatMap((i) => (i.colour ? [i.colour] : [])))],
+          from: Math.max(...prices) > lowest && currentPrice(shown, now) === lowest,
+        },
+      });
       continue;
     }
     const best = [...g].sort(byUnitChoice(now))[0]!;

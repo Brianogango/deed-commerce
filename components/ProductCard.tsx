@@ -3,6 +3,7 @@ import { displayImages, isStandin } from "@/lib/standin";
 import { hasBrand } from "@/lib/erp/from-erp";
 
 import { activeCampaign, availability, conditionLabel, discountPct, modelName, productHref } from "@/lib/catalog";
+import { choiceCount, swatch } from "@/lib/choices";
 import type { Product } from "@/lib/erp/types";
 import { getRequestLang } from "@/lib/i18n/request";
 
@@ -78,7 +79,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <h3 className="name">
           <Link href={productHref(product)} prefetch={prefetch} title={product.name}>
-            {cardName(product.name)}
+            {product.choices?.name ?? cardName(product.name)}
           </Link>
         </h3>
         {/* A renewed unit's battery is on its condition line below, so it isn't repeated here. */}
@@ -100,9 +101,27 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
                 : `${product.unitsOfModel} tested units to choose from`}
           </span>
         ) : null}
+        {product.choices ? (
+          <span className="card-choices">
+            {product.choices.colours.length > 1 ? (
+              <span className="card-swatches" aria-hidden="true">
+                {product.choices.colours.slice(0, 5).map((c) => (
+                  <i key={c} style={{ background: swatch(c) ?? "var(--line)" }} />
+                ))}
+              </span>
+            ) : null}
+            {choiceCount(product.choices, lang)}
+          </span>
+        ) : null}
         <div className="foot">
-          <Price product={product} now={now} from={Boolean(product.unitsOfModel && product.unitsOfModel > 1)} />
-          {CURRENT_PHASE >= 2 && avail.orderable ? (
+          <Price product={product} now={now} from={Boolean((product.unitsOfModel && product.unitsOfModel > 1) || product.choices?.from)} />
+          {CURRENT_PHASE >= 2 && avail.orderable && product.choices ? (
+            // Several colours or lengths: the customer picks one first, so nothing is added for them.
+            <Link href={productHref(product)} className="card-notify" prefetch={false} aria-label={sw ? `Chagua ${product.choices.name}` : `Choose ${product.choices.name}`}>
+              <Icon name="list" />
+              <span className="card-notify-text">{sw ? "Chagua" : "Choose"}</span>
+            </Link>
+          ) : CURRENT_PHASE >= 2 && avail.orderable ? (
             <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
           ) : CURRENT_PHASE >= 2 && !avail.askForPrice ? (
             // Sold out: Notify me lives on the product page (one SMS when it's back); the card leads there.
