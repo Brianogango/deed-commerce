@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { type BuyOption, BuyOptions } from "@/components/BuyOptions";
 import { Icon } from "@/components/Icon";
+import { ProductCategory } from "@/components/ProductCategory";
 import { CompareToggle } from "@/components/compare/CompareToggle";
 import { RecordView } from "@/components/compare/RecordView";
 import { SaveButton } from "@/components/SaveButton";
@@ -178,6 +179,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
           <div className="product-actions">
             {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="link" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
             <CompareToggle productId={product.id} icon={<Icon name="scale-balanced" />} />
+            <ProductCategory product={product} department={department} lang={lang} />
           </div>
           <RecordView productId={product.id} />
 

@@ -512,7 +512,6 @@ export const en = {
     featGrade: (g: string, words: string, passed: number, total: number, battery: number) => `Grade ${g} (${words}) · ${passed} of ${total} checks passed · battery ${battery}%`,
     featWarranty: (months: number) => `${months}-month Deed warranty · 30-day returns · collect or get it delivered`,
     brandLabel: "Brand",
-    categoryLabel: "Category",
     share: "Share",
     shareOn: (where: string) => `Share on ${where}`,
     copyLink: "Copy link",

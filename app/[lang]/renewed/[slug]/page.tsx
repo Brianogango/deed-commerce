@@ -6,6 +6,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { Configurator } from "@/components/Configurator";
 import { Icon } from "@/components/Icon";
+import { ProductCategory } from "@/components/ProductCategory";
 import { CompareToggle } from "@/components/compare/CompareToggle";
 import { RecordView } from "@/components/compare/RecordView";
 import { SaveButton } from "@/components/SaveButton";
@@ -19,7 +20,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { heldAt } from "@/lib/collection";
 import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits, titleParts } from "@/lib/catalog";
-import { getLocations, getProductBySlug, getProducts } from "@/lib/erp/client";
+import { getLocations, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { pageMeta, productShareImage } from "@/lib/i18n";
@@ -70,6 +71,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const campaign = activeCampaign(product, now);
   const avail = availability(product, lang);
   const all = await getProducts();
+  const department = (await getMenu()).departments.find((d) => d.slug === product.departmentSlug);
   // Where the customer collects: the shop offered at checkout, not the stock room the unit sits in
   // ("Collect at Deed warehouse" when collection is at the shop on Kenyatta Avenue).
   const collectPoint = (await getLocations().catch(() => [])).find((l) => l.kind === "shop");
@@ -288,9 +290,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
                 {t.brandLabel} <Link href={`/brands/${product.brandSlug}`}>{product.brand}</Link>
               </span>
             ) : null}
-            <span>
-              {t.categoryLabel} <Link href={`/c/laptops?category=${product.categorySlug}`}>{product.categoryName}</Link>
-            </span>
+            <ProductCategory product={product} department={department} lang={lang} />
             <span className="pdp-share">
               {t.share}
               <a href={`https://wa.me/?text=${encodeURIComponent(`${product.name} ${absoluteUrl(productHref(product))}`)}`} rel="noopener" aria-label={t.shareOn("WhatsApp")}>

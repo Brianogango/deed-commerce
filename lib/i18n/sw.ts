@@ -509,7 +509,6 @@ export const sw: Dict = {
     featGrade: (g: string, words: string, passed: number, total: number, battery: number) => `Daraja ${g} (${words}) · ukaguzi ${passed} kati ya ${total} umepita · betri ${battery}%`,
     featWarranty: (months: number) => `Dhamana ya Deed ya miezi ${months} · kurudisha ndani ya siku 30 · chukua au uletewe`,
     brandLabel: "Chapa",
-    categoryLabel: "Aina",
     share: "Shiriki",
     shareOn: (where: string) => `Shiriki kwenye ${where}`,
     copyLink: "Nakili kiungo",
