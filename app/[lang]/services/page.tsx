@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { submitLead } from "@/app/actions";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { Icon } from "@/components/Icon";
 import { JsonLd } from "@/components/JsonLd";
 import { QuoteForm } from "@/components/QuoteForm";
+import { SERVICE_PAGES } from "@/lib/services";
 import { serviceTypes } from "@/lib/leads/validate";
 import { whatsappLink } from "@/lib/site";
 import { serviceLd } from "@/lib/structured-data";
@@ -84,6 +86,12 @@ export default async function ServicesPage({ params }: PageProps<"/[lang]/servic
             </span>
             <h2 className="t-h3">{s.name}</h2>
             <p className="t-body2">{s.text}</p>
+            {/* The service's own page is in English only for now. */}
+            {lang === "en" ? (
+              <Link href={`/services/${SERVICE_PAGES.find((x) => x.id === s.id)!.slug}`} className="text-link service-more">
+                {s.name}: how it works ›
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>

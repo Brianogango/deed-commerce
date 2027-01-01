@@ -77,6 +77,10 @@ interface Props {
   action: (state: LeadFormState, form: FormData) => Promise<LeadFormState>;
   serviceTypes: readonly string[];
   business?: boolean;
+  /** The service already chosen, on a page about one service. */
+  choice?: string;
+  /** An example for the details box that fits the page. */
+  placeholder?: string;
   submitLabel: string;
   whatsappHref: string;
   icons: { check: ReactNode; alert: ReactNode };
@@ -85,7 +89,7 @@ interface Props {
 const initial: LeadFormState = { status: "idle", errors: {} };
 
 /** Quote request (§13): 48 px fields, labels above, errors under the field in plain words. */
-export function QuoteForm({ action, serviceTypes, business, submitLabel, whatsappHref, icons }: Props) {
+export function QuoteForm({ action, serviceTypes, business, choice, placeholder, submitLabel, whatsappHref, icons }: Props) {
   const t = T[useLang()];
   const [state, formAction, pending] = useActionState(action, initial);
   const v = state.values ?? {};
@@ -141,7 +145,7 @@ export function QuoteForm({ action, serviceTypes, business, submitLabel, whatsap
         {field(
           "serviceType",
           t.need,
-          <select {...a11y("serviceType")} defaultValue={v.serviceType ?? ""} required>
+          <select {...a11y("serviceType")} defaultValue={v.serviceType ?? choice ?? ""} required>
             <option value="" disabled>
               {t.chooseOne}
             </option>
@@ -162,7 +166,7 @@ export function QuoteForm({ action, serviceTypes, business, submitLabel, whatsap
         {field(
           "details",
           t.details,
-          <textarea {...a11y("details")} defaultValue={v.details} required placeholder={business ? t.phBiz : t.ph} />,
+          <textarea {...a11y("details")} defaultValue={v.details} required placeholder={placeholder ?? (business ? t.phBiz : t.ph)} />,
         )}
       </div>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="visually-hidden" aria-hidden="true" />

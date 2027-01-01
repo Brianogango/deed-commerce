@@ -16257,3 +16257,47 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   color: var(--white);
   text-decoration: underline;
 }
+
+/* ---------------------------------------------------------------- one page per IT service (lib/services.ts) */
+.service-cover {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4) var(--s5);
+}
+.service-cover li {
+  display: flex;
+  gap: 12px;
+  color: var(--body-2);
+  line-height: 1.5;
+}
+.service-cover .icon {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  margin-top: 4px;
+  color: var(--cyan);
+}
+.service-cover strong {
+  display: block;
+  color: var(--ink);
+}
+.service-more {
+  display: inline-block;
+  margin-top: 12px;
+}
+.footer-popular.footer-services {
+  margin-top: 12px;
+}
+@media (max-width: 1000px) {
+  .service-cover {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .service-cover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -28,6 +28,7 @@ const CACHED = [
   "privacy/page.tsx",
   "renewed/[slug]/page.tsx",
   "repairs/page.tsx",
+  "services/[service]/page.tsx",
   "services/page.tsx",
   "terms/page.tsx",
   "warranty/page.tsx",
