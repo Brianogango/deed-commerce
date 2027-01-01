@@ -187,7 +187,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
 
           <Promises
             items={[
-              { icon: "shield-halved", title: t.claimsTitle, text: product.mode === "new_stocked" ? t.claimsNew(brandWarranty) : t.claimsPartner },
+              { icon: "shield-halved", title: t.claimsTitle, text: product.mode === "new_stocked" && product.warranty.provider === "manufacturer" ? t.claimsNew(brandWarranty) : t.claimsPartner },
               ...(product.mode === "new_stocked" ? [{ icon: "truck-fast", title: t.doaTitle, text: t.doaText }] : [{ icon: "truck-fast", title: t.faultyTitle, text: t.faultyText }]),
               ...(product.mode === "new_stocked" && product.departmentSlug !== "software"
                 ? [{ icon: "rotate-left", title: t.mindTitle, text: t.mindText }]

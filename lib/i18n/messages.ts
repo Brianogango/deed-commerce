@@ -211,10 +211,10 @@ const SW: Record<string, string> = {
 /** Patterns with numbers in them. */
 const SW_PATTERNS: [RegExp, (...m: string[]) => string][] = [
   // warranty cover (lib/warranty coverLabel)
-  [/^Deed renewed · (\d+) months$/, (_, n) => `Deed, iliyopimwa upya · miezi ${n}`],
-  [/^Deed · (\d+) months$/, (_, n) => `Deed · miezi ${n}`],
-  [/^Manufacturer · (\d+) months$/, (_, n) => `Mtengenezaji · miezi ${n}`],
-  [/^Partner · (\d+) months$/, (_, n) => `Mshirika · miezi ${n}`],
+  [/^Deed renewed · (\d+) months?$/, (_, n) => `Deed, iliyopimwa upya · miezi ${n}`],
+  [/^Deed · (\d+) months?$/, (_, n) => `Deed · miezi ${n}`],
+  [/^Manufacturer · (\d+) months?$/, (_, n) => `Mtengenezaji · miezi ${n}`],
+  [/^Partner · (\d+) months?$/, (_, n) => `Mshirika · miezi ${n}`],
   [/^Grade ([A-C])$/, (_, g) => `Daraja ${g}`],
   [/^Collected at (.+)$/, (_, p) => `Imechukuliwa ${p}`],
   [/^You've already applied \(([^)]+)\)\. We'll be in touch\.$/, (_, n) => `Tayari umeomba (${n}). Tutawasiliana nawe.`],

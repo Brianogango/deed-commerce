@@ -24,9 +24,9 @@ export function addMonths(d: Date, months: number): Date {
 
 export function coverLabel(provider: string, months: number, sellingMode: string): string {
   if (months <= 0) return "No warranty";
-  if (provider === "deed") return `Deed${sellingMode === "DEED_RENEWED" ? " renewed" : ""} · ${months} months`;
-  if (provider === "manufacturer") return `Manufacturer · ${months} months`;
-  return `Partner · ${months} months`;
+  if (provider === "deed") return `Deed${sellingMode === "DEED_RENEWED" ? " renewed" : ""} · ${months} month${months === 1 ? "" : "s"}`;
+  if (provider === "manufacturer") return `Manufacturer · ${months} month${months === 1 ? "" : "s"}`;
+  return `Partner · ${months} month${months === 1 ? "" : "s"}`;
 }
 
 export function warrantyFor(item: { warrantyMonths: number; warrantyProvider: string; sellingMode: string }, handedOverAt: Date | null, now: Date = new Date()): WarrantyView {

@@ -336,6 +336,12 @@ function usableOffer(o: ErpVendorOffer | null | undefined): ErpVendorOffer | und
   return o;
 }
 
+/**
+ * Who stands behind the warranty on an item in Deed's stock. Makers give a year or more on new goods;
+ * anything shorter (the ERP's 6-month default, a month on a cable) is Deed's own cover, so Deed is named.
+ */
+const stockWarranty = (months: number) => ({ months, provider: months > 0 && months < 12 ? ("deed" as const) : ("manufacturer" as const) });
+
 function vendorOptionOf(o: ErpVendorOffer, brand: string) {
   const warranty =
     o.warrantyProvider === "vendor"
@@ -427,7 +433,7 @@ export function listingsFor(raw: ErpCommerceItem, ctx: ErpContext): unknown[] {
       name: displaySpec(item.name, item.name),
       price: item.price,
       stock: Object.entries(ERP_LOCATIONS).map(([locationId, locationName]) => ({ locationId, locationName, quantity: Math.max(0, Number(item.stock?.[locationId as "shop" | "warehouse"]) || 0) })),
-      warranty: { months: item.warrantyMonths ?? 0, provider: "manufacturer" },
+      warranty: stockWarranty(item.warrantyMonths ?? 0),
       ...(campaign ? { campaign } : {}),
       // Deed's stock first; the vendor's offer is the second choice on the product page.
       ...(offer ? { vendorOption: vendorOptionOf(offer, common.brand) } : {}),

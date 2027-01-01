@@ -16,7 +16,7 @@ export const HELP = {
     warrantyCols: ["Item", "Warranty", "How a claim works"],
     warrantyRows: [
       ["Deed-tested renewed", "6 months from Deed", "Our workshop repairs or replaces it at no charge."],
-      ["New, stocked by Deed", "The manufacturer's, shown on the product page", "Bring it to the shop. We log the claim, send it to the manufacturer's service centre and keep you updated by SMS. Dead on arrival within 7 days: swapped from stock at once."],
+      ["New, stocked by Deed", "Shown on the product page: the manufacturer's, or Deed's own for shorter periods", "Bring it to the shop. We log the claim, send it to the manufacturer's service centre and keep you updated by SMS. Dead on arrival within 7 days: swapped from stock at once."],
       ["From a partner", "The partner's terms, shown on the product page", "Through Deed to the partner, with the same updates."],
     ],
     warrantyNote: "Warranties are tied to the serial number and your receipt, not to a phone number.",
@@ -62,7 +62,7 @@ export const HELP = {
     warrantyCols: ["Bidhaa", "Dhamana", "Jinsi dai linavyoshughulikiwa"],
     warrantyRows: [
       ["Zilizopimwa upya na Deed", "Miezi 6 kutoka Deed", "Karakana yetu inaitengeneza au kuibadilisha bila malipo."],
-      ["Mpya, zilizopo kwa Deed", "Ya mtengenezaji, inaonyeshwa kwenye ukurasa wa bidhaa", "Ilete dukani. Tunaandika dai, tunalipeleka kituo cha huduma cha mtengenezaji na kukujulisha kwa SMS. Ikifika haifanyi kazi ndani ya siku 7: tunakubadilishia papo hapo kutoka stoo."],
+      ["Mpya, zilizopo kwa Deed", "Inaonyeshwa kwenye ukurasa wa bidhaa: ya mtengenezaji, au ya Deed kwa muda mfupi", "Ilete dukani. Tunaandika dai, tunalipeleka kituo cha huduma cha mtengenezaji na kukujulisha kwa SMS. Ikifika haifanyi kazi ndani ya siku 7: tunakubadilishia papo hapo kutoka stoo."],
       ["Kutoka kwa mshirika", "Masharti ya mshirika, yanaonyeshwa kwenye ukurasa wa bidhaa", "Kupitia Deed kwenda kwa mshirika, pamoja na taarifa zile zile."],
     ],
     warrantyNote: "Dhamana inafuata namba ya siri ya kifaa na risiti yako, si namba ya simu.",
