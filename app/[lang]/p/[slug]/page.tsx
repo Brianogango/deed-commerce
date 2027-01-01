@@ -72,7 +72,8 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  if (product.mode === "deed_renewed") permanentRedirect(productHref(product));
+  // A renewed item belongs under /renewed; a renamed one has a new address. Old links go on to it.
+  if (product.mode === "deed_renewed" || product.slug !== slug) permanentRedirect(productHref(product));
 
   const now = Date.now();
   const [menu, all] = await Promise.all([getMenu(), getProducts()]);

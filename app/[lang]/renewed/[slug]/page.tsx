@@ -63,7 +63,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  if (product.mode !== "deed_renewed" || !product.unit) permanentRedirect(productHref(product));
+  if (product.mode !== "deed_renewed" || !product.unit || product.slug !== slug) permanentRedirect(productHref(product));
 
   const now = Date.now();
   const unit = product.unit;

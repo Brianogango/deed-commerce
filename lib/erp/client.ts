@@ -4,6 +4,7 @@ import "server-only";
 import { publishable } from "../grades";
 
 import { ERP_LOCATIONS, type ErpCampaign, type ErpCommerceItem, type ErpContext, listingsFor, needsUnits, slugOf, splitListingId } from "./from-erp";
+import { findBySlug } from "./find-by-slug";
 import { mockLocations, mockMenuDepartments, mockProducts } from "./mock-data";
 import { type DeliveryRate, parseDeliveryRates } from "./delivery-rates";
 import { mockDeliveryRates } from "./mock-delivery-rates";
@@ -513,7 +514,7 @@ export async function getProduct(id: string): Promise<Product | null> {
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   // The catalogue already carries everything a product page shows (units included), so a
   // page needs no second ERP call; it's as fresh as the catalogue.
-  return (await getProducts()).find((p) => p.slug === slug) ?? null;
+  return findBySlug(await getProducts(), slug);
 }
 
 // ---------------------------------------------------------------- menu
