@@ -98,6 +98,8 @@ export interface FacetDef {
 }
 
 export const FACET_DEFS: Record<string, FacetDef> = {
+  // What the item is (lib/kinds.ts): routers before which router.
+  kind: { id: "kind", label: "Type", rank: -1, sort: "alpha" },
   condition: { id: "condition", label: "Condition", rank: 0, sort: "fixed", order: ["Renewed", "New", "Refurbished"] },
   grade: { id: "grade", label: "Grade", rank: 1, sort: "alpha" },
   battery: { id: "battery", label: "Battery health", rank: 2, sort: "fixed", order: ["90% or more", "80–89%", "Under 80%"] },

@@ -30,6 +30,8 @@ export interface NavDepartment {
     thumb?: ReactNode;
     meta?: string;
   }[];
+  /** The panel's own headings when the department is one group: a picture tile per type of item (lib/kinds.ts). */
+  tiles?: NavDepartment["groups"];
   /** Price ranges and, for laptops, what it's for: quick ways in that fill a panel with few groups. */
   shortcuts?: { title: string; links: { label: string; href: string }[] }[];
   /** The brands the department sells, most items first, each linking to the department filtered by it. */
@@ -128,7 +130,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
   // what's in stock and the lowest price; a heading with no links of its own becomes a tile that links itself.
   const deptLinks = (d: NavDepartment, rich = false) => (
     <div className={`hdr-cols${rich ? " hdr-cols-rich" : ""}`}>
-      {d.groups.map((g) => (
+      {(rich && d.tiles?.length ? d.tiles : d.groups).map((g) => (
         <div key={g.name} className={`hdr-grp${rich && !g.links.length ? " hdr-grp-tile" : ""}`}>
           {rich ? (
             <Link href={g.href} className="hdr-grp-head">
@@ -199,7 +201,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
       <Link href={d.topPick.href} className="hdr-pick">
         <span className="hdr-pick-ph">{d.topPick.thumb}</span>
         <span className="hdr-pick-label">{d.topPick.label}</span>
-        <span className="hdr-pick-brand">{d.topPick.brand}</span>
+        {d.topPick.brand ? <span className="hdr-pick-brand">{d.topPick.brand}</span> : null}
         <span className="hdr-pick-name">{d.topPick.name}</span>
         <span className="hdr-pick-price">
           <strong>{d.topPick.price}</strong>

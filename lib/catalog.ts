@@ -1,6 +1,7 @@
 import type { CampaignPrice, Product } from "./erp/types";
 import { splitListingId } from "./erp/from-erp";
 import { choiceOf, choicesAmong, type ChoiceSet } from "./choices";
+import { kindOf } from "./kinds";
 import { compareValues, FACET_DEFS, facetLabel, productFacetValues } from "./facets";
 
 /**
@@ -283,6 +284,8 @@ function facetValuesOf(p: Product): Record<string, string> {
  */
 function derivedFacetValues(p: Product): Record<string, string> {
   const out: Record<string, string> = {};
+  const kind = kindOf(p);
+  if (kind) out.kind = kind;
   const condition = conditionLabel(p);
   if (condition && !Object.keys(p.attributes).some((k) => k.toLowerCase() === "condition")) out.condition = condition;
   const pp = p.unit?.passport;

@@ -1,7 +1,7 @@
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
-import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref } from "@/lib/catalog";
+import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref, isRealBrand } from "@/lib/catalog";
 import { departmentExtras, kShort } from "@/lib/menu-extras";
 import { formatKes } from "@/lib/format";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
@@ -60,6 +60,9 @@ function hasDeals(products: Product[]): boolean {
   return Boolean(liveCampaign(products, now)) && products.some((p) => activeCampaign(p, now));
 }
 
+/** Types of item a menu heading lists before "See all". */
+const MENU_KINDS = 9;
+
 export async function SiteHeader({ lang }: { lang: Lang }) {
   const t = dict(lang).chrome;
   const { menu, products, campaigns } = await loadChrome();
@@ -69,6 +72,11 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
   const departments: NavDepartment[] = menu.departments.map((d) => {
     const extras = d.kind === "services" ? undefined : departmentExtras(d, products, now);
     const pick = extras?.topPick;
+    // What a heading leads to: its categories when it has several, else the types of item in its one category.
+    const withStock = extras?.groups.filter((g) => g.count > 0) ?? [];
+    const lone = withStock.length === 1 && withStock[0]!.kinds.length ? withStock[0]! : undefined;
+    const several = (gi: number) => (d.groups[gi]?.categories.filter((c) => (extras?.categoryCounts[c.slug] ?? 0) > 0).length ?? 0) > 1;
+    const typed = extras?.groups.flatMap((g, gi) => (several(gi) ? g.kinds.slice(0, 6) : [])) ?? [];
     return {
       slug: d.slug,
       name: d.name,
@@ -95,13 +103,25 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
           name: g.name,
           count: extra?.count ?? g.count,
           href: own ? href(extra!.categorySlugs[0]!) : g.categories.length === 1 && first ? href(first.slug) : departmentHref(d.slug, d.kind),
-          links: g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: extras ? (extras.categoryCounts[c.slug] ?? 0) : c.count })),
+          links: extra?.kinds.length && !several(gi) ? extra.kinds.slice(0, MENU_KINDS).map((k) => ({ href: k.href, name: k.name, count: k.count })) : g.categories.map((c) => ({ href: href(c.slug), name: c.name, count: extras ? (extras.categoryCounts[c.slug] ?? 0) : c.count })),
           thumb: extra?.photo ? <ProductImage product={extra.photo} sizes="56px" /> : undefined,
           meta: [(extra?.count ?? g.count) ? t.inStockCount(extra?.count ?? g.count) : "", extra?.fromPrice ? t.fromPrice(formatKes(extra.fromPrice)) : ""].filter(Boolean).join(" · "),
         };
       }),
+      tiles:
+        lone && !several(extras!.groups.indexOf(lone))
+          ? lone.kinds.slice(0, MENU_KINDS).map((k) => ({
+              name: k.name,
+              count: k.count,
+              href: k.href,
+              links: [],
+              thumb: k.photo ? <ProductImage product={k.photo} sizes="56px" /> : undefined,
+              meta: [t.inStockCount(k.count), k.fromPrice ? t.fromPrice(formatKes(k.fromPrice)) : ""].filter(Boolean).join(" · "),
+            }))
+          : undefined,
       shortcuts: extras
         ? [
+            ...(typed.length ? [{ title: t.byType, links: typed.map((k) => ({ label: k.name, href: k.href })) }] : []),
             ...(d.slug === "laptops"
               ? [{ title: t.byNeed, links: [{ label: t.needStudents, href: "/c/laptops?max=30000" }, { label: t.needBusiness, href: "/search?q=thinkpad+elitebook+latitude+probook" }, { label: t.needPerformance, href: "/search?q=core+i7" }] }]
               : []),
@@ -119,7 +139,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         ? {
             href: productHref(pick),
             name: pick.name.split(" — ")[0]!,
-            brand: pick.brand,
+            brand: isRealBrand(pick.brand) ? pick.brand : "",
             price: formatKes(currentPrice(pick, now)),
             was: activeCampaign(pick, now) ? formatKes(pick.price) : undefined,
             label: (pick.soldLast7Days ?? 0) > 0 ? t.sellingFast : t.topPick,

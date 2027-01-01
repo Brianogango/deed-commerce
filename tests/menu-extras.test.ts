@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { availability } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
+import type { MenuDepartment, Product } from "@/lib/erp/types";
 import { parseMenu } from "@/lib/erp/parse";
 import { departmentExtras } from "@/lib/menu-extras";
 
@@ -40,5 +42,18 @@ describe("menu panels: photos, prices, brands and a top pick from the catalogue"
     } finally {
       delete process.env.ERP_BASE_URL;
     }
+  });
+});
+
+describe("types of item in a department", () => {
+  it("lists them with their count and lowest price, and only when there are at least two", async () => {
+    const [menu, products] = await Promise.all([getMenu(), getProducts()]);
+    const dept = menu.departments.find((d) => d.slug === "networking")!;
+    const base = products.find((p) => availability(p).orderable && p.mode !== "deed_renewed")!;
+    const item = (id: string, name: string, price: number): Product => ({ ...base, id, slug: id, name, price, campaign: undefined, departmentSlug: "networking", categorySlug: "networking", categoryName: "Networking" });
+    const d = { ...dept, groups: [{ name: "Networking", slug: "networking", count: 3, categories: [] }] } as unknown as MenuDepartment;
+    const two = departmentExtras(d, [item("a", "TP-Link Router C24", 3500), item("b", "TP-Link Router C20", 2500), item("c", "TP-Link 8-Port Switch", 1500)], Date.now());
+    expect(two.groups[0]!.kinds).toMatchObject([{ name: "Routers & gateways", count: 2, fromPrice: 2500, href: "/c/networking?kind=Routers%20%26%20gateways" }, { name: "Switches & PoE", count: 1 }]);
+    expect(departmentExtras(d, [item("a", "TP-Link Router C24", 3500)], Date.now()).groups[0]!.kinds).toEqual([]);
   });
 });

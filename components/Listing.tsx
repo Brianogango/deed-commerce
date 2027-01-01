@@ -104,7 +104,7 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
   const liveBrand = live.facets.find((f) => f.id === "brand");
   const liveSpecs = live.facets.filter((f) => f.id !== "brand");
   // Brand sits after condition, grade and battery: what kind of laptop first, then whose.
-  const firstSpec = liveSpecs.findIndex((f) => !["condition", "grade", "battery"].includes(f.id));
+  const firstSpec = liveSpecs.findIndex((f) => !["kind", "condition", "grade", "battery"].includes(f.id));
   const allFacets: Facet[] = liveBrand
     ? [...liveSpecs.slice(0, firstSpec < 0 ? liveSpecs.length : firstSpec), liveBrand, ...liveSpecs.slice(firstSpec < 0 ? liveSpecs.length : firstSpec)]
     : liveSpecs;
@@ -116,7 +116,7 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
   const prices = products.map((p) => currentPrice(p, now));
   const bands = PRICE_BANDS.filter((b) => prices.some((x) => (b.min === undefined || x >= b.min) && (b.max === undefined || x <= b.max)));
   const quickFacets = allFacets
-    .filter((f) => !["condition", "brand", "grade", "battery"].includes(f.id) && f.values.length)
+    .filter((f) => !["kind", "condition", "brand", "grade", "battery"].includes(f.id) && f.values.length)
     .slice(0, 2)
     .map((f) => ({ f, v: [...f.values].sort((a, b) => b.count - a.count)[0]! }));
   // Renewed laptops: "Grade A" is what most buyers filter for first, so it gets a chip of its own.
@@ -124,7 +124,7 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
   const gradeA = gradeFacet?.values.find((v) => v.value === "Grade A");
 
   const facetLabel = (f: Facet) => t.facetLabels[f.id] ?? f.label;
-  const LEAD = ["condition", "grade", "battery", "brand"];
+  const LEAD = ["kind", "condition", "grade", "battery", "brand"];
   const leadFacets = LEAD.flatMap((id) => allFacets.filter((f) => f.id === id));
   const specFacets = allFacets.filter((f) => !LEAD.includes(f.id));
   // Long lists fold away: these start closed unless one of their values is chosen.
@@ -172,6 +172,9 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
     );
   };
 
+  // The types of item in this list (lib/kinds.ts), most first, over the list on a department's page.
+  const kindFacet = allFacets.find((f) => f.id === "kind");
+  const tabKinds = categories.length && kindFacet ? [...kindFacet.values].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value)) : [];
   // Tabs over the list: only categories with something in them (or the one picked), like the filter sheet.
   const tabCategories = categories.filter((c) => (live.categories[c.slug] ?? 0) > 0 || query.category === c.slug);
 
@@ -290,6 +293,15 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
           </nav>
         ) : null}
       </div>
+      {tabKinds.length > 1 ? (
+        <nav className="chips chips-scroll kind-chips" aria-label={t.facetLabels.kind}>
+          {tabKinds.map((v) => (
+            <Link key={v.value} href={href("kind", selected(kindFacet!, v.value) ? null : v.value)} className={`chip${selected(kindFacet!, v.value) ? " is-selected" : ""}`} aria-current={selected(kindFacet!, v.value) ? "true" : undefined} scroll={false}>
+              {v.value} <span className="chip-count">{v.count}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
 
       <div className="listing-bar">
         <div className="chips chips-scroll">

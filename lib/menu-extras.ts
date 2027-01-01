@@ -1,4 +1,5 @@
-import { availability, currentPrice, oneCardPerModel } from "@/lib/catalog";
+import { availability, currentPrice, isRealBrand, oneCardPerModel } from "@/lib/catalog";
+import { kindHref, kindOf } from "@/lib/kinds";
 import type { MenuDepartment, Product } from "@/lib/erp/types";
 
 /**
@@ -19,6 +20,17 @@ export interface GroupExtra {
   /** A product to show the group's photo from: one with a real photo, in stock first. */
   photo?: Product;
   /** Lowest price today among what can be ordered, whole KES. */
+  fromPrice?: number;
+  /** The types of item in the group that can be bought now, most first. Empty when there are fewer than two. */
+  kinds: KindExtra[];
+}
+
+/** A type of item in the department (lib/kinds.ts): "Access points", "Toner". */
+export interface KindExtra {
+  name: string;
+  count: number;
+  href: string;
+  photo?: Product;
   fromPrice?: number;
 }
 
@@ -63,23 +75,41 @@ export function departmentExtras(d: MenuDepartment, products: Product[], now: nu
   // Counted like the department page: one per model, so "17 available" reads the same in the menu and on the page.
   const cards = oneCardPerModel(forSale, now);
 
+  const kindsIn = (list: Product[], href: (kind: string) => string): KindExtra[] => {
+    const by = new Map<string, Product[]>();
+    for (const p of list) {
+      const k = kindOf(p);
+      if (k) by.set(k, [...(by.get(k) ?? []), p]);
+    }
+    if (by.size < 2) return [];
+    return [...by.entries()]
+      .map(([name, ps]) => {
+        const prices = ps.map((p) => currentPrice(p, now)).filter((x) => x > 0);
+        return { name, count: ps.length, href: href(name), photo: [...ps].sort((a, b) => photoRank(a, b, now))[0], ...(prices.length ? { fromPrice: Math.min(...prices) } : {}) };
+      })
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  };
+
   const groups = d.groups.map((g) => {
     // A heading alone has no links: its own category is the one named like it (the ERP leaves the list empty).
     const categorySlugs = g.categories.length ? g.categories.map((c) => c.slug) : [slugOf(g.name)];
     const inGroup = forSale.filter((p) => categorySlugs.includes(p.categorySlug));
     const photo = [...inGroup].sort((a, b) => photoRank(a, b, now))[0];
     const prices = inGroup.map((p) => currentPrice(p, now)).filter((x) => x > 0);
-    return { count: cards.filter((p) => categorySlugs.includes(p.categorySlug)).length, categorySlugs, ...(photo ? { photo } : {}), ...(prices.length ? { fromPrice: Math.min(...prices) } : {}) };
+    const inCards = cards.filter((p) => categorySlugs.includes(p.categorySlug));
+    // A heading with one category says nothing more than its own name: its types are the useful links.
+    const only = categorySlugs.length === 1 && cards.some((p) => !categorySlugs.includes(p.categorySlug)) ? categorySlugs[0] : undefined;
+    return { count: inCards.length, categorySlugs, kinds: kindsIn(inCards, (k) => kindHref(d.slug, k, only)), ...(photo ? { photo } : {}), ...(prices.length ? { fromPrice: Math.min(...prices) } : {}) };
   });
 
   // Brands: the ERP's list (with logos) when it sends one, else counted from the catalogue.
   let brands: BrandExtra[];
   // Counts are what can be bought now, like the department's; the ERP's list gives the order and logos.
   const forSaleOf = (brand: string) => cards.filter((p) => p.brand.toLowerCase() === brand.toLowerCase()).length;
-  if (d.brands?.length) brands = d.brands.map((b) => ({ name: b.name, count: forSaleOf(b.name), ...(b.logo ? { logo: b.logo } : {}) })).filter((b) => b.count > 0);
+  if (d.brands?.length) brands = d.brands.map((b) => ({ name: b.name, count: forSaleOf(b.name), ...(b.logo ? { logo: b.logo } : {}) })).filter((b) => b.count > 0 && isRealBrand(b.name));
   else {
     const counts = new Map<string, number>();
-    for (const p of forSale) if (p.brand) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
+    for (const p of cards) if (isRealBrand(p.brand)) counts.set(p.brand, (counts.get(p.brand) ?? 0) + 1);
     brands = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8).map(([name, count]) => ({ name, count }));
   }
 

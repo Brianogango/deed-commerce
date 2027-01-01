@@ -16088,3 +16088,14 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     transform: none;
   }
 }
+
+/* The types of item in a department (lib/kinds.ts): one row that slides on phones, wrapped on wider screens. */
+.kind-chips {
+  margin-bottom: var(--s4);
+}
+@media (min-width: 901px) {
+  .kind-chips {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
