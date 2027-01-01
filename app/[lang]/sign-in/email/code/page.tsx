@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { redirect } from "next/navigation";
 
 import { CodeForm } from "@/components/auth/CodeForm";

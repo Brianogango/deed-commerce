@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { SubmitButton } from "@/components/SubmitButton";
 
 import { signOut } from "@/app/[lang]/sign-in/actions";

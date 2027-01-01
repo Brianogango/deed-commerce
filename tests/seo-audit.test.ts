@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { brandOf } from "@/lib/erp/from-erp";
 
 import { mockDeliveryRates } from "@/lib/erp/mock-delivery-rates";
 import { mockProducts } from "@/lib/erp/mock-data";
@@ -70,4 +71,21 @@ describe("Kiswahili pages in search", () => {
     m = await import("@/lib/i18n");
     expect(m.pageMeta("sw", "/deals").robots).toEqual({ index: false, follow: false });
   });
+});
+
+it("recognises the Epson cartridge with a printer compatibility list, but not a generic refill", () => {
+  const name = "INK CART EPSON 101 Black for L4150, L4160, L6160 - 127ml - C13T03V14A";
+  const brand = brandOf({ name, specs: {} });
+  expect(brand).toBe("Epson");
+  const p = item(name, brand, { "Part number": "SUPPLIERONLY" });
+  expect(merchantFeedXml([p])).toContain("<g:mpn>C13T03V14A</g:mpn>");
+  expect(productLd(p)).toMatchObject({ mpn: "C13T03V14A" });
+  expect(brandOf({ name: "Compatible " + name, specs: {} })).toBe("Generic");
+  expect(brandOf({ name: "Ink cartridge for Epson C13T03V14A", specs: {} })).toBe("Generic");
+});
+
+it("uses valid manufacturer fields without turning a SKU or zero placeholder into a barcode", () => {
+  const p = item("HP 136A toner", "HP", { "Manufacturer Part Number": "W1360A", Barcode: "0000000000000", "EAN-13": "4006381333931" });
+  expect(makerCodes(p)).toEqual({ brand: "HP", mpn: "W1360A", gtin: "4006381333931" });
+  expect(makerCodes(item("USB cable", "Generic", { SKU: "4006381333931", GTIN: "0000000000000" }))).toEqual({});
 });

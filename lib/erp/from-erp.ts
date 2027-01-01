@@ -19,6 +19,7 @@
  * (masked serials, no unpriced items) apply as for every other ERP reply.
  */
 
+import { epsonInkCode } from "./epson-ink";
 import { inspectionChecks } from "../listing-details";
 import { keyFeatures } from "@/lib/key-features";
 import { technicianName } from "./technician";
@@ -251,6 +252,7 @@ export function brandOf(item: Pick<ErpCommerceItem, "name" | "specs">): string {
   const s = item.specs ?? {};
   const b = [s.brand, s.Brand, s.make, s.manufacturer].find((x) => typeof x === "string" && x.trim()) as string | undefined;
   if (b && !/^(generic|n\/?a|none|other|unbranded|-)$/i.test(b.trim())) return b.trim();
+  if (!b && epsonInkCode(item.name)) return "Epson";
   // No brand field: the name's first word, only when it's a maker the store knows ("AFRICAN", "EXTERNAL"
   // or "FLOWER" are not brands, and neither is a size such as 15.6").
   const words = item.name.trim().toLowerCase().split(/[\s/,()]+/).filter(Boolean);

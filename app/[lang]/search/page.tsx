@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { after } from "next/server";
 
 import { Icon } from "@/components/Icon";
@@ -63,7 +63,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
           </div>
           <h1 className="t-h2">{t.searchDeed}</h1>
           <p>{t.searchHint}</p>
-          <form action="/search" role="search" style={{ width: "100%" }}>
+          <form action={lang === "sw" ? "/sw/search" : "/search"} role="search" style={{ width: "100%" }}>
             <label className="search-field">
               <Icon name="magnifying-glass" />
               <span className="visually-hidden">{t.searchStore}</span>
@@ -121,7 +121,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         <Icon name="magnifying-glass" />
       </div>
       <h2 className="t-h3">{t.nothingTitle}</h2>
-      <form action="/search" className="action-row" role="search">
+      <form action={lang === "sw" ? "/sw/search" : "/search"} className="action-row" role="search">
         <label className="search-field">
           <span className="visually-hidden">{t.searchStore}</span>
           <input type="search" name="q" defaultValue={q} enterKeyHint="search" />

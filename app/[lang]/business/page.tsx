@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { submitLead } from "@/app/actions";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ApprovalsScreen, AssetsScreen, CreditScreen, QuotesScreen } from "@/components/BusinessFeatureScreens";

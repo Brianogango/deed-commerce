@@ -1,6 +1,6 @@
 import { studentLaptopsHref } from "@/lib/catalog";
 import { Countdown } from "@/components/Countdown";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { brandLogo } from "@/lib/brand-logos";
 import { hasBrand } from "@/lib/erp/from-erp";

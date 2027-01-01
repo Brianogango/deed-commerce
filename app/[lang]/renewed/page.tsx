@@ -12,7 +12,7 @@ import { texts } from "@/lib/i18n/texts";
 import { modelRows, renewedLaptops } from "@/lib/landing";
 import { storeFaqs } from "@/lib/landing-faqs";
 import type { Product } from "@/lib/erp/types";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 // Made for each visit: this page reads the visitor's cookies, session or filters. (Catalogue pages are cached; see app/[lang]/layout.tsx.)
 export const dynamic = "force-dynamic";

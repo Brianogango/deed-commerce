@@ -1,5 +1,5 @@
 import { missingKeyboard } from "@/lib/listing-details";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { displayImages, isStandin } from "@/lib/standin";
 import { hasBrand } from "@/lib/erp/from-erp";
 

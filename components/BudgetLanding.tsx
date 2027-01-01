@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { currentPrice, oneCardPerModel } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";

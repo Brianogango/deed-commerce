@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { usePathname, useRouter } from "next/navigation";
 import { type ComponentType, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { subscribeUpdates, unseenUpdates, updatesServerSnapshot, updatesSnapshot } from "@/lib/updates-client";

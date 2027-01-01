@@ -1,7 +1,7 @@
 "use client";
 
 import { shortName } from "./text";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { type FormEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState, useTransition } from "react";
 
 import { useLang } from "@/components/LangProvider";

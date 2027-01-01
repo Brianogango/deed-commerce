@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { kindHref, kindOf } from "@/lib/kinds";
 import type { Product } from "@/lib/erp/types";

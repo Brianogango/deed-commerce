@@ -1,6 +1,6 @@
 import { missingKeyboard } from "@/lib/listing-details";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HomePhoto } from "@/components/HomePhoto";

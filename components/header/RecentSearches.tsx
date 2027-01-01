@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { useEffect, useState } from "react";
 
 /** The shopper's last few searches, kept on this phone only (localStorage), newest first. */

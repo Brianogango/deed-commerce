@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { type ReactNode, Suspense } from "react";
 
 import { BusinessLink, CheckoutGate, HeaderEffects, HeaderSession, NavLink, TabBar } from "@/components/header/islands";
@@ -117,7 +117,7 @@ export function HeaderNav({ logo, departments, links, offers, business, popularS
   const bar = departments.filter((d) => d.inBar);
 
   const searchForm = (id: string) => (
-    <form action="/search" role="search">
+    <form action={lang === "sw" ? "/sw/search" : "/search"} role="search">
       <label className="search-field">
         {icons.search}
         <span className="visually-hidden">{t.searchStore}</span>

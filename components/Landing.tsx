@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { formatKes } from "@/lib/format";
 import type { HomePhoto as Photo } from "@/lib/home-photos";
