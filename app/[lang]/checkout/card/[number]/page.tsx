@@ -119,7 +119,7 @@ export default async function CardPayPage({ params }: PageProps<"/[lang]/checkou
             </div>
 
             <ul className="card-pay__card card-pay__facts">
-              <li>{icon("M7 3h10v18l-3-2-2 2-2-2-3 2z M10 8h4 M10 12h4")}<span><strong>eTIMS receipt</strong> by SMS to {maskPhone(order.contactPhone)}</span></li>
+              <li>{icon("M7 3h10v18l-3-2-2 2-2-2-3 2z M10 8h4 M10 12h4")}<span><strong>KRA eTIMS tax invoice</strong> sent to {maskPhone(order.contactPhone)}</span></li>
               {order.fulfilment === "DELIVERY"
                 ? <li>{icon("M3 7h11v9H3z M14 10h4l3 3v3h-7 M7 19a2 2 0 100-4 2 2 0 000 4z M17 19a2 2 0 100-4 2 2 0 000 4z")}<span><strong>Delivered</strong> to your address</span></li>
                 : <li>{icon("M12 21s-7-6-7-11a7 7 0 1114 0c0 5-7 11-7 11z M12 12a2 2 0 100-4 2 2 0 000 4z")}<span><strong>Collect</strong> at {loc?.name ?? "the Deed shop"}</span></li>}

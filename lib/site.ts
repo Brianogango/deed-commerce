@@ -82,6 +82,7 @@ export const site = {
   legal: {
     name: process.env.LEGAL_NAME?.trim() || "Deed Technologies Ltd",
     address: process.env.LEGAL_ADDRESS?.trim() || "Nairobi, Kenya",
+    registration: process.env.COMPANY_REGISTRATION?.trim() || "",
     odpcRegistration: process.env.ODPC_REGISTRATION?.trim() || "",
   },
   /** The social accounts linked from the footer and the structured data. */

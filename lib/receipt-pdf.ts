@@ -137,7 +137,7 @@ export function receiptPdf(r: ReceiptData): Uint8Array {
   // Footer.
   y = 120;
   line(y + 20);
-  text(r.invoiceNumber ? `eTIMS tax invoice: ${r.invoiceNumber}` : "Your eTIMS tax invoice follows by SMS once KRA has issued it.", M, y, 9.5, true);
+  text(r.invoiceNumber ? `eTIMS tax invoice: ${r.invoiceNumber}` : "We will send your KRA eTIMS tax invoice separately.", M, y, 9.5, true);
   text("This receipt confirms the payment Deed booked for this order. It is not a tax invoice.", M, y - 15, 9, false, "0.4 0.39 0.5");
   text("Questions? Reply to the order SMS, or visit deed.co.ke/help.", M, y - 29, 9, false, "0.4 0.39 0.5");
   text("Deed Technologies Ltd · Nairobi, Kenya", M, 48, 8.5, false, "0.4 0.39 0.5");

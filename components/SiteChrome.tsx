@@ -303,7 +303,7 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <p className="footer-signup-title">{t.subscribe.title}</p>
               <p className="footer-signup-note">{t.subscribe.note}</p>
             </div>
-            <SubscribeForm lang={lang} text={t.subscribe} />
+            <SubscribeForm lang={lang} text={t.subscribe} privacy={lang === "sw" ? "Jinsi tunavyotumia barua pepe yako" : "How we use your email"} />
           </div>
           <div className="footer-grid">
             <div className="footer-brand">

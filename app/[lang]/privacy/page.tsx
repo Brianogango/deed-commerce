@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
+import { seller } from "@/lib/seller";
 import { site } from "@/lib/site";
 
 /**
@@ -15,7 +16,7 @@ import { site } from "@/lib/site";
 
 type Section = { id: string; h: string; p?: string[]; list?: string[] };
 
-const UPDATED = { en: "19 December 2026", sw: "19 Desemba 2026" };
+const UPDATED = { en: "1 January 2027", sw: "1 Januari 2027" };
 
 const T = texts({
   en: {
@@ -36,7 +37,8 @@ const T = texts({
           "Orders and payments: what you bought, your delivery address or collection point, the M-Pesa number you pay from, and M-Pesa receipt numbers. Card payments are taken by Pesapal on its own page; we see only the card type, its last four digits and whether it was paid.",
           "After you buy: warranties, devices registered to you, repairs, returns and trade-ins, including the photos, serial numbers and condition answers you give us.",
           "What you choose to add: saved items, price and stock alerts, reviews (shown with your first name and initial), message preferences and your consent to offers, recorded with its date.",
-          "Messages: what you write in a quote, support or callback request, and what you type to the shopping assistant (see below).",
+          "Messages: what you write in a quote, support or callback request, with the name, phone, email and organisation you give, and what you type to the shopping assistant (see below).",
+          "Email sign-up: your email address and the date you signed up, if you join our offers list.",
           "Lipa Pole Pole plans: the product, the amount, the schedule you choose and your payments.",
           "Deed Xpress agents: if you apply, your shop's details and photo, your national ID, KRA PIN certificate and business permit, your WhatsApp and M-Pesa numbers, and later the sales and commission on your account.",
           "Deed Business: your company's details and the names, emails and roles of the people it adds. Passwords are stored only as secure hashes.",
@@ -50,7 +52,7 @@ const T = texts({
           "To run your account and carry out your orders, deliveries, payments, warranties, repairs, returns, trade-ins and plans. The Act allows this because it is needed for our contract with you.",
           "To issue tax invoices through KRA eTIMS and keep business records for as long as tax law requires. This is a legal obligation.",
           "To keep accounts and payments safe, prevent fraud and improve our catalogue and service. These are our legitimate interests, and we weigh them against your rights.",
-          "To send you offers by SMS, email or WhatsApp, only if you ticked the box. This is your consent, and you can withdraw it at any time in your account or with the link in any offer.",
+          "To send you offers by SMS, email or WhatsApp, only if you ticked the box or signed up for our emails. This is your consent, and you can withdraw it at any time in your account or with the link in any offer.",
         ],
       },
       {
@@ -66,7 +68,8 @@ const T = texts({
           "A licensed financing partner, only if you choose to pay later: your order number, the amount and your phone number. You apply on the partner's own page under its privacy notice; it tells us only whether it approved, the deposit and term, and when it has paid Deed. Deed doesn't see your credit assessment.",
           "Anthropic, our AI provider, for the shopping assistant (see below).",
           "KRA, and the police, courts or regulators when the law requires it.",
-          "Our own systems: Deed's ERP keeps your orders, invoices, warranties and repairs, and our hosting provider stores the site's data for us.",
+          "Our own systems: Deed's ERP keeps your orders, invoices, warranties and repairs, and our hosting provider, Contabo, stores the data for us.",
+          "Resend, which delivers our emails.",
         ],
       },
       {
@@ -81,7 +84,7 @@ const T = texts({
         id: "abroad",
         h: "Data sent outside Kenya",
         p: [
-          "Some providers process data outside Kenya: Anthropic in the United States for the shopping assistant, and Google if you sign in with Google. We use only providers that protect personal data to the standard the Act requires, and send them only what the task needs.",
+          "This site, its records and Deed's own system run on servers we rent from Contabo, in a data centre outside Kenya. Other providers outside Kenya are Resend, which sends our emails; Anthropic in the United States, for the shopping assistant; Google, if you sign in with Google; and WhatsApp, if you message us there. We use only providers that protect personal data to the standard the Act requires, and send them only what the task needs.",
         ],
       },
       {
@@ -93,6 +96,8 @@ const T = texts({
           "Orders and tax invoices are kept for at least five years, as Kenyan tax law requires. After you delete your account they are kept without your name.",
           "Warranty, repair and return records are kept for as long as the warranty or claim lasts, then as business records for as long as the law requires.",
           "Agent applications and documents are kept while the application or agency is active, and afterwards only as long as the law requires.",
+          "Your address stays on our offers list until you unsubscribe, with the link in any email.",
+          "Quote and support requests are kept while we deal with them, and afterwards only as long as we need the record.",
           "Shopping assistant conversations are not kept on our servers.",
         ],
       },
@@ -133,7 +138,8 @@ const T = texts({
         id: "cookies",
         h: "Cookies and your browser",
         p: [
-          "We use only the cookies the site needs: one to keep you signed in, one for your cart when you aren't signed in, one to remember your language, one to recognise a device you've signed in from before, and short-lived ones during Google sign-in and business-account set-up. We don't use advertising or tracking cookies. Your compare list and recently viewed items stay in your browser and are not sent to us.",
+          "We use only the cookies the site needs to work: to keep you signed in (30 days), to hold your cart (60 days), to let you open an order you placed without an account (30 days), to apply a promo code (7 days), to remember your language (a year), to recognise a device you've signed in from before (5 years), and short-lived ones during Google sign-in and business-account set-up. We don't use advertising or tracking cookies, or any analytics service, so there is nothing to accept or refuse.",
+          "Your compare list, recent searches, recently viewed items and items saved before you sign in are kept in your browser, and you can clear them there. To show them to you, the page asks us for those products' names and prices; we don't keep a record of it against you.",
         ],
       },
       {
@@ -161,7 +167,8 @@ const T = texts({
           "Oda na malipo: ulichonunua, anwani yako ya kuletewa au kituo cha kuchukulia, namba ya M-Pesa unayolipia, na namba za risiti za M-Pesa. Malipo ya kadi yanapokelewa na Pesapal kwenye ukurasa wake; sisi tunaona aina ya kadi, tarakimu zake nne za mwisho na kama imelipwa tu.",
           "Baada ya kununua: dhamana, vifaa vilivyosajiliwa kwako, matengenezo, urudishaji na kubadilisha vifaa, pamoja na picha, namba za serial na majibu kuhusu hali ya kifaa unayotupa.",
           "Unachochagua kuongeza: vitu ulivyohifadhi, arifa za bei na za bidhaa kurudi, maoni (yanaonyeshwa kwa jina lako la kwanza na herufi ya kwanza ya jina la pili), mapendeleo ya ujumbe na idhini yako ya kupokea ofa, inayohifadhiwa pamoja na tarehe yake.",
-          "Ujumbe: unachoandika kwenye ombi la bei, la msaada au la kupigiwa simu, na unachoandika kwa msaidizi wa ununuzi (tazama hapa chini).",
+          "Ujumbe: unachoandika kwenye ombi la bei, la msaada au la kupigiwa simu, pamoja na jina, simu, barua pepe na shirika unalotupa, na unachoandika kwa msaidizi wa ununuzi (tazama hapa chini).",
+          "Kujiandikisha kwa barua pepe: anwani yako ya barua pepe na tarehe uliyojiandikisha, ukijiunga na orodha yetu ya ofa.",
           "Mipango ya Lipa Pole Pole: bidhaa, kiasi, ratiba unayochagua na malipo yako.",
           "Mawakala wa Deed Xpress: ukiomba, taarifa na picha ya duka lako, kitambulisho chako cha taifa, cheti cha KRA PIN na kibali cha biashara, namba zako za WhatsApp na M-Pesa, na baadaye mauzo na kamisheni kwenye akaunti yako.",
           "Deed Business: taarifa za kampuni yako na majina, barua pepe na majukumu ya watu inaowaongeza. Nywila zinahifadhiwa kwa njia salama isiyoweza kusomwa tu.",
@@ -175,7 +182,7 @@ const T = texts({
           "Kuendesha akaunti yako na kutekeleza oda, uletaji, malipo, dhamana, matengenezo, urudishaji, kubadilisha vifaa na mipango yako. Sheria inaruhusu hili kwa sababu linahitajika kwa mkataba wetu nawe.",
           "Kutoa ankara za kodi kupitia KRA eTIMS na kuhifadhi kumbukumbu za biashara kwa muda sheria ya kodi inavyotaka. Hili ni wajibu wa kisheria.",
           "Kulinda akaunti na malipo, kuzuia ulaghai na kuboresha katalogi na huduma yetu. Haya ni maslahi yetu halali, na tunayapima dhidi ya haki zako.",
-          "Kukutumia ofa kwa SMS, barua pepe au WhatsApp, ikiwa tu uliweka alama. Hii ni idhini yako, na unaweza kuiondoa wakati wowote kwenye akaunti yako au kwa kiungo kilicho kwenye kila ofa.",
+          "Kukutumia ofa kwa SMS, barua pepe au WhatsApp, ikiwa tu uliweka alama au ulijiandikisha kupokea barua pepe zetu. Hii ni idhini yako, na unaweza kuiondoa wakati wowote kwenye akaunti yako au kwa kiungo kilicho kwenye kila ofa.",
         ],
       },
       {
@@ -191,7 +198,8 @@ const T = texts({
           "Mshirika wa fedha mwenye leseni, ikiwa tu utachagua kulipa baadaye: namba ya oda, kiasi na namba yako ya simu. Unaomba kwenye ukurasa wa mshirika chini ya taarifa yake ya faragha; anatuambia tu kama ameidhinisha, amana na muda, na alipoilipa Deed. Deed haioni tathmini yako ya mkopo.",
           "Anthropic, mtoa huduma wetu wa AI, kwa msaidizi wa ununuzi (tazama hapa chini).",
           "KRA, na polisi, mahakama au wadhibiti sheria inapotaka.",
-          "Mifumo yetu wenyewe: ERP ya Deed inahifadhi oda, ankara, dhamana na matengenezo yako, na mtoa huduma wetu wa seva anahifadhi data ya tovuti kwa niaba yetu.",
+          "Mifumo yetu wenyewe: ERP ya Deed inahifadhi oda, ankara, dhamana na matengenezo yako, na mtoa huduma wetu wa seva, Contabo, anahifadhi data hiyo kwa niaba yetu.",
+          "Resend, inayotuma barua pepe zetu.",
         ],
       },
       {
@@ -206,7 +214,7 @@ const T = texts({
         id: "abroad",
         h: "Data inayotumwa nje ya Kenya",
         p: [
-          "Baadhi ya watoa huduma wanashughulikia data nje ya Kenya: Anthropic nchini Marekani kwa msaidizi wa ununuzi, na Google ukiingia kwa Google. Tunatumia tu watoa huduma wanaolinda data binafsi kwa kiwango Sheria inachotaka, na tunawatumia tu kile kazi inachohitaji.",
+          "Tovuti hii, kumbukumbu zake na mfumo wa Deed zinaendeshwa kwenye seva tunazokodi kutoka Contabo, katika kituo cha data kilicho nje ya Kenya. Watoa huduma wengine walio nje ya Kenya ni Resend, inayotuma barua pepe zetu; Anthropic nchini Marekani, kwa msaidizi wa ununuzi; Google, ukiingia kwa Google; na WhatsApp, ukituandikia huko. Tunatumia tu watoa huduma wanaolinda data binafsi kwa kiwango Sheria inachotaka, na tunawatumia tu kile kazi inachohitaji.",
         ],
       },
       {
@@ -218,6 +226,8 @@ const T = texts({
           "Oda na ankara za kodi zinahifadhiwa kwa angalau miaka mitano, kama sheria ya kodi ya Kenya inavyotaka. Baada ya kufuta akaunti yako zinahifadhiwa bila jina lako.",
           "Kumbukumbu za dhamana, matengenezo na urudishaji zinahifadhiwa muda wote dhamana au dai linapoendelea, kisha kama kumbukumbu za biashara kwa muda sheria inavyotaka.",
           "Maombi na nyaraka za mawakala zinahifadhiwa ombi au uwakala unapoendelea, na baadaye kwa muda sheria inavyotaka tu.",
+          "Anwani yako inabaki kwenye orodha yetu ya ofa hadi ujiondoe, kwa kiungo kilicho kwenye kila barua pepe.",
+          "Maombi ya bei na ya msaada yanahifadhiwa tunapoyashughulikia, na baadaye kwa muda tunaohitaji kumbukumbu hiyo tu.",
           "Mazungumzo na msaidizi wa ununuzi hayahifadhiwi kwenye seva zetu.",
         ],
       },
@@ -256,7 +266,8 @@ const T = texts({
         id: "cookies",
         h: "Vidakuzi na kivinjari chako",
         p: [
-          "Tunatumia tu vidakuzi ambavyo tovuti inahitaji: kimoja kukuweka umeingia, kimoja kwa kikapu chako usipokuwa umeingia, kimoja kukumbuka lugha yako, kimoja kutambua kifaa ulichowahi kuingia nacho, na vya muda mfupi wakati wa kuingia kwa Google na kuanzisha akaunti ya biashara. Hatutumii vidakuzi vya matangazo wala vya kufuatilia. Orodha yako ya kulinganisha na bidhaa ulizotazama karibuni zinabaki kwenye kivinjari chako na hazitumwi kwetu.",
+          "Tunatumia tu vidakuzi ambavyo tovuti inahitaji ili ifanye kazi: kukuweka umeingia (siku 30), kuhifadhi kikapu chako (siku 60), kukuwezesha kufungua oda uliyoweka bila akaunti (siku 30), kutumia msimbo wa punguzo (siku 7), kukumbuka lugha yako (mwaka mmoja), kutambua kifaa ulichowahi kuingia nacho (miaka 5), na vya muda mfupi wakati wa kuingia kwa Google na kuanzisha akaunti ya biashara. Hatutumii vidakuzi vya matangazo, vya kufuatilia, wala huduma yoyote ya takwimu, kwa hivyo hakuna cha kukubali au kukataa.",
+          "Orodha yako ya kulinganisha, utafutaji wa karibuni, bidhaa ulizotazama na ulizohifadhi kabla ya kuingia zinabaki kwenye kivinjari chako, na unaweza kuzifuta hapo. Ili kukuonyesha, ukurasa unatuuliza majina na bei za bidhaa hizo; hatuhifadhi kumbukumbu yake dhidi yako.",
         ],
       },
       {
@@ -276,6 +287,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">)
 export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy">) {
   const { lang } = await pageLang(params);
   const t = T[lang];
+  const from = await seller();
   return (
     <div className="container">
       <Breadcrumbs items={[{ name: t.crumb, href: "/privacy" }]} />
@@ -286,7 +298,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/privacy
         <p className="t-small t-muted">{t.updated(UPDATED[lang])}</p>
         <p className="legal-review-note">{t.review}</p>
         <p>
-          {t.who(site.legal.name, site.legal.address)} {t.odpc(site.legal.odpcRegistration)}
+          {t.who(from.name, from.address)} {t.odpc(site.legal.odpcRegistration)}
         </p>
         <p>
           {t.contact} <a href={`mailto:${site.email}`}>{site.email}</a> · <a href={`tel:+${site.phoneCall}`}>{site.phoneDisplay}</a>

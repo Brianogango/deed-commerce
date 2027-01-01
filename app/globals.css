@@ -16301,3 +16301,22 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A link inside a sentence or list item shows by more than its colour. */
+.prose li a:not(.btn):not(.card),
+.prose p a:not(.btn):not(.card),
+.checkout-accept a,
+.footer-subscribe-privacy a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-subscribe-privacy {
+  margin: 8px 0 0;
+  font-size: var(--text-sm);
+}
+.footer-subscribe-privacy a {
+  color: var(--on-dark);
+}
+.checkout-accept {
+  margin: 12px 0;
+}

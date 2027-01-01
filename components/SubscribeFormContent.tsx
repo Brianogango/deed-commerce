@@ -6,13 +6,15 @@ import { subscribe, type SubscribeState } from "@/app/actions";
 
 interface Props {
   lang: "en" | "sw";
+  /** "See our privacy policy", under the field: signing up is the consent, so it says what for and links here. */
+  privacy: string;
   text: { label: string; placeholder: string; button: string; sent: string; invalid: string; failed: string };
 }
 
 const initial: SubscribeState = { status: "idle" };
 
 /** Footer email sign-up (A1.1): one field and a button; the result is announced in place. */
-export function SubscribeForm({ lang, text }: Props) {
+export function SubscribeForm({ lang, text, privacy }: Props) {
   const [state, action, pending] = useActionState(subscribe, initial);
 
   if (state.status === "sent") {
@@ -49,6 +51,9 @@ export function SubscribeForm({ lang, text }: Props) {
       </div>
       <input type="hidden" name="lang" value={lang} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="visually-hidden" aria-hidden="true" />
+      <p className="footer-subscribe-privacy">
+        <a href="/privacy">{privacy}</a>
+      </p>
       <p id="footer-email-msg" className="footer-subscribe-msg" role="alert">
         {message}
       </p>
