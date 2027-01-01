@@ -54,10 +54,28 @@ function useMe(): Me {
   return useSyncExternalStore(subscribe, () => me, () => initial);
 }
 if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== ME_KEY || !event.newValue) return;
+    try {
+      const count = JSON.parse(event.newValue).cartCount;
+      if (!Number.isSafeInteger(count) || count < 0 || count === me.cartCount) return;
+      // Do not write the incoming change back to the other tabs.
+      me = { ...me, cartCount: count, bump: me.bump + 1 };
+      subs.forEach((notify) => notify());
+    } catch { /* Ignore invalid cached data. */ }
+  });
   window.addEventListener("deed:cart", (e) => {
     const count = (e as CustomEvent<{ count?: number }>).detail?.count;
     if (typeof count === "number") set({ cartCount: count, bump: me.bump + 1 });
   });
+}
+
+/** Server actions on /cart refresh the page without changing the pathname. */
+export function CartCountSync({ count }: { count: number }) {
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count } }));
+  }, [count]);
+  return null;
 }
 
 const closeDetails = () =>
@@ -107,10 +125,13 @@ export function HeaderEffects({ commerce }: { commerce: boolean }) {
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
+    const revision = me.bump;
     if (commerce)
       fetch("/api/session", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((d) => d && set(d))
+        .then((d) => {
+          if (d) set({ ...d, cartCount: revision === me.bump ? d.cartCount : me.cartCount });
+        })
         .catch(() => {});
     closeDetails();
     document.querySelectorAll<HTMLElement>(".drawer").forEach((d) => {

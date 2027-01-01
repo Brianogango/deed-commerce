@@ -39,7 +39,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
   const cardStock = avail.collectToday
     ? { text: sw ? "Ipo" : "In stock", tone: "success" }
     : avail.orderable
-      ? { text: sw ? "Inapatikana" : "Available", tone: "success" }
+      ? { text: avail.short, tone: avail.tone }
       : avail.askForPrice
         ? { text: avail.short, tone: "muted" }
         : { text: sw ? "Imeisha" : "Sold out", tone: "muted" };
@@ -94,8 +94,8 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           <span className="card-note is-info">
             {product.configsOfModel
               ? sw
-                ? `Chaguo ${product.configsOfModel} · RAM, hifadhi na daraja`
-                : `${product.configsOfModel} options · memory, storage, grade`
+                ? `Chaguo ${product.configsOfModel} · vifaa ${product.unitsOfModel}`
+                : `${product.configsOfModel} configurations · ${product.unitsOfModel} units`
               : sw
                 ? `Vifaa ${product.unitsOfModel} vilivyopimwa vya kuchagua`
                 : `${product.unitsOfModel} tested units to choose from`}
@@ -133,8 +133,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
         </div>
         <div className="card-meta">
           <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
-          {/* A card only says whether it can be bought: in stock, available to order, or sold out. When and
-              where to collect, and how long an order-in takes, are on the product page. */}
+          {/* Show the ERP lead time for items ordered in. */}
           <span className={`stock stock-${cardStock.tone}`}>{cardStock.text}</span>
         </div>
       </div>

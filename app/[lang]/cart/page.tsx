@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CartCountSync } from "@/components/header/islands";
 import { TidyCheckoutForm } from "@/components/cart/TidyCheckoutForm";
 import { SubmitButton } from "@/components/SubmitButton";
 import Link from "next/link";
@@ -68,6 +69,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   if (!cart.lines.length) {
     return (
       <div className="container">
+        <CartCountSync count={0} />
         <div className="state">
           <div className="state-mark">
             <Icon name="cart-shopping" />
@@ -86,6 +88,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
 
   return (
     <div className="container cart-page">
+      <CartCountSync count={cart.itemCount} />
       <div className="cart-main">
         <h1 className="t-display cart-title">{t.title}</h1>
         <Link href="/" className="text-link">{lang === "sw" ? "Endelea kununua" : "Continue shopping"}</Link>
@@ -237,7 +240,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
             <dd className="t-muted">{t.vatAtCheckout}</dd>
           </div>
           <div className="summary-total">
-            <dt>{t.total}</dt>
+            <dt>{t.total} ({t.excludesVat})</dt>
             <dd className="price">
               <span className="if-pickup">{formatKes(itemsTotal)}</span>
               <span className="if-delivery">{deliveryTotal}</span>
