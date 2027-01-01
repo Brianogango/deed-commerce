@@ -16135,3 +16135,17 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   body:has(.mini-cart-items) .product-purchase-bar.is-away { visibility: hidden; }
   .product-purchase-bar .price { white-space: normal; }
 }
+
+/* A staff slide's picture is a scene, so it fills its stage; a sale poster carries words and is never cropped. */
+.hero-carousel .hc-card:not(.is-campaign) .hc-visual:has(.hc-poster) { padding: 0; }
+.hero-carousel .hc-card:not(.is-campaign) .hc-visual > picture { position: absolute; inset: 0; }
+.hero-carousel .hc-card:not(.is-campaign) .hc-poster {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: 28% 50%;
+}
+.hero-carousel .hc-card:not(.is-campaign):hover .hc-poster { transform: scale(1.02); }

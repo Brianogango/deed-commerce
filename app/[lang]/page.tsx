@@ -199,7 +199,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     return product ? dealShowsIn(product, campaigns, "home_banner", now)
       : bannerCampaigns.some((c) => s.id === c.id || s.id === `sale-${c.id}`);
   });
-  const slides = eligibleSlides.length ? eligibleSlides : defaults;
+  // Staff's slides replace the built-in ones, but a live sale still leads: a promotion started in the ERP
+  // must not stay off the home page because someone once wrote a slide there.
+  const staffSales = eligibleSlides.some((s) => s.tone === "campaign" || /^\/(sw\/)?deals(?:[?#]|$)/.test(s.link));
+  const slides = eligibleSlides.length
+    ? [...(staffSales ? [] : defaults.filter((s) => s.id.startsWith("sale-"))), ...eligibleSlides].slice(0, 6)
+    : defaults;
   // A banner says "all 10 checks passed" only when they all did; otherwise just the grade, so a promotion
   // doesn't put a failed check in the headline (the product page shows every check).
   const unitChip = (p: Product) => {
@@ -211,7 +216,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? unitChip(p) : undefined;
   // A campaign slide's "ends in" is kept current in the browser by ChromeMotion, like the top bar.
   const saleEyebrow = (s: HomeSlide) => {
-    const c = !eligibleSlides.length && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;
+    const c = !staffSales && s.id.startsWith("sale-") ? bannerCampaigns.find((x) => `sale-${x.id}` === s.id) : undefined;
     return c ? (
       <>
         {c.name} · {dict.chrome.endsIn.toLowerCase()} <span data-ends-at={c.endsAt} data-lang={lang}>
