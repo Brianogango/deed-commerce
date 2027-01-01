@@ -16301,3 +16301,9 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Seven services: four to a row leaves no card on its own. */
+@media (min-width: 1100px) {
+  .service-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

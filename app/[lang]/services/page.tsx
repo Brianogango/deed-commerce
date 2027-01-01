@@ -14,7 +14,7 @@ import { pageMeta } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { texts } from "@/lib/i18n/texts";
 
-const ICONS = { support: "headset", cctv: "video", network: "network-wired", devices: "laptop", repairs: "screwdriver-wrench", software: "compact-disc" } as const;
+const ICONS = { support: "headset", cctv: "video", network: "network-wired", devices: "laptop", repairs: "screwdriver-wrench", software: "compact-disc", disposal: "recycle" } as const;
 
 const T = texts({
   en: {
@@ -30,6 +30,7 @@ const T = texts({
       devices: ["Device setup", "New laptops imaged, set up and delivered ready to use, with accounts, email and security in place."],
       repairs: ["Repairs for offices", "Collection, workshop repair and return for a whole fleet, tracked in one place."],
       software: ["Licensed software", "Microsoft 365, Office and Windows licences, bought and installed properly."],
+      disposal: ["IT equipment disposal", "Old laptops, desktops and printers collected, wiped, and bought back, reused or recycled."],
     },
     quote: "Request a quote",
     tell: "Tell us what you need.",
@@ -49,6 +50,7 @@ const T = texts({
       devices: ["Kuandaa vifaa", "Laptop mpya zinawekwa programu, kuandaliwa na kuletwa tayari kutumika, pamoja na akaunti, barua pepe na usalama."],
       repairs: ["Matengenezo kwa ofisi", "Kuchukua, kutengeneza karakana na kurudisha kwa vifaa vyote, vikifuatiliwa sehemu moja."],
       software: ["Programu zenye leseni", "Leseni za Microsoft 365, Office na Windows, zinanunuliwa na kusakinishwa ipasavyo."],
+      disposal: ["Kuondoa vifaa vya zamani vya IT", "Laptop, kompyuta na printa za zamani zinachukuliwa, zinafutwa data, kisha zinanunuliwa, kutumiwa tena au kurejelezwa."],
     },
     quote: "Omba bei",
     tell: "Tuambie unachohitaji.",

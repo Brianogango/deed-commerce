@@ -63,6 +63,7 @@ const T = texts({
       "Network and Wi-Fi setup": "Kuweka mtandao na Wi-Fi",
       "Device setup and deployment": "Kuandaa na kusambaza vifaa",
       "Repairs for an office": "Matengenezo kwa ofisi",
+      "IT equipment disposal": "Kuondoa vifaa vya zamani vya IT",
       "Something else": "Kitu kingine",
       "Laptops for a team": "Laptop kwa timu",
       "Desktops and monitors": "Kompyuta za mezani na skrini",

@@ -8,7 +8,7 @@ import { DEPARTMENT_PHOTOS, IDEA_PHOTOS, NEED_PHOTOS, type HomePhoto } from "@/l
 export interface ServicePage {
   slug: string;
   /** The card on /services this page belongs to. */
-  id: "support" | "cctv" | "network" | "devices" | "repairs" | "software";
+  id: "support" | "cctv" | "network" | "devices" | "repairs" | "software" | "disposal";
   name: string;
   metaTitle: string;
   description: string;
@@ -280,6 +280,50 @@ export const SERVICE_PAGES: ServicePage[] = [
     form: { kind: "business", choice: "Software licences", placeholder: "For example: Microsoft 365 for 12 people with email on our own domain.", cta: "Ask for a quotation" },
     second: { href: "/c/software", label: "See software we sell" },
     department: { slug: "software", title: "Software you can buy today" },
+  },
+  {
+    slug: "it-disposal",
+    id: "disposal",
+    name: "IT equipment disposal",
+    metaTitle: "IT equipment disposal in Nairobi: wiped, reused or recycled",
+    description: "Clear out old laptops, desktops, servers and printers in Nairobi. Listed by serial number, wiped, then bought back, reused or recycled. Ask Deed for a quotation.",
+    h1: "Old IT equipment, cleared out properly",
+    sub: "We list it, wipe it, buy back what still has value and see that the rest is recycled, so old machines stop filling a storeroom and your data doesn't leave with them.",
+    photo: DEPARTMENT_PHOTOS["desktops-monitors"]!,
+    proof: [["check", "Listed by serial number"], ["shield-halved", "Data wiped"], ["wallet", "Paid for what has value"], ["recycle", "The rest recycled"]],
+    coverTitle: "What we do with your old equipment",
+    cover: [
+      ["Collect it", "From your office, by arrangement. We confirm any charge before we come."],
+      ["List it", "Type, model and serial number, so you can take it off your own register."],
+      ["Wipe it", "Every drive is wiped before a machine is reused. A drive that can't be wiped is destroyed."],
+      ["Buy back what works", "We value each machine and make you an offer for the lot."],
+      ["Reuse it", "Good machines are repaired, tested and used again, which beats recycling them."],
+      ["Recycle the rest", "Equipment past repair goes to an e-waste handler licensed by NEMA, not to a dumpsite."],
+    ],
+    steps: [
+      ["Send us a list or photos", "Roughly how many laptops, desktops, screens and printers, and whether they switch on."],
+      ["We value it", "You get an offer for what we'd buy and the cost, if any, of clearing the rest."],
+      ["We collect and list it", "You sign for what leaves the building, and so do we."],
+      ["We wipe, then reuse or recycle", "And give you a written list of what happened to each item."],
+    ],
+    adviceTitle: "Before you let old machines go",
+    advice: [
+      ["Deleting files isn't wiping", "Files you delete, and even a quick format, can often be recovered. The whole drive has to be overwritten or destroyed."],
+      ["Customer and staff records are your responsibility", "Kenya's Data Protection Act still applies to what's on a computer you're giving away."],
+      ["Check who takes your e-waste", "Handling and transporting waste in Kenya needs a NEMA licence. Ask to see it, whoever you use."],
+      ["Don't wait too long", "A three-year-old laptop in a cupboard loses value every month."],
+      ["Public bodies have their own rules", "Government offices must follow the procurement law on disposing of assets. Tell us what paperwork you need."],
+    ],
+    faqs: [
+      { q: "Do you pay for old computers?", a: "Yes, if they still have value. We make one offer for the lot. Very old or broken equipment may have none, and clearing it may cost something. You see both figures before you decide." },
+      { q: "What proof do we get that our data is gone?", a: "A written list of each machine with its serial number, whether the drive was wiped or destroyed, and the date." },
+      { q: "What do you take?", a: "Laptops, desktops, screens, servers, printers, network equipment, UPS units and cables. Ask us about anything else." },
+      { q: "Is there a smallest amount?", a: "We collect from offices by arrangement. For one or two laptops, a trade-in at the shop is quicker.", href: "/trade-in" },
+      { q: "Can we swap old laptops for newer ones?", a: "Yes. We can take the value of the old ones off a quotation for the new ones.", href: "/bulk-laptops" },
+    ],
+    form: { kind: "it_service", choice: "IT equipment disposal", placeholder: "For example: 25 old laptops, 10 desktops and 4 printers in Upper Hill. About half still switch on.", cta: "Ask for an offer" },
+    visitNote: "We confirm any collection charge before we come.",
+    second: { href: "/trade-in", label: "Just one laptop? Trade it in" },
   },
 ];
 

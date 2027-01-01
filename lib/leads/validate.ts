@@ -4,7 +4,7 @@ import { normaliseKenyanPhone } from "../phone";
 export type LeadFieldErrors = Partial<Record<"serviceType" | "contactName" | "phone" | "email" | "details" | "sites" | "devices" | "preferredDate" | "company", string>>;
 
 const SERVICE_TYPES = {
-  it_service: ["IT support contract", "CCTV installation", "Network and Wi-Fi setup", "Device setup and deployment", "Repairs for an office", "Something else"],
+  it_service: ["IT support contract", "CCTV installation", "Network and Wi-Fi setup", "Device setup and deployment", "Repairs for an office", "IT equipment disposal", "Something else"],
   business: ["Laptops for a team", "Desktops and monitors", "Printers and consumables", "Software licences", "A business account", "Something else"],
 } as const;
 
