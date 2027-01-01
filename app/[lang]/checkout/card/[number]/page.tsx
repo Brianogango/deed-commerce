@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -101,7 +102,7 @@ export default async function CardPayPage({ params }: PageProps<"/[lang]/checkou
                       <span className="card-pay__item-name">{i.name}</span>
                       <span className="card-pay__item-meta">
                         {i.quantity > 1 ? `Qty ${i.quantity} · ` : ""}
-                        {i.warrantyMonths > 0 ? `${i.warrantyMonths}-month warranty` : "Tested by Deed"}
+                        {i.warrantyMonths > 0 ? `${termText(i.warrantyMonths)} warranty` : "Tested by Deed"}
                       </span>
                     </span>
                     <span className="card-pay__price">{formatKes(i.lineTotal)}</span>

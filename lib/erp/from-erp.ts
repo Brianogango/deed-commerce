@@ -171,7 +171,7 @@ export function splitListingId(id: string): { productId: string; unitId?: string
 /** The ERP's collection points (lib/commerce/catalog.ts COMMERCE_LOCATIONS) with the names the store shows. */
 export const ERP_LOCATIONS: Record<string, string> = { shop: "Deed shop", warehouse: "Deed warehouse" };
 
-const LABELS: Record<string, string> = { cpu: "Processor", processor: "Processor", ram: "Memory", memory: "Memory", storage: "Storage", ssd: "Storage", hdd: "Storage", screen: "Screen", display: "Screen", os: "Operating system", gpu: "Graphics", graphics: "Graphics", battery: "Battery", weight: "Weight", brand: "Brand", model: "Model", mpn: "Part number", modelnumber: "Model number", sku: "Item code", ean: "Barcode", upc: "Barcode" };
+const LABELS: Record<string, string> = { cpu: "Processor", processor: "Processor", ram: "Memory", memory: "Memory", storage: "Storage", ssd: "Storage", hdd: "Storage", screen: "Screen", display: "Screen", os: "Operating system", gpu: "Graphics", graphics: "Graphics", battery: "Battery", batterywarranty: "Battery warranty", weight: "Weight", brand: "Brand", model: "Model", mpn: "Part number", modelnumber: "Model number", sku: "Item code", ean: "Barcode", upc: "Barcode" };
 const ATTRIBUTE: Record<string, string> = { Processor: "processor", Memory: "memory", Storage: "storage", Screen: "screen" };
 
 function human(key: string): string {
@@ -340,7 +340,7 @@ function vendorOptionOf(o: ErpVendorOffer, brand: string) {
   const warranty =
     o.warrantyProvider === "vendor"
       ? { months: Number(o.warrantyMonths) || 0, provider: "vendor", providerName: "Deed", terms: o.warrantyTerms?.trim() || "Claims are handled through Deed." }
-      : { months: Number(o.warrantyMonths) || 0, provider: "manufacturer", providerName: brand };
+      : { months: Number(o.warrantyMonths) || 0, provider: "manufacturer", ...(hasBrand({ brand }) ? { providerName: brand } : {}) };
   // An order from a partner is never ready the same day: "0–1 days" is shown as 1 working day.
   const min = Math.max(1, Math.ceil(Number(o.leadTimeDaysMin)));
   const max = Math.max(min, Math.ceil(Number(o.leadTimeDaysMax)));

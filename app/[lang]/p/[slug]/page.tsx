@@ -49,7 +49,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/p/[slug]">
 function warrantyLine(p: Product, t: Dict["product"]): string {
   if (p.warranty.months === 0) return t.none;
   const who = p.warranty.provider === "deed" ? "Deed" : (p.warranty.providerName ?? (p.warranty.provider === "vendor" ? t.supplier : t.manufacturer));
-  return t.months(p.warranty.months, who);
+  // A battery with a shorter cover than the product (a UPS) is said beside it, not only in the specifications.
+  const battery = p.specs.find((s) => /^battery warranty$/i.test(s.label))?.value;
+  return battery ? `${t.months(p.warranty.months, who)} (${t.battery} ${battery})` : t.months(p.warranty.months, who);
 }
 
 function returnsLine(p: Product, t: Dict["product"]): string {

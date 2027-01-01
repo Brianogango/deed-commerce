@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import "server-only";
 
 import { isStandin } from "@/lib/standin";
@@ -139,7 +140,7 @@ function compareRows(a: Product, b: Product, lang: Lang, now: number): AiCompare
     rows.push({ label: lang === "sw" ? "Betri" : "Battery", a: a.unit ? `${a.unit.passport.batteryHealthPct}%` : "—", b: b.unit ? `${b.unit.passport.batteryHealthPct}%` : "—" });
     rows.push({ label: lang === "sw" ? "Daraja" : "Grade", a: a.unit?.passport.grade ?? "—", b: b.unit?.passport.grade ?? "—" });
   }
-  rows.push({ label: lang === "sw" ? "Dhamana" : "Warranty", a: lang === "sw" ? `Miezi ${a.warranty.months}` : `${a.warranty.months} months`, b: lang === "sw" ? `Miezi ${b.warranty.months}` : `${b.warranty.months} months` });
+  rows.push({ label: lang === "sw" ? "Dhamana" : "Warranty", a: termText(a.warranty.months, lang), b: termText(b.warranty.months, lang) });
   return rows;
 }
 

@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import type { Widen } from "./texts";
 
 /**
@@ -412,7 +413,8 @@ export const en = {
     choiceAsk: "Ask for a price",
     metaDescription: (name: string, desc: string, price: string) => `${name}: ${desc} ${price}, excluding VAT.`,
     none: "None",
-    months: (n: number, who: string) => `${n} months · ${who}`,
+    battery: "battery",
+    months: (n: number, who: string) => `${termText(n)} · ${who}`,
     supplier: "Supplier",
     manufacturer: "Manufacturer",
     returnsSoftware: "Unused, unactivated",
@@ -619,7 +621,7 @@ export const en = {
     readyInDays: "Ready in {d} working days",
     collectToday: "In stock",
     gone: "No longer available",
-    warranty: (n: number) => `${n}-month warranty`,
+    warranty: (n: number) => `${termText(n).replace(/s$/, "").replace(" ", "-")} warranty`,
     priceUpdated: (p: string) => `Price updated from ${p}`,
     quantityOf: (name: string) => `Quantity of ${name}`,
     fewer: "One fewer",

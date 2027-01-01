@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import "server-only";
 
 import { activeCampaign, availability, conditionLabel, currentPrice, oneCardPerModel, productHref, sortProducts, totalStock } from "@/lib/catalog";
@@ -94,7 +95,7 @@ function details(p: Product, now: number) {
     ...summary(p, now),
     description: p.description.slice(0, 600),
     specs: p.specs.map((s) => `${s.label}: ${s.value}`),
-    warranty: `${p.warranty.months} months (${p.warranty.provider === "manufacturer" ? (p.warranty.providerName ?? "manufacturer") : p.warranty.provider})`,
+    warranty: `${termText(p.warranty.months)} (${p.warranty.provider === "manufacturer" ? (p.warranty.providerName ?? "manufacturer") : p.warranty.provider})`,
     availability_detail: availability(p).label,
     ...(camp ? { campaign_ends: camp.endsAt } : {}),
     ...(p.unit

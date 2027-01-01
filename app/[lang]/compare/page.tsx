@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -34,7 +35,7 @@ const T = texts({
     condition: "Condition",
     battery: "Battery health",
     warranty: "Warranty",
-    months: (n: number) => `${n} months`,
+    months: (n: number) => termText(n),
     none: "None",
     availability: "Availability",
     checks: "Checks passed",
@@ -66,7 +67,7 @@ const T = texts({
     condition: "Hali",
     battery: "Afya ya betri",
     warranty: "Dhamana",
-    months: (n: number) => `Miezi ${n}`,
+    months: (n: number) => termText(n, "sw"),
     none: "Hakuna",
     availability: "Upatikanaji",
     checks: "Vipimo vilivyofaulu",

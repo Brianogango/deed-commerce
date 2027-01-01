@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import type { Dict } from "./en";
 
 /**
@@ -409,7 +410,8 @@ export const sw: Dict = {
     choiceAsk: "Uliza bei",
     metaDescription: (name, desc, price) => `${name}: ${desc} ${price}, bila VAT.`,
     none: "Hakuna",
-    months: (n, who) => `Miezi ${n} · ${who}`,
+    battery: "betri",
+    months: (n, who) => `${termText(n, "sw")} · ${who}`,
     supplier: "Msambazaji",
     manufacturer: "Mtengenezaji",
     returnsSoftware: "Haijatumika, haijaamilishwa",
@@ -616,7 +618,7 @@ export const sw: Dict = {
     readyInDays: "Tayari baada ya siku {d} za kazi",
     collectToday: "Ipo",
     gone: "Haipatikani tena",
-    warranty: (n) => `Dhamana ya miezi ${n}`,
+    warranty: (n) => `Dhamana ya ${termText(n, "sw").toLowerCase()}`,
     priceUpdated: (p) => `Bei imebadilika kutoka ${p}`,
     quantityOf: (name) => `Idadi ya ${name}`,
     fewer: "Punguza moja",

@@ -1,3 +1,4 @@
+import { termText } from "@/lib/term";
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
 import { hasBrand } from "@/lib/erp/from-erp";
 import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
@@ -133,7 +134,7 @@ export function productLd(p: Product, now?: number): Json {
       {
         "@type": "PropertyValue",
         name: "Warranty",
-        value: p.warranty.months > 0 ? `${p.warranty.months} months, ${p.warranty.provider === "deed" ? "Deed" : p.warranty.providerName ?? p.warranty.provider}` : "None",
+        value: p.warranty.months > 0 ? `${termText(p.warranty.months)}, ${p.warranty.provider === "deed" ? "Deed" : p.warranty.providerName ?? p.warranty.provider}` : "None",
       },
     ],
   };
