@@ -16149,3 +16149,111 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
   object-position: 28% 50%;
 }
 .hero-carousel .hc-card:not(.is-campaign):hover .hc-poster { transform: scale(1.02); }
+
+/* ---------------------------------------------------------------- landing pages (lib/landing.ts) */
+/* Shorter than the business hero: the laptops are what people came for. */
+.lp-hero.lp-hero--short {
+  min-height: 0;
+  padding: 40px 48px 22px;
+  gap: 28px;
+}
+.lp-steps--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.landing-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+@media (hover: hover) and (pointer: fine) {
+  .landing-chip:hover {
+    border-color: var(--cyan);
+  }
+}
+.landing-visit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4);
+}
+.landing-visit .card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.landing-visit address {
+  font-style: normal;
+  line-height: 1.6;
+}
+.landing-visit dl {
+  margin: 0;
+  width: 100%;
+}
+.landing-visit dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.landing-visit dt {
+  font-weight: 700;
+}
+.landing-visit dd {
+  margin: 0;
+}
+.landing-visit p {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .lp-steps--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.landing-more ul {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .lp-steps--four,
+  .landing-visit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lp-hero.lp-hero--short {
+    padding: 28px 20px 18px;
+  }
+  /* The text covers the whole photo on a phone, so the photo steps well back. */
+  .lp-hero.lp-hero--short .lp-hero-photo {
+    height: 100% !important; /* over the band .lp-hero uses on phones */
+  }
+  .lp-hero.lp-hero--short::before {
+    background: linear-gradient(180deg, rgba(32, 22, 77, 0.84) 0%, rgba(32, 22, 77, 0.95) 100%);
+  }
+}
+.footer-popular {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 32px;
+  font-size: var(--text-sm);
+  color: var(--on-dark-muted);
+}
+.footer-popular a {
+  color: var(--on-dark);
+}
+.footer-popular a:hover {
+  color: var(--white);
+  text-decoration: underline;
+}
