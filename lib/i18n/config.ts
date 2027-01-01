@@ -28,10 +28,19 @@ export function localePath(lang: Lang, path: string): string {
  * Pages with a full Kiswahili translation. Others still render under /sw (with
  * the Kiswahili header and footer) but are kept out of search until translated.
  */
-export const TRANSLATED = [/^\/$/, /^\/c\//, /^\/p\//, /^\/renewed\//, /^\/search$/, /^\/deals$/, /^\/brands\//, /^\/help(\/grades)?$/, /^\/cart$/, /^\/checkout(\/status\/.+)?$/, /^\/sign-in(\/code|\/welcome)?$/, /^\/orders\/[^/]+$/, /^\/lipa-pole-pole$/, /^\/trade-in$/, /^\/services$/, /^\/business$/, /^\/xpress$/, /^\/privacy$/, /^\/repairs(\/track)?$/, /^\/warranty$/, /^\/xpress\/apply$/, /^\/parts$/, /^\/ai$/];
+export const TRANSLATED = [/^\/$/, /^\/c\//, /^\/p\//, /^\/renewed\//, /^\/search$/, /^\/deals$/, /^\/brands\//, /^\/help(\/grades)?$/, /^\/cart$/, /^\/checkout(\/status\/.+)?$/, /^\/sign-in(\/code|\/welcome)?$/, /^\/orders\/[^/]+$/, /^\/lipa-pole-pole$/, /^\/trade-in$/, /^\/services$/, /^\/business$/, /^\/xpress$/, /^\/privacy$/, /^\/terms$/, /^\/repairs(\/track)?$/, /^\/warranty$/, /^\/xpress\/apply$/, /^\/parts$/, /^\/ai$/];
 
 export function isTranslated(path: string): boolean {
   return TRANSLATED.some((r) => r.test(path));
+}
+
+/**
+ * Pages about one visitor's own cart, order or account. They are never in search, so their address needn't
+ * stand for one language: they follow the shopper's choice. Signing in, buying and coming back from paying
+ * all arrive at the plain address (/checkout, /orders/…), and a Kiswahili shopper must stay in Kiswahili.
+ */
+export function isPersonalPage(path: string): boolean {
+  return /^\/(?:cart|checkout|orders|account|sign-in|reserve|compare)(?:\/|$)/.test(path);
 }
 
 /** Only translated storefront destinations get a Kiswahili prefix. */

@@ -14,6 +14,15 @@ it("keeps English and Kiswahili addresses stable despite a saved preference", ()
   }
 });
 
+it("keeps a Kiswahili shopper in Kiswahili through buying, paying and signing in", () => {
+  const at = (path: string, cookie: string) => proxy(new NextRequest("https://shop.test" + path, { headers: { cookie } })).headers.get("x-middleware-rewrite");
+  for (const path of ["/cart", "/checkout", "/checkout/status/DC-1", "/orders/DC-1", "/account", "/sign-in/code"]) {
+    expect(at(path, "deed_lang=sw")).toBe("https://shop.test/sw" + path);
+    expect(at(path, "deed_lang=en")).toBe("https://shop.test/en" + path);
+  }
+  expect(storeHref("sw", "/terms")).toBe("/sw/terms");
+});
+
 it("keeps language on translated links and leaves other destinations intact", () => {
   expect(storeHref("sw", "/")).toBe("/sw");
   expect(storeHref("sw", "/c/laptops?max=30000#grid")).toBe("/sw/c/laptops?max=30000#grid");

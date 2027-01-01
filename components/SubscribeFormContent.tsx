@@ -2,6 +2,8 @@
 
 import { useActionState } from "react";
 
+import Link from "@/components/StoreLink";
+
 import { subscribe, type SubscribeState } from "@/app/actions";
 
 interface Props {
@@ -52,7 +54,7 @@ export function SubscribeForm({ lang, text, privacy }: Props) {
       <input type="hidden" name="lang" value={lang} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="visually-hidden" aria-hidden="true" />
       <p className="footer-subscribe-privacy">
-        <a href="/privacy">{privacy}</a>
+        <Link href="/privacy">{privacy}</Link>
       </p>
       <p id="footer-email-msg" className="footer-subscribe-msg" role="alert">
         {message}

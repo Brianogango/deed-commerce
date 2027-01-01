@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
+import { isPersonalPage, LANG_COOKIE } from "@/lib/i18n/config";
 import { SHARED_SECONDS } from "@/lib/shared-briefly";
 
 /** Top-level pages of the business portal (app/b), as served at business.deed.africa/<page>. */
@@ -58,7 +59,9 @@ export function proxy(request: NextRequest) {
   if (NOT_STORE.test(url.pathname)) return NextResponse.next();
   const filtered = filteredDepartment(url.pathname, url.search);
   const path = filtered ?? url.pathname;
-  url.pathname = `/en${path === "/" ? "" : path}`;
+  // A public address always means one language. A shopper's own pages (cart, checkout, orders, account) follow their choice.
+  const lang = isPersonalPage(url.pathname) && request.cookies.get(LANG_COOKIE)?.value === "sw" ? "sw" : "en";
+  url.pathname = `/${lang}${path === "/" ? "" : path}`;
   const res = NextResponse.rewrite(url);
   // Preserve the existing cache policy for public and personalised pages.
   res.headers.set("CDN-Cache-Control", "no-store");

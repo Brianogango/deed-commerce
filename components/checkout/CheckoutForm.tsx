@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "@/components/StoreLink";
 import { announceDeliveryFee } from "@/components/checkout/ChosenDelivery";
 import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef, useState } from "react";
 
@@ -534,7 +535,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
           </button>
           {/* The Consumer Protection Act: a clear chance to check, correct and accept or decline just before the agreement. */}
           <p className="t-small t-muted checkout-accept">
-            {t.acceptCheck} {t.accept} <a href="/terms" target="_blank" rel="noopener">{t.acceptTerms}</a> {t.acceptAnd} <a href="/privacy" target="_blank" rel="noopener">{t.acceptPrivacy}</a>.
+            {t.acceptCheck} {t.accept} <Link href="/terms" target="_blank" rel="noopener">{t.acceptTerms}</Link> {t.acceptAnd} <Link href="/privacy" target="_blank" rel="noopener">{t.acceptPrivacy}</Link>.
           </p>
           <p className="notice notice-info">
             {icons.shield}
