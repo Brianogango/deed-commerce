@@ -60,7 +60,7 @@ const T = texts({
         h: "Who we share it with",
         p: ["Only the people needed to do what you asked, and never for their own marketing. We don't sell your personal data."],
         list: [
-          "Safaricom, for M-Pesa payments, and our SMS provider, to send codes and order updates.",
+          "Safaricom, for M-Pesa payments, and Telerivet, our SMS provider, to send codes and order updates.",
           "Pesapal, for card payments.",
           "Google, only if you choose to sign in with Google.",
           "The Deed Xpress point you collect from, and the rider or courier delivering your order: your name, phone number and order.",
@@ -69,7 +69,7 @@ const T = texts({
           "Anthropic, our AI provider, for the shopping assistant (see below).",
           "KRA, and the police, courts or regulators when the law requires it.",
           "Our own systems: Deed's ERP keeps your orders, invoices, warranties and repairs, and our hosting provider, Contabo, stores the data for us.",
-          "Resend, which delivers our emails.",
+          "Our emails go out from Deed's own company mailboxes, on our email hosting company's server.",
         ],
       },
       {
@@ -84,7 +84,7 @@ const T = texts({
         id: "abroad",
         h: "Data sent outside Kenya",
         p: [
-          "This site, its records and Deed's own system run on servers we rent from Contabo, in a data centre outside Kenya. Other providers outside Kenya are Resend, which sends our emails; Anthropic in the United States, for the shopping assistant; Google, if you sign in with Google; and WhatsApp, if you message us there. We use only providers that protect personal data to the standard the Act requires, and send them only what the task needs.",
+          "This site, its records and Deed's own system run on servers we rent from Contabo, in a data centre outside Kenya. Other providers outside Kenya are Telerivet, which passes on our SMS messages; Anthropic in the United States, for the shopping assistant; Google, if you sign in with Google; and WhatsApp, if you message us there. We use only providers that protect personal data to the standard the Act requires, and send them only what the task needs.",
         ],
       },
       {
@@ -190,7 +190,7 @@ const T = texts({
         h: "Tunaowashirikisha",
         p: ["Wale tu wanaohitajika kufanya ulichoomba, na kamwe si kwa matangazo yao wenyewe. Hatuuzi data yako binafsi."],
         list: [
-          "Safaricom, kwa malipo ya M-Pesa, na mtoa huduma wetu wa SMS, kutuma namba za siri na taarifa za oda.",
+          "Safaricom, kwa malipo ya M-Pesa, na Telerivet, mtoa huduma wetu wa SMS, kutuma namba za siri na taarifa za oda.",
           "Pesapal, kwa malipo ya kadi.",
           "Google, ikiwa tu utachagua kuingia kwa Google.",
           "Kituo cha Deed Xpress unachochukulia, na mwendesha pikipiki au kampuni inayokuletea oda: jina lako, namba ya simu na oda yako.",
@@ -199,7 +199,7 @@ const T = texts({
           "Anthropic, mtoa huduma wetu wa AI, kwa msaidizi wa ununuzi (tazama hapa chini).",
           "KRA, na polisi, mahakama au wadhibiti sheria inapotaka.",
           "Mifumo yetu wenyewe: ERP ya Deed inahifadhi oda, ankara, dhamana na matengenezo yako, na mtoa huduma wetu wa seva, Contabo, anahifadhi data hiyo kwa niaba yetu.",
-          "Resend, inayotuma barua pepe zetu.",
+          "Barua pepe zetu zinatumwa kutoka kwenye masanduku ya barua pepe ya Deed yenyewe, kwenye seva ya kampuni inayotuhifadhia barua pepe.",
         ],
       },
       {
@@ -214,7 +214,7 @@ const T = texts({
         id: "abroad",
         h: "Data inayotumwa nje ya Kenya",
         p: [
-          "Tovuti hii, kumbukumbu zake na mfumo wa Deed zinaendeshwa kwenye seva tunazokodi kutoka Contabo, katika kituo cha data kilicho nje ya Kenya. Watoa huduma wengine walio nje ya Kenya ni Resend, inayotuma barua pepe zetu; Anthropic nchini Marekani, kwa msaidizi wa ununuzi; Google, ukiingia kwa Google; na WhatsApp, ukituandikia huko. Tunatumia tu watoa huduma wanaolinda data binafsi kwa kiwango Sheria inachotaka, na tunawatumia tu kile kazi inachohitaji.",
+          "Tovuti hii, kumbukumbu zake na mfumo wa Deed zinaendeshwa kwenye seva tunazokodi kutoka Contabo, katika kituo cha data kilicho nje ya Kenya. Watoa huduma wengine walio nje ya Kenya ni Telerivet, inayopitisha SMS zetu; Anthropic nchini Marekani, kwa msaidizi wa ununuzi; Google, ukiingia kwa Google; na WhatsApp, ukituandikia huko. Tunatumia tu watoa huduma wanaolinda data binafsi kwa kiwango Sheria inachotaka, na tunawatumia tu kile kazi inachohitaji.",
         ],
       },
       {

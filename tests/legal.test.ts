@@ -16,7 +16,7 @@ describe("what the law and our own policies say", () => {
   });
   it("names everyone outside Kenya who handles customer data", () => {
     const [en, sw] = src("app/[lang]/privacy/page.tsx").split("\n  sw: {");
-    for (const who of ["Contabo", "Resend", "Anthropic", "Google", "WhatsApp"]) {
+    for (const who of ["Contabo", "Telerivet", "Anthropic", "Google", "WhatsApp"]) {
       expect(en!.slice(en!.indexOf('id: "abroad"'), en!.indexOf('id: "keep"'))).toContain(who);
       expect(sw!.slice(sw!.indexOf('id: "abroad"'), sw!.indexOf('id: "keep"'))).toContain(who);
     }
