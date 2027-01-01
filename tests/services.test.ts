@@ -11,6 +11,10 @@ describe("IT service pages", () => {
   it("opens the form with a choice the form accepts", () => {
     for (const s of SERVICE_PAGES) expect(serviceTypes(s.form.kind)).toContain(s.form.choice);
   });
+  it("says site visits are charged, and never that they are free", () => {
+    for (const id of ["support", "cctv", "network"]) expect(SERVICE_PAGES.find((s) => s.id === id)!.visitNote).toMatch(/charged/);
+    for (const s of SERVICE_PAGES) expect(JSON.stringify(s)).not.toMatch(/costs nothing|free survey|free site|no charge/i);
+  });
   it("promises no price: those belong on the quotation", () => {
     for (const s of SERVICE_PAGES) expect(JSON.stringify(s)).not.toMatch(/KES|KSh|24\/7/);
   });

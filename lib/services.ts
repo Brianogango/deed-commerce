@@ -26,9 +26,13 @@ export interface ServicePage {
   /** Which quote form it opens, and the choice already made on it. */
   form: { kind: "it_service" | "business"; choice: string; placeholder: string; cta: string };
   second?: { href: string; label: string };
+  /** What a visit costs the customer, said beside the form (Brian, 1 Jan 2027: site visits are charged). */
+  visitNote?: string;
   /** Equipment shown from today's catalogue. */
   department?: { slug: string; title: string };
 }
+
+const SITE_VISITS_CHARGED = "Site visits are charged. We tell you the fee before we come, so you can decide first.";
 
 export const SERVICE_PAGES: ServicePage[] = [
   {
@@ -66,9 +70,11 @@ export const SERVICE_PAGES: ServicePage[] = [
       { q: "How much does IT support cost?", a: "It depends on how many people, devices and sites we look after, and what the agreement covers. Tell us those and we'll send a monthly price in writing." },
       { q: "How fast do you respond?", a: "Response times are agreed with you and written into the contract, with urgent problems ahead of small ones." },
       { q: "Do you support equipment we didn't buy from Deed?", a: "Yes. Tell us what you have. We'll list it before we start and say if anything needs attention." },
+      { q: "Do you charge for site visits?", a: "Yes. A one-off visit is charged, and we tell you the fee before we come. On a monthly agreement, the visits it includes are written into the contract." },
       { q: "We only need help once. Do we need a contract?", a: "No. Ask for a quotation for the job itself." },
     ],
     form: { kind: "it_service", choice: "IT support contract", placeholder: "For example: 20 staff in one office in Westlands, Microsoft 365, two printers, and the Wi-Fi keeps dropping.", cta: "Ask for a quotation" },
+    visitNote: SITE_VISITS_CHARGED,
   },
   {
     slug: "cctv-installation",
@@ -90,7 +96,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     steps: [
       ["Tell us about the site", "Shop, office or home, how many places you want covered, and where it is."],
-      ["We survey it", "So the quotation is for your building and not a guess."],
+      ["We survey it", "So the quotation is for your building and not a guess. The visit is charged, and we tell you the fee first."],
       ["You approve the quotation", "Equipment and installation listed separately."],
       ["We install and hand over", "Every camera tested with you before we leave."],
     ],
@@ -102,12 +108,14 @@ export const SERVICE_PAGES: ServicePage[] = [
       ["Tell people they're being recorded", "Put up a clear sign and limit who can see the footage. Kenya's Data Protection Act covers pictures of people."],
     ],
     faqs: [
-      { q: "How much does CCTV installation cost?", a: "It depends on the number of cameras, how far the cables run and how long you keep footage, so we quote after seeing the site.", href: "/guides/cctv-installation-cost-nairobi" },
+      { q: "How much does CCTV installation cost?", a: "It depends on the number of cameras, how far the cables run and how long you keep footage, so we quote after seeing the site. The site visit is charged, and we tell you the fee before we come.", href: "/guides/cctv-installation-cost-nairobi" },
+      { q: "Is the site survey free?", a: SITE_VISITS_CHARGED },
       { q: "Can I watch the cameras when I'm away?", a: "Yes, on your phone, as long as the site has internet. Recording continues on site without it." },
       { q: "Can you work on cameras we already have?", a: "Often, yes. Tell us the make and how many, and we'll check them during the survey." },
       { q: "Do you cover several branches?", a: "Yes. Put the number of sites in the form and we'll plan them together." },
     ],
     form: { kind: "it_service", choice: "CCTV installation", placeholder: "For example: 6 cameras for a two-storey office, with remote viewing on phones.", cta: "Ask for a survey" },
+    visitNote: SITE_VISITS_CHARGED,
     second: { href: "/c/cctv-security", label: "See CCTV equipment" },
     department: { slug: "cctv-security", title: "CCTV equipment we supply" },
   },
@@ -131,7 +139,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     steps: [
       ["Show us the space", "A floor plan if you have one, how many people, and where it's slow today."],
-      ["We check the site", "Walls, distances and where the internet comes in."],
+      ["We check the site", "Walls, distances and where the internet comes in. The visit is charged, and we tell you the fee first."],
       ["You approve the quotation", "Equipment and labour listed separately."],
       ["We install, test and document", "You get the passwords and the plan."],
     ],
@@ -144,11 +152,13 @@ export const SERVICE_PAGES: ServicePage[] = [
     ],
     faqs: [
       { q: "How much does an office network cost?", a: "It depends on the number of points and access points, the distances and the building. We quote after checking the site." },
+      { q: "Is the site visit free?", a: SITE_VISITS_CHARGED },
       { q: "Do you provide the internet connection?", a: "No, that comes from your internet provider. We install and look after everything from their box onwards." },
       { q: "Can you work outside office hours?", a: "Tell us when suits you and we'll confirm it on the quotation." },
       { q: "Which brands do you install?", a: "We supply TP-Link and Ubiquiti UniFi. Tell us if you already have something else." },
     ],
     form: { kind: "it_service", choice: "Network and Wi-Fi setup", placeholder: "For example: 30 people on two floors, 24 cable points and Wi-Fi in the boardroom.", cta: "Ask for a quotation" },
+    visitNote: SITE_VISITS_CHARGED,
     second: { href: "/c/networking", label: "See networking equipment" },
     department: { slug: "networking", title: "Networking equipment we supply" },
   },
@@ -203,7 +213,7 @@ export const SERVICE_PAGES: ServicePage[] = [
     proof: [["screwdriver-wrench", "Our own workshop"], ["check", "You approve the price first"], ["shield-halved", "3-month repair warranty"], ["clock", "Tracked from start to finish"]],
     coverTitle: "How we handle a batch",
     cover: [
-      ["Collection and return", "Arranged with you, so your staff aren't carrying laptops across town."],
+      ["Collection and return", "Arranged with you, so your staff aren't carrying laptops across town. We confirm any charge before we come."],
       ["A report for each machine", "What's wrong, with photos."],
       ["A written price for each", "Approve some and leave others. Nothing starts without your yes."],
       ["Checked before it goes back", "Tested again after the repair."],
@@ -228,6 +238,7 @@ export const SERVICE_PAGES: ServicePage[] = [
       { q: "I have just one laptop of my own. Can you fix it?", a: "Yes. Book it on the repairs page instead.", href: "/repairs" },
     ],
     form: { kind: "it_service", choice: "Repairs for an office", placeholder: "For example: 6 HP laptops, two don't switch on, three need batteries, one has a broken screen.", cta: "Ask for a collection" },
+    visitNote: "We confirm any collection charge before we come.",
     second: { href: "/repairs/track", label: "Track a repair" },
   },
   {

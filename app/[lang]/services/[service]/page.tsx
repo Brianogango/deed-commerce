@@ -112,7 +112,12 @@ export default async function ServicePageView({ params }: PageProps<"/[lang]/ser
           <h2 className="t-h2" id="quote-title" style={{ margin: "8px 0 12px" }}>
             {s.form.cta}
           </h2>
-          <p className="t-body2">Your request goes straight to our sales team, who reply with questions or a quotation. Asking costs nothing.</p>
+          <p className="t-body2">Your request goes straight to our sales team, who reply with questions or a quotation.</p>
+          {s.visitNote ? (
+            <p className="t-body2" style={{ marginTop: 12 }}>
+              <strong>{s.visitNote}</strong>
+            </p>
+          ) : null}
         </div>
         <div className="card" style={{ padding: 28 }}>
           <QuoteForm
