@@ -431,6 +431,17 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               </ul>
             </nav>
           </div>
+          {/* English pages only for now (lib/landing.ts). */}
+          {lang === "en" ? (
+            <nav className="footer-popular" aria-label="Popular pages">
+              <span>Popular:</span>
+              <Link href="/renewed">Refurbished laptops</Link>
+              <Link href="/laptops-under-30000">Laptops under 30,000</Link>
+              <Link href="/student-laptops">Student laptops</Link>
+              <Link href="/bulk-laptops">Bulk laptops for schools and offices</Link>
+              <Link href="/computer-shop-nairobi">Computer shop in Nairobi</Link>
+            </nav>
+          ) : null}
           <div className="footer-legal">
             <span>
               © {year} Deed Technologies Ltd · {t.legal}

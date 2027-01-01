@@ -4,6 +4,7 @@ import type { MetadataRoute } from "next";
 
 import { availability, modelPage, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
+import { LANDING_PATHS, landingInSearch } from "@/lib/landing";
 import { allGuides } from "@/lib/store-content";
 import { isTranslated, localePath } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/site";
@@ -22,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/"), lastModified, changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/deals"), lastModified, changeFrequency: "daily", priority: 0.8 },
     { url: absoluteUrl("/renewed"), lastModified, changeFrequency: "daily", priority: 0.8 },
+    ...LANDING_PATHS.filter((path) => landingInSearch(path, products)).map((path) => ({ url: absoluteUrl(path), lastModified, changeFrequency: "daily" as const, priority: 0.8 })),
     { url: absoluteUrl("/services"), changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/business"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteUrl("/repairs"), changeFrequency: "monthly", priority: 0.6 },
