@@ -1,3 +1,4 @@
+import { studentLaptopsHref } from "@/lib/catalog";
 import { Countdown } from "@/components/Countdown";
 import Link from "next/link";
 
@@ -181,8 +182,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   }
   if (freshUnit?.unit) {
     const tested = freshUnit.unit.passport.testedAt;
-    const eyebrow = Date.parse(tested) <= now ? t.slideNew.eyebrow(formatDate(tested, lang)) : t.renewedEyebrow;
-    defaults.push({ id: "new", label: t.slideNew.label, eyebrow, title: t.slideNew.title, text: t.slideNew.text, button: t.slideNew.button, link: "/c/laptops", tone: "light", productId: freshUnit.id });
+    const eyebrow = Date.parse(tested) <= now && now - Date.parse(tested) <= 7 * 86400000 ? t.slideNew.eyebrow(formatDate(tested, lang)) : t.renewedEyebrow;
+    defaults.push({ id: "new", label: t.slideNew.label, eyebrow, title: t.slideNew.title, text: t.slideNew.text, button: lang === "sw" ? "Ona laptop hii" : "View this laptop", link: productHref(freshUnit), tone: "light", productId: freshUnit.id });
   }
   if (CURRENT_PHASE >= 3) {
     const saving = renewed.filter((p) => p.departmentSlug === "laptops" && availability(p).orderable)
@@ -204,7 +205,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const unitChip = (p: Product) => {
     const checks = p.unit!.passport.checks;
     const passed = checks.filter((c) => c.passed).length;
-    return passed === checks.length ? t.passChip(p.unit!.passport.grade, passed, checks.length) : t.gradeChip(p.unit!.passport.grade);
+    return checks.length && passed === checks.length ? t.passChip(p.unit!.passport.grade, passed, checks.length) : t.gradeChip(p.unit!.passport.grade);
   };
   const chipFor = (s: HomeSlide, p?: Product) =>
     s.id === "lipa" ? t.slideLipa.chip : s.id === "trade" ? t.slideTrade.chip : p?.unit ? unitChip(p) : undefined;
@@ -299,7 +300,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     shown: cheapest(list.filter(hasPhoto)) ?? cheapest(list),
   });
   const needs = [
-    need("students" as const, "/c/laptops?max=30000", laptops.filter((p) => currentPrice(p, now) <= 30000)),
+    need("students" as const, studentLaptopsHref, laptops.filter((p) => currentPrice(p, now) <= 30000 && (p.unit?.passport.batteryHealthPct ?? 0) >= 80)),
     need("business" as const, "/guides/laptops-for-business-kenya", laptops.filter((p) => /thinkpad|elitebook|latitude|probook/i.test(p.name))),
     need("performance" as const, "/search?q=core+i7", laptops.filter((p) => /i7|ryzen 7/i.test(p.attributes.processor ?? p.name) || /16|32/.test(p.attributes.memory ?? ""))),
   ].filter((n): n is typeof n & { pick: Product; shown: Product } => Boolean(n.pick));

@@ -164,7 +164,7 @@ export const sw: Dict = {
     needTitle: "Anza na unachohitaji.",
     allLaptops: "Laptop zote",
     needs: {
-      students: { title: "Kwa wanafunzi", line: "Nyepesi, betri ya muda mrefu, chini ya KES 30k" },
+      students: { title: "Kwa wanafunzi", line: "Afya ya betri 80%+ · hadi KES 30k" },
       business: { title: "Kwa biashara", line: "ThinkPad, EliteBook na Latitude" },
       performance: { title: "Kwa kazi nzito", line: "Core i7 au memory ya 16 GB" },
     },
@@ -349,7 +349,7 @@ export const sw: Dict = {
     deptTitle: (name) => `${name} jijini Nairobi`,
     deptDescription: (name, blurb, n) => `${name}: ${blurb}. ${n} zipo kwa Deed. Bei kwa KES, chukua Nairobi au uletewe.`,
     deptSubtitle: (total: number, ready: number, blurb: string) =>
-      ready > 0 ? `Bidhaa ${total} · ${ready} zipo stoo · ${blurb}` : `Bidhaa ${total}, tunakuagizia · ${blurb}`,
+      `Bidhaa ${total} · ${ready} zipo stoo${total > ready ? ` · ${total - ready} kwa agizo` : ""} · ${blurb}`,
   },
   pages: {
     searchTitle: "Tafuta",
@@ -653,7 +653,7 @@ export const sw: Dict = {
     financingNotHere: "Haipatikani kwa kikapu hiki",
     chooseLater: "Utachagua duka au kituo cha Xpress, au utaandika anwani, unapolipa.",
     nothing: "Hakuna cha kulipia",
-    footnote: "Bei hazijumuishi VAT; iongeze wakati wa kulipa ukiihitaji · risiti ya eTIMS · kurudisha ndani ya siku 30 kwa laptop zilizopimwa upya",
+    footnote: "Bei hazijumuishi VAT. Kagua VAT na usafirishaji kabla ya kulipa · risiti ya eTIMS · kurudisha ndani ya siku 30 kwa laptop zilizopimwa upya",
     checkout: "Lipa",
     excludesVat: "bila VAT",
     vat: "VAT",

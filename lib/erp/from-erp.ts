@@ -19,6 +19,7 @@
  * (masked serials, no unpriced items) apply as for every other ERP reply.
  */
 
+import { inspectionChecks } from "../listing-details";
 import { keyFeatures } from "@/lib/key-features";
 import { technicianName } from "./technician";
 
@@ -462,7 +463,7 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
         batteryHealthPct: Number(u.batteryHealth),
         storageHealthPct: u.storageHealth == null || !Number.isFinite(Number(u.storageHealth)) ? null : Number(u.storageHealth),
         cosmeticNotes: (u.cosmeticNotes ?? []).join("; "),
-        checks: (u.checks ?? []).filter((c) => c.result === "pass" || c.result === "fail").map((c) => ({ name: c.label, passed: c.result === "pass" })),
+        ...inspectionChecks([item.name, u.specs].join(" "), u.checks ?? []),
         ...(u.batteryCycles != null && Number.isFinite(Number(u.batteryCycles)) ? { batteryCycles: Number(u.batteryCycles) } : {}),
         ...(Array.isArray(u.accessories) && u.accessories.length ? { inTheBox: u.accessories } : {}),
         ...(u.installs && (u.installs.os || typeof u.installs.osActivated === "boolean" || typeof u.installs.office === "boolean")

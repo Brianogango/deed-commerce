@@ -297,6 +297,9 @@ function derivedFacetValues(p: Product): Record<string, string> {
 }
 
 export const BATTERY_BANDS = ["90% or more", "80–89%", "Under 80%"] as const;
+export const studentLaptopsHref = "/c/laptops?" + new URLSearchParams([
+  ["max", "30000"], ["battery", BATTERY_BANDS[0]], ["battery", BATTERY_BANDS[1]],
+]).toString();
 export function batteryBand(pct: number): string {
   return pct >= 90 ? BATTERY_BANDS[0] : pct >= 80 ? BATTERY_BANDS[1] : BATTERY_BANDS[2];
 }
@@ -390,6 +393,9 @@ export function parseListingQuery(params: Params, facets: Facet[], showSoldByDef
     const chosen = [...new Set(list(params[f.id]).flatMap((v) => allowed.get(valueKey(v)) ?? []))];
     if (chosen.length) attrs[f.id] = chosen;
   }
+  // A collection URL still applies when the only remaining stock is in a single battery band.
+  const battery = BATTERY_BANDS.filter((band) => list(params.battery).includes(band));
+  if (battery.length) attrs.battery = battery;
   const sort = list(params.sort)[0];
   let min = positiveInt(params.min);
   let max = positiveInt(params.max);

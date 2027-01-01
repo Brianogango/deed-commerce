@@ -189,7 +189,18 @@ export function relatedTo(product: Product, all: Product[], now?: number, max = 
   };
   // Other tested units of this same renewed model are picked on its own page, and the rest show one card per model.
   const own = modelKey(product);
-  return oneCardPerModel(all.filter((p) => p.id !== product.id && p.departmentSlug === product.departmentSlug && sellable(p) && modelKey(p) !== own), now)
+  const kind = productKind(product);
+  const inputType = (name: string) => {
+    if (/\b(backlit|backlight|replacement|internal|spare)\b/i.test(name)) return "part";
+    if (/\bkeyboard\b/i.test(name)) return /\b(mouse|combo)\b/i.test(name) ? "combo" : "keyboard";
+    return "mouse";
+  };
+  return oneCardPerModel(all.filter((p) => {
+    if (p.id === product.id || p.departmentSlug !== product.departmentSlug || !sellable(p) || modelKey(p) === own) return false;
+    if (kind === "other") return p.categorySlug === product.categorySlug;
+    if (productKind(p) !== kind) return false;
+    return kind !== "input" || (inputType(product.name) !== "part" && inputType(p.name) === inputType(product.name));
+  }), now)
     .filter((p) => {
       const gap = Math.abs(currentPrice(p, now) - price) / Math.max(price, 1);
       return modelOf(p) === model || gap <= 0.5;

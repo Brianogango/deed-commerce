@@ -1,3 +1,5 @@
+import { cartVat, linesVat } from "@/lib/business/vat";
+import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import type { Metadata } from "next";
 import { CartCountSync } from "@/components/header/islands";
 import { TidyCheckoutForm } from "@/components/cart/TidyCheckoutForm";
@@ -58,11 +60,12 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
   const live = cart.lines.filter((l) => l.available);
   // A promo code applied here: the ERP says what it takes off now (checked again when the stock is held).
   const promoCode = live.length ? await appliedPromo() : null;
-  const session = promoCode ? await getSession() : null;
+  const session = await getSession();
   const promo = promoCode ? await priceWithPromo(promoCode, live, session?.customer.phone ?? null, session?.customerId ?? "guest").catch(() => null) : null;
   const promoOk = promo?.valid ? promo : null;
   const itemsTotal = promoOk ? promoOk.total : cart.total;
   const deliveryFee = fromFee === undefined ? formatKes(DELIVERY_FEE) : t.fromFee.replace("{fee}", formatKes(fromFee));
+  const vatEstimate = promoOk ? linesVat(promoOk.lines) : cartVat(live);
   const deliveryTotal = fromFee === undefined ? formatKes(itemsTotal + DELIVERY_FEE) : t.plusDelivery.replace("{total}", formatKes(itemsTotal));
   const gone = cart.lines.filter((l) => !l.available);
 
@@ -236,8 +239,8 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
             <dd>{deliveryFee}</dd>
           </div>
           <div>
-            <dt>{t.vat}</dt>
-            <dd className="t-muted">{t.vatAtCheckout}</dd>
+            <dt>{lang === "sw" ? "Bidhaa pamoja na VAT" : "Items incl. VAT"}</dt>
+            <dd>{formatKes(itemsTotal + vatEstimate)}</dd>
           </div>
           <div className="summary-total">
             <dt>{t.total} ({t.excludesVat})</dt>
@@ -247,6 +250,11 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
             </dd>
           </div>
         </dl>
+        {!session && <p className="checkout-note t-small">
+          {mpesaPromptsOn()
+            ? (lang === "sw" ? "Lipa kwa M-Pesa bila kuingia." : "Check out as a guest with M-Pesa.")
+            : (lang === "sw" ? "Ingia kabla ya kulipa. Tutahifadhi kikapu chako." : "Sign in before payment. Your cart will be saved.")}
+        </p>}
         {live.length ? (
           <PromoCode
             applied={promoOk ? { code: promoOk.code, amountText: formatKes(promoOk.discount) } : null}

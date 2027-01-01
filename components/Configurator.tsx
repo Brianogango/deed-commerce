@@ -199,11 +199,12 @@ export function Configurator(props: Props) {
           <summary className="config-fold-head">
             <span className="eyebrow">{t.lipa.title}</span>
             <span className="config-fold-note">
-              {t.lipa.from} {kes(lipa.amount)} {t.lipa.topUps.replace("{n}", String(lipa.parts))} · {t.lipa.noInterest}
+              {t.lipa.from} {kes(lipa.amount)} {t.lipa.topUps.replace("{n}", String(lipa.parts))} · {t.excludesVat} · {t.lipa.noInterest}
             </span>
             <span className="config-fold-chevron" aria-hidden="true">{icons.chevron ?? "›"}</span>
           </summary>
           <div className="config-fold-body">
+            <p className="lipa-how">{t.lipa.from} {kes(Math.round((basePrice + lineVat(basePrice)) / lipa.parts))} {t.lipa.topUps.replace("{n}", String(lipa.parts))} {lang === "sw" ? "pamoja na VAT" : "incl. VAT"}</p>
             <p className="lipa-how">{t.lipa.how}</p>
             <a className="lipa-start" href={lipa.href}>
               {t.lipa.start} ›
@@ -350,9 +351,9 @@ export function Configurator(props: Props) {
       )}
 
       {available ? (
-        <div className={`buy-bar${away ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
+        <div className={`buy-bar product-purchase-bar${away ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
-            <span className="price">{kes(total)}</span>
+            <span className="price">{kes(total)} <small>{t.excludesVat}</small></span>
             <span>{upgraded ? readyLine : day ? collectLine(day, lang) : t.collectToday}</span>
           </div>
           {commerce ? (

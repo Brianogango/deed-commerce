@@ -179,6 +179,7 @@ function parsePassport(v: unknown, path: string): UnitPassport {
     batteryRuntimeMinutes: optNum(o, "batteryRuntimeMinutes"),
     storageHealthPct: optNum(o, "storageHealthPct") ?? null,
     cosmeticNotes: optStr(o, "cosmeticNotes") ?? "",
+    ...(Array.isArray(o.notApplicable) ? { notApplicable: o.notApplicable.filter((x): x is string => typeof x === "string" && !!x.trim()).slice(0, 30).map(x => x.slice(0, 100)) } : {}),
     checks: arr(o.checks, `${path}.checks`).map((c, i) => parseCheck(c, `${path}.checks[${i}]`)),
     ...passportExtras(o),
   };

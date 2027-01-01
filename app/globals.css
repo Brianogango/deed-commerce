@@ -1032,9 +1032,12 @@ main {
     padding: 3px 9px;
     font-size: var(--text-sm);
   }
-  .product-card .card-meta > span:first-child {
-    display: none;
+  .product-card .card-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
   }
+  .product-card .card-meta .stock { text-align: left; }
 }
 
 /* ------------------------------------------------------------ floating nav */
@@ -16098,4 +16101,37 @@ body:has(.photo-viewer[open]) { overflow: hidden; }
     flex-wrap: wrap;
     overflow: visible;
   }
+}
+
+/* Keep pricing and condition legible in the two-column phone grid. */
+.card-disclosure { color: var(--ink); font-size: var(--text-sm); }
+.mini-cart-total strong { white-space: nowrap; }
+.mini-vat { margin: 0; text-align: right; color: var(--ink); }
+.mini-cart-items li { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.mini-cart-img:has(img[hidden]) { visibility: hidden; }
+.checkout-note { text-align: center; color: var(--ink); }
+.product-purchase-bar .price small { font-size: 12px; font-weight: 500; }
+
+@media (max-width: 900px) {
+  html { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .product-card .body :is(.card-specs, .unit-condition, .card-note, .card-meta) {
+    font-size: max(13px, var(--text-xs));
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .product-card .body .card-specs { display: block; overflow: visible; white-space: normal; }
+  .kind-chips { flex-wrap: wrap; }
+  .listing-bar .chips-scroll {
+    scrollbar-width: thin;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 6px;
+    padding-bottom: 6px;
+  }
+  .listing-bar .chips-scroll::-webkit-scrollbar { display: block; height: 4px; }
+  .listing-bar .chips-scroll::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 4px; }
+  .listing-bar .chip { scroll-snap-align: start; }
+  /* Keep Buy now in the normal flow until the main purchase controls scroll away. */
+  .product-purchase-bar:not(.is-away) { position: static; margin-block: 12px; }
+  body:has(.mini-cart-items) .product-purchase-bar.is-away { visibility: hidden; }
+  .product-purchase-bar .price { white-space: normal; }
 }
