@@ -19,7 +19,8 @@ const AI_AND_SEARCH_CRAWLERS = [
   "Perplexity-User",
 ];
 
-const PRIVATE = ["/api/", "/cart", "/checkout", "/account", "/orders", "/sign-in", "/compare", "/reserve/", "/xpress/app", "/xpress/pay/", "/b/"];
+// "/xpress/app" alone would also shut out /xpress/apply, the public page for new agents: rules match by prefix.
+const PRIVATE = ["/api/", "/cart", "/checkout", "/account", "/orders", "/sign-in", "/compare", "/reserve/", "/xpress/app$", "/xpress/app/", "/xpress/pay/", "/b/"];
 
 export default function robots(): MetadataRoute.Robots {
   if (!site.indexable) {

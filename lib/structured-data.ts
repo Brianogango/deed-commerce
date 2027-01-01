@@ -4,6 +4,7 @@ import { hasBrand } from "@/lib/erp/from-erp";
 import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
 import type { Location, Product } from "./erp/types";
 import type { DeliveryRate } from "./erp/delivery-rates";
+import { renewedName } from "./page-title";
 import { makerCodes } from "./product-codes";
 import { absoluteUrl, site } from "./site";
 
@@ -145,7 +146,7 @@ export function productLd(p: Product, now?: number, rates: DeliveryRate[] = []):
     "@context": "https://schema.org",
     "@type": "Product",
     "@id": `${url}#product`,
-    name: p.name,
+    name: p.unit ? renewedName(p) : p.name,
     ...(codes.mpn ? { mpn: codes.mpn } : {}),
     ...(codes.gtin ? { gtin: codes.gtin } : {}),
     description: p.description || p.seoDescription,

@@ -19,6 +19,7 @@ import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, WorksWith
 import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { heldAt } from "@/lib/collection";
+import { renewedName } from "@/lib/page-title";
 import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits, titleParts } from "@/lib/catalog";
 import { getDeliveryRates, getLocations, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
@@ -43,10 +44,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/renewed/[s
   // One canonical page per model: the unit its listing card shows (see modelPage).
   const canonical = modelPage(product, await getProducts());
   return {
-    title: (lang === "en" && product.seoTitle) || t.renewed.metaTitle(product.name, pp.grade),
+    title: (lang === "en" && product.seoTitle) || t.renewed.metaTitle(renewedName(product), pp.grade),
     description:
       (lang === "en" && product.seoDescription) ||
-      t.renewed.metaDescription(product.name, pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(currentPrice(product))),
+      t.renewed.metaDescription(renewedName(product), pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(currentPrice(product))),
     ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
     ...(canonical.id !== product.id ? { alternates: pageMeta(lang, productHref(canonical)).alternates } : {}),
   };

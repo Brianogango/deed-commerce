@@ -28,11 +28,21 @@ const MAKER: Record<string, RegExp> = {
   sandisk: /^SD[A-Z0-9]{8,}$/,
 };
 
+/**
+ * The model number a maker prints on the box, when the name ends with it ("Dell USB Mouse - MS116") and the ERP
+ * has no part number. Not for laptop parts (batteries, chargers, keyboards): many are made to fit a brand, not by it.
+ */
+function codeInName(p: Product): string | undefined {
+  if (p.unit || /\b(?:batter(?:y|ies)|charger|adapt[eo]r|keyboard|motherboard|for)\b/i.test(p.name)) return undefined;
+  const last = p.name.split(/\s+-\s+|,\s*/).at(-1)?.trim() ?? "";
+  return /^(?=.*[A-Z])(?=.*\d)[A-Z0-9-]{5,16}$/.test(last) && !/^\d+(?:GB|TB|MM|CM|M|W|V|MAH|MBPS)$/.test(last) ? last : undefined;
+}
+
 export function makerCodes(p: Product): { brand?: string; gtin?: string; mpn?: string } {
   const branded = hasBrand(p);
   const spec = (label: string) => p.specs.find((s) => s.label.toLowerCase() === label)?.value ?? "";
   const gtin = validGtin(spec("barcode"));
-  const code = spec("part number").split("#")[0]!.trim();
+  const code = spec("part number").split("#")[0]!.trim() || codeInName(p) || "";
   const c = clean(code);
   // A short code can turn up inside another word, so it has to stand alone in the name.
   const words = p.name.split(/[\s,()/]+/).filter(Boolean);

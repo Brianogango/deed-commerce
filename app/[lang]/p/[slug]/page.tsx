@@ -14,6 +14,7 @@ import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { Price } from "@/components/Price";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
+import { shortName } from "@/lib/page-title";
 import { activeCampaign, availability, choicesFor, currentPrice, maxOrderable, productHref, totalStock, titleParts } from "@/lib/catalog";
 import { getDeliveryRates, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
@@ -40,8 +41,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/p/[slug]">
   const product = await getProductBySlug((await params).slug);
   if (!product) return {};
   return {
-    title: product.seoTitle ?? product.name,
-    description: (lang === "en" && product.seoDescription) || t.product.metaDescription(product.name, product.description, formatKes(currentPrice(product))),
+    title: product.seoTitle ?? shortName(product.name),
+    description: (lang === "en" && product.seoDescription) || t.product.metaDescription(shortName(product.name), product.description, formatKes(currentPrice(product))),
     ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
   };
 }

@@ -1,3 +1,4 @@
+import { renewedName } from "@/lib/page-title";
 import { SERVICE_PAGES } from "@/lib/services";
 import { connection } from "next/server";
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
@@ -62,7 +63,7 @@ export async function GET() {
           extra.push(p.mode === "vendor_refurbished" ? "vendor-refurbished" : "new");
         }
         extra.push(availability(p).label);
-        lines.push(`- [${p.name}](${absoluteUrl(productHref(p))}): ${price}; ${extra.join("; ")}`);
+        lines.push(`- [${p.unit ? renewedName(p) : p.name}](${absoluteUrl(productHref(p))}): ${price}; ${extra.join("; ")}`);
       }
     }
   }

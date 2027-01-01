@@ -519,7 +519,7 @@ export const en = {
     shareOn: (where: string) => `Share on ${where}`,
     copyLink: "Copy link",
     gradeWords: { A: "looks like new", B: "light marks", C: "visible wear" } as Record<string, string>,
-    metaTitle: (name: string, g: string) => `${name} · Renewed, Grade ${g}`,
+    metaTitle: (name: string, g: string) => `${name}: Refurbished, Grade ${g}`,
     metaDescription: (name: string, g: string, b: number, s: number | null, passed: number, total: number, price: string) => `Tested renewed ${name}, Grade ${g}. Battery ${b}%${s != null ? `, SSD ${s}%` : ""}, ${passed} of ${total} checks passed. ${price} with a 6-month Deed warranty.`,
     grade: "Grade",
     caption: (serial: string) => `Photos of this exact laptop, serial ${serial}, taken after testing.`,

@@ -1,5 +1,6 @@
 import { activeCampaign, availability, currentPrice, productHref } from "./catalog";
 import type { Product } from "./erp/types";
+import { renewedName } from "./page-title";
 import { makerCodes } from "./product-codes";
 import { absoluteUrl, site } from "./site";
 
@@ -61,7 +62,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
 
     const deal = activeCampaign(p, now);
     const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : vendor ? "backorder" : "in_stock";
-    const renewedName = p.unit ? `${p.name.split(" — ")[0]} Renewed Grade ${p.unit.passport.grade}${p.name.includes(" — ") ? ` — ${p.name.split(" — ")[1]}` : ""}` : p.name;
+    const title = p.unit ? `${renewedName(p)}, Refurbished Grade ${p.unit.passport.grade}` : p.name;
     const facts = p.unit
       ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`
       : `${p.warranty.months ? `${p.warranty.months}-month ${p.warranty.provider === "manufacturer" ? "manufacturer" : "Deed"} warranty, claims handled by Deed. ` : ""}`;
@@ -69,7 +70,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     const images = p.images.filter((i) => i.url).map((i) => (i.url.startsWith("http") ? i.url : absoluteUrl(i.url)));
     items.push({
       id: p.id,
-      title: renewedName.slice(0, 150),
+      title: title.slice(0, 150),
       description: `${p.description || p.keySpecs.join(" · ")} ${facts} Prices exclude VAT.`.replace(/\s+/g, " ").trim().slice(0, 5000),
       link: absoluteUrl(productHref(p)),
       image: images[0],
@@ -85,6 +86,10 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
       productType: `${p.departmentSlug.replace(/-/g, " ")} > ${p.categoryName}`,
     });
   }
+  // One model number on several listings (a mouse in five colours) names none of them: Google treats it as the same item.
+  const uses = new Map<string, number>();
+  for (const x of items) if (x.mpn) uses.set(`${x.brand}|${x.mpn}`, (uses.get(`${x.brand}|${x.mpn}`) ?? 0) + 1);
+  for (const x of items) if (x.mpn && uses.get(`${x.brand}|${x.mpn}`)! > 1) delete x.mpn;
   return items;
 }
 
