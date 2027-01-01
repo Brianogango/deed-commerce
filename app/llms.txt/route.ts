@@ -9,7 +9,7 @@ import { absoluteUrl, site } from "@/lib/site";
 
 /**
  * /llms.txt: a plain summary of Deed for AI assistants, with every department
- * and every in-stock product with its price. Public data only (§10).
+ * and every product on sale with its price, stock apart from order-in. Public data only (§10).
  */
 export async function GET() {
   // Made on request, not at build, so the build needs no ERP; the catalogue fetch itself stays cached for an hour (lib/erp/client).
@@ -38,27 +38,31 @@ export async function GET() {
   lines.push("");
   for (const d of menu.departments) {
     const url = d.kind === "services" ? absoluteUrl("/services") : absoluteUrl(`/c/${d.slug}`);
-    lines.push(`- [${d.name}](${url}): ${d.blurb}${d.kind === "products" ? ` (${d.count} in stock)` : ""}`);
+    lines.push(`- [${d.name}](${url}): ${d.blurb}${d.kind === "products" ? ` (${products.filter((p) => p.departmentSlug === d.slug && availability(p).collectToday).length} in stock now)` : ""}`);
   }
 
   for (const d of menu.departments.filter((x) => x.kind === "products")) {
-    const inStock = products.filter((p) => p.departmentSlug === d.slug && availability(p).orderable);
-    if (!inStock.length) continue;
-    lines.push("");
-    lines.push(`## ${d.name}`);
-    lines.push("");
-    for (const p of inStock) {
-      const c = activeCampaign(p, now);
-      const price = c ? `${formatKes(currentPrice(p, now))} (deal until ${formatDate(c.endsAt)}, normally ${formatKes(c.referencePrice)})` : formatKes(p.price);
-      const extra: string[] = [];
-      if (p.unit) {
-        const pp = p.unit.passport;
-        extra.push(`renewed, Grade ${pp.grade}, battery ${pp.batteryHealthPct}%, ${pp.checks.filter((x) => x.passed).length}/${pp.checks.length} checks passed`);
-      } else {
-        extra.push(p.mode === "vendor_refurbished" ? "vendor-refurbished" : "new");
+    const sold = products.filter((p) => p.departmentSlug === d.slug && availability(p).orderable && currentPrice(p, now) > 0);
+    const here = sold.filter((p) => availability(p).collectToday);
+    // Kept apart, so an assistant never tells a shopper that something still to be ordered is on the shelf.
+    for (const [heading, list] of [["in stock in Nairobi now", here], ["ordered in after you buy, not in stock", sold.filter((p) => !here.includes(p))]] as const) {
+      if (!list.length) continue;
+      lines.push("");
+      lines.push(`## ${d.name}: ${heading}`);
+      lines.push("");
+      for (const p of list) {
+        const c = activeCampaign(p, now);
+        const price = c ? `${formatKes(currentPrice(p, now))} (deal until ${formatDate(c.endsAt)}, normally ${formatKes(c.referencePrice)})` : formatKes(currentPrice(p, now));
+        const extra: string[] = [];
+        if (p.unit) {
+          const pp = p.unit.passport;
+          extra.push(`renewed, Grade ${pp.grade}, battery ${pp.batteryHealthPct}%, ${pp.checks.filter((x) => x.passed).length}/${pp.checks.length} checks passed`);
+        } else {
+          extra.push(p.mode === "vendor_refurbished" ? "vendor-refurbished" : "new");
+        }
+        extra.push(availability(p).label);
+        lines.push(`- [${p.name}](${absoluteUrl(productHref(p))}): ${price}; ${extra.join("; ")}`);
       }
-      extra.push(availability(p).label);
-      lines.push(`- [${p.name}](${absoluteUrl(productHref(p))}): ${price}; ${extra.join("; ")}`);
     }
   }
 

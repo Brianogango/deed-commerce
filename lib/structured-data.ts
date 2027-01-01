@@ -3,6 +3,8 @@ import { activeCampaign, availability, conditionLabel, currentPrice, productHref
 import { hasBrand } from "@/lib/erp/from-erp";
 import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
 import type { Location, Product } from "./erp/types";
+import type { DeliveryRate } from "./erp/delivery-rates";
+import { makerCodes } from "./product-codes";
 import { absoluteUrl, site } from "./site";
 
 const DELIVERY_FEE = Number(process.env.DELIVERY_FEE_NAIROBI ?? 350);
@@ -76,10 +78,42 @@ function returnPolicy(days: number): Json {
   };
 }
 
-export function productLd(p: Product, now?: number): Json {
+/** "Same day" is 0, "Next day" 1, "1-2 days" 2. Null when it can't be read. */
+function etaDays(eta: string): number | null {
+  if (/same\s*day/i.test(eta)) return 0;
+  if (/next\s*day|overnight/i.test(eta)) return 1;
+  const n = eta.match(/\d+/g);
+  return n && /day/i.test(eta) ? Math.max(...n.map(Number)) : null;
+}
+
+/**
+ * What delivery costs, from the ERP's own list of places: the range across Kenya, since Google has no Kenyan
+ * regions to name. With no list, the flat fee; with neither, nothing is said. Never "free" by accident: an
+ * unset fee once told Google that every delivery cost KES 0.
+ */
+function shippingLd(rates: DeliveryRate[], maxHandling: number): Json | null {
+  const fees = rates.map((r) => r.price).filter((n) => n > 0);
+  if (!fees.length && !(DELIVERY_FEE > 0)) return null;
+  const [min, max] = fees.length ? [Math.min(...fees), Math.max(...fees)] : [DELIVERY_FEE, DELIVERY_FEE];
+  const days = Math.max(1, ...rates.map((r) => etaDays(r.eta) ?? 0));
+  return {
+    "@type": "OfferShippingDetails",
+    shippingRate: { "@type": "MonetaryAmount", ...(min === max ? { value: max } : { minValue: min, maxValue: max }), currency: "KES" },
+    shippingDestination: { "@type": "DefinedRegion", addressCountry: "KE" },
+    deliveryTime: {
+      "@type": "ShippingDeliveryTime",
+      handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: maxHandling, unitCode: "DAY" },
+      transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: days, unitCode: "DAY" },
+    },
+  };
+}
+
+export function productLd(p: Product, now?: number, rates: DeliveryRate[] = []): Json {
   const avail = availability(p);
   const campaign = activeCampaign(p, now);
   const url = absoluteUrl(productHref(p));
+  const codes = makerCodes(p);
+  const shipping = shippingLd(rates, avail.collectToday ? 1 : p.vendorOption?.leadTimeDaysMax ?? 5);
   const offer: Json = {
     "@type": "Offer",
     url,
@@ -95,17 +129,7 @@ export function productLd(p: Product, now?: number): Json {
           : "https://schema.org/OutOfStock",
     seller: { "@id": absoluteUrl("/#organization") },
     hasMerchantReturnPolicy: returnPolicy(p.mode === "deed_renewed" ? RENEWED_RETURN_DAYS : RETURN_WINDOW_DAYS),
-    shippingDetails: {
-      "@type": "OfferShippingDetails",
-      // Google needs a rate and a transit time for shipping details to count. Nairobi's flat delivery fee (orders.ts).
-      shippingRate: { "@type": "MonetaryAmount", value: DELIVERY_FEE, currency: "KES" },
-      shippingDestination: { "@type": "DefinedRegion", addressCountry: "KE" },
-      deliveryTime: {
-        "@type": "ShippingDeliveryTime",
-        handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: avail.collectToday ? 1 : 5, unitCode: "DAY" },
-        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-      },
-    },
+    ...(shipping ? { shippingDetails: shipping } : {}),
   };
   if (campaign) {
     offer.priceValidUntil = campaign.endsAt.slice(0, 10);
@@ -122,12 +146,15 @@ export function productLd(p: Product, now?: number): Json {
     "@type": "Product",
     "@id": `${url}#product`,
     name: p.name,
+    ...(codes.mpn ? { mpn: codes.mpn } : {}),
+    ...(codes.gtin ? { gtin: codes.gtin } : {}),
     description: p.description || p.seoDescription,
     ...(hasBrand(p) ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     category: p.categoryName,
     sku: p.id,
     url,
-    offers: offer,
+    // "Ask for a price" shows no price on the page, so none is given to search engines either.
+    ...(!avail.askForPrice && currentPrice(p, now) > 0 ? { offers: offer } : {}),
     additionalProperty: [
       ...p.specs.map((s) => ({ "@type": "PropertyValue", name: s.label, value: s.value })),
       { "@type": "PropertyValue", name: "Condition", value: conditionLabel(p) },

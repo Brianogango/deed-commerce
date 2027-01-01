@@ -1,5 +1,6 @@
 import { activeCampaign, availability, currentPrice, productHref } from "./catalog";
 import type { Product } from "./erp/types";
+import { makerCodes } from "./product-codes";
 import { absoluteUrl, site } from "./site";
 
 /**
@@ -27,7 +28,12 @@ export interface FeedItem {
   salePrice?: number;
   saleDates?: string;
   condition: "new" | "refurbished";
-  brand: string;
+  /** Left out for unbranded goods: "Generic" is not a brand. */
+  brand?: string;
+  gtin?: string;
+  mpn?: string;
+  /** False only when the maker gave it no code at all (unbranded goods); otherwise left unsaid. */
+  noIdentifiers: boolean;
   productType: string;
 }
 
@@ -59,6 +65,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     const facts = p.unit
       ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`
       : `${p.warranty.months ? `${p.warranty.months}-month ${p.warranty.provider === "manufacturer" ? "manufacturer" : "Deed"} warranty, claims handled by Deed. ` : ""}`;
+    const codes = makerCodes(p);
     const images = p.images.filter((i) => i.url).map((i) => (i.url.startsWith("http") ? i.url : absoluteUrl(i.url)));
     items.push({
       id: p.id,
@@ -73,7 +80,8 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
       salePrice: deal ? deal.dealPrice : undefined,
       saleDates: deal ? `${deal.startsAt}/${deal.endsAt}` : undefined,
       condition: p.mode === "deed_renewed" || p.mode === "vendor_refurbished" ? "refurbished" : "new",
-      brand: p.brand,
+      ...codes,
+      noIdentifiers: !codes.brand && !codes.gtin && !codes.mpn,
       productType: `${p.departmentSlug.replace(/-/g, " ")} > ${p.categoryName}`,
     });
   }
@@ -81,7 +89,8 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
 }
 
 export function merchantFeedXml(products: Product[], now = Date.now()): string {
-  const deliveryFee = Number(process.env.DELIVERY_FEE_NAIROBI ?? 350);
+  // No delivery price here: it depends on the place (from about KES 100), and Google can't name places in Kenya.
+  // One figure for everywhere was wrong for nearly everyone; set delivery in Merchant Center instead.
   const body = feedItems(products, now)
     .map((i) =>
       [
@@ -99,9 +108,10 @@ export function merchantFeedXml(products: Product[], now = Date.now()): string {
         tag("sale_price_effective_date", i.saleDates),
         tag("condition", i.condition),
         tag("brand", i.brand),
-        tag("identifier_exists", "no"),
+        tag("gtin", i.gtin),
+        tag("mpn", i.mpn),
+        i.noIdentifiers ? tag("identifier_exists", "no") : "",
         tag("product_type", i.productType),
-        `<g:shipping><g:country>KE</g:country><g:service>Nairobi delivery, or free collection</g:service><g:price>${money(deliveryFee)}</g:price></g:shipping>`,
         "</item>",
       ]
         .filter(Boolean)

@@ -20,7 +20,7 @@ import { ProductImage } from "@/components/ProductImage";
 import { UnitPassport } from "@/components/UnitPassport";
 import { heldAt } from "@/lib/collection";
 import { activeCampaign, availability, configLabel, currentPrice, discountPct, modelKey, modelPage, oneCardPerModel, productHref, siblingUnits, titleParts } from "@/lib/catalog";
-import { getLocations, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
+import { getDeliveryRates, getLocations, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
 import { pageMeta, productShareImage } from "@/lib/i18n";
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/renewed/[s
     title: (lang === "en" && product.seoTitle) || t.renewed.metaTitle(product.name, pp.grade),
     description:
       (lang === "en" && product.seoDescription) ||
-      t.renewed.metaDescription(product.name, pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(product.price)),
+      t.renewed.metaDescription(product.name, pp.grade, pp.batteryHealthPct, pp.storageHealthPct, pp.checks.filter((c) => c.passed).length, pp.checks.length, formatKes(currentPrice(product))),
     ...pageMeta(lang, productHref(product), { image: productShareImage(product.images, product.name) }),
     ...(canonical.id !== product.id ? { alternates: pageMeta(lang, productHref(canonical)).alternates } : {}),
   };
@@ -369,7 +369,7 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
         </section>
       ) : null}
 
-      <JsonLd data={productLd(product, now)} />
+      <JsonLd data={productLd(product, now, await getDeliveryRates().catch(() => []))} />
     </div>
   );
 }

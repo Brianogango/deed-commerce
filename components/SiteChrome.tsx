@@ -1,8 +1,7 @@
-import { studentLaptopsHref } from "@/lib/catalog";
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
-import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref, isRealBrand } from "@/lib/catalog";
+import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref, isRealBrand, studentLaptopsHref } from "@/lib/catalog";
 import { departmentExtras, kShort } from "@/lib/menu-extras";
 import { formatKes } from "@/lib/format";
 import { cardSwitchedOn } from "@/lib/erp/commerce";
@@ -19,7 +18,7 @@ import { ProductImage } from "./ProductImage";
 import { SubscribeForm } from "./SubscribeForm";
 
 const POPULAR_SEARCHES = [
-  { key: "students", href: "/search?q=laptop+under+30k" },
+  { key: "students", href: studentLaptopsHref },
   { key: "thinkpad", href: "/search?q=thinkpad" },
   { key: "i7", href: "/search?q=core+i7" },
   { key: "gb16", href: "/search?q=16gb" },

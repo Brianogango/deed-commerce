@@ -15,7 +15,7 @@ import { Price } from "@/components/Price";
 import { CompleteSetup, DetailTabs, Gallery, KeySpecs, ProductDetails, Promises, RelatedOptions, SummaryTiles, WorksWith } from "@/components/ProductSections";
 import { setupFor } from "@/lib/recommend";
 import { activeCampaign, availability, choicesFor, currentPrice, maxOrderable, productHref, totalStock, titleParts } from "@/lib/catalog";
-import { getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
+import { getDeliveryRates, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
@@ -202,7 +202,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
       <WorksWith items={worksWith} now={now} />
       <RelatedOptions product={product} all={all} now={now} />
 
-      <JsonLd data={productLd(product, now)} />
+      <JsonLd data={productLd(product, now, await getDeliveryRates().catch(() => []))} />
     </div>
   );
 }

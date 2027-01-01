@@ -98,7 +98,9 @@ export function pageMeta(lang: Lang, path: string, share?: { image?: ShareImage;
       locale: lang === "sw" ? "sw_KE" : "en_KE",
       images: [share?.image ?? DEFAULT_SHARE_IMAGE],
     },
-    ...(lang === "sw" && !translated ? { robots: { index: false, follow: true } } : site.indexable ? {} : { robots: { index: false, follow: false } }),
+    // Always said outright. The layout keeps Kiswahili out of search until a page says it is translated, so leaving
+    // this out on a translated page inherited "noindex" and hid every Kiswahili page from Google.
+    robots: !site.indexable ? { index: false, follow: false } : { index: lang !== "sw" || translated, follow: true },
   };
 }
 
