@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { displaySpec, tidyName } from "./erp/from-erp";
-import { modelName, titleParts } from "./catalog";
+import { displaySpec, tidyName } from "@/lib/erp/from-erp";
+import { modelName, titleParts } from "@/lib/catalog";
 
 test("conflicting laptop claims are suppressed only on affected models", () => {
   expect(displaySpec("MacBook Air M5", "13.6 inch Retina touchscreen")).toBe("13.6 inch Retina");

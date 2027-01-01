@@ -73,7 +73,7 @@ if (typeof window !== "undefined") {
 /** Server actions on /cart refresh the page without changing the pathname. */
 export function CartCountSync({ count }: { count: number }) {
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count } }));
+    window.dispatchEvent(new CustomEvent("deed:cart", { detail: { count, quiet: true } }));
   }, [count]);
   return null;
 }
