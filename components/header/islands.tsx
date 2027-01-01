@@ -249,7 +249,7 @@ export function HeaderSession({ icons, t }: { icons: { user: ReactNode; heart: R
           ) : null}
         </Link>
       ) : null}
-      <Link className="hdr-act nav-saved" href="/account/saved" aria-label={t.saved}>
+      <Link className="hdr-act nav-saved" href="/account/saved" aria-label={`${t.savedShort}: ${t.saved}`}>
         {icons.heart}
         <span className="hdr-act-label">{t.savedShort}</span>
       </Link>

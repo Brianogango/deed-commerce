@@ -18,6 +18,7 @@ import { absoluteUrl } from "./site";
 import { sendSms } from "./sms";
 import { assignOrderUnits, type ErpOrderUnit } from "./order-units";
 import { sendEmailQuietly } from "./email";
+import { seller } from "./seller";
 import { fullName } from "./format";
 import { linesVat, VAT_RATE } from "./business/vat";
 import { collectionAt, collectionContext } from "./collection";
@@ -457,17 +458,25 @@ export async function applyPaymentStatus(paymentRef: string, status: ErpPaymentS
  * the order's key; an account holder's link opens the order after sign-in.
  */
 async function sendPaymentConfirmation(order: Order) {
-  const items = await db.orderItem.findMany({ where: { orderId: order.id }, select: { name: true, quantity: true }, orderBy: { id: "asc" } });
+  const items = await db.orderItem.findMany({ where: { orderId: order.id }, select: { name: true, quantity: true, lineTotal: true, warrantyMonths: true }, orderBy: { id: "asc" } });
   const link = order.guestCheckout ? guestOrderLink(order.number, order.id) : absoluteUrl(`/orders/${order.number}`);
   const kes = `KES ${order.total.toLocaleString("en-KE")}`;
   const what = items.length === 1 ? items[0]!.name.split(" — ")[0] : `${items.reduce((n, i) => n + i.quantity, 0)} items`;
   await sendSms(order.contactPhone, `Deed: payment received for order ${order.number} (${what}), ${kes}. Track it and see your ${order.fulfilment === "DELIVERY" ? "delivery" : "collection pass"}: ${link}`).catch((err) => console.error("[orders] confirmation SMS failed", err));
   if (!order.contactEmail) return;
-  const lines = items.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}`).join("\n");
+  // The customer's written copy of the agreement (Consumer Protection Act, s.32): what, how much, from whom and on what terms.
+  const from = await seller();
+  const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
+  const lines = [
+    ...items.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.name}: ${money(i.lineTotal)}${i.warrantyMonths ? ` (warranty ${i.warrantyMonths} ${i.warrantyMonths === 1 ? "month" : "months"})` : ""}`),
+    ...(order.deliveryFee ? [`Delivery: ${money(order.deliveryFee)}`] : []),
+    order.vatAmount ? `VAT (16%): ${money(order.vatAmount)}` : "Prices exclude VAT",
+    `Total paid: ${kes}`,
+  ].join("\n");
   await sendEmailQuietly({
     to: order.contactEmail,
     subject: `Payment received · order ${order.number}`,
-    text: `Hi ${order.contactName.split(" ")[0]},\n\nThank you. We've received ${kes} for order ${order.number}.\n\n${lines}\n\n${order.fulfilment === "DELIVERY" ? "We'll text you when it's on its way." : "We'll text you a collection code when it's ready."} Your eTIMS receipt follows once KRA has issued it.\n\nSee your order: ${link}\n\nDeed Technologies`,
+    text: `Hi ${order.contactName.split(" ")[0]},\n\nThank you. We've received ${kes} for order ${order.number}.\n\n${lines}\n\n${order.fulfilment === "DELIVERY" ? "We'll text you when it's on its way." : "We'll text you a collection code when it's ready."} We'll send your KRA eTIMS tax invoice separately.\n\nSee your order: ${link}\n\nReturns: renewed laptops within 30 days for any reason; new sealed items within 7 days, unopened. Items that are faulty or not as described are always covered.\nTerms of sale: ${absoluteUrl("/terms")}\n\nSold by ${from.name}${from.registration ? ` (company no. ${from.registration})` : ""}\n${from.address}\n${from.phone} · ${from.email}`,
   });
 }
 
