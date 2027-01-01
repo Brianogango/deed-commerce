@@ -1,3 +1,4 @@
+import { SERVICE_PAGES } from "@/lib/services";
 import { connection } from "next/server";
 import { activeCampaign, availability, currentPrice, productHref } from "@/lib/catalog";
 import { getMenu, getProducts } from "@/lib/erp/client";
@@ -72,6 +73,7 @@ export async function GET() {
   lines.push(`- [Grade guide](${absoluteUrl("/help/grades")})`);
   lines.push(`- [Help centre: warranty, returns, collection](${absoluteUrl("/help")})`);
   lines.push(`- [IT services and quotes](${absoluteUrl("/services")})`);
+  for (const s of SERVICE_PAGES) lines.push(`- [${s.name}](${absoluteUrl(`/services/${s.slug}`)}): ${s.description}`);
   lines.push(`- [Business](${absoluteUrl("/business")})`);
   lines.push("");
 

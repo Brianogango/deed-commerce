@@ -11,9 +11,11 @@ import { Icon, type IconName } from "./Icon";
 import { JsonLd } from "./JsonLd";
 
 /** The head of a landing page: what it is, the answer in one line, and what Deed stands behind. */
-export function LandingHero({ crumb, path, eyebrow, title, sub, photo, proof, cta, second }: {
+export function LandingHero({ crumb, path, parent, eyebrow, title, sub, photo, proof, cta, second }: {
   crumb: string;
   path: string;
+  /** The page this one sits under, in the breadcrumb. */
+  parent?: { name: string; href: string };
   eyebrow: string;
   title: string;
   sub: string;
@@ -24,7 +26,7 @@ export function LandingHero({ crumb, path, eyebrow, title, sub, photo, proof, ct
 }) {
   return (
     <>
-      <Breadcrumbs items={[{ name: crumb, href: path }]} />
+      <Breadcrumbs items={[...(parent ? [parent] : []), { name: crumb, href: path }]} />
       <section className="lp-hero lp-hero--short" aria-labelledby="landing-title">
         <HomePhoto photo={photo} sizes="(max-width: 1240px) 100vw, 1240px" className="lp-hero-photo" priority />
         <div className="lp-hero-copy">

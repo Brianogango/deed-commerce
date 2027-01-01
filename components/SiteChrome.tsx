@@ -12,6 +12,8 @@ import { formatTimeLeft } from "@/lib/format";
 import { dict, type Lang } from "@/lib/i18n";
 import { CURRENT_PHASE, NAV_LINKS, site, whatsappLink } from "@/lib/site";
 
+import { SERVICE_PAGES } from "@/lib/services";
+
 import { HeaderNav, type NavDepartment } from "./HeaderNav";
 import { Icon } from "./Icon";
 import { ProductImage } from "./ProductImage";
@@ -440,6 +442,16 @@ export async function SiteFooter({ lang }: { lang: Lang }) {
               <Link href="/student-laptops">Student laptops</Link>
               <Link href="/bulk-laptops">Bulk laptops for schools and offices</Link>
               <Link href="/computer-shop-nairobi">Computer shop in Nairobi</Link>
+            </nav>
+          ) : null}
+          {lang === "en" ? (
+            <nav className="footer-popular footer-services" aria-label="IT services">
+              <span>Services:</span>
+              {SERVICE_PAGES.map((s) => (
+                <Link key={s.slug} href={`/services/${s.slug}`}>
+                  {s.name}
+                </Link>
+              ))}
             </nav>
           ) : null}
           <div className="footer-legal">

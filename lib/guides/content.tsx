@@ -369,7 +369,7 @@ const cctvCost: Guide = {
     { q: "Can I buy a kit and install it myself?", a: "Yes. Kits are sold with their manufacturer warranty, and Deed handles warranty claims for you." },
     { q: "Do you install CCTV for businesses with several sites?", a: "Yes. Tell us how many sites and cameras in the quote request and we'll plan it with you." },
   ],
-  cta: { label: "Ask for a CCTV quote", href: "/services" },
+  cta: { label: "Ask for a CCTV quote", href: "/services/cctv-installation#quote" },
 };
 
 export const GUIDES: Guide[] = [students, business, thinkpadVsElitebook, howWeTest, cctvCost];
