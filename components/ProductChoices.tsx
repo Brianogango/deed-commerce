@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { availability, currentPrice, productHref } from "@/lib/catalog";
 import { type ChoiceSet, swatch } from "@/lib/choices";

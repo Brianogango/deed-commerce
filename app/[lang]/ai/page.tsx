@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { AssistantChat } from "@/components/ai/AssistantChat";
 import { AI_TEXT } from "@/components/ai/text";

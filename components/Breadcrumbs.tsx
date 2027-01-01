@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { breadcrumbLd } from "@/lib/structured-data";
 import { localePath } from "@/lib/i18n/config";

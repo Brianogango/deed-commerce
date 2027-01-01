@@ -1,5 +1,5 @@
 import { getImageProps } from "@/lib/image";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { activeCampaign, campaignIn, currentPrice, liveCampaign, productHref, isRealBrand, studentLaptopsHref } from "@/lib/catalog";
 import { departmentExtras, kShort } from "@/lib/menu-extras";

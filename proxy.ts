@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { LANG_COOKIE } from "@/lib/i18n/config";
 import { SHARED_SECONDS } from "@/lib/shared-briefly";
 
 /** Top-level pages of the business portal (app/b), as served at business.deed.africa/<page>. */
@@ -32,7 +31,7 @@ const NOT_STORE = /^\/(?:sw(?:\/|$)|en(?:\/|$)|api\/|b(?:\/|$)|erp-portal\/|_nex
  * Two jobs:
  * - business.deed.africa (A4) serves the business portal, which lives under /b.
  * - Kiswahili (Phase 4): store pages live in app/[lang]. A plain address is
- *   English, or Kiswahili when the shopper chose it (cookie); /sw/... is always
+ *   always English; /sw/... is always
  *   Kiswahili, and /en/... redirects to the plain address (next.config).
  *   This is done here rather than as a next.config rewrite because a config
  *   rewrite drops the query from what the router is told, so client-side
@@ -57,15 +56,11 @@ export function proxy(request: NextRequest) {
     return sharedBriefly(NextResponse.rewrite(url));
   }
   if (NOT_STORE.test(url.pathname)) return NextResponse.next();
-  const lang = request.cookies.get(LANG_COOKIE)?.value === "sw" ? "sw" : "en";
   const filtered = filteredDepartment(url.pathname, url.search);
   const path = filtered ?? url.pathname;
-  url.pathname = `/${lang}${path === "/" ? "" : path}`;
+  url.pathname = `/en${path === "/" ? "" : path}`;
   const res = NextResponse.rewrite(url);
-  // The same address is English or Kiswahili by the shopper's cookie. The shop's own page cache keeps the
-  // two apart (inside they are different pages, /en/… and /sw/…). A cache in FRONT of the shop (a CDN)
-  // only sees the address, so it is told not to keep store pages: it would hand one language to everyone.
-  // (Our own Nginx page cache, scripts/nginx-page-cache.sh, does look at the language cookie.)
+  // Preserve the existing cache policy for public and personalised pages.
   res.headers.set("CDN-Cache-Control", "no-store");
   return filtered ? sharedBriefly(res) : res;
 }

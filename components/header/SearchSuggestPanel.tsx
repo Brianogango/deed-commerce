@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { useEffect, useRef, useState } from "react";
 
 import { useText } from "@/components/LangProvider";

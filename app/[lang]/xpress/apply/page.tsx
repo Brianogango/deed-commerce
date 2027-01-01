@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { ApplyForm } from "@/components/agent/ApplyForm";
 import { Breadcrumbs } from "@/components/Breadcrumbs";

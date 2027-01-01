@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { getRequestLang } from "@/lib/i18n/request";
 

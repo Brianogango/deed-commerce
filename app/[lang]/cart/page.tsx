@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { CartCountSync } from "@/components/header/islands";
 import { TidyCheckoutForm } from "@/components/cart/TidyCheckoutForm";
 import { SubmitButton } from "@/components/SubmitButton";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 
 import { RecentlyViewed } from "@/components/compare/RecentlyViewed";
 
@@ -174,7 +174,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
 
       {/* Pickup or delivery: chosen here, carried to checkout in the address (works without JavaScript). How to pay is chosen at checkout. */}
       <TidyCheckoutForm formId="cart-go" />
-      <form id="cart-go" action="/checkout" method="get" className="card cart-summary" aria-label={t.summary}>
+      <form id="cart-go" action={lang === "sw" ? "/sw/checkout" : "/checkout"} method="get" className="card cart-summary" aria-label={t.summary}>
         {cart.savings.map((s) => (
           <p key={s.campaignName} className="saved-pill">
             <Icon name="check" /> <span className="t-cyan">{s.campaignName}</span> {t.savedYou} {formatKes(s.amount)}

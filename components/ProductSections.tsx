@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { hasBrand } from "@/lib/erp/from-erp";
 
 import { availability, currentPrice, productHref } from "@/lib/catalog";

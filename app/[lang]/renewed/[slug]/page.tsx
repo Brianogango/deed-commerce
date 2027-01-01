@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { lipaExample } from "@/lib/lipa-example";
 import { hasBrand } from "@/lib/erp/from-erp";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import { Configurator } from "@/components/Configurator";
@@ -24,7 +24,7 @@ import { activeCampaign, availability, configLabel, currentPrice, discountPct, m
 import { getDeliveryRates, getLocations, getMenu, getProductBySlug, getProducts } from "@/lib/erp/client";
 import { formatKes, formatLongDate, formatRuntime } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site, whatsappLink } from "@/lib/site";
-import { pageMeta, productShareImage } from "@/lib/i18n";
+import { localePath, pageMeta, productShareImage } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
 
@@ -38,7 +38,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/renewed/[slug]">): Promise<Metadata> {
   const { lang, t } = await pageLang(params);
-  const product = await getProductBySlug((await params).slug);
+  const product = await getProductBySlug((await params).slug, true);
   if (!product?.unit) return {};
   const pp = product.unit.passport;
   // One canonical page per model: the unit its listing card shows (see modelPage).
@@ -61,9 +61,9 @@ export default async function RenewedPage({ params }: PageProps<"/[lang]/renewed
   const { lang, t: d } = await pageLang(params);
   const t = d.renewed;
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const product = await getProductBySlug(slug, true);
   if (!product) notFound();
-  if (product.mode !== "deed_renewed" || !product.unit || product.slug !== slug) permanentRedirect(productHref(product));
+  if (product.mode !== "deed_renewed" || !product.unit || product.slug !== slug) permanentRedirect(localePath(lang, productHref(product)));
 
   const now = Date.now();
   const unit = product.unit;

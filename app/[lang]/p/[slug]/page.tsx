@@ -20,7 +20,7 @@ import { getDeliveryRates, getMenu, getProductBySlug, getProducts } from "@/lib/
 import type { Product } from "@/lib/erp/types";
 import { formatKes } from "@/lib/format";
 import { absoluteUrl, CURRENT_PHASE, site } from "@/lib/site";
-import { pageMeta, productShareImage, type Dict } from "@/lib/i18n";
+import { localePath, pageMeta, productShareImage, type Dict } from "@/lib/i18n";
 import { pageLang } from "@/lib/i18n/request";
 import { productLd } from "@/lib/structured-data";
 import { ProductChoices } from "@/components/ProductChoices";
@@ -73,7 +73,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   const product = await getProductBySlug(slug);
   if (!product) notFound();
   // A renewed item belongs under /renewed; a renamed one has a new address. Old links go on to it.
-  if (product.mode === "deed_renewed" || product.slug !== slug) permanentRedirect(productHref(product));
+  if (product.mode === "deed_renewed" || product.slug !== slug) permanentRedirect(localePath(lang, productHref(product)));
 
   const now = Date.now();
   const [menu, all] = await Promise.all([getMenu(), getProducts()]);

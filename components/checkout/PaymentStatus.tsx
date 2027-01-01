@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { type ReactNode, useCallback, useEffect, useState, useTransition } from "react";
 
 import { mockPaymentAction, resendPromptAction, retryCardAction } from "@/app/[lang]/checkout/actions";

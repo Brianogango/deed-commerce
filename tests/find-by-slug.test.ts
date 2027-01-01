@@ -16,3 +16,15 @@ describe("a product's address after it is renamed", () => {
     expect(findBySlug(list, "nothing-abcdef")).toBeNull();
   });
 });
+
+it("keeps three-character unit links only for unambiguous renewed listings", () => {
+  const renewed = (slug: string) => ({ slug, mode: "deed_renewed", unit: {} } as Product);
+  const unit = renewed("lenovo-thinkpad-l490-g1e");
+  const other = renewed("hp-elitebook-g1e");
+  expect(findBySlug([unit], "old-name-g1e", true)).toBe(unit);
+  expect(findBySlug([unit], "old-name-g1e")).toBeNull();
+  expect(findBySlug([unit, other], "old-name-g1e", true)).toBeNull();
+  expect(findBySlug([unit, other], unit.slug, true)).toBe(unit);
+  expect(findBySlug([renewed("old-model-nqs")], "test-nqs", true)?.slug).toBe("old-model-nqs");
+  expect(findBySlug(list, "printer-kit", true)).toBeNull();
+});

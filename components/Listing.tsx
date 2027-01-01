@@ -1,9 +1,10 @@
+import { storeHref } from "@/lib/i18n/config";
 import { getLiveCampaigns } from "@/lib/erp/client";
 import { dealShowsIn } from "@/lib/catalog";
 import { CARDS_AT_ONCE, cardsToShow } from "@/lib/catalog";
 import { HomePhoto } from "@/components/HomePhoto";
 import type { HomePhoto as HomePhotoType } from "@/lib/home-photos";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import Form from "next/form";
 import { CloseMenusOnPick } from "@/components/CloseMenusOnPick";
 
@@ -211,7 +212,7 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
           const on = query.min === b.min && query.max === b.max;
           return <FilterOption key={b.i} variant={variant} href={on ? priceHref() : priceHref(b.min, b.max)} checked={on} label={t.bands[b.i]!} radio />;
         })}
-        <Form action={basePath} className="price-form" scroll={false}>
+        <Form action={storeHref(lang, basePath)} className="price-form" scroll={false}>
           {Object.entries(params).flatMap(([k, v]) =>
             k === "min" || k === "max" || v === undefined ? [] : (Array.isArray(v) ? v : [v]).map((x, i) => <input key={`${k}-${i}`} type="hidden" name={k} value={x} />),
           )}

@@ -511,10 +511,10 @@ export async function getProduct(id: string): Promise<Product | null> {
 }
 
 /** Product pages are addressed by slug; the ERP by id. */
-export async function getProductBySlug(slug: string): Promise<Product | null> {
+export async function getProductBySlug(slug: string, renewed = false): Promise<Product | null> {
   // The catalogue already carries everything a product page shows (units included), so a
   // page needs no second ERP call; it's as fresh as the catalogue.
-  return findBySlug(await getProducts(), slug);
+  return findBySlug(await getProducts(), slug, renewed);
 }
 
 // ---------------------------------------------------------------- menu

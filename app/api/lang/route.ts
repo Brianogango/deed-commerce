@@ -13,13 +13,13 @@ export function GET(request: Request) {
   if (raw === null) {
     try {
       const ref = new URL(request.headers.get("referer") ?? "");
-      raw = ref.host === url.host ? ref.pathname + ref.search : "/";
+      raw = ref.origin === publicUrl("/", request).origin ? ref.pathname + ref.search : "/";
     } catch {
       raw = "/";
     }
   }
   // Only paths on this site, never another host.
-  const path = safeNext(raw, "/").replace(/^\/(sw|en)(?=\/|$)/, "") || "/";
+  const path = safeNext(safeNext(raw, "/").replace(/^\/(sw|en)(?=\/|$)/, ""), "/");
   if (!isLang(to)) return NextResponse.redirect(publicUrl("/", request));
   const res = NextResponse.redirect(publicUrl(localePath(to, path), request), 303);
   res.cookies.set(LANG_COOKIE, to, { path: "/", maxAge: 365 * 86_400, sameSite: "lax", secure: process.env.NODE_ENV === "production" });

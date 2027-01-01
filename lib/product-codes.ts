@@ -1,3 +1,4 @@
+import { epsonInkCode } from "./erp/epson-ink";
 import { hasBrand } from "@/lib/erp/from-erp";
 import type { Product } from "@/lib/erp/types";
 
@@ -11,7 +12,7 @@ const clean = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 /** A barcode whose check digit is right (GTIN-8, 12, 13 or 14). */
 export function validGtin(raw: string): string | undefined {
   const d = raw.replace(/[\s-]/g, "");
-  if (!/^(\d{8}|\d{12,14})$/.test(d)) return undefined;
+  if (/^0+$/.test(d) || !/^(\d{8}|\d{12,14})$/.test(d)) return undefined;
   const sum = [...d.slice(0, -1)].reverse().reduce((n, c, i) => n + Number(c) * (i % 2 ? 1 : 3), 0);
   return (10 - (sum % 10)) % 10 === Number(d.at(-1)) ? d : undefined;
 }
@@ -40,14 +41,25 @@ function codeInName(p: Product): string | undefined {
 
 export function makerCodes(p: Product): { brand?: string; gtin?: string; mpn?: string } {
   const branded = hasBrand(p);
-  const spec = (label: string) => p.specs.find((s) => s.label.toLowerCase() === label)?.value ?? "";
-  const gtin = validGtin(spec("barcode"));
-  const code = spec("part number").split("#")[0]!.trim() || codeInName(p) || "";
-  const c = clean(code);
-  // A short code can turn up inside another word, so it has to stand alone in the name.
+  const values = (labels: RegExp) => p.specs
+    .filter(s => labels.test(clean(s.label)))
+    .map(s => s.value.trim()).filter(Boolean);
+  const gtin = values(/^(?:BARCODE|GTIN(?:8|12|13|14)?|EAN(?:8|13)?|UPC[AE]?)$/)
+    .map(validGtin).find(Boolean);
+  const brand = p.brand.toLowerCase();
   const words = p.name.split(/[\s,()/]+/).filter(Boolean);
-  const named = c.length >= 4 && /\d/.test(c) && words.some((w, i) => clean(w) === c || clean(w + (words[i + 1] ?? "")) === c);
-  const real = branded && c.length >= 4 && (named || Boolean(MAKER[p.brand.toLowerCase()]?.test(c)));
-  const logi = real && /^9\d{8}$/.test(c) ? `${c.slice(0, 3)}-${c.slice(3)}` : code;
-  return { ...(branded ? { brand: p.brand } : {}), ...(gtin ? { gtin } : {}), ...(real ? { mpn: logi } : {}) };
+  const codes = values(/^(?:PARTNUMBER|MPN|MANUFACTURERPARTNUMBER|MAKERPARTNUMBER)$/);
+  if (brand === "epson") codes.push(epsonInkCode(p.name) ?? "");
+  codes.push(codeInName(p) ?? "");
+  let mpn: string | undefined;
+  for (const candidate of codes) {
+    const code = candidate.split("#")[0]!.trim();
+    const c = clean(code);
+    if (!branded || c.length < 4 || !/\d/.test(c)) continue;
+    const named = words.some((w, i) => clean(w) === c || clean(w + (words[i + 1] ?? "")) === c);
+    if (!named && !MAKER[brand]?.test(c)) continue;
+    mpn = brand === "logitech" && /^9\d{8}$/.test(c) ? `${c.slice(0, 3)}-${c.slice(3)}` : code;
+    break;
+  }
+  return { ...(branded ? { brand: p.brand } : {}), ...(gtin ? { gtin } : {}), ...(mpn ? { mpn } : {}) };
 }

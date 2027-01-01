@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { type ReactNode, useState, useTransition } from "react";
 
 import { mockDropPriceAction, setAlertAction, toggleSavedAction } from "@/app/[lang]/account/saved/actions";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/StoreLink";
 import { notFound } from "next/navigation";
 
 import { submitLead } from "@/app/actions";
