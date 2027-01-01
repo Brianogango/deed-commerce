@@ -712,6 +712,8 @@ export function siblingUnits(product: Product, all: Product[], now?: number): Pr
  * and the product page carry the rest.
  */
 export function modelName(name: string): string {
+  const supplierModel = name.match(/^([^,]{5,80}),\s*(?:Intel\b|AMD\b|Height\/Tilt|Connectivity:)/i)?.[1];
+  if (supplierModel && /\d/.test(supplierModel)) return supplierModel.trim();
   const parts = name.split(/\s+[-–—|]\s+/);
   const head = parts[0]!.trim();
   // A short variant with no numbers ("Epson 103 Ink Bottle - Cyan", "… - Black") is what tells the item apart
@@ -753,6 +755,8 @@ export function titleParts(name: string): { model: string; build: string } {
     const w = words(s);
     // Already said: the same point, or every word of it in one point kept ("8th Gen Intel Core i5" after "Intel Core i5 8th Gen").
     if (kept.some((k) => norm(k) === norm(s) || [...w].every((x) => words(k).has(x)))) continue;
+    const seen = words(kept.join(" "));
+    if (/\b(?:intel|amd|core|ryzen)\b/i.test(s) && [...w].every((x) => seen.has(x))) continue;
     kept.push(s);
   }
   return { model, build: kept.join(" · ") };

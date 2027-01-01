@@ -18,7 +18,7 @@ export const sw: Dict = {
     nav: { deals: "Ofa", sale: "Punguzo", lpp: "Lipa Pole Pole", tradeIn: "Badilisha", services: "Huduma za IT", business: "Biashara", help: "Msaada" },
     searchStore: "Tafuta dukani",
     searchPlaceholder: "Tafuta laptop, printa, CCTV, programu…",
-    searchPlaceholderShort: "Tafuta laptop, printa, CCTV…",
+    searchPlaceholderShort: "Tafuta bidhaa…",
     home: "Deed Technologies, mwanzo",
     openMenu: "Fungua menyu",
     closeMenu: "Funga menyu",

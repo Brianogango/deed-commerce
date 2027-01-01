@@ -15,6 +15,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
   const passed = passport.checks.filter((c) => c.passed).length;
   const lang = getRequestLang();
   const t = dict(lang).passport;
+  const software = passport.software ? softwareLine(passport.software, t) : "";
   return (
     <section className="passport" id="passport" aria-labelledby="passport-title">
       <div className="passport-head">
@@ -39,7 +40,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
             detail={[`${passport.batteryHealthPct}%`, passport.batteryRuntimeMinutes ? formatRuntime(passport.batteryRuntimeMinutes, lang) : "", passport.batteryCycles != null ? t.cycles(passport.batteryCycles) : ""].filter(Boolean).join(" · ")}
           />
           {passport.storageHealthPct != null ? <Meter label={t.ssd} value={passport.storageHealthPct} detail={`${passport.storageHealthPct}%`} /> : null}
-          {passport.cosmeticNotes || passport.software || passport.inTheBox?.length ? (
+          {passport.cosmeticNotes || software || passport.inTheBox?.length ? (
             <dl className="passport-facts">
               {passport.cosmeticNotes ? (
                 <div>
@@ -47,10 +48,10 @@ export function UnitPassport({ passport }: { passport: Passport }) {
                   <dd>{passport.cosmeticNotes}</dd>
                 </div>
               ) : null}
-              {passport.software ? (
+              {software ? (
                 <div>
                   <dt>{t.software}</dt>
-                  <dd>{softwareLine(passport.software, t)}</dd>
+                  <dd>{software}</dd>
                 </div>
               ) : null}
               {passport.inTheBox?.length ? (
@@ -78,7 +79,7 @@ export function UnitPassport({ passport }: { passport: Passport }) {
 
 function softwareLine(sw: NonNullable<Passport["software"]>, t: ReturnType<typeof dict>["passport"]): string {
   const os = sw.os ? (sw.osActivated === true ? t.osActivated(sw.os) : sw.os) : "";
-  return [os, sw.office === true ? t.office : ""].filter(Boolean).join(" · ") || "—";
+  return [os, sw.office === true ? t.office : ""].filter(Boolean).join(" · ");
 }
 
 function Meter({ label, value, detail }: { label: string; value: number; detail: string }) {

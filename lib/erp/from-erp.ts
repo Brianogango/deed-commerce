@@ -261,17 +261,24 @@ export function brandOf(item: Pick<ErpCommerceItem, "name" | "specs">): string {
 export const hasBrand = (p: { brand: string }) => p.brand.trim() !== "" && p.brand !== "Generic";
 
 function base(item: ErpCommerceItem, ctx: ErpContext) {
-  const specs = specList(item.specs);
+  const clean = (value: string) => displaySpec(item.name, value);
+  const specs = specList(item.specs)
+    .map((row) => ({ ...row, value: clean(row.value) }))
+    .filter((row) => row.value && clean(row.label));
   const attributes: Record<string, string> = {};
   // The ERP's spec sheet gives the filter values directly; older ERPs send only specs, read here as before.
   const facets = erpFacets(item.facets);
-  if (facets) Object.assign(attributes, facets);
-  else for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
+  if (facets) {
+    for (const [key, value] of Object.entries(facets)) {
+      const cleaned = clean(value);
+      if (cleaned) attributes[key] = cleaned;
+    }
+  } else for (const s of specs) if (ATTRIBUTE[s.label] && !attributes[ATTRIBUTE[s.label]!]) attributes[ATTRIBUTE[s.label]!] = s.value;
   const category = item.category?.trim() || "Other";
   const brand = brandOf(item);
   const computerSpecs = ["Processor", "Memory", "Storage", "Screen"].map((l) => specs.find((s) => s.label === l)?.value).filter((v): v is string => Boolean(v)).slice(0, 3);
   // A monitor's card says size and resolution, a printer's ink tank and colour…: each kind's own first features.
-  const own = keyFeatures({ name: item.name, categoryName: category, departmentSlug: ctx.departmentOf(category), description: item.description ?? "", specs }, 4).map((f) => f.value);
+  const own = keyFeatures({ name: clean(item.name), categoryName: category, departmentSlug: ctx.departmentOf(category), description: clean(item.description ?? ""), specs }, 4).map((f) => f.value);
   const keySpecs = own.length ? own : computerSpecs;
   // Items sold in colours (ink bottles, toner, bags) would otherwise show as identical cards: the colour leads.
   const colour = colourOf(item, specs);
@@ -282,7 +289,7 @@ function base(item: ErpCommerceItem, ctx: ErpContext) {
     departmentSlug: ctx.departmentOf(category),
     categorySlug: slugOf(category),
     categoryName: category,
-    description: (item.description ?? "").slice(0, 4000),
+    description: clean(item.description ?? "").slice(0, 4000),
     keySpecs: withColour(keySpecs.length ? keySpecs : specs.slice(0, 2).map((s) => s.value)),
     attributes,
     specs,
@@ -349,7 +356,7 @@ function vendorListing(item: ErpCommerceItem, common: ReturnType<typeof base>, o
     id: item.id,
     slug: `${slugOf(item.name)}-${item.id.slice(0, 6).toLowerCase()}`,
     mode,
-    name: item.name.trim(),
+    name: displaySpec(item.name, item.name.trim()),
     price: vendorOption.price,
     stock: [],
     attributes: { condition: mode === "vendor_refurbished" ? "Refurbished" : "New", ...common.attributes },
@@ -375,7 +382,19 @@ export function tidyName(name: string, brand: string): string {
     const re = new RegExp(`^${brand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
     s = s.replace(re, (m) => (m.toLowerCase() === brand.toLowerCase() ? brand : m));
   }
-  return s;
+  return s.replace(/\bthinkpad\b/gi, "ThinkPad").replace(/\bmacbook\b/gi, "MacBook").replace(/\bmaintance\b/gi, "Maintenance");
+}
+
+// Keep the original product slug and ERP identifiers. Suppress conflicting
+// display claims pending inventory verification, without guessing a substitute.
+export function displaySpec(name: string, value: string): string {
+  if (/\bMacBook Air\b/i.test(name) && /\bM5\b/i.test(name)) {
+    return value.replace(/\b(?:non[- ]?)?touch[- ]?screen\b/gi, "").replace(/\s{2,}/g, " ").trim();
+  }
+  if (/\bThinkPad X13 Gen 2\b/i.test(name)) {
+    return value.replace(/\b12th\s+gen(?:eration)?\b/gi, "").replace(/\s{2,}/g, " ").replace(/^[ ,·]+|[ ,·]+$/g, "");
+  }
+  return value;
 }
 
 export function listingsFor(raw: ErpCommerceItem, ctx: ErpContext): unknown[] {
@@ -405,7 +424,7 @@ export function listingsFor(raw: ErpCommerceItem, ctx: ErpContext): unknown[] {
       id: item.id,
       slug: `${slugOf(item.name)}-${item.id.slice(0, 6).toLowerCase()}`,
       mode: "new_stocked",
-      name: item.name,
+      name: displaySpec(item.name, item.name),
       price: item.price,
       stock: Object.entries(ERP_LOCATIONS).map(([locationId, locationName]) => ({ locationId, locationName, quantity: Math.max(0, Number(item.stock?.[locationId as "shop" | "warehouse"]) || 0) })),
       warranty: { months: item.warrantyMonths ?? 0, provider: "manufacturer" },
@@ -424,7 +443,7 @@ function renewedListing(item: ErpCommerceItem, common: ReturnType<typeof base>, 
     id: unitListingId(item.id, u.unitId),
     slug: `${slugOf(item.name)}-${tail || u.unitId.slice(0, 6).toLowerCase()}`,
     mode: "deed_renewed",
-    name: u.specs?.trim() ? `${item.name} — ${u.specs.trim()}` : item.name,
+    name: displaySpec(item.name, u.specs?.trim() ? `${item.name} — ${u.specs.trim()}` : item.name),
     price: u.price,
     stock: [],
     unit: {
