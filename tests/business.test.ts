@@ -136,6 +136,8 @@ describe("approving needs a verified second factor (§18.4 done-when)", () => {
     for (const [key, title, roles] of [
       ["req", null, ["requester"]],
       ["dh", "Department head", ["approver", "requester"]],
+      // Exercise separation of duties, outside the documented sole-approver exception.
+      ["fh", "Finance head", ["approver"]],
     ] as const) {
       const u = await db.businessUser.create({ data: { organisationId: org.id, email: `${key}.${stamp}@test.example`, name: key, title, roles: [...roles], passwordHash: hashPassword("blue tractor in nyeri"), totpEnabledAt: key === "dh" ? new Date() : null } });
       ids[key] = u.id;
@@ -175,7 +177,7 @@ describe("approving needs a verified second factor (§18.4 done-when)", () => {
     expect(done.orderNumber).toMatch(/^DC-B-/);
   });
 
-  it("requesters can't approve, and nobody approves their own request", async () => {
+  it("with two approvers, requesters cannot approve and nobody approves their own request", async () => {
     const own = await createRequest(await sessionFor("dh", true), { lines: [{ productId: "p-logitech-m185", quantity: 1 }], costCentre: "ICT-01", deliverTo: "Head office", reason: "Spare" });
     // The only Department head is the requester, so no approver can be resolved.
     expect(own.ok).toBe(false);

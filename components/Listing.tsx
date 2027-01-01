@@ -265,10 +265,9 @@ export async function Listing({ title, subtitle, basePath, products, params, cat
         {head ?? (
           <div className="listing-head-copy">
             <h1 className="t-display listing-title">{title}</h1>
-            {/* The banner counts the whole department: the "N results" line under it follows the filters, so
-                a tight filter never makes the banner claim the shop has no laptops. */}
+            {/* Stock figures refer to the matching, orderable cards only. */}
             {subtitleFor ? (
-              <p className="t-body2">{(() => { const cards = oneCardPerModel(products.filter((p) => availability(p).orderable), now); return subtitleFor(cards.length, cards.filter((p) => availability(p).collectToday).length); })()}</p>
+              <p className="t-body2">{(() => { const available = results.filter((p) => availability(p).orderable); return subtitleFor(available.length, available.filter((p) => availability(p).collectToday).length); })()}</p>
             ) : subtitle ? (
               <p className="t-body2">{subtitle}</p>
             ) : null}

@@ -1,3 +1,5 @@
+import { getImageProps } from "@/lib/image";
+import { cartVat } from "@/lib/business/vat";
 import { loadCart } from "@/lib/cart";
 import { displayImages } from "@/lib/standin";
 
@@ -18,8 +20,8 @@ export async function GET(request: Request) {
       detail: l.product.unit ? (l.product.name.split(" — ")[1] ?? "") : l.quantity > 1 ? `× ${l.quantity}` : "",
       href: l.href,
       price: l.lineTotal,
-      image: img ? img.url : null,
+      image: img ? getImageProps({ src: img.url, alt: "", width: 64, height: 52, unoptimized: img.url.endsWith(".svg") }).props.src : null,
     };
   });
-  return Response.json({ items, count: cart.itemCount, total: cart.total }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ items, count: cart.itemCount, total: cart.total, withVat: cart.total + cartVat(live) }, { headers: { "Cache-Control": "private, no-store" } });
 }

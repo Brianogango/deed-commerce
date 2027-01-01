@@ -15,7 +15,7 @@ interface Option {
 const T = texts({
   en: {
     savingFor: "Saving for",
-    priceToday: (a: string) => `KES ${a} · price today; if it falls while you save, you pay less`,
+    priceToday: (a: string) => `KES ${a} excl. VAT · price today; if it falls while you save, you pay less`,
     payOff: "Pay it off in",
     months: "Months",
     monthsUnit: "months",
@@ -25,7 +25,7 @@ const T = texts({
   },
   sw: {
     savingFor: "Unawekea akiba",
-    priceToday: (a: string) => `KES ${a} · bei ya leo; ikishuka unapoweka akiba, unalipa kidogo`,
+    priceToday: (a: string) => `KES ${a} bila VAT · bei ya leo; ikishuka unapoweka akiba, unalipa kidogo`,
     payOff: "Maliza kulipa ndani ya",
     months: "Miezi",
     monthsUnit: "miezi",

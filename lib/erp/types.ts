@@ -80,6 +80,7 @@ export interface UnitPassport {
   storageHealthPct: number | null;
   cosmeticNotes: string;
   checks: PassportCheck[];
+  notApplicable?: string[];
   /** Charge cycles the bench read from the battery. */
   batteryCycles?: number;
   /** What comes with this unit (charger, bag …), as the ERP received it. */

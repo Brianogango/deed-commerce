@@ -63,6 +63,9 @@ export function UnitPassport({ passport }: { passport: Passport }) {
             </dl>
           ) : null}
         </div>
+        {passport.notApplicable?.length ? (
+          <p className="t-small">{lang === "sw" ? "Haihusiki" : "Not applicable"} · {passport.notApplicable.join(", ")}</p>
+        ) : null}
         <ul className="passport-checks">
           {passport.checks.map((c) => (
             <li key={c.name} className={c.passed ? "" : "failed"}>

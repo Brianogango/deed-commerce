@@ -1,3 +1,4 @@
+import { missingKeyboard } from "@/lib/listing-details";
 import Link from "next/link";
 import { displayImages, isStandin } from "@/lib/standin";
 import { hasBrand } from "@/lib/erp/from-erp";
@@ -83,6 +84,7 @@ export function ProductCard({ product, priority, now, note, prefetch }: { produc
           </Link>
         </h3>
         {/* A renewed unit's battery is on its condition line below, so it isn't repeated here. */}
+        {missingKeyboard(product.name) && <strong className="card-disclosure">{sw ? "Haina kibodi" : "Keyboard not included"}</strong>}
         {cardSpecs(product).length ? <span className="card-specs">{cardSpecs(product).slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ")}</span> : null}
         {product.unit ? (
           <span className="unit-condition">

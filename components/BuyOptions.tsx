@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/components/LangProvider";
 import { type ReactNode, useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { CollectWhen, type Held } from "@/components/CollectWhen";
@@ -70,6 +71,7 @@ interface Props {
  * 2–3 working days". The customer is never told where an item comes from.
  */
 export function BuyOptions({ options, productId, productName, pageUrl, whatsappNumber, maxQuantity, stockQty, held, orderIn, askForPrice, commerce, icons, t }: Props) {
+  const lang = useLang();
   const first = options.find((o) => o.orderable);
   const [selected, setSelected] = useState(first?.id);
   const [qty, setQty] = useState(1);
@@ -158,9 +160,9 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
       ) : null}
 
       {chosen?.orderable ? (
-        <div className={`buy-bar${away && viaCart ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
+        <div className={`buy-bar product-purchase-bar${away && viaCart ? " is-away" : ""}`} role="region" aria-label={t.buyThis}>
           <div className="buy-bar-price">
-            <span className="price">KES {KES.format(viaCart ? total : chosen.price)}</span>
+            <span className="price">KES {KES.format(viaCart ? total : chosen.price)} <small>{lang === "sw" ? "bila VAT" : "excl. VAT"}</small></span>
             <span>{split ?? (chosen.id === "stocked" ? <CollectWhen stock={held ?? []} fallback={t.collectToday} /> : chosen.detail.split(" · ")[0])}</span>
           </div>
           {viaCart ? (

@@ -17,6 +17,7 @@ interface Summary {
   items: Item[];
   count: number;
   total: number;
+  withVat?: number;
 }
 
 const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
@@ -24,8 +25,8 @@ const KES = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 /** The panel itself, loaded on the first add (see MiniCart.tsx). */
 export default function MiniCartPanel({ icons, first }: { icons: { check: ReactNode; close: ReactNode }; first: string[] | null }) {
   const t = useText({
-    en: { title: "Added to your cart", items: (n: number) => `${n} ${n === 1 ? "item" : "items"} in your cart`, total: "Cart total", checkout: "Checkout", view: "View cart", keep: "Continue shopping", close: "Close" },
-    sw: { title: "Imeongezwa kwenye kikapu", items: (n: number) => `Bidhaa ${n} kwenye kikapu`, total: "Jumla ya kikapu", checkout: "Lipa sasa", view: "Ona kikapu", keep: "Endelea kununua", close: "Funga" },
+    en: { title: "Added to your cart", items: (n: number) => `${n} ${n === 1 ? "item" : "items"} in your cart`, total: "Subtotal excl. VAT", inclusive: "incl. VAT", checkout: "Checkout", view: "View cart", keep: "Continue shopping", close: "Close" },
+    sw: { title: "Imeongezwa kwenye kikapu", items: (n: number) => `Bidhaa ${n} kwenye kikapu`, total: "Jumla bila VAT", inclusive: "pamoja na VAT", checkout: "Lipa sasa", view: "Ona kikapu", keep: "Endelea kununua", close: "Funga" },
   });
   const [data, setData] = useState<Summary | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -87,7 +88,7 @@ export default function MiniCartPanel({ icons, first }: { icons: { check: ReactN
             <li key={i.id}>
               <span className="mini-cart-img">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {i.image ? <img src={i.image} alt="" width={64} height={52} /> : null}
+                {i.image ? <img onError={(e) => { e.currentTarget.hidden = true; }} src={i.image} alt="" width={64} height={52} /> : null}
               </span>
               <span className="mini-cart-name">
                 <Link href={i.href} onClick={close}>
@@ -106,6 +107,7 @@ export default function MiniCartPanel({ icons, first }: { icons: { check: ReactN
         </span>
         <strong>KES {KES.format(data.total)}</strong>
       </p>
+      {data.withVat != null && <p className="t-small mini-vat">KES {KES.format(data.withVat)} {t.inclusive}</p>}
       <div className="mini-cart-actions">
         <Link href="/checkout" className="btn btn-primary btn-block" data-autofocus onClick={() => setData(null)}>
           {t.checkout}

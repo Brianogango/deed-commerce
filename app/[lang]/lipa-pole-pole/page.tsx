@@ -1,3 +1,4 @@
+import { missingKeyboard } from "@/lib/listing-details";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -5,7 +6,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { HomePhoto } from "@/components/HomePhoto";
 import { Icon, type IconName } from "@/components/Icon";
 import { Planner } from "@/components/plans/Planner";
-import { availability, currentPrice, oneCardPerModel } from "@/lib/catalog";
+import { modelName, availability, currentPrice, oneCardPerModel } from "@/lib/catalog";
 import { getProducts } from "@/lib/erp/client";
 import { PLAN_PHOTOS } from "@/lib/home-photos";
 import { pageMeta } from "@/lib/i18n";
@@ -82,7 +83,13 @@ export default async function LipaPolePolePage({ params, searchParams }: PagePro
   const products = oneCardPerModel((await getProducts()).filter((p) => p.departmentSlug === "laptops" && availability(p).orderable));
   const options = products.sort((a, b) => currentPrice(a) - currentPrice(b)).map((p) => ({
     id: p.id,
-    label: p.unit ? `${p.name.replace(" — ", " · ")} · ${t.grade} ${p.unit.passport.grade}` : p.name,
+    label: [
+      modelName(p.name).split(",")[0]!.slice(0, 66).trim(),
+      p.attributes.memory, p.attributes.storage,
+      missingKeyboard(p.name) ? (lang === "sw" ? "Haina kibodi" : "No keyboard") : "",
+      p.unit ? `${t.grade} ${p.unit.passport.grade}` : "",
+      `KES ${currentPrice(p).toLocaleString("en-KE")}`,
+    ].filter(Boolean).join(" · "),
     price: currentPrice(p),
   }));
   const raw = (await searchParams).product;

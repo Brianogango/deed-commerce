@@ -165,7 +165,7 @@ export const en = {
     needTitle: "Start with what it's for.",
     allLaptops: "All laptops",
     needs: {
-      students: { title: "For students", line: "Light, long battery, under KES 30k" },
+      students: { title: "For students", line: "80%+ battery health · up to KES 30k" },
       business: { title: "For business", line: "ThinkPad, EliteBook and Latitude" },
       performance: { title: "For performance", line: "Core i7 or 16 GB memory" },
     },
@@ -352,7 +352,7 @@ export const en = {
     deptTitle: (name: string) => `${name} in Nairobi`,
     deptDescription: (name: string, blurb: string, n: number) => `${name}: ${blurb}. ${n} in stock at Deed. Prices in KES, collect in Nairobi or get delivery.`,
     deptSubtitle: (total: number, ready: number, blurb: string) =>
-      `${total} ${total === 1 ? "product" : "products"}${ready > 0 ? ` · ${ready} in stock` : ", ordered in for you"} · ${blurb}`,
+      `${total} ${total === 1 ? "product" : "products"} · ${ready} in stock${total > ready ? ` · ${total - ready} available to order` : ""} · ${blurb}`,
   },
   pages: {
     searchTitle: "Search",
@@ -656,7 +656,7 @@ export const en = {
     financingNotHere: "Not for this cart",
     chooseLater: "You'll pick the shop or Xpress point, or give the address, at checkout.",
     nothing: "Nothing to check out",
-    footnote: "Prices exclude VAT; add it at checkout if you need it · eTIMS receipt · 30-day returns on renewed laptops",
+    footnote: "Prices exclude VAT. Review VAT and delivery before payment · eTIMS receipt · 30-day returns on renewed laptops",
     checkout: "Checkout",
     excludesVat: "excl. VAT",
     vat: "VAT",

@@ -1,3 +1,4 @@
+import { studentLaptopsHref } from "@/lib/catalog";
 import { getImageProps } from "@/lib/image";
 import Link from "next/link";
 
@@ -123,7 +124,7 @@ export async function SiteHeader({ lang }: { lang: Lang }) {
         ? [
             ...(typed.length ? [{ title: t.byType, links: typed.map((k) => ({ label: k.name, href: k.href })) }] : []),
             ...(d.slug === "laptops"
-              ? [{ title: t.byNeed, links: [{ label: t.needStudents, href: "/c/laptops?max=30000" }, { label: t.needBusiness, href: "/search?q=thinkpad+elitebook+latitude+probook" }, { label: t.needPerformance, href: "/search?q=core+i7" }] }]
+              ? [{ title: t.byNeed, links: [{ label: t.needStudents, href: studentLaptopsHref }, { label: t.needBusiness, href: "/search?q=thinkpad+elitebook+latitude+probook" }, { label: t.needPerformance, href: "/search?q=core+i7" }] }]
               : []),
             {
               title: t.byBudget,
