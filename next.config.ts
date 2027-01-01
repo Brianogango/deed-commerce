@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     cpus: 1,
     staticGenerationMaxConcurrency: 1,
     staticGenerationRetryCount: 3,
+    // A page the browser fetched ahead is reused for at most 30 seconds (Next.js: 5 minutes), so a price
+    // changed in the ERP shows while someone is clicking around too.
+    staleTimes: { dynamic: 0, static: 30 },
   },
   // Development only: lets a phone on the same Wi-Fi use `next dev` at http://<computer's address>:3000.
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],

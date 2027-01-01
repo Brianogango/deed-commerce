@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { revalidateTag } = vi.hoisted(() => ({ revalidateTag: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidateTag, revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidateTag, revalidatePath: vi.fn() }));
 
 import { POST } from "@/app/api/webhooks/erp/route";
 import { CACHE_TAGS } from "@/lib/erp/client";

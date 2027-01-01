@@ -18,7 +18,7 @@
 #     to a request that carries a cookie, never an answer that depends on a request header
 #     this cache does not look at, and never the router's in-app navigation requests.
 #   - English and Kiswahili are kept apart (the deed_lang cookie is part of the key).
-#   - A price or stock change shows at most 10 seconds later than without it.
+#   - A price or stock change shows at most 10 seconds later than without it (an expired page is never handed out).
 #
 # Usage, as root on the server:
 #   bash scripts/nginx-page-cache.sh           switch it on  (safe to run again)
@@ -147,10 +147,11 @@ proxy_cache_valid 200 10s;
 proxy_no_cache \$${ZONE}_private \$${ZONE}_varies \$http_rsc \$${ZONE}_api_cookie;
 # The router's in-app navigation requests (they carry an "rsc" header) always go to the shop.
 proxy_cache_bypass \$http_rsc \$${ZONE}_api_cookie;
-# A page that has just run out: one request refreshes it in the background, everyone gets the copy in hand
-# meanwhile. If the shop is down or restarting, the copy in hand is still handed out.
-proxy_cache_use_stale updating error timeout http_500 http_502 http_503 http_504;
-proxy_cache_background_update on;
+# A page that has run out is asked for again before it is handed out: refreshing it in the background gave
+# the first visitor the old copy, which on a quiet page was up to 10 minutes old (an old price). If the shop
+# is down or restarting, the copy in hand is still handed out.
+proxy_cache_use_stale error timeout http_500 http_502 http_503 http_504;
+proxy_cache_background_update off;
 # NOT proxy_cache_lock: it makes requests for the same address queue behind one another even when the answer
 # may not be kept, which held every visitor's /api/session (same address for all) up to 5 seconds in testing.
 proxy_cache_lock off;

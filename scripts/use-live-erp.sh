@@ -69,6 +69,14 @@ shop_uses() {
   return 1
 }
 clear_page_cache() { local c="/var/cache/nginx/$NAME"; [ ! -d "$c" ] || find "$c" -type f -delete 2>/dev/null || true; }
+# The page cache in Nginx, where it is on, gets this version's settings (how long a page may be kept). If that
+# fails the cache keeps its earlier settings (the script puts them back) and the shop is not affected.
+renew_page_cache() {
+  local site="/etc/nginx/sites-available/$NAME"
+  [ "$(id -u)" = 0 ] && [ -f "$site" ] || return 0
+  bash "$DIR/scripts/nginx-page-cache.sh" --status 2>/dev/null | grep -q "is ON" || return 0
+  if bash "$DIR/scripts/nginx-page-cache.sh" >/tmp/deed-page-cache.log 2>&1; then echo "Page cache settings renewed."; else echo "Note: the page cache kept its earlier settings. Send Claude: cat /tmp/deed-page-cache.log"; fi
+}
 mpesa_live() { [ "$(value "$ERP_ENV" MPESA_ENV)" = production ] && [ -n "$(value "$ERP_ENV" MPESA_SHORTCODE)" ] && [ "$(value "$ERP_ENV" MPESA_SHORTCODE)" != 174379 ] && [ -n "$(value "$ERP_ENV" MPESA_PASSKEY)" ] && [ -n "$(value "$ERP_ENV" MPESA_CONSUMER_KEY)" ] && [ -n "$(value "$ERP_ENV" MPESA_CONSUMER_SECRET)" ]; }
 card_live() { [ "$(value "$ERP_ENV" PESAPAL_ENV)" = live ] && [ -n "$(value "$ERP_ENV" PESAPAL_CONSUMER_KEY)" ] && [ -n "$(value "$ERP_ENV" PESAPAL_CONSUMER_SECRET)" ]; }
 
@@ -151,7 +159,7 @@ if [ "$MODE" = payments ]; then
   keep; CHANGING=1
   payment_settings | set_values
   say "Build (a few minutes)"; build
-  restart; shop_uses "${LIVE#https://}"; clear_page_cache
+  restart; shop_uses "${LIVE#https://}"; renew_page_cache; clear_page_cache
   CHANGING=0; rm -rf "$KEEP"; mv "$KEEP.new" "$KEEP"
   echo; echo "==== DONE: the cart and checkout are open. Place one small real order to try it."
   exit 0

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: () => {}, revalidateTag: () => {} }));
 const sent: { to: string; text: string }[] = [];
 vi.mock("@/lib/sms", () => ({ sendSms: async (to: string, text: string) => void sent.push({ to, text }), smsConfigured: () => false, devLastCode: () => undefined }));
 

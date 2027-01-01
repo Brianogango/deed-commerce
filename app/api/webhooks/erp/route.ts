@@ -13,7 +13,7 @@ import { applyReturnEvent } from "@/lib/returns";
 import { moderateReview } from "@/lib/reviews";
 import { checkPriceAlerts, checkStockAlerts } from "@/lib/saved";
 import { productHref } from "@/lib/catalog";
-import { getProduct } from "@/lib/erp/client";
+import { getProduct, getProducts } from "@/lib/erp/client";
 import { submitUrls } from "@/lib/indexnow";
 import { absoluteUrl } from "@/lib/site";
 import { applyExchangeState } from "@/lib/exchanges";
@@ -76,6 +76,8 @@ export async function POST(request: Request) {
       console.info(`[webhook] ${id} catalog.changed (${ids.length} products, ${alerts} price alerts, ${backInStock} back-in-stock alerts)`);
       // Phase 4: tell IndexNow search engines which product pages changed, after replying to the ERP.
       after(async () => {
+        // Read now, so the next customer does not wait for it.
+        await getProducts().catch(() => null);
         const urls: string[] = [];
         for (const pid of ids.slice(0, 500)) {
           const p = await getProduct(pid).catch(() => null);

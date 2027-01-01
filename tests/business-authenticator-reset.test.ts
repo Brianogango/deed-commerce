@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { sendSms } = vi.hoisted(() => ({ sendSms: vi.fn(async () => {}) }));
-vi.mock("next/cache", () => ({ revalidateTag: vi.fn(), revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidateTag: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("@/lib/sms", () => ({ sendSms, smsConfigured: () => false }));
 
 import { POST } from "@/app/api/webhooks/erp/route";

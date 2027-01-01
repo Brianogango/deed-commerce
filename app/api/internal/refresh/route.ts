@@ -1,3 +1,6 @@
+import { after } from "next/server";
+
+import { getProducts } from "@/lib/erp/client";
 import { SIGNATURE_HEADER, verifySignature } from "@/lib/erp/signature";
 import { parseRefresh, peerSecret, refreshHere } from "@/lib/refresh";
 
@@ -34,6 +37,8 @@ export async function POST(request: Request) {
   const refresh = parseRefresh(body);
   if (!refresh) return new Response(null, { status: 400 });
   refreshHere(refresh);
+  // Read the changed catalogue now, so this copy's next customer does not wait for it.
+  if (refresh.catalogue) after(() => getProducts().then(() => undefined, () => undefined));
   console.info(`[refresh] told by another copy: ${refresh.tags.length} tags, ${refresh.paths.length} pages${refresh.catalogue ? ", catalogue" : ""}`);
   return Response.json({ ok: true });
 }

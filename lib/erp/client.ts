@@ -1,3 +1,5 @@
+import { unstable_cache } from "next/cache";
+
 import "server-only";
 import { publishable } from "../grades";
 
@@ -411,6 +413,7 @@ async function toListings(items: unknown[]): Promise<unknown[]> {
 /** GET /products: every product shown on the online store. */
 export async function getProducts(): Promise<Product[]> {
   assertNotMockInProduction();
+  await tagWithCatalogue();
   // Ratings always come from the store's published verified-buyer reviews (§12, §17).
   return listed(isMockMode() ? mockList() : await catalogue());
 }
@@ -429,6 +432,17 @@ async function listed(source: Product[]): Promise<Product[]> {
   const products = Object.freeze(await withStoreRatings(source.filter(publishable), ratings)) as Product[];
   listings.set(source, { ratings, products });
   return products;
+}
+
+/**
+ * Ties the page being made to the catalogue, so an ERP change expires it. The pages share one catalogue held
+ * in memory (below), and only the page that happened to read it from the ERP was tied to it: the others kept
+ * their old price after a change until their own minute, or hour, was up.
+ */
+const catalogueMark = unstable_cache(async () => 1, ["catalogue-mark"], { tags: [CACHE_TAGS.catalog], revalidate: SAFETY_NET_SECONDS });
+async function tagWithCatalogue(): Promise<void> {
+  // Outside a page (a script, a test) there is no cache to tie to.
+  if (!isMockMode()) await catalogueMark().catch(() => 0);
 }
 
 // Pages built or rendered at the same moment share one catalogue read, so the store
@@ -452,12 +466,20 @@ function catalogue(): Promise<Product[]> {
 async function readCatalogue(): Promise<Product[]> {
   const all: unknown[] = [];
   let cursor: string | undefined;
+  // withUnits: refurbished products come with their tested units, so there is no extra call for each of them.
+  const read = async (page: number) =>
+    unwrapPage(await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", withUnits: "1", cursor, limit: "200" }, PRODUCTS_REFRESH_SECONDS));
   // Follow pages (the ERP's page / totalPages, or a cursor); stop after 100 as a guard against a loop.
   for (let page = 1; page <= 100; page++) {
-    const body = await erpGet("/products", [CACHE_TAGS.catalog], { page: String(page), pageSize: "100", cursor, limit: "200" }, PRODUCTS_REFRESH_SECONDS);
-    const { items, next, totalPages } = unwrapPage(body);
+    const { items, next, totalPages } = await read(page);
     all.push(...items);
-    if (totalPages !== undefined ? page >= totalPages : !next) break;
+    if (totalPages !== undefined) {
+      // The ERP said how many there are: the rest are read side by side.
+      const rest = Array.from({ length: Math.min(totalPages, 100) - page }, (_, i) => page + 1 + i);
+      for (const r of await mapLimited(rest, 4, read)) all.push(...r.items);
+      break;
+    }
+    if (!next) break;
     cursor = next;
   }
   return parseProductList(await toListings(all));
@@ -471,6 +493,7 @@ export function forgetSharedCatalogue() {
 /** GET /products/{id}: one product plus every sellable unit's passport. A renewed listing's id names its unit. */
 export async function getProduct(id: string): Promise<Product | null> {
   assertNotMockInProduction();
+  await tagWithCatalogue();
   const found = isMockMode() ? (mockList().find((p) => p.id === id) ?? null) : await (async () => {
     // Most products are in the shared catalogue read; only others need the ERP's single-product call.
     const listed = (await catalogue().catch(() => [] as Product[])).find((p) => p.id === id);

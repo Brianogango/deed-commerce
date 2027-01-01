@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const expired: string[] = [];
 const pages: Array<[string, string | undefined]> = [];
 let forgot = 0;
-vi.mock("next/cache", () => ({ revalidateTag: (tag: string) => void expired.push(tag), revalidatePath: () => undefined }));
-vi.mock("@/lib/erp/client", () => ({ forgetSharedCatalogue: () => void forgot++ }));
+vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn, revalidateTag: (tag: string) => void expired.push(tag), revalidatePath: () => undefined }));
+vi.mock("@/lib/erp/client", () => ({ forgetSharedCatalogue: () => void forgot++, getProducts: async () => [] }));
+vi.mock("next/server", () => ({ after: () => undefined }));
 vi.mock("@/lib/revalidate", () => ({ revalidateStore: (path: string, type?: string) => void pages.push([path, type]) }));
 
 import { signatureHeader, SIGNATURE_HEADER } from "@/lib/erp/signature";
