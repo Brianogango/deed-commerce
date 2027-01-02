@@ -1,5 +1,7 @@
-import { expressMinutes } from "./express";
 import "server-only";
+
+import { expressMinutes } from "./express";
+import { shopRules } from "./shop-rules";
 
 import { randomInt, randomUUID } from "node:crypto";
 
@@ -486,7 +488,7 @@ async function sendPaymentConfirmation(order: Order) {
   await sendEmailQuietly({
     to: order.contactEmail,
     subject: `Payment received · order ${order.number}`,
-    text: `Hi ${order.contactName.split(" ")[0]},\n\nThank you. We've received ${kes} for order ${order.number}.\n\n${lines}\n\n${order.fulfilment === "DELIVERY" ? "We'll text you when it's on its way." : "We'll text you a collection code when it's ready."} We'll send your KRA eTIMS tax invoice separately.\n\nSee your order: ${link}\n\nReturns: renewed laptops within 30 days for any reason; new sealed items within 7 days, unopened. Items that are faulty or not as described are always covered.\nTerms of sale: ${absoluteUrl("/terms")}\n\nSold by ${from.name}${from.registration ? ` (company no. ${from.registration})` : ""}\n${from.address}\n${from.phone} · ${from.email}`,
+    text: `Hi ${order.contactName.split(" ")[0]},\n\nThank you. We've received ${kes} for order ${order.number}.\n\n${lines}\n\n${order.fulfilment === "DELIVERY" ? "We'll text you when it's on its way." : "We'll text you a collection code when it's ready."} We'll send your KRA eTIMS tax invoice separately.\n\nSee your order: ${link}\n\nReturns: renewed laptops within ${shopRules().renewedReturnDays} days for any reason; new sealed items within ${shopRules().newReturnDays} days, unopened. Items that are faulty or not as described are always covered.\nTerms of sale: ${absoluteUrl("/terms")}\n\nSold by ${from.name}${from.registration ? ` (company no. ${from.registration})` : ""}\n${from.address}\n${from.phone} · ${from.email}`,
   });
 }
 

@@ -49,8 +49,8 @@ describe("the ERP's shop rules", () => {
     expect(collectCutoff()).toBe(90);
   });
   it("nobody types a rule into the wording again", () => {
-    for (const f of ["lib/i18n/en.ts", "lib/i18n/sw.ts", "lib/i18n/help.ts", "app/[lang]/terms/page.tsx", "lib/guides/content.tsx", "components/Landing.tsx", "app/[lang]/renewed/page.tsx"]) {
-      expect(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), f).not.toMatch(/\b(30|7|14)[ -]days? (return|to return|for any|any reason)|(return|returned)[^.]{0,30}within \d+ days|siku (30|14)\b/);
+    for (const f of ["lib/orders.ts", "lib/i18n/en.ts", "lib/i18n/sw.ts", "lib/i18n/help.ts", "app/[lang]/terms/page.tsx", "lib/guides/content.tsx", "components/Landing.tsx", "app/[lang]/renewed/page.tsx"]) {
+      expect(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), f).not.toMatch(/\b(30|7|14)[ -]days? (return|to return|for any|any reason)|(return|returned)[^.]{0,30}within \d+ days|laptops within \d+ days|siku (30|14)\b/);
     }
   });
 });
