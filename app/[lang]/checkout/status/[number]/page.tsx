@@ -1,3 +1,4 @@
+import { waitForConfirmation } from "@/lib/express";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
@@ -36,7 +37,7 @@ export default async function PaymentPage({ params, searchParams }: PageProps<"/
   if (await db.financingApplication.findUnique({ where: { orderId: order.id }, select: { id: true } })) redirect(`/account/financing?order=${order.number}`);
   const pay = order.payments[0];
   const loc = order.collectionPointId ? (await getLocations().catch(() => [])).find((l) => l.id === order.collectionPointId) : undefined;
-  const ready = order.readyAt ? formatWeekdayTime(order.readyAt, lang) : t.payment.collectToday;
+  const ready = order.readyAt ? formatWeekdayTime(order.readyAt, lang) : order.items.some(i => i.sellingMode === "NEW_VENDOR" || i.sellingMode === "VENDOR_REFURBISHED") ? waitForConfirmation(lang) : t.payment.collectToday;
   // The confirmation the store sends once the payment is booked (lib/orders.ts, sendPaymentConfirmation).
   const phone = maskPhone(order.contactPhone);
   const confirmLine = order.contactEmail ? t.payment.sentBoth.replace("{phone}", phone).replace("{email}", maskEmail(order.contactEmail)) : t.payment.sentSms.replace("{phone}", phone);

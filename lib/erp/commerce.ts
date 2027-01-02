@@ -288,7 +288,7 @@ const mock = {
           }
           const base = currentPrice(p, now);
           if (fromStock > 0) lines.push({ productId: p.id, quantity: fromStock, unitPrice: base, referencePrice: p.campaign && base !== p.price ? p.price : undefined, campaignId: base !== p.price ? p.campaign?.campaignId : undefined });
-          lines.push({ productId: p.id, quantity: rest, unitPrice: v.price, sourced: { leadTimeDaysMin: v.leadTimeDaysMin, leadTimeDaysMax: v.leadTimeDaysMax } });
+          lines.push({ productId: p.id, quantity: rest, unitPrice: v.price, sourced: { leadTimeDaysMin: v.leadTimeDaysMin, leadTimeDaysMax: v.leadTimeDaysMax, leadTimeMinutes: v.leadTimeMinutes } });
           continue;
         }
       }

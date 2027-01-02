@@ -135,6 +135,7 @@ export interface VendorOption {
   price: number;
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;
+  leadTimeMinutes?: number;
   warranty: Warranty;
   /** false: no current vendor price or stock, so "Ask for a price" and nothing can be ordered in (§4). */
   orderable: boolean;

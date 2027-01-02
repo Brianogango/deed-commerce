@@ -139,7 +139,8 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
   const areaPrompt = sw ? "Chagua eneo" : "Choose area";
   const total = state.newTotal ?? subtotal + fee + (addVat ? vat : 0);
   // Ordered in: working days. Otherwise each point's own line says when (opening hours, cut-off, holidays).
-  const orderedIn = readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : null;
+  const express = readyIn === "express";
+  const orderedIn = express ? (sw ? "Tutathibitisha muda wa kuchukua kwa SMS" : "We’ll confirm pickup time by SMS") : readyIn ? oneDay(t.readyInDays.replace("{d}", readyIn)) : null;
   const formRef = useRef<HTMLFormElement>(null);
 
   // Submitting through onSubmit, not the form action alone, so React does not
@@ -377,7 +378,7 @@ export function CheckoutForm({ phoneMasked, defaultMpesaPhone, defaultName, save
               <p className="t-small t-muted">
                 {byArea ? t.deliveryAreaRates : t.deliveryArea}
                 {/* Ordered in: the rider's time counts from when it is ready, said once and plainly. */}
-                {readyIn ? ` ${oneDay(t.readyFirst.replace("{d}", readyIn))}` : ""}
+                {express ? (sw ? " Tutathibitisha muda wa kuletewa kulingana na eneo lako na upatikanaji wa bidhaa." : " We’ll confirm delivery time based on stock and your location.") : readyIn ? ` ${oneDay(t.readyFirst.replace("{d}", readyIn))}` : ""}
               </p>
               <div className="form-grid">
                 <div className="field">

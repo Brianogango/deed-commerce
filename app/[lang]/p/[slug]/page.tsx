@@ -1,3 +1,5 @@
+import { expressMinutes, expressLabel } from "@/lib/express";
+import { ExpressAvailability } from "@/components/ExpressAvailability";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -92,17 +94,18 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
   const options: BuyOption[] = [];
   const qty = product.mode === "new_stocked" ? totalStock(product) : 0;
   const v = product.vendorOption;
+  const minutes = v?.orderable && v.maxQty !== 0 ? expressMinutes(v) : null;
   if (qty > 0) {
     const where = product.stock.filter((s) => s.quantity > 0).map((s) => t.atLocation(s.quantity, s.locationName.split(",")[0]!));
     options.push({ id: "stocked", title: t.inStockAtDeed, detail: where.join(", "), good: true, price: currentPrice(product, now), orderable: true });
-  } else if (v?.orderable) {
-    options.push({ id: "vendor", title: t.fromPartner, detail: t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
+  } else if (v?.orderable && v.maxQty !== 0) {
+    options.push({ id: "vendor", title: t.fromPartner, detail: minutes ? expressLabel(lang, minutes).short : t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
   } else if (product.mode === "new_stocked" && !v) {
     options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.outAtDeed, good: false, price: currentPrice(product, now), orderable: false });
   }
   // The same item in other colours or lengths: picked here, each with its own photo, price and stock.
   const choices = choicesFor(product, all, now);
-  const askForPrice = Boolean(v && !v.orderable && qty === 0);
+  const askForPrice = Boolean(v && (!v.orderable || v.maxQty === 0) && qty === 0);
 
   const brandWarranty = product.warranty.providerName ?? product.brand;
   const condition = product.mode === "vendor_refurbished" ? t.vendorRefurbished : t.newSealedBox;
@@ -167,13 +170,13 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             maxQuantity={maxOrderable(product)}
             stockQty={qty}
             held={heldAt(product)}
-            orderIn={v?.orderable ? { price: v.price, days: v.leadTimeDaysMin === v.leadTimeDaysMax ? `${v.leadTimeDaysMax}` : `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}` } : undefined}
+            orderIn={v?.orderable ? { price: v.price, days: minutes ? "express" : v.leadTimeDaysMin === v.leadTimeDaysMax ? `${v.leadTimeDaysMax}` : `${v.leadTimeDaysMin}–${v.leadTimeDaysMax}` } : undefined}
             askForPrice={askForPrice}
             commerce={CURRENT_PHASE >= 2}
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
             t={d.buy}
           />
-          <p className={`stock stock-${avail.tone}`}>{avail.collectToday ? <CollectWhen stock={heldAt(product)} template={`${avail.label} · {when}`} fallback={avail.label} /> : avail.label}</p>
+          <p className={`stock stock-${avail.tone}`}>{avail.collectToday ? <CollectWhen stock={heldAt(product)} template={`${avail.label} · {when}`} fallback={avail.label} /> : minutes ? <ExpressAvailability minutes={minutes} /> : avail.label}</p>
           {/* Sold out with nothing to order in: ask for a text when it's back, rather than a dead end. */}
           {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? (
             <div id="notify" className="notify-anchor">
