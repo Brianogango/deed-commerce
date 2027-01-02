@@ -19,7 +19,8 @@ import { gradeGuide } from "@/lib/store-content";
 
 import { Stars } from "@/components/reviews/Stars";
 import { latestPublishedReviews, storeReviewSummary } from "@/lib/reviews";
-import { type CardNote, ProductCard } from "@/components/ProductCard";
+import { cardData, type CardNote, ProductCard } from "@/components/ProductCard";
+import { ShelfRest } from "@/components/ShelfRest";
 import { ProductImage } from "@/components/ProductImage";
 import { TrendingRotator } from "@/components/TrendingRotator";
 import { ShelfArrows } from "@/components/ShelfArrows";
@@ -77,6 +78,9 @@ function SectionHead({ id, eyebrow, title, href, linkLabel, arrows }: { id: stri
   );
 }
 
+/** Cards a row opens with: more than any screen shows at once. The rest wait for the row to come near. */
+const FIRST_CARDS = 6;
+
 /** A titled row of product cards. It moves only when the shopper swipes or uses the arrows. */
 function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid }: { eyebrow: React.ReactNode; title: string; href: string; linkLabel: string; products: Product[]; now: number; notes?: Map<string, CardNote>; sid?: string }) {
   if (!products.length) return null;
@@ -85,9 +89,10 @@ function Shelf({ eyebrow, title, href, linkLabel, products, now, notes, sid }: {
     <section className="section container home-shelf" aria-labelledby={`shelf-${id}`}>
       <SectionHead id={`shelf-${id}`} eyebrow={eyebrow} title={title} href={href} linkLabel={linkLabel} arrows={`shelf-list-${id}`} />
       <div id={`shelf-list-${id}`} className="shelf">
-        {products.map((p) => (
+        {products.slice(0, FIRST_CARDS).map((p) => (
           <ProductCard key={p.id} product={p} now={now} note={notes?.get(p.id)} prefetch={false} />
         ))}
+        {products.length > FIRST_CARDS ? <ShelfRest cards={products.slice(FIRST_CARDS).map((p) => cardData(p, { now, note: notes?.get(p.id) }))} /> : null}
       </div>
     </section>
   );

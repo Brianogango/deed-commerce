@@ -1,3 +1,4 @@
+import { ICON_SPRITE_URL } from "@/components/Icon";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -64,7 +65,7 @@ export default async function LangLayout({
   // The shops' opening hours for "Collect today / tomorrow / Monday" on product pages and cards (components/CollectWhen.tsx).
   const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop").map((l) => ({ id: l.id, hours: l.hours }));
   return (
-    <LangProvider lang={lang} rules={shopRules()}>
+    <LangProvider lang={lang} rules={shopRules()} sprite={ICON_SPRITE_URL}>
     <CollectionHoursProvider value={{ shops, holidays: storeHolidays(), cutoffMins: collectCutoff() }}>
       <div lang={lang === "sw" ? "sw-KE" : "en-KE"} className="lang-root">
         <a href="#main" className="skip-link">

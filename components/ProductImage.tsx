@@ -1,3 +1,4 @@
+import { trimSrcSet } from "@/lib/card-image";
 import { getImageProps } from "@/lib/image";
 import { preload } from "react-dom";
 
@@ -5,6 +6,9 @@ import type { Product } from "@/lib/erp/types";
 import { displayImages, isStandin, placeholderIcon } from "@/lib/standin";
 
 import { Icon } from "./Icon";
+
+/** Shown when a product has neither photo nor drawing. */
+export const noPhotoIcon = (product: Product): string => placeholderIcon(product) ?? DEPARTMENT_ICON[product.departmentSlug] ?? "box-open";
 
 const DEPARTMENT_ICON: Record<string, string> = {
   laptops: "laptop",
@@ -45,7 +49,7 @@ export function ProductImage({
   if (!img) {
     return (
       <div className="ph" role="img" aria-label={`${product.name}: photo coming soon`}>
-        <Icon name={placeholderIcon(product) ?? DEPARTMENT_ICON[product.departmentSlug] ?? "box-open"} />
+        <Icon name={noPhotoIcon(product)} />
       </div>
     );
   }
@@ -60,6 +64,8 @@ export function ProductImage({
     unoptimized: img.url.endsWith(".svg"),
     style: { width: "100%", height: "100%", objectFit: "contain" },
   });
+  const trimmed = trimSrcSet(props.srcSet, sizes);
+  if (trimmed.src) Object.assign(props, trimmed);
   if (priority === true) preload(props.src, { as: "image", fetchPriority: "high", ...(props.srcSet ? { imageSrcSet: props.srcSet, imageSizes: props.sizes } : {}) });
   // eslint-disable-next-line @next/next/no-img-element
   return <img {...props} alt={props.alt} />;

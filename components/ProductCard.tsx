@@ -1,5 +1,4 @@
 import { missingKeyboard } from "@/lib/listing-details";
-import Link from "@/components/StoreLink";
 import { displayImages, isStandin } from "@/lib/standin";
 import { hasBrand } from "@/lib/erp/from-erp";
 
@@ -8,13 +7,13 @@ import { choiceCount, swatch } from "@/lib/choices";
 import type { Product } from "@/lib/erp/types";
 import { getRequestLang } from "@/lib/i18n/request";
 
+import { formatKes } from "@/lib/format";
 import { CURRENT_PHASE } from "@/lib/site";
 
-import { Icon } from "./Icon";
-import { Price } from "./Price";
-import { ProductImage } from "./ProductImage";
-import { QuickAdd } from "./QuickAdd";
-import { SaveButton } from "./SaveButton";
+import { type CardData, CardView } from "./CardView";
+import { iconOf } from "./Icon";
+import { noPhotoIcon } from "./ProductImage";
+
 
 /**
  * Product card (§14.4): white photo well (deal % top-left, condition top-right,
@@ -32,115 +31,75 @@ export interface CardNote {
 }
 
 export function ProductCard({ product, priority, now, note, prefetch }: { product: Product; priority?: boolean; now?: number; note?: CardNote; prefetch?: false }) {
+  return <CardView c={cardData(product, { priority, now, note })} prefetch={prefetch} />;
+}
+
+/** The facts one card shows, in the page's language (components/CardView.tsx draws them). */
+export function cardData(product: Product, { priority, now, note }: { priority?: boolean; now?: number; note?: CardNote } = {}): CardData {
   const lang = getRequestLang();
   const sw = lang === "sw";
   const preview = displayImages(product)[0];
   const deal = activeCampaign(product, now);
   const avail = availability(product, lang);
-  const cardStock = avail.collectToday
+  const stock = avail.collectToday
     ? { text: sw ? "Ipo" : "In stock", tone: "success" }
     : avail.orderable
       ? { text: avail.short, tone: avail.tone }
       : avail.askForPrice
         ? { text: avail.short, tone: "muted" }
         : { text: sw ? "Imeisha" : "Sold out", tone: "muted" };
-
-  // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
-  // same words as the product page, the filters and the grade guide.
-  const refurb = product.mode === "deed_renewed" || product.mode === "vendor_refurbished";
-  const tagIcon = refurb ? "recycle" : "box-open";
-  const tagLabel = conditionLabel(product, lang);
-
-  return (
-    <article className={`product-card${avail.orderable ? "" : " is-unavailable"}`}>
-      <div className="well">
-        <ProductImage product={product} sizes="(max-width: 900px) 50vw, 300px" priority={priority ? "eager" : undefined} />
-        {preview && isStandin(preview) ? (
-          <span className="illustration-label">{sw ? "Mchoro" : "Illustration"}</span>
-        ) : null}
-        {deal ? <span className="deal-pill card-deal">−{discountPct(deal)}%</span> : null}
-        <span className={`card-tag${product.mode === "vendor_refurbished" ? " is-outline" : ""}`} title={tagLabel}>
-          <Icon name={tagIcon} />
-          <span className="card-tag-text">{tagLabel}</span>
-        </span>
-        {CURRENT_PHASE >= 2 ? <SaveButton productId={product.id} variant="heart" icons={{ off: <Icon name="heart" />, on: <Icon name="heart-solid" /> }} /> : null}
-      </div>
-      <div className="body">
-        <div className="card-top">
-          {hasBrand(product) ? <span className="brand">{product.brand}</span> : <span />}
-          {product.rating ? (
-            <span className="rating">
-              <Icon name="star" />
-              {product.rating.average.toFixed(1)}
-              <span className="visually-hidden">
-                {sw ? ` kutoka maoni ${product.rating.count} ya wanunuzi waliothibitishwa` : ` from ${product.rating.count} verified reviews`}
-              </span>
-            </span>
-          ) : null}
-        </div>
-        <h3 className="name">
-          <Link href={productHref(product)} prefetch={prefetch} title={product.name}>
-            {product.choices?.name ?? cardName(product.name)}
-          </Link>
-        </h3>
-        {/* A renewed unit's battery is on its condition line below, so it isn't repeated here. */}
-        {missingKeyboard(product.name) && <strong className="card-disclosure">{sw ? "Haina kibodi" : "Keyboard not included"}</strong>}
-        {cardSpecs(product).length ? <span className="card-specs">{cardSpecs(product).slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ")}</span> : null}
-        {product.unit ? (
-          <span className="unit-condition">
-            {sw ? "Daraja" : "Grade"} {product.unit.passport.grade} · {sw ? "Betri" : "Battery"} {product.unit.passport.batteryHealthPct}%
-          </span>
-        ) : null}
-        {note ? <span className={`card-note is-${note.tone}`}>{note.text}</span> : null}
-        {!note && product.unitsOfModel && product.unitsOfModel > 1 ? (
-          <span className="card-note is-info">
-            {product.configsOfModel
-              ? sw
-                ? `Chaguo ${product.configsOfModel} · vifaa ${product.unitsOfModel}`
-                : `${product.configsOfModel} configurations · ${product.unitsOfModel} units`
-              : sw
-                ? `Vifaa ${product.unitsOfModel} vilivyopimwa vya kuchagua`
-                : `${product.unitsOfModel} tested units to choose from`}
-          </span>
-        ) : null}
-        {product.choices ? (
-          <span className="card-choices">
-            {product.choices.colours.length > 1 ? (
-              <span className="card-swatches" aria-hidden="true">
-                {product.choices.colours.slice(0, 5).map((c) => (
-                  <i key={c} style={{ background: swatch(c) ?? "var(--line)" }} />
-                ))}
-              </span>
-            ) : null}
-            {choiceCount(product.choices, lang)}
-          </span>
-        ) : null}
-        <div className="foot">
-          <Price product={product} now={now} from={Boolean((product.unitsOfModel && product.unitsOfModel > 1) || product.choices?.from)} />
-          {CURRENT_PHASE >= 2 && avail.orderable && product.choices ? (
-            // Several colours or lengths: the customer picks one first, so nothing is added for them.
-            <Link href={productHref(product)} className="card-notify" prefetch={false} aria-label={sw ? `Chagua ${product.choices.name}` : `Choose ${product.choices.name}`}>
-              <Icon name="list" />
-              <span className="card-notify-text">{sw ? "Chagua" : "Choose"}</span>
-            </Link>
-          ) : CURRENT_PHASE >= 2 && avail.orderable ? (
-            <QuickAdd productId={product.id} name={product.name} cartIcon={<Icon name="cart-shopping" />} doneIcon={<Icon name="check" />} />
-          ) : CURRENT_PHASE >= 2 && !avail.askForPrice ? (
-            // Sold out: Notify me lives on the product page (one SMS when it's back); the card leads there.
-            <Link href={`${productHref(product)}#notify`} className="card-notify" prefetch={false} aria-label={sw ? "Nijulishe ikirudi" : "Notify me when it's back"} title={sw ? "Nijulishe ikirudi" : "Notify me when it's back"}>
-              <Icon name="bell" />
-              <span className="card-notify-text">{sw ? "Nijulishe" : "Notify me"}</span>
-            </Link>
-          ) : null}
-        </div>
-        <div className="card-meta">
-          <span>{sw ? "Bila VAT" : "excl. VAT"}</span>
-          {/* Show the ERP lead time for items ordered in. */}
-          <span className={`stock stock-${cardStock.tone}`}>{cardStock.text}</span>
-        </div>
-      </div>
-    </article>
-  );
+  const several = product.unitsOfModel && product.unitsOfModel > 1 ? product.unitsOfModel : 0;
+  const units = several
+    ? product.configsOfModel
+      ? sw
+        ? `Chaguo ${product.configsOfModel} · vifaa ${several}`
+        : `${product.configsOfModel} configurations · ${several} units`
+      : sw
+        ? `Vifaa ${several} vilivyopimwa vya kuchagua`
+        : `${several} tested units to choose from`
+    : "";
+  const noPhoto = preview ? null : iconOf(noPhotoIcon(product));
+  const alt = preview?.alt && preview.alt !== product.name ? preview.alt : undefined;
+  // A renewed unit's battery is on its condition line, so it isn't repeated in the specs.
+  const specs = cardSpecs(product).slice(0, product.departmentSlug === "laptops" ? 3 : 2).join(" · ");
+  const c: CardData = {
+    id: product.id,
+    href: productHref(product),
+    full: product.name,
+    name: product.choices?.name ?? cardName(product.name),
+    brand: hasBrand(product) ? product.brand : undefined,
+    img: preview ? { url: preview.url, alt, w: preview.width, h: preview.height } : undefined,
+    ph: noPhoto ? { icon: noPhoto.icon, w: noPhoto.w } : undefined,
+    eager: priority || undefined,
+    drawing: (preview && isStandin(preview)) || undefined,
+    deal: deal ? discountPct(deal) : undefined,
+    // Condition tag: "Renewed" (Deed-tested), "Vendor-refurbished" or "New", with its icon, in the
+    // same words as the product page, the filters and the grade guide.
+    tag: conditionLabel(product, lang),
+    refurb: product.mode === "deed_renewed" || product.mode === "vendor_refurbished" || undefined,
+    vendorRefurb: product.mode === "vendor_refurbished" || undefined,
+    rating: product.rating ? { avg: product.rating.average.toFixed(1), count: product.rating.count } : undefined,
+    noKeyboard: missingKeyboard(product.name) ? (sw ? "Haina kibodi" : "Keyboard not included") : undefined,
+    specs: specs || undefined,
+    unit: product.unit ? `${sw ? "Daraja" : "Grade"} ${product.unit.passport.grade} · ${sw ? "Betri" : "Battery"} ${product.unit.passport.batteryHealthPct}%` : undefined,
+    note: note ?? (units ? { text: units, tone: "info" } : undefined),
+    choices: product.choices
+      ? {
+          name: product.choices.name,
+          text: choiceCount(product.choices, lang),
+          ...(product.choices.colours.length > 1 ? { swatches: product.choices.colours.slice(0, 5).map((x) => swatch(x) ?? "var(--line)") } : {}),
+        }
+      : undefined,
+    price: avail.askForPrice ? null : formatKes(deal?.dealPrice ?? product.price),
+    was: deal && !avail.askForPrice ? formatKes(deal.referencePrice) : undefined,
+    from: several || product.choices?.from ? true : undefined,
+    action: CURRENT_PHASE < 2 ? undefined : avail.orderable ? (product.choices ? "choose" : "add") : avail.askForPrice ? undefined : "notify",
+    save: CURRENT_PHASE >= 2 || undefined,
+    stock,
+    off: avail.orderable ? undefined : true,
+  };
+  // What a card doesn't have isn't sent at all.
+  return Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) as unknown as CardData;
 }
 
 /** Kept for callers: the short name lists use (lib/catalog.ts modelName). */

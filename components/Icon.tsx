@@ -195,6 +195,12 @@ export const ICON_SPRITE = `<svg xmlns="http://www.w3.org/2000/svg">${Object.ent
 /** Changes whenever an icon is added or changed, so browsers fetch the new sprite. */
 export const ICON_SPRITE_URL = `/icons.svg?v=${createHash("sha256").update(ICON_SPRITE).digest("hex").slice(0, 10)}`;
 
+/** The icon as it is drawn: unknown names show the store front. */
+export function iconOf(name: string): { icon: IconName; w: number } {
+  const icon: IconName = isIconName(name) ? name : "store";
+  return { icon, w: ICONS[icon].icon[0] };
+}
+
 export function Icon({ name, className, title }: { name: IconName | string; className?: string; title?: string }) {
   const key: IconName = isIconName(name) ? name : "store";
   const [width, height] = ICONS[key].icon;
