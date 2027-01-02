@@ -50,6 +50,8 @@ export interface Availability {
    * say only "In stock"; components/CollectWhen.tsx adds "Collect today / Monday" where the customer looks.
    */
   collectToday: boolean;
+  /** Dispatchable without a stock check, with pickup still arranged separately. */
+  supplierReady?: boolean;
   /** Can be ordered at all (from Deed's stock, or ordered in). */
   orderable: boolean;
   /** No price to show: "Ask for a price" (an item normally ordered in that has no current price or stock). */
@@ -111,6 +113,13 @@ export function availability(p: Product, lang: L = "en"): Availability {
   const v = p.vendorOption;
   if (v?.orderable && v.maxQty !== 0) {
     const minutes = expressMinutes(v);
+    if (minutes && v.readyToShip === true && (v.maxQty ?? 0) > 0) {
+      const short = lang === "sw" ? "Tayari kutumwa" : "In stock for delivery";
+      const label = lang === "sw"
+        ? `${short} · Tunaweza kukuletea Nairobi CBD kwa dakika ${minutes} tu wakati wa saa za kazi.`
+        : `${short} · Nairobi CBD delivery in as little as ${minutes} minutes during shop hours.`;
+      return { short, label, tone: "success", supplierReady: true, collectToday: false, orderable: true };
+    }
     if (minutes) return { ...expressLabel(lang, minutes), tone: "info", collectToday: false, orderable: true };
     const d = readyRange(v);
     return { label: t.orderIn(d), short: t.orderInShort(d), tone: "info", collectToday: false, orderable: true };

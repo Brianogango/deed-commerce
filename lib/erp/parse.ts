@@ -248,6 +248,7 @@ function parseVendorOption(v: unknown, path: string): VendorOption | undefined {
     price: price(o, "price", path),
     leadTimeDaysMin: num(o, "leadTimeDaysMin", path),
     leadTimeDaysMax: num(o, "leadTimeDaysMax", path),
+    ...(o.readyToShip === true ? { readyToShip: true } : {}),
     leadTimeMinutes: o.leadTimeMinutes === undefined ? undefined : typeof o.leadTimeMinutes === "number" ? o.leadTimeMinutes : 0,
     warranty: parseWarranty(o.warranty, `${path}.warranty`),
     orderable: bool(o, "orderable", false),

@@ -61,7 +61,7 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     if (p.departmentSlug === "software") continue; // licences are sold in-store with set-up help
 
     const deal = activeCampaign(p, now);
-    const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : !a.collectToday ? "backorder" : "in_stock";
+    const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : a.collectToday || a.supplierReady ? "in_stock" : "backorder";
     const title = p.unit ? `${renewedName(p)}, Refurbished Grade ${p.unit.passport.grade}` : p.name;
     const facts = p.unit
       ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`

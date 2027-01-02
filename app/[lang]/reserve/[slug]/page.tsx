@@ -1,4 +1,4 @@
-import { expressMinutes, expressLabel } from "@/lib/express";
+import { expressMinutes } from "@/lib/express";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { ProductImage } from "@/components/ProductImage";
 import { ReserveForm } from "@/components/vendor/ReserveForm";
 import { requirePhoneSession } from "@/lib/auth/session";
-import { productHref } from "@/lib/catalog";
+import { availability, productHref } from "@/lib/catalog";
 import { getLocations, getProductBySlug } from "@/lib/erp/client";
 import { formatKes, fullName } from "@/lib/format";
 import { DELIVERY_FEE } from "@/lib/orders";
@@ -70,7 +70,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
           <span className="t-small t-muted">
             {formatKes(v.price)}
             {quantity > 1 ? ` × ${quantity}` : ""}
-            {minutes ? " · " + expressLabel(lang, minutes).label : v.orderable && v.maxQty !== 0 ? t.partner(v.leadTimeDaysMin, v.leadTimeDaysMax) : null}
+            {minutes ? " · " + availability(product, lang).label : v.orderable && v.maxQty !== 0 ? t.partner(v.leadTimeDaysMin, v.leadTimeDaysMax) : null}
           </span>
         </span>
       </div>

@@ -1,4 +1,4 @@
-import { expressMinutes, expressLabel } from "@/lib/express";
+import { expressLabel, expressMinutes } from "@/lib/express";
 import { cartVat, linesVat } from "@/lib/business/vat";
 import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import type { Metadata } from "next";
@@ -14,7 +14,7 @@ import { PromoCode } from "@/components/cart/PromoCode";
 import { getSession } from "@/lib/auth/session";
 import { appliedPromo, priceWithPromo } from "@/lib/promo";
 import { ProductImage } from "@/components/ProductImage";
-import { activeCampaign, discountPct } from "@/lib/catalog";
+import { activeCampaign, availability, discountPct } from "@/lib/catalog";
 import { loadCart } from "@/lib/cart";
 import { formatKes } from "@/lib/format";
 import { getDeliveryRates, getLocations } from "@/lib/erp/client";
@@ -105,6 +105,9 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
         <ul className="cart-lines">
           {[...live, ...gone].map((l) => {
             const campaign = activeCampaign(l.product);
+            const stock = availability(l.product, lang);
+            const minutes = l.readyIn?.max === 0 ? expressMinutes(l.product.vendorOption) : null;
+            const express = minutes ? (stock.supplierReady ? stock.short : expressLabel(lang, minutes).short) : null;
             const pp = l.product.unit?.passport;
             const title = pp ? `${l.product.name.split(" — ")[0]} · ${t.grade} ${pp.grade}` : l.product.name;
             const specs = pp ? [l.product.name.split(" — ")[1], t.battery(pp.batteryHealthPct)].filter(Boolean).join(" · ") : l.product.keySpecs.join(" · ");
@@ -122,7 +125,7 @@ export default async function CartPage({ params }: PageProps<"/[lang]/cart">) {
                   {l.upgrades.length ? <span className="t-small">{t.upgrades} {l.upgrades.map((u) => `${u.group} ${u.label}`).join(", ")}</span> : null}
                   {l.care && l.care.priceDelta ? <span className="t-small">Deed Care+ {l.care.label}</span> : null}
                   <span className="cart-tags">
-                    {l.available ? <span className="badge badge-soft">{l.readyIn?.max === 0 ? expressLabel(lang, expressMinutes(l.product.vendorOption)!).short : l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : collectWhen(l)}</span> : <span className="badge badge-soft">{t.gone}</span>}
+                    {l.available ? <span className="badge badge-soft">{express ? express : l.readyIn ? oneDay(t.readyInDays.replace("{d}", l.readyIn.min === l.readyIn.max ? `${l.readyIn.max}` : `${l.readyIn.min}–${l.readyIn.max}`)) : collectWhen(l)}</span> : <span className="badge badge-soft">{t.gone}</span>}
                     {(l.care?.months ?? l.product.warranty.months) ? <span className="badge badge-soft">{t.warranty(l.care?.months ?? l.product.warranty.months)}</span> : null}
                     {l.campaignName ? <span className="badge badge-soft">{l.campaignName}</span> : null}
                   </span>

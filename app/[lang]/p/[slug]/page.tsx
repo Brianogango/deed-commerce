@@ -1,4 +1,4 @@
-import { expressMinutes, expressLabel } from "@/lib/express";
+import { expressMinutes } from "@/lib/express";
 import { ExpressAvailability } from "@/components/ExpressAvailability";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
     const where = product.stock.filter((s) => s.quantity > 0).map((s) => t.atLocation(s.quantity, s.locationName.split(",")[0]!));
     options.push({ id: "stocked", title: t.inStockAtDeed, detail: where.join(", "), good: true, price: currentPrice(product, now), orderable: true });
   } else if (v?.orderable && v.maxQty !== 0) {
-    options.push({ id: "vendor", title: t.fromPartner, detail: minutes ? expressLabel(lang, minutes).short : t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
+    options.push({ id: "vendor", title: t.fromPartner, detail: minutes ? avail.short : t.partnerDetail(v.leadTimeDaysMin, v.leadTimeDaysMax), good: false, price: v.price, orderable: true });
   } else if (product.mode === "new_stocked" && !v) {
     options.push({ id: "stocked", title: t.inStockAtDeed, detail: t.outAtDeed, good: false, price: currentPrice(product, now), orderable: false });
   }
@@ -176,7 +176,7 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/p/[slug
             icons={{ whatsapp: <Icon name="whatsapp" />, cart: <Icon name="cart-shopping" /> }}
             t={d.buy}
           />
-          <p className={`stock stock-${avail.tone}`}>{avail.collectToday ? <CollectWhen stock={heldAt(product)} template={`${avail.label} · {when}`} fallback={avail.label} /> : minutes ? <ExpressAvailability minutes={minutes} /> : avail.label}</p>
+          <p className={`stock stock-${avail.tone}`}>{avail.collectToday ? <CollectWhen stock={heldAt(product)} template={`${avail.label} · {when}`} fallback={avail.label} /> : minutes && !avail.supplierReady ? <ExpressAvailability minutes={minutes} /> : avail.label}</p>
           {/* Sold out with nothing to order in: ask for a text when it's back, rather than a dead end. */}
           {!avail.orderable && !askForPrice && CURRENT_PHASE >= 2 ? (
             <div id="notify" className="notify-anchor">
