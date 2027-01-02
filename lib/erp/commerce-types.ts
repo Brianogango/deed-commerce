@@ -37,7 +37,7 @@ export interface HoldLine {
    * Ordered in (Deed had none or not enough): ready in these working days. A cart line can come back as
    * two hold lines with the same productId, Deed's stock first, then this one.
    */
-  sourced?: { leadTimeDaysMin: number; leadTimeDaysMax: number };
+  sourced?: { leadTimeDaysMin: number; leadTimeDaysMax: number; leadTimeMinutes?: number };
 }
 
 export interface Hold {

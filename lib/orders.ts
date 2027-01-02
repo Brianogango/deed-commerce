@@ -1,3 +1,4 @@
+import { expressMinutes } from "./express";
 import "server-only";
 
 import { randomInt, randomUUID } from "node:crypto";
@@ -226,7 +227,16 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
   const name = input.contactName?.trim() || fullName(customer) || "Deed customer";
   const collector = input.fulfilment === "collect" && input.collector ? { name: input.collector.name.trim(), phone: normaliseKenyanPhone(input.collector.phone)! } : undefined;
   const upgraded = lines.some((l) => l.upgrades.length);
-  const orderedIn = Math.max(0, ...hold.lines.map((h) => h.sourced?.leadTimeDaysMax ?? 0));
+  // The final hold may differ from the catalogue. Keep the slowest special order
+  // and never turn an express enquiry into a guaranteed collection timestamp.
+  const sourced = hold.lines.flatMap(h => {
+    if (!h.sourced) return [];
+    const offer = lines.find(l => l.product.id === h.productId)?.product.vendorOption;
+    const sameRange = offer && offer.leadTimeDaysMin === h.sourced.leadTimeDaysMin && offer.leadTimeDaysMax === h.sourced.leadTimeDaysMax;
+    return [{ ...h.sourced, leadTimeMinutes: h.sourced.leadTimeMinutes ?? (sameRange ? offer.leadTimeMinutes : undefined) }];
+  });
+  const orderedIn = Math.max(0, ...sourced.map(v => expressMinutes(v) ? 0 : v.leadTimeDaysMax));
+  const pendingExpress = sourced.length > 0 && !orderedIn && sourced.some(v => expressMinutes(v));
 
   const order = await db.order.create({
     data: {
@@ -257,7 +267,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
       agentCode: agentLink?.agentId,
       // Something ordered in: ready after the slowest vendor's working days. At a shop: its next open day
       // (hours, holidays, cut-off, stock at the other location, an upgrade's day); null when it's ready now.
-      readyAt: orderedIn ? addWorkingDays(new Date(), orderedIn) : location?.kind === "shop" ? shopReadyAt(location, lines, upgraded) : upgraded ? new Date(Date.now() + 86_400_000) : null,
+      readyAt: pendingExpress ? null : orderedIn ? addWorkingDays(new Date(), orderedIn) : location?.kind === "shop" ? shopReadyAt(location, lines, upgraded) : upgraded ? new Date(Date.now() + 86_400_000) : null,
       items: {
         // One item per hold line: a cart line can be part from Deed's stock and part ordered in.
         create: lines.flatMap((l) => {
@@ -287,7 +297,7 @@ export async function placeOrder(customerId: string, input: CheckoutInput): Prom
           });
         }),
       },
-      events: { create: { state: "AWAITING_PAYMENT", note: orderedIn ? `Order created; ready in ${orderedIn} working days once paid` : "Order created; items held while you pay", occurredAt: new Date() } },
+      events: { create: { state: "AWAITING_PAYMENT", note: pendingExpress ? "Stock and collection time to be confirmed" : orderedIn ? `Order created; ready in ${orderedIn} working days once paid` : "Order created; items held while you pay", occurredAt: new Date() } },
     },
   });
 

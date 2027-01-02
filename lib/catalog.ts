@@ -1,3 +1,4 @@
+import { expressMinutes, expressLabel } from "@/lib/express";
 import type { CampaignPrice, Product } from "./erp/types";
 import { splitListingId } from "./erp/from-erp";
 import { choiceOf, choicesAmong, type ChoiceSet } from "./choices";
@@ -108,11 +109,13 @@ export function availability(p: Product, lang: L = "en"): Availability {
 
   // Ordered in: a ready date, never "In stock" and never where it comes from (A1.4).
   const v = p.vendorOption;
-  if (v?.orderable) {
+  if (v?.orderable && v.maxQty !== 0) {
+    const minutes = expressMinutes(v);
+    if (minutes) return { ...expressLabel(lang, minutes), tone: "info", collectToday: false, orderable: true };
     const d = readyRange(v);
     return { label: t.orderIn(d), short: t.orderInShort(d), tone: "info", collectToday: false, orderable: true };
   }
-  if (v && !v.orderable) {
+  if (v && (!v.orderable || v.maxQty === 0)) {
     // No current vendor price or stock: no price is shown (§4).
     return { label: t.ask, short: t.askShort, tone: "muted", collectToday: false, orderable: false, askForPrice: true };
   }
@@ -144,10 +147,11 @@ export function priceForQuantity(p: Product, qty: number, now?: number): number 
   return own * currentPrice(p, now) + rest * (p.vendorOption?.orderable ? p.vendorOption.price : currentPrice(p, now));
 }
 
-/** Working days until `qty` is ready, when some of it is ordered in; null when it all comes from Deed's stock. */
+/** Working days for sourced units. Zero means check express availability. Null means shop stock. */
 export function readyInDays(p: Product, qty: number): { min: number; max: number } | null {
   const own = p.mode === "new_stocked" ? totalStock(p) : 0;
   if (qty <= own || !p.vendorOption?.orderable) return null;
+  if (expressMinutes(p.vendorOption)) return { min: 0, max: 0 };
   return { min: p.vendorOption.leadTimeDaysMin, max: p.vendorOption.leadTimeDaysMax };
 }
 
@@ -254,7 +258,7 @@ export interface ListingQuery {
   category?: string;
   sale: boolean;
   collectToday: boolean;
-  /** Ready in a few days (ordered in). With collectToday, both are shown. */
+  /** Available to order. With collectToday, both are shown. */
   orderIn: boolean;
   /** Show sold-out items too (they are hidden by default, with a count and a link to show them). */
   soldOut: boolean;

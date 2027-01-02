@@ -50,7 +50,7 @@ export async function GET() {
     const sold = products.filter((p) => p.departmentSlug === d.slug && availability(p).orderable && currentPrice(p, now) > 0);
     const here = sold.filter((p) => availability(p).collectToday);
     // Kept apart, so an assistant never tells a shopper that something still to be ordered is on the shelf.
-    for (const [heading, list] of [["in stock in Nairobi now", here], ["ordered in after you buy, not in stock", sold.filter((p) => !here.includes(p))]] as const) {
+    for (const [heading, list] of [["in stock in Nairobi now", here], ["available to order, confirm stock and timing before travel", sold.filter((p) => !here.includes(p))]] as const) {
       if (!list.length) continue;
       lines.push("");
       lines.push(`## ${d.name}: ${heading}`);

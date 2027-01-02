@@ -582,6 +582,10 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <h1 className="visually-hidden">{t.h1}</h1>
+      <p className="container t-small" style={{ textAlign: "center", paddingBlock: "0.65rem" }}>
+        <strong>{lang === "sw" ? "Huduma ya haraka Nairobi CBD" : "Nairobi CBD express delivery"}</strong>
+        {lang === "sw" ? " · Kwa dakika 30 tu kwa bidhaa teule baada ya kuthibitisha upatikanaji wakati wa saa za kazi." : " · In as little as 30 minutes on selected items during shop hours, subject to stock confirmation."}
+      </p>
       {storesLd(locations).length ? <JsonLd data={storesLd(locations)} /> : null}
 
       {/* ------------------------------------------------ carousel (A1.2): offers, set in the ERP */}

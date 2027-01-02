@@ -1,3 +1,4 @@
+import { basketTiming } from "./express";
 import "server-only";
 
 import type { SellingMode } from "@prisma/client";
@@ -168,7 +169,7 @@ export interface CartView {
   subtotalBeforeDeals: number;
   savings: { campaignName: string; amount: number }[];
   total: number;
-  /** Something is ordered in: "2–3" (working days until all of it is ready). */
+  /** Working-day range, "express" pending confirmation, or null for shop stock. */
   readyIn: string | null;
 }
 
@@ -219,8 +220,6 @@ export async function loadCart(): Promise<CartView> {
   for (const l of live) if (l.referencePrice && l.campaignName) savingsMap.set(l.campaignName, (savingsMap.get(l.campaignName) ?? 0) + (l.referencePrice - l.unitPrice) * l.quantity);
   const total = live.reduce((n, l) => n + l.lineTotal, 0);
   const savings = [...savingsMap.entries()].map(([campaignName, amount]) => ({ campaignName, amount }));
-  const readyMax = Math.max(0, ...live.map((l) => l.readyIn?.max ?? 0));
-  const readyMin = Math.max(0, ...live.map((l) => l.readyIn?.min ?? 0));
   return {
     cartId: cart.id,
     lines,
@@ -229,6 +228,6 @@ export async function loadCart(): Promise<CartView> {
     subtotalBeforeDeals: total + savings.reduce((n, s) => n + s.amount, 0),
     savings,
     total,
-    readyIn: readyMax ? (readyMin === readyMax ? `${readyMax}` : `${readyMin}–${readyMax}`) : null,
+    readyIn: basketTiming(live.map(l => l.readyIn)),
   };
 }

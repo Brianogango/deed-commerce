@@ -92,3 +92,19 @@ A store on `localhost` can't receive webhooks.
 
 `lib/erp/from-erp.ts` turns `vendorOffer` into the listings above;
 `tests/erp-vendor.test.ts` covers each row of the table.
+
+## Local delivery in Nairobi CBD
+
+The store accepts an optional integer `leadTimeMinutes` on a vendor offer, catalogue
+option and sourced hold line. Keep the working-day fields as the fallback. A value of
+30 to 480 means the supplier has confirmed that express service is possible for this
+offer during business hours. Use 90 for an hour and a half. Zero disables express,
+including on a 2–4 working day special order. Shorter positive windows are advertised
+at 30 minutes minimum. Values above 480 or invalid values fall back to standard timing.
+
+Until the ERP sends that field, an orderable offer with exactly 2–4 working days
+invites the customer to check CBD express delivery via WhatsApp. This legacy heuristic
+does not establish supplier location or stock. Google retains backorder status for
+those offers. A separate order with explicit minutes can be listed as available to
+ship. The shop confirms actual collection by SMS. Delivery rates and transit times
+for other locations follow the selected area at checkout.

@@ -1,3 +1,4 @@
+import { expressMinutes, expressLabel } from "@/lib/express";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -45,6 +46,7 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
   const product = await getProductBySlug(slug);
   if (!product?.vendorOption) notFound();
   const v = product.vendorOption;
+  const minutes = v.orderable && v.maxQty !== 0 ? expressMinutes(v) : null;
   const qtyRaw = Number((await searchParams).qty ?? 1);
   const quantity = Number.isFinite(qtyRaw) ? Math.max(1, Math.min(10, Math.floor(qtyRaw))) : 1;
   const locations = (await getLocations().catch(() => [])).map((l) => ({ id: l.id, name: l.name, kind: l.kind }));
@@ -68,11 +70,11 @@ export default async function ReservePage({ params, searchParams }: PageProps<"/
           <span className="t-small t-muted">
             {formatKes(v.price)}
             {quantity > 1 ? ` × ${quantity}` : ""}
-            {t.partner(v.leadTimeDaysMin, v.leadTimeDaysMax)}
+            {minutes ? " · " + expressLabel(lang, minutes).label : v.orderable && v.maxQty !== 0 ? t.partner(v.leadTimeDaysMin, v.leadTimeDaysMax) : null}
           </span>
         </span>
       </div>
-      {v.orderable ? (
+      {v.orderable && v.maxQty !== 0 ? (
         <ReserveForm
           productId={product.id}
           quantity={quantity}

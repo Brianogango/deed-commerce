@@ -1,3 +1,4 @@
+import { confirmedExpress } from "./express";
 import { termText } from "@/lib/term";
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
 import { hasBrand } from "@/lib/erp/from-erp";
@@ -114,14 +115,15 @@ export function productLd(p: Product, now?: number, rates: DeliveryRate[] = []):
   const campaign = activeCampaign(p, now);
   const url = absoluteUrl(productHref(p));
   const codes = makerCodes(p);
-  const shipping = shippingLd(rates, avail.collectToday ? 1 : p.vendorOption?.leadTimeDaysMax ?? 5);
+  const canShip = avail.collectToday || confirmedExpress(p.vendorOption);
+  const shipping = shippingLd(rates, canShip ? 1 : p.vendorOption?.leadTimeDaysMax ?? 5);
   const offer: Json = {
     "@type": "Offer",
     url,
     priceCurrency: "KES",
     price: currentPrice(p, now),
     itemCondition: p.mode === "deed_renewed" || p.mode === "vendor_refurbished" ? "https://schema.org/RefurbishedCondition" : "https://schema.org/NewCondition",
-    availability: avail.collectToday
+    availability: canShip
       ? "https://schema.org/InStock"
       : avail.orderable
         ? "https://schema.org/BackOrder"

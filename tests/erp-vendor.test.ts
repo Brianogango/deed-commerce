@@ -1,6 +1,9 @@
+import { basketTiming } from "@/lib/express";
+import { feedItems } from "@/lib/feeds";
+import { productLd } from "@/lib/structured-data";
 import { describe, expect, it } from "vitest";
 
-import { availability } from "@/lib/catalog";
+import { availability, readyInDays } from "@/lib/catalog";
 import { type ErpCommerceItem, type ErpVendorOffer, listingsFor } from "@/lib/erp/from-erp";
 import { parseProduct } from "@/lib/erp/parse";
 
@@ -96,5 +99,41 @@ describe("vendor offers from the ERP", () => {
     const [p] = listings(item({ vendorOffer: undefined, vendorOption: { price: 52000, leadTimeDaysMin: 2, leadTimeDaysMax: 3, orderable: true, warranty: { months: 12, provider: "manufacturer" }, mode: "new_vendor", maxQty: 6 } }));
     expect(p).toMatchObject({ mode: "new_vendor", price: 52000, vendorOption: { orderable: true, maxQty: 6, leadTimeDaysMin: 2, leadTimeDaysMax: 3 } });
     expect(JSON.stringify(p)).not.toMatch(/partner/i);
+  });
+});
+
+describe("local express availability", () => {
+  const product = (changes: Partial<ErpVendorOffer> = {}) => listings(item({ vendorOffer: offer({ leadTimeDaysMin: 2, leadTimeDaysMax: 4, ...changes }) }))[0]!;
+  it("offers a stock check for legacy offers without claiming on-site stock", () => {
+    const p = product();
+    expect(availability(p)).toMatchObject({ orderable: true, collectToday: false });
+    expect(availability(p).label).toContain("30 minutes");
+    expect(availability(p, "sw").label).toContain("dakika 30");
+    expect(availability(p).label).toContain("stock confirmation");
+  });
+  it("honours explicit minutes and standard-order overrides", () => {
+    expect(availability(product({ leadTimeMinutes: 90 })).label).toContain("90 minutes");
+    expect(availability(product({ leadTimeMinutes: 0 })).label).toContain("2–4 working days");
+    expect(availability(product({ leadTimeDaysMax: 5 })).label).toContain("2–5 working days");
+  });
+  it("keeps the slowest item in a mixed cart", () => {
+    const fast = readyInDays(product(), 1);
+    expect(basketTiming([null, fast])).toBe("express");
+    expect(basketTiming([fast, readyInDays(product({ leadTimeDaysMin: 3, leadTimeDaysMax: 5 }), 1)])).toBe("3–5");
+    expect(basketTiming([null])).toBeNull();
+  });
+  it("only upgrades search availability for an explicit orderable express offer", () => {
+    for (const confirmed of [false, true]) {
+      const p = product(confirmed ? { leadTimeMinutes: 30 } : {});
+      p.images = [{ url: "https://example.org/photo.jpg", alt: "Printer", width: 800, height: 800 }];
+      expect(feedItems([p])[0]?.availability).toBe(confirmed ? "in_stock" : "backorder");
+      expect(productLd(p)).toMatchObject({ offers: { availability: confirmed ? "https://schema.org/InStock" : "https://schema.org/BackOrder" } });
+    }
+  });
+  it("never offers express when held or quantity is zero", () => {
+    for (const p of [product({ orderable: false }), product({ maxQty: 0 })]) {
+      expect(availability(p).orderable).toBe(false);
+      expect(availability(p).label).not.toContain("30 minutes");
+    }
   });
 });

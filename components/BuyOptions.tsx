@@ -93,7 +93,9 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
   const own = chosen?.id === "stocked" ? Math.min(stockQty, qty) : 0;
   const rest = qty - own;
   const total = chosen ? own * chosen.price + rest * (orderIn?.price ?? chosen.price) : 0;
-  const split = chosen?.id === "stocked" && rest > 0 && orderIn ? t.splitReady.replace("{own}", String(own)).replace("{rest}", String(rest)).replace("{days}", orderIn.days) : null;
+  const split = chosen?.id === "stocked" && rest > 0 && orderIn ? orderIn.days === "express"
+    ? (lang === "sw" ? `${own} zipo sasa. Thibitisha upatikanaji wa ${rest} zaidi.` : `${own} in stock now. Confirm availability for ${rest} more.`)
+    : t.splitReady.replace("{own}", String(own)).replace("{rest}", String(rest)).replace("{days}", orderIn.days) : null;
 
   return (
     <div className="buy-options">
@@ -146,6 +148,14 @@ export function BuyOptions({ options, productId, productName, pageUrl, whatsappN
           {icons.whatsapp} {t.orderWhatsapp}
         </a>
       )}
+      {viaCart && rest > 0 && orderIn?.days === "express" ? (
+        <a className="btn btn-outline btn-block" href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent([
+          lang === "sw" ? "Tafadhali thibitisha upatikanaji na muda wa kuletewa." : "Please confirm stock and the earliest delivery time.",
+          `${qty} × ${productName}`, pageUrl,
+        ].join("\n"))}`} rel="noopener">
+          {icons.whatsapp} {lang === "sw" ? "Thibitisha kwa WhatsApp" : "Check stock on WhatsApp"}
+        </a>
+      ) : null}
       {split ? <p className="t-small t-muted">{split}</p> : null}
       {viaCart ? (
         <p className="t-small t-muted" role="status">

@@ -1,3 +1,4 @@
+import { waitForConfirmation } from "@/lib/express";
 import type { Metadata } from "next";
 import Link from "@/components/StoreLink";
 import { notFound, redirect } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/[l
           <p className="pass-wait">{t.codeWait}</p>
         )}
         <p className="t-small">
-          {order.collectionCode && order.collectBy ? t.readyNow(dayTime(order.collectBy, lang)) : order.readyAt ? t.readyFrom(dayTime(order.readyAt, lang)) : t.readyToday}
+          {order.collectionCode && order.collectBy ? t.readyNow(dayTime(order.collectBy, lang)) : order.readyAt ? t.readyFrom(dayTime(order.readyAt, lang)) : order.items.some(i => i.sellingMode === "NEW_VENDOR" || i.sellingMode === "VENDOR_REFURBISHED") ? waitForConfirmation(lang) : t.readyToday}
         </p>
       </div>
       <div className="pass-body">

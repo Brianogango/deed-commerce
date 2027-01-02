@@ -1,3 +1,4 @@
+import { confirmedExpress } from "./express";
 import { activeCampaign, availability, currentPrice, productHref } from "./catalog";
 import type { Product } from "./erp/types";
 import { renewedName } from "./page-title";
@@ -57,11 +58,11 @@ export function feedItems(products: Product[], now = Date.now()): FeedItem[] {
     const vendor = p.mode === "new_vendor" || p.mode === "vendor_refurbished";
     // Sold renewed units and held partner offers are not offered at all.
     if (p.mode === "deed_renewed" && !a.orderable) continue;
-    if (vendor && !p.vendorOption?.orderable) continue;
+    if (vendor && !a.orderable) continue;
     if (p.departmentSlug === "software") continue; // licences are sold in-store with set-up help
 
     const deal = activeCampaign(p, now);
-    const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : vendor ? "backorder" : "in_stock";
+    const status: FeedItem["availability"] = !a.orderable ? "out_of_stock" : !a.collectToday && !confirmedExpress(p.vendorOption) ? "backorder" : "in_stock";
     const title = p.unit ? `${renewedName(p)}, Refurbished Grade ${p.unit.passport.grade}` : p.name;
     const facts = p.unit
       ? `Deed-tested renewed laptop, Grade ${p.unit.passport.grade}, battery health ${p.unit.passport.batteryHealthPct}%, ${p.unit.passport.checks.filter((c) => c.passed).length} of ${p.unit.passport.checks.length} checks passed. ${p.warranty.months}-month Deed warranty.`
