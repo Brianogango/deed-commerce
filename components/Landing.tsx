@@ -1,3 +1,4 @@
+import { withRules } from "@/lib/shop-rules";
 import Link from "@/components/StoreLink";
 
 import { formatKes } from "@/lib/format";
@@ -47,7 +48,7 @@ export function LandingHero({ crumb, path, parent, eyebrow, title, sub, photo, p
           </div>
         </div>
         <ul className="lp-proof">
-          {proof.map(([icon, text]) => (
+          {withRules(proof).map(([icon, text]) => (
             <li key={text}>
               <Icon name={icon} />
               {text}
@@ -62,7 +63,7 @@ export function LandingHero({ crumb, path, parent, eyebrow, title, sub, photo, p
 export const RENEWED_PROOF: [IconName, string][] = [
   ["check", "Tested on our own bench"],
   ["shield-halved", "6-month Deed warranty"],
-  ["recycle", "30 days to return it"],
+  ["recycle", "{renewedDays} days to return it"],
   ["wallet", "Pay by M-Pesa"],
 ];
 

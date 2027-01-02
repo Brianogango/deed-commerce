@@ -4,18 +4,18 @@
  * directly and shared by the form and the server.
  */
 
+import { daysFor, shopRules } from "./shop-rules";
+
 export type ReturnReason = "damaged" | "defective" | "unwanted";
 export type Resolution = "refund" | "replace";
 
-/** Deed-tested renewed laptops: any reason, within 30 days (Brian, 12 Dec 2026). */
-export const RENEWED_RETURN_DAYS = 30;
-/** Everything else (new sealed, opened faulty, licences, vendor items): 7 days. */
-export const RETURN_WINDOW_DAYS = 7;
 
-export const returnDaysFor = (item: Pick<ReturnableItem, "sellingMode" | "isSoftware">): number =>
-  item.sellingMode === "DEED_RENEWED" && !item.isSoftware ? RENEWED_RETURN_DAYS : RETURN_WINDOW_DAYS;
-/** §6: refunds up to KES 10,000 are approved when the return is accepted; larger ones need Finance. */
-export const AUTO_APPROVE_LIMIT = 10_000;
+/**
+ * Deed-tested renewed laptops: any reason. Everything else (new sealed, opened faulty, licences, vendor items) has
+ * the shorter time. Both are set in the ERP (lib/shop-rules.ts); an order keeps the longer days it was placed under.
+ */
+export const returnDaysFor = (item: Pick<ReturnableItem, "sellingMode" | "isSoftware">, placedAt?: Date | null): number =>
+  daysFor(item.sellingMode === "DEED_RENEWED" && !item.isSoftware ? "renewedReturnDays" : "newReturnDays", placedAt);
 
 export const REASONS: Record<ReturnReason, { label: string; hint: string; condition: "damaged" | "defective" | "good" }> = {
   damaged: { label: "Damaged", hint: "Arrived broken", condition: "damaged" },
@@ -44,9 +44,9 @@ export interface Eligibility {
   warrantyRoute?: boolean;
 }
 
-export function returnEligibility(item: ReturnableItem, handedOverAt: Date | null, now: Date = new Date()): Eligibility {
+export function returnEligibility(item: ReturnableItem, handedOverAt: Date | null, now: Date = new Date(), placedAt: Date | null = handedOverAt): Eligibility {
   if (!handedOverAt) return { eligible: false, reasons: [], why: "You can ask for a return once you have it." };
-  const days = returnDaysFor(item);
+  const days = returnDaysFor(item, placedAt);
   const until = new Date(handedOverAt.getTime() + days * 86_400_000);
   if (now > until) {
     return { eligible: false, reasons: [], until, warrantyRoute: true, why: `The ${days}-day return window has passed. Faults are covered by the warranty instead.` };
@@ -54,7 +54,7 @@ export function returnEligibility(item: ReturnableItem, handedOverAt: Date | nul
   if (item.isSoftware) return { eligible: true, reasons: ["unwanted"], until, why: "Licences can be returned only unused and unactivated." };
   switch (item.sellingMode) {
     case "DEED_RENEWED":
-      // 30 days, any reason, returned as received with accessories.
+      // Any reason, returned as received with accessories.
       return { eligible: true, reasons: ["damaged", "defective", "unwanted"], until };
     case "NEW_STOCKED":
       // Sealed: any reason. Opened: faulty or not as described only (dead on arrival → swap).
@@ -71,6 +71,7 @@ export function resolutionsFor(item: ReturnableItem, reason: ReturnReason): Reso
   return ["refund", "replace"];
 }
 
+/** §6: smaller refunds are approved when the return is accepted; larger ones need Finance. */
 export function needsFinanceApproval(refundAmount: number): boolean {
-  return refundAmount > AUTO_APPROVE_LIMIT;
+  return refundAmount > shopRules().financeOver;
 }

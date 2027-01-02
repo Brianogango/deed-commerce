@@ -25,7 +25,7 @@ const T = texts({
     wrongText: "Warranty claims are booked as a repair; we check cover when the device arrives. Deed handles claims with every manufacturer for you.",
     claim: "Make a claim ↗",
     doa: "Dead on arrival?",
-    doaText: "If a new item doesn't work within 7 days, bring it back and we swap it from stock at once, no repair wait.",
+    doaText: "If a new item doesn't work within {newDays} days, bring it back and we swap it from stock at once, no repair wait.",
   },
   sw: {
     title: "Dhamana",
@@ -38,7 +38,7 @@ const T = texts({
     wrongText: "Madai ya dhamana yanawekwa kama matengenezo; tunakagua dhamana kifaa kikifika. Deed inashughulikia madai na kila mtengenezaji kwa niaba yako.",
     claim: "Weka dai ↗",
     doa: "Imefika haifanyi kazi?",
-    doaText: "Bidhaa mpya isipofanya kazi ndani ya siku 7, ilete tutakubadilishia papo hapo kutoka stoo, bila kusubiri matengenezo.",
+    doaText: "Bidhaa mpya isipofanya kazi ndani ya siku {newDays}, ilete tutakubadilishia papo hapo kutoka stoo, bila kusubiri matengenezo.",
   },
 });
 

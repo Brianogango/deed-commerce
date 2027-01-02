@@ -14,6 +14,7 @@ import { assertLaunchSettings } from "@/lib/site";
 import { loadStoreProfile } from "@/lib/store-profile";
 import { getLocations } from "@/lib/erp/client";
 import { collectCutoff, storeHolidays } from "@/lib/hours";
+import { shopRules } from "@/lib/shop-rules";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 
 // No store page is made at build time: each is made on its first visit and then cached like any other
@@ -63,7 +64,7 @@ export default async function LangLayout({
   // The shops' opening hours for "Collect today / tomorrow / Monday" on product pages and cards (components/CollectWhen.tsx).
   const shops = (await getLocations().catch(() => [])).filter((l) => l.kind === "shop").map((l) => ({ id: l.id, hours: l.hours }));
   return (
-    <LangProvider lang={lang}>
+    <LangProvider lang={lang} rules={shopRules()}>
     <CollectionHoursProvider value={{ shops, holidays: storeHolidays(), cutoffMins: collectCutoff() }}>
       <div lang={lang === "sw" ? "sw-KE" : "en-KE"} className="lang-root">
         <a href="#main" className="skip-link">

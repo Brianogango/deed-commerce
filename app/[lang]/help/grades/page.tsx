@@ -1,3 +1,4 @@
+import { withRules } from "@/lib/shop-rules";
 import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -14,7 +15,7 @@ const T = {
     crumb: "Renewed grades",
     eyebrow: "Help · Renewed grades",
     grade: "Grade",
-    checked: "Every unit is checked against these at quality assurance before release. If yours doesn't meet its grade, return it within 30 days.",
+    checked: "Every unit is checked against these at quality assurance before release. If yours doesn't meet its grade, return it within {renewedDays} days.",
     how: "How we test",
     howText:
       "Each renewed laptop goes through our bench test: battery and storage health, every port, key and hinge, the screen, camera, speakers and microphone, and a clean, licensed install. The results are published on the laptop's own page as its unit passport, with the technician's name and the date.",
@@ -27,7 +28,7 @@ const T = {
     crumb: "Madaraja",
     eyebrow: "Msaada · Madaraja",
     grade: "Daraja",
-    checked: "Kila kifaa hukaguliwa dhidi ya vigezo hivi kabla ya kuuzwa. Ikiwa chako hakifikii daraja lake, kirudishe ndani ya siku 30.",
+    checked: "Kila kifaa hukaguliwa dhidi ya vigezo hivi kabla ya kuuzwa. Ikiwa chako hakifikii daraja lake, kirudishe ndani ya siku {renewedDays}.",
     how: "Jinsi tunavyopima",
     howText:
       "Kila laptop iliyopimwa upya hupitia majaribio yetu ya benchi: afya ya betri na hifadhi, kila port, kitufe na bawaba, skrini, kamera, spika na maikrofoni, na usakinishaji safi wenye leseni. Matokeo yanachapishwa kwenye ukurasa wa laptop hiyo kama pasipoti ya kifaa, pamoja na jina la fundi na tarehe.",
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/help/grade
 
 export default async function GradesPage({ params }: PageProps<"/[lang]/help/grades">) {
   const { lang } = await pageLang(params);
-  const t = T[lang];
+  const t = withRules(T[lang]);
   // The ERP's grade guide (E-commerce › Content) when set, else the built-in A and B; Grade C once Deed publishes it.
   const { rows: ROWS, showC } = await gradeGuide(lang);
   return (

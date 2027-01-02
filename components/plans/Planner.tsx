@@ -21,7 +21,7 @@ const T = texts({
     monthsUnit: "months",
     perMonth: "to save a month · or any amount, any day",
     start: "Start my plan",
-    note: (a: string) => `Every top-up counts towards the KES ${a}, from KES 500. No interest, no credit check. Collect the day it's paid.`,
+    note: (a: string) => `Every top-up counts towards the KES ${a}, from KES {minTopUp}. No interest, no credit check. Collect the day it's paid.`,
   },
   sw: {
     savingFor: "Unawekea akiba",
@@ -31,7 +31,7 @@ const T = texts({
     monthsUnit: "miezi",
     perMonth: "kuweka kila mwezi · au kiasi chochote, siku yoyote",
     start: "Anza mpango wangu",
-    note: (a: string) => `Kila malipo yanahesabiwa kwenye KES ${a}, kuanzia KES 500. Hakuna riba, hakuna ukaguzi wa mkopo. Ichukue siku utakapomaliza kulipa.`,
+    note: (a: string) => `Kila malipo yanahesabiwa kwenye KES ${a}, kuanzia KES {minTopUp}. Hakuna riba, hakuna ukaguzi wa mkopo. Ichukue siku utakapomaliza kulipa.`,
   },
 });
 

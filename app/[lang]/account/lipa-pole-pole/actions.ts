@@ -9,7 +9,9 @@ import { getSession, sinceSignIn } from "@/lib/auth/session";
 import { db } from "@/lib/db";
 import { mpesaPromptsOn } from "@/lib/erp/commerce";
 import { absoluteUrl } from "@/lib/site";
-import { cancelPlan, createPlan, getPlan, MIN_TOPUP, mockPlanPriceChange, mockSettleTopUp, topUpPlan } from "@/lib/erp/plans";
+import { shopRules } from "@/lib/shop-rules";
+import { loadStoreProfile } from "@/lib/store-profile";
+import { cancelPlan, createPlan, getPlan, mockPlanPriceChange, mockSettleTopUp, topUpPlan } from "@/lib/erp/plans";
 import { normaliseKenyanPhone } from "@/lib/phone";
 
 export interface PlanFormState {
@@ -30,7 +32,9 @@ async function startPlanActionInner(_prev: PlanFormState, form: FormData): Promi
   if (form.get("accept") !== "on") return { error: "Please read and accept the plan terms." };
   const amount = Math.round(Number(form.get("amount")));
   const frequency = form.get("frequency") === "monthly" ? "monthly" : "weekly";
-  if (!Number.isFinite(amount) || amount < MIN_TOPUP) return { error: `Contributions start at KES ${MIN_TOPUP}.` };
+  await loadStoreProfile();
+  const min = shopRules().minTopUp;
+  if (!Number.isFinite(amount) || amount < min) return { error: `Contributions start at KES ${min.toLocaleString("en-KE")}.` };
   const phone = normaliseKenyanPhone(String(form.get("phone") ?? "")) ?? s.customer.phone;
   if (!phone) return { error: "Enter the M-Pesa number that will pay, like 0712 345 678." };
   try {
@@ -59,7 +63,7 @@ async function topUpActionInner(id: string, amount: number): Promise<{ error?: s
     const r = await topUpPlan(own.ref.erpPlanId, own.session.customer.phone, Math.round(amount), absoluteUrl(`/account/lipa-pole-pole/${id}`));
     if (r.checkoutUrl) return { url: r.checkoutUrl };
   } catch (err) {
-    return { error: (err as Error).message.includes("start at") ? `Top-ups start at KES ${MIN_TOPUP}.` : mpesaPromptsOn() ? "We couldn't send the prompt. Try again shortly." : "The payment page isn't available right now. Nothing has been charged; try again shortly." };
+    return { error: (err as Error).message.includes("start at") ? `Top-ups start at KES ${shopRules().minTopUp.toLocaleString("en-KE")}.` : mpesaPromptsOn() ? "We couldn't send the prompt. Try again shortly." : "The payment page isn't available right now. Nothing has been charged; try again shortly." };
   }
   revalidateStore(`/account/lipa-pole-pole/${id}`);
   return {};

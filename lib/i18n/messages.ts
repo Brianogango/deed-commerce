@@ -115,8 +115,6 @@ const SW: Record<string, string> = {
   "We can't reach our after-sales system right now. Nothing was sent; try again in a few minutes.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Hakuna kilichotumwa; jaribu tena baada ya dakika chache.",
   "We can't reach our after-sales system right now. Try again shortly.": "Hatuwezi kufikia mfumo wetu wa huduma baada ya mauzo kwa sasa. Jaribu tena baada ya muda mfupi.",
   "You can ask for a return once you have it.": "Utaweza kuomba kurudisha ukishaipokea.",
-  "The 7-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 7 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
-  "The 30-day return window has passed. Faults are covered by the warranty instead.": "Muda wa siku 30 wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.",
   "Licences can be returned only unused and unactivated.": "Leseni zinaweza kurudishwa tu zikiwa hazijatumika wala kuamilishwa.",
   // Lipa Pole Pole
   "Please read and accept the plan terms.": "Tafadhali soma na ukubali masharti ya mpango.",
@@ -125,7 +123,6 @@ const SW: Record<string, string> = {
   "We couldn't send the prompt. Try again shortly.": "Hatukuweza kutuma ombi la malipo. Jaribu tena baada ya muda mfupi.",
   "You're saving toward a specification at today's price. If the price falls while you save, your target falls with it.": "Unaweka akiba kwa ajili ya vipimo fulani kwa bei ya leo. Bei ikishuka unapoweka akiba, lengo lako linashuka pia.",
   "If the price rises, you choose: top up the difference, choose another item for the amount saved, or cancel and get your savings back.": "Bei ikipanda, unachagua: ongeza tofauti, chagua bidhaa nyingine kwa kiasi ulichoweka, au sitisha upate akiba yako.",
-  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa or card.": "Hakuna riba wala ukaguzi wa mkopo. Ongeza kiasi chochote kuanzia KES 500, siku yoyote, kwa M-Pesa au kadi.",
   "Your savings are held by Deed as a refundable deposit. We allocate a unit when the plan is paid in full and send your collection code by SMS.": "Akiba yako inashikiliwa na Deed kama amana inayorejesheka. Tunakutengea kifaa mpango ukilipwa wote na kukutumia namba ya kuchukua kwa SMS.",
   // ERP notes shown to the customer (sample ERP wording; the real ERP's own text falls back to English)
   "Inspected: works well; a deeper scratch on the lid than described.": "Imekaguliwa: inafanya kazi vizuri; kuna mkwaruzo mkubwa zaidi kwenye kifuniko kuliko ulivyoeleza.",
@@ -225,6 +222,8 @@ const SW_PATTERNS: [RegExp, (...m: string[]) => string][] = [
   [/^Keep the title under (\d+) characters\.$/, (_, n) => `Kichwa kisizidi herufi ${n}.`],
   [/^Tell other buyers a little more \(at least (\d+) characters\)\.$/, (_, n) => `Waambie wanunuzi wengine zaidi kidogo (angalau herufi ${n}).`],
   [/^Keep it under (\d+) characters\.$/, (_, n) => `Isizidi herufi ${n}.`],
+  [/^The (\d+)-day return window has passed\. Faults are covered by the warranty instead\.$/, (_, n) => `Muda wa siku ${n} wa kurudisha umepita. Hitilafu zinashughulikiwa na dhamana badala yake.`],
+  [/^No interest and no credit check\. Top up any amount from KES ([\d,]+), any day, by M-Pesa or card\.$/, (_, p) => `Hakuna riba wala ukaguzi wa mkopo. Ongeza kiasi chochote kuanzia KES ${p}, siku yoyote, kwa M-Pesa au kadi.`],
   [/^Exchanges are within (\d+) days of receiving it\. For a fault, use your warranty\.$/, (_, n) => `Kubadilisha ni ndani ya siku ${n} tangu uipokee. Kwa hitilafu, tumia dhamana yako.`],
   [/^You can save up to (\d+) items\.$/, (_, n) => `Unaweza kuhifadhi hadi bidhaa ${n}.`],
   [/^It's already KES ([\d,]+)\. Choose an amount below that\.$/, (_, p) => `Tayari ni KES ${p}. Chagua kiasi kilicho chini ya hapo.`],

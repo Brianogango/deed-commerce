@@ -1,3 +1,4 @@
+import { withRules } from "@/lib/shop-rules";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -34,7 +35,7 @@ export default async function GuidePage({ params }: PageProps<"/[lang]/guides/[s
   const ctx = { products, now: Date.now() };
   // One card per renewed model among the picks (oneCardPerModel); the FAQs still count every unit.
   const picks = g.picks?.({ ...ctx, products: oneCardPerModel(products, ctx.now) }) ?? [];
-  const faqs = g.faqs(ctx);
+  const faqs = withRules(g.faqs(ctx));
   // The page changes when its wording or the stock it quotes changes.
   const catalogueUpdated = products.reduce((d, p) => (p.updatedAt > d ? p.updatedAt : d), g.updated);
   const modified = catalogueUpdated > g.updated ? catalogueUpdated : g.updated;

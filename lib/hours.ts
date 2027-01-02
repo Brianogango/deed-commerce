@@ -1,3 +1,4 @@
+import { shopRules } from "./shop-rules";
 import { at, dayWord, fmtTime, readyLine } from "./collection-labels";
 export { collectLine, dayWord, fmtTime, readyLine } from "./collection-labels";
 
@@ -124,11 +125,14 @@ export function todayLine(hours: OpeningHours[], d?: Date, lang: "en" | "sw" = "
 const KENYA_FIXED = ["01-01", "05-01", "06-01", "10-10", "10-20", "12-12", "12-25", "12-26"];
 
 /**
- * Dates (YYYY-MM-DD) the collection points are closed for a public holiday.
+ * Dates (YYYY-MM-DD) the collection points are closed: the ERP's list (Settings → Holidays and cut-off). Without one:
  * STORE_HOLIDAYS: comma-separated dates added to Kenya's fixed holidays, or "none" for no holidays.
  * A holiday on a Sunday is also off on the Monday, as in Kenya.
  */
-export function storeHolidays(env: string | undefined = process.env.STORE_HOLIDAYS, now: Date = new Date()): string[] {
+export function storeHolidays(own?: string, now: Date = new Date()): string[] {
+  const set = shopRules().closedDays;
+  if (own === undefined && set) return set;
+  const env = own ?? process.env.STORE_HOLIDAYS;
   if (env?.trim().toLowerCase() === "none") return [];
   const y = Number(nairobiNow(now).ymd.slice(0, 4));
   const out = new Set<string>();
@@ -166,8 +170,11 @@ export interface CollectionOptions {
   prepDays?: number;
 }
 
-/** Minutes before closing after which an order is ready the next open day (STORE_COLLECT_CUTOFF_MINUTES, default 60). */
-export function collectCutoff(env: string | undefined = process.env.STORE_COLLECT_CUTOFF_MINUTES): number {
+/** Minutes before closing after which an order is ready the next open day: the ERP's, else STORE_COLLECT_CUTOFF_MINUTES, else 60. */
+export function collectCutoff(own?: string): number {
+  const set = shopRules().collectCutoffMins;
+  if (own === undefined && set !== null) return set;
+  const env = own ?? process.env.STORE_COLLECT_CUTOFF_MINUTES;
   const n = Number(env);
   return env && Number.isFinite(n) && n >= 0 ? n : 60;
 }

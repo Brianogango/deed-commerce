@@ -22,6 +22,8 @@ export interface StoreProfile {
   email?: string;
   supportHours?: string;
   social: SocialLink[];
+  /** The business named in the terms, privacy policy and order emails (ERP → Settings → Company details). */
+  company?: { legalName?: string; address?: string; registration?: string; odpcRegistration?: string };
   /** True once the ERP's contact settings were saved: its social list then replaces the default one. */
   configured: boolean;
 }
@@ -77,13 +79,21 @@ export const site = {
   indexable: process.env.SITE_ENV === "production" || process.env.ALLOW_INDEXING === "true",
   /**
    * The business behind the shop, as the privacy policy and terms name it (Kenya Data Protection Act, 2019).
-   * LEGAL_NAME is the registered name; ODPC_REGISTRATION the certificate number once Deed is registered.
+   * The ERP's Company details come first. LEGAL_NAME is the registered name; ODPC_REGISTRATION the certificate number once Deed is registered.
    */
   legal: {
-    name: process.env.LEGAL_NAME?.trim() || "Deed Technologies Ltd",
-    address: process.env.LEGAL_ADDRESS?.trim() || "Nairobi, Kenya",
-    registration: process.env.COMPANY_REGISTRATION?.trim() || "",
-    odpcRegistration: process.env.ODPC_REGISTRATION?.trim() || "",
+    get name(): string {
+      return profile()?.company?.legalName || process.env.LEGAL_NAME?.trim() || "Deed Technologies Ltd";
+    },
+    get address(): string {
+      return profile()?.company?.address || process.env.LEGAL_ADDRESS?.trim() || "Nairobi, Kenya";
+    },
+    get registration(): string {
+      return profile()?.company?.registration || process.env.COMPANY_REGISTRATION?.trim() || "";
+    },
+    get odpcRegistration(): string {
+      return profile()?.company?.odpcRegistration || process.env.ODPC_REGISTRATION?.trim() || "";
+    },
   },
   /** The social accounts linked from the footer and the structured data. */
   get social(): SocialLink[] {

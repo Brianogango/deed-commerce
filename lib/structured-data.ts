@@ -1,7 +1,7 @@
 import { termText } from "@/lib/term";
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
 import { hasBrand } from "@/lib/erp/from-erp";
-import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
+import { shopRules } from "@/lib/shop-rules";
 import type { Location, Product } from "./erp/types";
 import type { DeliveryRate } from "./erp/delivery-rates";
 import { renewedName } from "./page-title";
@@ -67,7 +67,7 @@ export function breadcrumbLd(items: { name: string; href: string }[]): Json {
   };
 }
 
-/** §8: renewed, 30 days for any reason; new sealed, 7 days unopened. Vendor terms vary and are shown on the page. */
+/** §8: renewed, any reason; new sealed, unopened (days: lib/shop-rules.ts). Vendor terms vary and are shown on the page. */
 function returnPolicy(days: number): Json {
   return {
     "@type": "MerchantReturnPolicy",
@@ -129,7 +129,7 @@ export function productLd(p: Product, now?: number, rates: DeliveryRate[] = []):
           ? "https://schema.org/SoldOut"
           : "https://schema.org/OutOfStock",
     seller: { "@id": absoluteUrl("/#organization") },
-    hasMerchantReturnPolicy: returnPolicy(p.mode === "deed_renewed" ? RENEWED_RETURN_DAYS : RETURN_WINDOW_DAYS),
+    hasMerchantReturnPolicy: returnPolicy(p.mode === "deed_renewed" ? shopRules().renewedReturnDays : shopRules().newReturnDays),
     ...(shipping ? { shippingDetails: shipping } : {}),
   };
   if (campaign) {

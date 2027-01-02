@@ -8,6 +8,7 @@ import { getLocations } from "@/lib/erp/client";
 import type { Location } from "@/lib/erp/types";
 import { pageMeta } from "@/lib/i18n";
 import { HELP } from "@/lib/i18n/help";
+import { withRules } from "@/lib/shop-rules";
 import { pageLang } from "@/lib/i18n/request";
 import { site, whatsappLink } from "@/lib/site";
 
@@ -60,7 +61,7 @@ function Table({ cols, rows }: { cols: readonly string[]; rows: readonly (readon
  */
 export default async function HelpPage({ params }: PageProps<"/[lang]/help">) {
   const { lang } = await pageLang(params);
-  const t = HELP[lang];
+  const t = withRules(HELP[lang]);
   const locations = await loadLocations();
   return (
     <div className="container">

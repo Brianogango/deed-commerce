@@ -8,7 +8,7 @@ import { getAgentByPhone } from "@/lib/agents";
 import { db } from "@/lib/db";
 import { getProducts } from "@/lib/erp/client";
 import { cardCheckoutUrlAllowed } from "@/lib/erp/commerce";
-import { EXCHANGE_DAYS, exchangeWindow } from "@/lib/exchanges";
+import { exchangeWindow } from "@/lib/exchanges";
 import { moderateReview, reviewKeyFor, submitReview, validateReview } from "@/lib/reviews";
 
 const day = 86_400_000;
@@ -52,7 +52,7 @@ describe("exchanges (A3.12) and agent earnings (A5.7)", () => {
     const handed = new Date("2026-12-01T10:00:00Z");
     expect(exchangeWindow(null).eligible).toBe(false);
     expect(exchangeWindow(handed, new Date(handed.getTime() + 13 * day)).eligible).toBe(true);
-    expect(exchangeWindow(handed, new Date(handed.getTime() + (EXCHANGE_DAYS + 1) * day)).eligible).toBe(false);
+    expect(exchangeWindow(handed, new Date(handed.getTime() + (14 + 1) * day)).eligible).toBe(false);
   });
   it("commission is 1.5% and payouts run on Fridays", () => {
     expect(commissionOn(42_000)).toBe(630);

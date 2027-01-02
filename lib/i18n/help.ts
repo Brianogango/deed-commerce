@@ -16,7 +16,7 @@ export const HELP = {
     warrantyCols: ["Item", "Warranty", "How a claim works"],
     warrantyRows: [
       ["Deed-tested renewed", "6 months from Deed", "Our workshop repairs or replaces it at no charge."],
-      ["New, stocked by Deed", "Shown on the product page: the manufacturer's, or Deed's own for shorter periods", "Bring it to the shop. We log the claim, send it to the manufacturer's service centre and keep you updated by SMS. Dead on arrival within 7 days: swapped from stock at once."],
+      ["New, stocked by Deed", "Shown on the product page: the manufacturer's, or Deed's own for shorter periods", "Bring it to the shop. We log the claim, send it to the manufacturer's service centre and keep you updated by SMS. Dead on arrival within {newDays} days: swapped from stock at once."],
       ["From a partner", "The partner's terms, shown on the product page", "Through Deed to the partner, with the same updates."],
     ],
     warrantyNote: "Warranties are tied to the serial number and your receipt, not to a phone number.",
@@ -24,9 +24,9 @@ export const HELP = {
     returns: "Returns and refunds",
     returnsCols: ["Item", "Return window", "Outcome"],
     returnsRows: [
-      ["New, sealed (unopened)", "7 days, any reason", "Full refund"],
-      ["New, opened", "Faulty or not as described", "Dead on arrival within 7 days: swap from stock. Later faults: warranty."],
-      ["Deed-tested renewed", "30 days, any reason, returned as received with accessories", "Full refund, or swap for another unit"],
+      ["New, sealed (unopened)", "{newDays} days, any reason", "Full refund"],
+      ["New, opened", "Faulty or not as described", "Dead on arrival within {newDays} days: swap from stock. Later faults: warranty."],
+      ["Deed-tested renewed", "{renewedDays} days, any reason, returned as received with accessories", "Full refund, or swap for another unit"],
       ["From a partner", "The partner's terms shown on the page; at least faulty or not as described", "Refund or replacement through Deed"],
       ["Software licences", "Unused and unactivated only", "Refund"],
       ["IT services", "Covered by the service agreement", "Re-do or credit"],
@@ -62,7 +62,7 @@ export const HELP = {
     warrantyCols: ["Bidhaa", "Dhamana", "Jinsi dai linavyoshughulikiwa"],
     warrantyRows: [
       ["Zilizopimwa upya na Deed", "Miezi 6 kutoka Deed", "Karakana yetu inaitengeneza au kuibadilisha bila malipo."],
-      ["Mpya, zilizopo kwa Deed", "Inaonyeshwa kwenye ukurasa wa bidhaa: ya mtengenezaji, au ya Deed kwa muda mfupi", "Ilete dukani. Tunaandika dai, tunalipeleka kituo cha huduma cha mtengenezaji na kukujulisha kwa SMS. Ikifika haifanyi kazi ndani ya siku 7: tunakubadilishia papo hapo kutoka stoo."],
+      ["Mpya, zilizopo kwa Deed", "Inaonyeshwa kwenye ukurasa wa bidhaa: ya mtengenezaji, au ya Deed kwa muda mfupi", "Ilete dukani. Tunaandika dai, tunalipeleka kituo cha huduma cha mtengenezaji na kukujulisha kwa SMS. Ikifika haifanyi kazi ndani ya siku {newDays}: tunakubadilishia papo hapo kutoka stoo."],
       ["Kutoka kwa mshirika", "Masharti ya mshirika, yanaonyeshwa kwenye ukurasa wa bidhaa", "Kupitia Deed kwenda kwa mshirika, pamoja na taarifa zile zile."],
     ],
     warrantyNote: "Dhamana inafuata namba ya siri ya kifaa na risiti yako, si namba ya simu.",
@@ -70,9 +70,9 @@ export const HELP = {
     returns: "Kurudisha na kurejeshewa pesa",
     returnsCols: ["Bidhaa", "Muda wa kurudisha", "Matokeo"],
     returnsRows: [
-      ["Mpya, imefungwa (haijafunguliwa)", "Siku 7, kwa sababu yoyote", "Kurejeshewa pesa zote"],
-      ["Mpya, imefunguliwa", "Ikiwa na hitilafu au si kama ilivyoelezwa", "Ikifika haifanyi kazi ndani ya siku 7: tunabadilisha kutoka stoo. Hitilafu za baadaye: dhamana."],
-      ["Zilizopimwa upya na Deed", "Siku 30, kwa sababu yoyote, ikirudishwa kama ulivyoipokea pamoja na vifaa vyake", "Kurejeshewa pesa zote, au kubadilisha na kifaa kingine"],
+      ["Mpya, imefungwa (haijafunguliwa)", "Siku {newDays}, kwa sababu yoyote", "Kurejeshewa pesa zote"],
+      ["Mpya, imefunguliwa", "Ikiwa na hitilafu au si kama ilivyoelezwa", "Ikifika haifanyi kazi ndani ya siku {newDays}: tunabadilisha kutoka stoo. Hitilafu za baadaye: dhamana."],
+      ["Zilizopimwa upya na Deed", "Siku {renewedDays}, kwa sababu yoyote, ikirudishwa kama ulivyoipokea pamoja na vifaa vyake", "Kurejeshewa pesa zote, au kubadilisha na kifaa kingine"],
       ["Kutoka kwa mshirika", "Masharti ya mshirika yaliyoonyeshwa kwenye ukurasa; angalau ikiwa na hitilafu au si kama ilivyoelezwa", "Kurejeshewa pesa au kubadilishiwa kupitia Deed"],
       ["Leseni za programu", "Zisizotumika na zisizoamilishwa tu", "Kurejeshewa pesa"],
       ["Huduma za IT", "Kulingana na mkataba wa huduma", "Kufanya upya au salio"],

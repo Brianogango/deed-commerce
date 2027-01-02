@@ -1,3 +1,4 @@
+import { loadStoreProfile } from "@/lib/store-profile";
 import type { Metadata } from "next";
 
 import { Breadcrumbs } from "@/components/Breadcrumbs";
@@ -24,7 +25,7 @@ const T = texts({
     title: "Refurbished laptops, tested by Deed",
     metaTitle: "Refurbished laptops in Kenya: tested, with a 6-month warranty",
     crumb: "Renewed laptops",
-    description: "Refurbished laptops in stock in Nairobi, each with its own test record: grade, measured battery health and every check it passed. 6-month warranty, 30 days to return it, delivery across Kenya.",
+    description: "Refurbished laptops in stock in Nairobi, each with its own test record: grade, measured battery health and every check it passed. 6-month warranty, {renewedDays} days to return it, delivery across Kenya.",
     subtitle: (n: number) => `${n} ${n === 1 ? "model" : "models"} in stock, each unit with its own bench record: grade, battery health and every check.`,
   },
   sw: {
@@ -38,6 +39,7 @@ const T = texts({
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/renewed">): Promise<Metadata> {
   const { lang } = await pageLang(params);
+  await loadStoreProfile();
   return { title: T[lang].metaTitle, description: T[lang].description, ...pageMeta(lang, "/renewed") };
 }
 

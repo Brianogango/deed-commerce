@@ -8,15 +8,16 @@ import { db } from "./db";
 import { getProduct, getProducts } from "./erp/client";
 import { createExchange, type ExchangeState, getExchange, isExchangeState } from "./erp/exchanges";
 import type { Product } from "./erp/types";
+import { daysFor } from "./shop-rules";
+import { loadStoreProfile } from "./store-profile";
 
 /**
- * Exchange a device (A3.12): within 14 days of receiving it, unmarked, for
+ * Exchange a device (A3.12): within the days set in the ERP (lib/shop-rules.ts) of receiving it, unmarked, for
  * another item from the same department. The customer is credited what they
  * paid; the difference is shown before the request and settled at collection
  * (or kept as credit if the new item costs less). The ERP decides.
  */
 
-export const EXCHANGE_DAYS = 14;
 const NOT_DEVICES = new Set(["software"]);
 const CONSUMABLE_CATEGORIES = new Set(["toner-and-ink"]);
 const OPEN = ["requested", "approved"];
@@ -28,15 +29,17 @@ function isDevice(p: Product | null, sellingMode: string) {
 
 export type ExchangeEligibility = { eligible: true; until: Date } | { eligible: false; why: string };
 
-export function exchangeWindow(handedOverAt: Date | null, now = new Date()): ExchangeEligibility {
+export function exchangeWindow(handedOverAt: Date | null, now = new Date(), placedAt: Date | null = handedOverAt): ExchangeEligibility {
   if (!handedOverAt) return { eligible: false, why: "You can exchange it once you have it." };
-  const until = new Date(handedOverAt.getTime() + EXCHANGE_DAYS * 86_400_000);
-  if (now > until) return { eligible: false, why: `Exchanges are within ${EXCHANGE_DAYS} days of receiving it. For a fault, use your warranty.` };
+  const days = daysFor("exchangeDays", placedAt);
+  const until = new Date(handedOverAt.getTime() + days * 86_400_000);
+  if (now > until) return { eligible: false, why: `Exchanges are within ${days} days of receiving it. For a fault, use your warranty.` };
   return { eligible: true, until };
 }
 
 /** Devices on the account with their exchange eligibility. */
 export async function exchangeableDevices(orderWhere: Prisma.OrderWhereInput) {
+  await loadStoreProfile();
   const owned = await ownedItems(orderWhere);
   const lineIds = owned.map((o) => o.item.id);
   const [openReturns, openExchanges] = await Promise.all([
@@ -48,7 +51,7 @@ export async function exchangeableDevices(orderWhere: Prisma.OrderWhereInput) {
   for (const o of owned) {
     const product = await getProduct(o.item.erpProductId).catch(() => null);
     if (!isDevice(product, o.item.sellingMode)) continue;
-    let eligibility = exchangeWindow(o.handedOverAt);
+    let eligibility = exchangeWindow(o.handedOverAt, new Date(), o.order.createdAt);
     if (o.item.refundedQuantity >= o.item.quantity) eligibility = { eligible: false, why: "This item was returned." };
     else if (busy.has(o.item.id)) eligibility = { eligible: false, why: "There's already a return or exchange for this item." };
     out.push({ ...o, product, eligibility });

@@ -2,6 +2,7 @@ import { asLang, isTranslated, type Lang, LANGS, localePath } from "./config";
 import { type Dict, en } from "./en";
 import { sw } from "./sw";
 import { site } from "../site";
+import { withRules } from "../shop-rules";
 
 export type { Dict, Lang };
 export { asLang, LANGS, localePath };
@@ -10,8 +11,8 @@ export function dict(lang: Lang): Dict {
   const d = lang === "sw" ? sw : en;
   // No M-Pesa prompts of our own (MPESA_PROMPTS=off, lib/erp/commerce.ts): everything is paid on Pesapal's
   // page, so the words that promise a prompt, or call that page "card", say what happens instead.
-  if (!process.env.ERP_BASE_URL || (process.env.MPESA_PROMPTS ?? "").trim().toLowerCase() !== "off") return d;
-  return (onePage[lang] ??= payOnOnePage(d, ONE_PAGE[lang]));
+  if (!process.env.ERP_BASE_URL || (process.env.MPESA_PROMPTS ?? "").trim().toLowerCase() !== "off") return withRules(d);
+  return withRules((onePage[lang] ??= payOnOnePage(d, ONE_PAGE[lang])));
 }
 
 const ONE_PAGE = {

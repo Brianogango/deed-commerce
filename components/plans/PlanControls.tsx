@@ -1,5 +1,6 @@
 "use client";
 
+import { shopRules } from "@/lib/shop-rules";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
@@ -81,7 +82,7 @@ export function TopUp({ id, suggested, max, pending, onPage = false }: { id: str
       <button
         type="button"
         className="btn btn-primary btn-lg btn-block"
-        disabled={busy || value < 500} aria-busy={busy}
+        disabled={busy || value < Math.min(shopRules().minTopUp, suggested, max)} aria-busy={busy}
         onClick={() =>
           start(async () => {
             const r = await topUpAction(id, value);

@@ -8,6 +8,7 @@ import { getProduct } from "./erp/client";
 import { createErpReturn, ErpCommerceError } from "./erp/commerce";
 import type { ErpReturnEvent } from "./erp/commerce-types";
 import { needsFinanceApproval, REASONS, type Resolution, type ReturnReason, returnEligibility } from "./return-rules";
+import { loadStoreProfile } from "./store-profile";
 
 /**
  * Returns (A3.3, §8). Returns and refunds work per line, so a partial return
@@ -26,6 +27,7 @@ export async function loadReturnable(orderWhere: Prisma.OrderWhereInput, number:
     },
   });
   if (!order) return null;
+  await loadStoreProfile();
   const handedOverAt = order.events[0]?.occurredAt ?? null;
   const lines = await Promise.all(
     order.items.map(async (item) => {
@@ -33,7 +35,7 @@ export async function loadReturnable(orderWhere: Prisma.OrderWhereInput, number:
       const isSoftware = product?.departmentSlug === "software";
       const open = item.returnLines.filter((l) => l.returnRequest.state !== "DECLINED").reduce((n, l) => n + l.quantity, 0);
       const maxQty = Math.max(0, item.quantity - open);
-      const eligibility = returnEligibility({ sellingMode: item.sellingMode, isSoftware }, handedOverAt);
+      const eligibility = returnEligibility({ sellingMode: item.sellingMode, isSoftware }, handedOverAt, new Date(), order.createdAt);
       return { item, isSoftware, maxQty, eligibility: maxQty === 0 ? { ...eligibility, eligible: false, why: "Already being returned." } : eligibility };
     }),
   );

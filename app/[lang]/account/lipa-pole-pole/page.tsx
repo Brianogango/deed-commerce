@@ -23,7 +23,7 @@ const T = texts({
     cancelled: "Cancelled",
     none: "No plans yet.",
     start: "Start a plan",
-    startText: "Save for a laptop by M-Pesa, any amount from KES 500, and collect it the day it's paid. No interest, no credit check.",
+    startText: "Save for a laptop by M-Pesa, any amount from KES {minTopUp}, and collect it the day it's paid. No interest, no credit check.",
     choose: "Choose a laptop",
   },
   sw: {
@@ -35,7 +35,7 @@ const T = texts({
     cancelled: "Imesitishwa",
     none: "Bado huna mpango.",
     start: "Anza mpango",
-    startText: "Weka akiba ya laptop kwa M-Pesa, kiasi chochote kuanzia KES 500, na uichukue siku utakapomaliza kulipa. Hakuna riba, hakuna ukaguzi wa mkopo.",
+    startText: "Weka akiba ya laptop kwa M-Pesa, kiasi chochote kuanzia KES {minTopUp}, na uichukue siku utakapomaliza kulipa. Hakuna riba, hakuna ukaguzi wa mkopo.",
     choose: "Chagua laptop",
   },
 });

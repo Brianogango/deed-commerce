@@ -1,7 +1,7 @@
 import type { DeliveryRate } from "@/lib/erp/delivery-rates";
 import { formatKes } from "@/lib/format";
 import type { Lang } from "@/lib/i18n";
-import { RENEWED_RETURN_DAYS, RETURN_WINDOW_DAYS } from "@/lib/return-rules";
+import { shopRules } from "@/lib/shop-rules";
 
 /**
  * The home page's questions, answered before a shopper has to ask (reliability, paying, delivery outside
@@ -33,8 +33,7 @@ export function deliverySummary(rates: DeliveryRate[]): DeliverySummary {
 
 export function homeFaqs(lang: Lang, d: DeliverySummary, flatFee: number, warrantyMonths: number): HomeFaq[] {
   const kes = (n: number) => formatKes(n);
-  const days = RENEWED_RETURN_DAYS;
-  const newDays = RETURN_WINDOW_DAYS;
+  const { renewedReturnDays: days, newReturnDays: newDays } = shopRules();
   if (lang === "sw") {
     const delivery =
       d.courier !== undefined

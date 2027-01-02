@@ -21,7 +21,7 @@ const T = texts({
     none: "No returns yet.",
     start: "Start a return",
     return: "Return",
-    startEmpty: "Items you've collected in the last month appear here. Renewed laptops can be returned within 30 days, and sealed new items within 7.",
+    startEmpty: "Items you've collected in the last month appear here. Renewed laptops can be returned within {renewedDays} days, and sealed new items within {newDays}.",
   },
   sw: {
     title: "Kurudisha",
@@ -30,7 +30,7 @@ const T = texts({
     none: "Bado hujarudisha chochote.",
     start: "Anza kurudisha",
     return: "Rudisha",
-    startEmpty: "Bidhaa ulizochukua mwezi uliopita zinaonekana hapa. Laptop zilizopimwa upya zinaweza kurudishwa ndani ya siku 30, na bidhaa mpya ambazo hazijafunguliwa ndani ya siku 7.",
+    startEmpty: "Bidhaa ulizochukua mwezi uliopita zinaonekana hapa. Laptop zilizopimwa upya zinaweza kurudishwa ndani ya siku {renewedDays}, na bidhaa mpya ambazo hazijafunguliwa ndani ya siku {newDays}.",
   },
 });
 

@@ -1,3 +1,4 @@
+import { fillRules, shopRules } from "@/lib/shop-rules";
 import "server-only";
 
 import { randomBytes } from "node:crypto";
@@ -53,7 +54,6 @@ export interface CreatePlanInput {
   frequency: "weekly" | "monthly";
 }
 
-export const MIN_TOPUP = 500;
 
 async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
   const base = process.env.ERP_BASE_URL!.replace(/\/+$/, "");
@@ -105,8 +105,12 @@ export async function getPlan(planId: string): Promise<Plan | null> {
  * customer goes to `checkoutUrl` and comes back to `returnUrl`.
  */
 export async function topUpPlan(planId: string, phone: string, amount: number, returnUrl?: string): Promise<{ paymentRef: string; checkoutUrl?: string }> {
-  if (amount < MIN_TOPUP) throw new ErpCommerceError(`Top-ups start at KES ${MIN_TOPUP}`, 422);
-  if (isMockMode()) return mockPlans.topUp(planId, phone, amount);
+  // The ERP decides the smallest payment: a plan keeps the one it was set up with, and the last one may be less.
+  if (isMockMode()) {
+    const min = shopRules().minTopUp;
+    if (amount < min) throw new ErpCommerceError(`Top-ups start at KES ${min}`, 422);
+    return mockPlans.topUp(planId, phone, amount);
+  }
   if (process.env.SITE_ENV !== "production") throw new ErpCommerceError("M-Pesa is disabled on this test site.", 403);
   const path = `/plans/${encodeURIComponent(planId)}/topups`;
   if (mpesaPromptsOn()) return call("POST", path, { phone, amount });
@@ -136,7 +140,7 @@ const plans = (g.__deedMockPlans ??= new Map());
 const MOCK_TERMS = [
   "You're saving toward a specification at today's price. If the price falls while you save, your target falls with it.",
   "If the price rises, you choose: top up the difference, choose another item for the amount saved, or cancel and get your savings back.",
-  "No interest and no credit check. Top up any amount from KES 500, any day, by M-Pesa or card.",
+  "No interest and no credit check. Top up any amount from KES {minTopUp}, any day, by M-Pesa or card.",
   "Your savings are held by Deed as a refundable deposit. We allocate a unit when the plan is paid in full and send your collection code by SMS.",
 ].join("\n");
 
@@ -147,7 +151,7 @@ const MOCK_TERMS = [
  * own this text and return it with the plan.
  */
 export function planTerms(): string {
-  return MOCK_TERMS;
+  return fillRules(MOCK_TERMS);
 }
 
 function nextDue(frequency: "weekly" | "monthly", from = new Date()): string {
@@ -182,7 +186,7 @@ const mockPlans = {
       schedule: { amount: input.amount, frequency: input.frequency },
       nextDueAt: new Date().toISOString(),
       contributions: [],
-      terms: MOCK_TERMS,
+      terms: fillRules(MOCK_TERMS),
       customerRef: input.customerRef,
       phone: input.phone,
       lastKnownPrice: s.price,

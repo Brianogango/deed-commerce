@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getStoreProfileBody } from "./erp/client";
+import { parseShopRules, setShopRules } from "./shop-rules";
 import { setStoreProfile, type SocialLink, type SocialNetwork, type StoreProfile } from "./site";
 
 /**
@@ -42,6 +43,7 @@ export function parseStoreProfile(body: unknown): StoreProfile | null {
     social.push({ network, label: NETWORKS[network], handle: text(entry?.handle, 80)?.replace(/^@+/, "") ?? "", url });
   }
   const email = text(o.email, 120);
+  const firm = (o.company && typeof o.company === "object" ? o.company : {}) as Record<string, unknown>;
   return {
     phoneDisplay: text(o.phoneDisplay, 24),
     phoneCall: digits(o.phoneCall),
@@ -50,6 +52,7 @@ export function parseStoreProfile(body: unknown): StoreProfile | null {
     email: email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined,
     supportHours: text(o.supportHours, 80),
     social,
+    company: { legalName: text(firm.legalName, 120), address: text(firm.address, 200), registration: text(firm.registration, 60), odpcRegistration: text(firm.odpcRegistration, 60) },
     configured: Boolean((o.meta as { configured?: unknown } | undefined)?.configured),
   };
 }
@@ -61,6 +64,8 @@ export async function loadStoreProfile(): Promise<void> {
     if (body === null) return;
     const profile = parseStoreProfile(body);
     if (profile) setStoreProfile(profile);
+    const rules = parseShopRules(body);
+    if (rules) setShopRules(rules);
   } catch (err) {
     console.warn(`[store-profile] keeping the last contact details: ${(err as Error).message}`);
   }

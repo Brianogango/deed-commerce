@@ -1,5 +1,6 @@
 "use client";
 
+import { shopRules } from "@/lib/shop-rules";
 import { useActionState, useState } from "react";
 
 import { type PlanFormState, startPlanAction } from "@/app/[lang]/account/lipa-pole-pole/actions";
@@ -20,7 +21,7 @@ const T = texts({
     monthly: "Monthly",
     collectIn: (w: number) => `Collect in about ${w} ${w === 1 ? "week" : "weeks"}`,
     chooseAmount: "Choose an amount",
-    reminders: "Reminders by SMS · top-ups from KES 500 · no interest · held as a refundable deposit",
+    reminders: "Reminders by SMS · top-ups from KES {minTopUp} · no interest · held as a refundable deposit",
     review: "Review terms",
     planTerms: "Plan terms",
     accept: "I've read and accept the plan terms.",
@@ -41,7 +42,7 @@ const T = texts({
     monthly: "Kila mwezi",
     collectIn: (w: number) => `Chukua baada ya takriban wiki ${w}`,
     chooseAmount: "Chagua kiasi",
-    reminders: "Vikumbusho kwa SMS · nyongeza kuanzia KES 500 · hakuna riba · inashikiliwa kama amana inayorejesheka",
+    reminders: "Vikumbusho kwa SMS · nyongeza kuanzia KES {minTopUp} · hakuna riba · inashikiliwa kama amana inayorejesheka",
     review: "Kagua masharti",
     planTerms: "Masharti ya mpango",
     accept: "Nimesoma na kukubali masharti ya mpango.",
@@ -58,7 +59,8 @@ const AMOUNTS = [2500, 5000, 7500];
 export function NewPlanForm({ productId, price, specLabel, specNote, terms, phone, months }: { productId: string; price: number; specLabel: string; specNote: string; terms: string; phone: string; months?: number }) {
   const t = T[useLang()];
   const [state, action, pending] = useActionState<PlanFormState, FormData>(startPlanAction, {});
-  const suggested = months ? Math.ceil(price / months / 4.33 / 500) * 500 : 5000;
+  const min = shopRules().minTopUp;
+  const suggested = Math.max(min, months ? Math.ceil(price / months / 4.33 / 500) * 500 : 5000);
   const [amount, setAmount] = useState<number>(AMOUNTS.includes(suggested) ? suggested : 5000);
   const [other, setOther] = useState(AMOUNTS.includes(suggested) ? "" : String(suggested));
   const [frequency, setFrequency] = useState<"weekly" | "monthly">("weekly");
@@ -147,7 +149,7 @@ export function NewPlanForm({ productId, price, specLabel, specNote, terms, phon
               {t.reminders}
             </span>
           </div>
-          <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={value < 500} onClick={() => setStep("terms")}>
+          <button type="button" className="btn btn-secondary btn-lg btn-block" disabled={value < min} onClick={() => setStep("terms")}>
             {t.review}
           </button>
         </>

@@ -5,7 +5,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined, s
 import { getAgentByPhone, handOver, lockState, parseParcelCode } from "@/lib/agents";
 import { db } from "@/lib/db";
 import { isOpenNow, opensLate, opensSunday, todayLine } from "@/lib/hours";
-import { AUTO_APPROVE_LIMIT, needsFinanceApproval, resolutionsFor, returnEligibility } from "@/lib/return-rules";
+import { needsFinanceApproval, resolutionsFor, returnEligibility } from "@/lib/return-rules";
 import { addMonths, warrantyFor } from "@/lib/warranty";
 
 const day = 86_400_000;
@@ -40,8 +40,8 @@ describe("returns by condition (§8)", () => {
     expect(resolutionsFor(fresh, "unwanted")[0]).toBe("refund");
   });
   it("refunds above KES 10,000 need Finance (§6)", () => {
-    expect(needsFinanceApproval(AUTO_APPROVE_LIMIT)).toBe(false);
-    expect(needsFinanceApproval(AUTO_APPROVE_LIMIT + 1)).toBe(true);
+    expect(needsFinanceApproval(10_000)).toBe(false);
+    expect(needsFinanceApproval(10_000 + 1)).toBe(true);
   });
 });
 
