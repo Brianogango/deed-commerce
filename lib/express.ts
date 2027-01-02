@@ -9,15 +9,10 @@ export function basketTiming(ranges: Array<{ min: number; max: number } | null |
 type Lang = "en" | "sw";
 type Timing = { leadTimeDaysMin: number; leadTimeDaysMax: number; leadTimeMinutes?: number };
 
-// A legacy range is a reason to offer a stock check, never proof of physical stock.
-// An explicit ERP value takes precedence, including zero (standard order).
+// Set in the ERP (E-commerce → Settings → Express delivery). Without it, or at zero, the usual working days apply.
 export function expressMinutes(v?: Timing): number | null {
-  if (!v) return null;
-  if (v.leadTimeMinutes !== undefined) {
-    const n = v.leadTimeMinutes;
-    return Number.isInteger(n) && n > 0 && n <= 480 ? Math.max(30, n) : null;
-  }
-  return v.leadTimeDaysMin === 2 && v.leadTimeDaysMax === 4 ? 30 : null;
+  const n = v?.leadTimeMinutes;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 && n <= 480 ? Math.max(30, n) : null;
 }
 
 export function expressLabel(lang: Lang, minutes: number, open = false) {
@@ -35,7 +30,11 @@ export function waitForConfirmation(lang: Lang) {
   return lang === "sw" ? "Subiri SMS kabla ya kuja kuchukua bidhaa." : "Wait for our SMS before travelling to collect.";
 }
 
-/** Only explicit supplier timing can replace a backorder in machine-readable listings. */
-export function confirmedExpress(v?: Timing & { orderable: boolean; maxQty?: number | null }) {
-  return Boolean(v?.orderable && v.maxQty !== 0 && v.leadTimeMinutes !== undefined && expressMinutes(v));
+/** The fewest minutes offered on anything that can be ordered now, for the home page; null when nothing is. */
+export function bestExpress(products: Array<{ vendorOption?: Timing & { orderable: boolean; maxQty?: number | null } }>): number | null {
+  const all = products.flatMap((p) => {
+    const n = p.vendorOption?.orderable && p.vendorOption.maxQty !== 0 ? expressMinutes(p.vendorOption) : null;
+    return n ? [n] : [];
+  });
+  return all.length ? Math.min(...all) : null;
 }

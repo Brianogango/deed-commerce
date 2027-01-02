@@ -1,4 +1,4 @@
-import { basketTiming } from "@/lib/express";
+import { basketTiming, bestExpress } from "@/lib/express";
 import { feedItems } from "@/lib/feeds";
 import { productLd } from "@/lib/structured-data";
 import { describe, expect, it } from "vitest";
@@ -104,8 +104,9 @@ describe("vendor offers from the ERP", () => {
 
 describe("local express availability", () => {
   const product = (changes: Partial<ErpVendorOffer> = {}) => listings(item({ vendorOffer: offer({ leadTimeDaysMin: 2, leadTimeDaysMax: 4, ...changes }) }))[0]!;
-  it("offers a stock check for legacy offers without claiming on-site stock", () => {
-    const p = product();
+  it("offers a stock check when the ERP says so, without claiming on-site stock", () => {
+    expect(availability(product()).label).toContain("2–4 working days");
+    const p = product({ leadTimeMinutes: 30 });
     expect(availability(p)).toMatchObject({ orderable: true, collectToday: false });
     expect(availability(p).label).toContain("30 minutes");
     expect(availability(p, "sw").label).toContain("dakika 30");
@@ -116,22 +117,26 @@ describe("local express availability", () => {
     expect(availability(product({ leadTimeMinutes: 0 })).label).toContain("2–4 working days");
     expect(availability(product({ leadTimeDaysMax: 5 })).label).toContain("2–5 working days");
   });
+  it("the home page promises the fastest item on offer, and nothing when there is none", () => {
+    expect(bestExpress([product(), product({ leadTimeMinutes: 90 }), product({ leadTimeMinutes: 45 })])).toBe(45);
+    expect(bestExpress([product(), product({ leadTimeMinutes: 30, orderable: false })])).toBeNull();
+  });
   it("keeps the slowest item in a mixed cart", () => {
-    const fast = readyInDays(product(), 1);
+    const fast = readyInDays(product({ leadTimeMinutes: 30 }), 1);
     expect(basketTiming([null, fast])).toBe("express");
     expect(basketTiming([fast, readyInDays(product({ leadTimeDaysMin: 3, leadTimeDaysMax: 5 }), 1)])).toBe("3–5");
     expect(basketTiming([null])).toBeNull();
   });
-  it("only upgrades search availability for an explicit orderable express offer", () => {
+  it("stays a backorder for search engines, express or not", () => {
     for (const confirmed of [false, true]) {
       const p = product(confirmed ? { leadTimeMinutes: 30 } : {});
       p.images = [{ url: "https://example.org/photo.jpg", alt: "Printer", width: 800, height: 800 }];
-      expect(feedItems([p])[0]?.availability).toBe(confirmed ? "in_stock" : "backorder");
-      expect(productLd(p)).toMatchObject({ offers: { availability: confirmed ? "https://schema.org/InStock" : "https://schema.org/BackOrder" } });
+      expect(feedItems([p])[0]?.availability).toBe("backorder");
+      expect(productLd(p)).toMatchObject({ offers: { availability: "https://schema.org/BackOrder" } });
     }
   });
   it("never offers express when held or quantity is zero", () => {
-    for (const p of [product({ orderable: false }), product({ maxQty: 0 })]) {
+    for (const p of [product({ leadTimeMinutes: 30, orderable: false }), product({ leadTimeMinutes: 30, maxQty: 0 })]) {
       expect(availability(p).orderable).toBe(false);
       expect(availability(p).label).not.toContain("30 minutes");
     }

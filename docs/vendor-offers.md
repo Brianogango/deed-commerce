@@ -102,9 +102,6 @@ offer during business hours. Use 90 for an hour and a half. Zero disables expres
 including on a 2–4 working day special order. Shorter positive windows are advertised
 at 30 minutes minimum. Values above 480 or invalid values fall back to standard timing.
 
-Until the ERP sends that field, an orderable offer with exactly 2–4 working days
-invites the customer to check CBD express delivery via WhatsApp. This legacy heuristic
-does not establish supplier location or stock. Google retains backorder status for
-those offers. A separate order with explicit minutes can be listed as available to
-ship. The shop confirms actual collection by SMS. Delivery rates and transit times
-for other locations follow the selected area at checkout.
+The ERP sets it in E-commerce → Settings → Express delivery (suppliers, less the categories and items left out).
+Without the field, or at 0, an item keeps its working days and the home page says nothing about express.
+Search engines always read these items as a backorder: they are still at the supplier and wait for a stock check.

@@ -1,3 +1,4 @@
+import { bestExpress } from "@/lib/express";
 import { studentLaptopsHref } from "@/lib/catalog";
 import { Countdown } from "@/components/Countdown";
 import Link from "@/components/StoreLink";
@@ -579,13 +580,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     </section>
   ) : null;
 
+  const express = bestExpress(products);
   return (
     <>
       <h1 className="visually-hidden">{t.h1}</h1>
-      <p className="container t-small" style={{ textAlign: "center", paddingBlock: "0.65rem" }}>
-        <strong>{lang === "sw" ? "Huduma ya haraka Nairobi CBD" : "Nairobi CBD express delivery"}</strong>
-        {lang === "sw" ? " · Kwa dakika 30 tu kwa bidhaa teule baada ya kuthibitisha upatikanaji wakati wa saa za kazi." : " · In as little as 30 minutes on selected items during shop hours, subject to stock confirmation."}
-      </p>
+      {express ? (
+        <p className="container t-small" style={{ textAlign: "center", paddingBlock: "0.65rem" }}>
+          <strong>{lang === "sw" ? "Huduma ya haraka Nairobi CBD" : "Nairobi CBD express delivery"}</strong>
+          {lang === "sw" ? ` · Kwa dakika ${express} tu kwa bidhaa teule baada ya kuthibitisha upatikanaji wakati wa saa za kazi.` : ` · In as little as ${express} minutes on selected items during shop hours, subject to stock confirmation.`}
+        </p>
+      ) : null}
       {storesLd(locations).length ? <JsonLd data={storesLd(locations)} /> : null}
 
       {/* ------------------------------------------------ carousel (A1.2): offers, set in the ERP */}

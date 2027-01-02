@@ -1,4 +1,3 @@
-import { confirmedExpress } from "./express";
 import { termText } from "@/lib/term";
 import { activeCampaign, availability, conditionLabel, currentPrice, productHref } from "./catalog";
 import { hasBrand } from "@/lib/erp/from-erp";
@@ -115,7 +114,8 @@ export function productLd(p: Product, now?: number, rates: DeliveryRate[] = []):
   const campaign = activeCampaign(p, now);
   const url = absoluteUrl(productHref(p));
   const codes = makerCodes(p);
-  const canShip = avail.collectToday || confirmedExpress(p.vendorOption);
+  // Express items are still at the supplier and wait for a stock check, so search engines read them as a backorder.
+  const canShip = avail.collectToday;
   const shipping = shippingLd(rates, canShip ? 1 : p.vendorOption?.leadTimeDaysMax ?? 5);
   const offer: Json = {
     "@type": "Offer",
