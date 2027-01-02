@@ -136,6 +136,8 @@ export interface VendorOption {
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;
   leadTimeMinutes?: number;
+  /** Explicit ERP confirmation that no further supplier stock check is required. */
+  readyToShip?: boolean;
   warranty: Warranty;
   /** false: no current vendor price or stock, so "Ask for a price" and nothing can be ordered in (§4). */
   orderable: boolean;

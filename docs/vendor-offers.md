@@ -104,4 +104,9 @@ at 30 minutes minimum. Values above 480 or invalid values fall back to standard 
 
 The ERP sets it in E-commerce → Settings → Express delivery (suppliers, less the categories and items left out).
 Without the field, or at 0, an item keeps its working days and the home page says nothing about express.
-Search engines always read these items as a backorder: they are still at the supplier and wait for a stock check.
+Search engines keep supplier offers on backorder while stock needs checking.
+For an orderable express offer, send `readyToShip: true` and a positive `maxQty`
+on the same vendorOption or vendorOffer only when the quantity is available
+for immediate dispatch without a further stock check. Clear the flag as soon
+as that confirmation expires. Omission, a quantity alone, or express timing
+alone never confirms availability. This does not imply immediate shop pickup.

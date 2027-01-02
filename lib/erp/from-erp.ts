@@ -76,7 +76,7 @@ export interface ErpCommerceItem {
   vendorOffer?: ErpVendorOffer | null;
   /** The same, as the ERP's catalogue sends it today: warranty as an object, the mode, and how many can be ordered in. */
   vendorOption?: {
-    price: number; leadTimeDaysMin: number; leadTimeDaysMax: number; leadTimeMinutes?: number; orderable: boolean
+    price: number; leadTimeDaysMin: number; leadTimeDaysMax: number; leadTimeMinutes?: number; readyToShip?: boolean; orderable: boolean
     warranty?: { months?: number; provider?: string } | null; mode?: "new_vendor" | "vendor_refurbished"; maxQty?: number | null
   } | null;
 }
@@ -87,6 +87,8 @@ export interface ErpVendorOffer {
   leadTimeDaysMin: number;
   leadTimeDaysMax: number;
   leadTimeMinutes?: number;
+  /** Explicit ERP confirmation that no further supplier stock check is required. */
+  readyToShip?: boolean;
   warrantyMonths: number;
   warrantyProvider: "manufacturer" | "vendor";
   warrantyTerms?: string | null;
@@ -104,6 +106,7 @@ function offerFromOption(v: ErpCommerceItem["vendorOption"]): ErpVendorOffer | u
   return {
     price: Number(v.price),
     leadTimeMinutes: v.leadTimeMinutes,
+    readyToShip: v.readyToShip === true,
     leadTimeDaysMin: Number(v.leadTimeDaysMin),
     leadTimeDaysMax: Number(v.leadTimeDaysMax),
     warrantyMonths: Number(v.warranty?.months) || 0,
@@ -355,7 +358,7 @@ function vendorOptionOf(o: ErpVendorOffer, brand: string) {
   // The working-day fallback is independent of an explicit local express window.
   const min = Math.max(1, Math.ceil(Number(o.leadTimeDaysMin)));
   const max = Math.max(min, Math.ceil(Number(o.leadTimeDaysMax)));
-  return { price: Number(o.price), leadTimeDaysMin: min, leadTimeDaysMax: max, leadTimeMinutes: o.leadTimeMinutes, warranty, orderable: o.orderable === true, maxQty: o.maxQty ?? null };
+  return { price: Number(o.price), leadTimeDaysMin: min, leadTimeDaysMax: max, leadTimeMinutes: o.leadTimeMinutes, ...(o.readyToShip === true ? { readyToShip: true } : {}), warranty, orderable: o.orderable === true, maxQty: o.maxQty ?? null };
 }
 
 /** A listing ordered in: no Deed stock; the customer sees a ready date, never the vendor. */

@@ -142,3 +142,28 @@ describe("local express availability", () => {
     }
   });
 });
+
+describe("supplier dispatch confirmation", () => {
+  const confirmed = { price: 3000, orderable: true, leadTimeDaysMin: 2, leadTimeDaysMax: 4, leadTimeMinutes: 30, maxQty: 2, readyToShip: true };
+  const image = { url: "https://example.org/ink.jpg", alt: "Ink", width: 800, height: 800 };
+  it("keeps Google, the product and the feed aligned for either ERP format", () => {
+    for (const data of [{ vendorOption: confirmed }, { vendorOffer: offer(confirmed) }]) {
+      const p = listings(item(data))[0]!;
+      p.images = [image];
+      expect(availability(p)).toMatchObject({ collectToday: false, supplierReady: true });
+      expect(availability(p, "sw").short).toBe("Tayari kutumwa");
+      expect(feedItems([p])[0]).toMatchObject({ availability: "in_stock", availabilityDate: undefined });
+      expect(productLd(p)).toMatchObject({ offers: { availability: "https://schema.org/InStock" } });
+    }
+  });
+  it("keeps unconfirmed stock on backorder and omits withdrawn offers", () => {
+    for (const override of [{ readyToShip: false }, { maxQty: null }, { leadTimeMinutes: 0 }, { maxQty: 0 }, { orderable: false }]) {
+      const p = listings(item({ vendorOption: { ...confirmed, ...override } }))[0]!;
+      p.images = [image];
+      expect(availability(p).supplierReady).toBeFalsy();
+      const entry = feedItems([p])[0];
+      if (override.maxQty === 0 || override.orderable === false) expect(entry).toBeUndefined();
+      else expect(entry?.availability).toBe("backorder");
+    }
+  });
+});
